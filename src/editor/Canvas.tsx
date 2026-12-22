@@ -1,6 +1,7 @@
 import { type PointerEvent, useEffect, useRef, useState } from "react";
 import { dimensions, paintItem, scenery, terrain } from "./art";
 import { presets } from "./landscape";
+import { MiniMap } from "./MiniMap";
 import { cell, decodeCell, type Game, type Item, type Level, type Tile } from "./model";
 
 export type Tool = "Select" | "Hand" | "Erase" | Tile;
@@ -64,6 +65,22 @@ export function Canvas({
   const [offset, setOffset] = useState({ x: 0, y: 0 });
   const scroll = useRef({ x: 0, y: 0 });
   const scale = zoom / 100;
+  // Store pan as a fraction of the artboard, so resizing never leaves a blank strip.
+  const limit = (v: number) => Math.sign(v) * Math.min(Math.abs(v), (scale - 1) / 2);
+  const dx = limit(offset.x),
+    dy = limit(offset.y);
+  const left = cam + (0.5 - (0.5 + dx) / scale) * 384;
+  const upper = top + (0.5 - (0.5 + dy) / scale) * 216;
+  function center(x: number, y: number) {
+    const nextX = bound(x - 192, level.width - 384);
+    const nextY = bound(y - 108, level.height - 216);
+    setCam(nextX);
+    setTop(nextY);
+    setOffset({
+      x: limit(((nextX + 192 - x) * scale) / 384),
+      y: limit(((nextY + 108 - y) * scale) / 216),
+    });
+  }
   const drag = (item: Item, x: number, y: number) => ({
     ...item,
     x: bound(x, item.screen ? 384 : level.width),
@@ -164,7 +181,7 @@ export function Canvas({
       setStroke({});
       setMove(undefined);
       pan.current = { ...gesture(), zoom, cam, top };
-      scroll.current = zoom === 100 ? { x: 0, y: 0 } : offset;
+      scroll.current = { x: dx, y: dy };
       return;
     }
     const item = pickTile && tool === "Erase" ? undefined : hit(x, y);
@@ -187,11 +204,9 @@ export function Canvas({
       if (point.dist && p.dist) setZoom((p.zoom * point.dist) / p.dist);
       const w = e.currentTarget.clientWidth,
         h = e.currentTarget.clientHeight;
-      const limit = (v: number, d: number) =>
-        Math.sign(v) * Math.min(Math.abs(v), (d * (scale - 1)) / 2);
       setOffset({
-        x: limit(scroll.current.x + point.x - p.x, w),
-        y: limit(scroll.current.y + point.y - p.y, h),
+        x: limit(scroll.current.x + (point.x - p.x) / w),
+        y: limit(scroll.current.y + (point.y - p.y) / h),
       });
       if (zoom <= 100) {
         setCam(p.cam + ((p.x - point.x) * 384) / w);
@@ -240,22 +255,36 @@ export function Canvas({
     pan.current = null;
   }
   return (
-    <div className="artboard">
-      <canvas
-        data-stage=""
-        ref={ref}
-        width="384"
-        height="216"
-        style={{
-          transform: `translate(${zoom > 100 ? offset.x : 0}px,${zoom > 100 ? offset.y : 0}px) scale(${scale})`,
-          cursor: tool === "Hand" ? "grab" : tool === "Select" && !brush ? "default" : "crosshair",
-        }}
-        aria-label="Level canvas"
-        onPointerDown={down}
-        onPointerMove={moving}
-        onPointerUp={end}
-        onPointerCancel={end}
-      />
-    </div>
+    <>
+      <div className="artboard">
+        <canvas
+          data-stage=""
+          ref={ref}
+          width="384"
+          height="216"
+          style={{
+            transform: `translate(${dx * 100}%,${dy * 100}%) scale(${scale})`,
+            cursor:
+              tool === "Hand" ? "grab" : tool === "Select" && !brush ? "default" : "crosshair",
+          }}
+          aria-label="Level canvas"
+          onPointerDown={down}
+          onPointerMove={moving}
+          onPointerUp={end}
+          onPointerCancel={end}
+        />
+      </div>
+      {(level.width > 384 || level.height > 216 || zoom > 100) && (
+        <MiniMap
+          game={game}
+          level={level}
+          hand={tool === "Hand"}
+          x={left}
+          y={upper}
+          scale={scale}
+          center={center}
+        />
+      )}
+    </>
   );
 }

@@ -334,6 +334,7 @@
     #f5f4fb;
 }
 .board {
+  position: relative;
   flex: 1;
   display: grid;
   place-items: center;
@@ -341,6 +342,40 @@
   overflow: hidden;
   container-type: size;
   margin: 14px;
+}
+.editor button.miniMap {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  box-shadow:
+    0 0 0 3px #fff,
+    0 4px 12px #23184e55;
+  overflow: hidden;
+  background: #252042;
+  cursor: crosshair;
+  touch-action: none;
+}
+.editor button.miniMap[hidden] {
+  display: none;
+}
+.editor button.miniMap:disabled {
+  opacity: 0.9;
+  pointer-events: none;
+}
+.miniMap canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.miniMap span {
+  position: absolute;
+  background: #ffffff24;
+  border: 2px solid white;
+  border-radius: 3px;
+  box-shadow: 0 0 0 1px #282649a0;
 }
 .artboard {
   width: min(98cqw, 173cqh);

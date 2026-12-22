@@ -17,3 +17,7 @@ Use a trusted private repository. Review workflow changes before giving anyone w
 | CLOUDFLARE_PAGES_PROJECT | Optional variable for the Pages project name. Defaults to game-creator |
 
 The workflow also accepts the standard secret name `CLOUDFLARE_API_TOKEN`. A global API key and a Pages project ID are different credentials. The workflow creates a missing Pages project only on a confirmed project-not-found response. It leaves the production branch alone. Check the project name and scope before deploying. Preview URLs may be public even for a private repo. Never embed private projects or personal data in sample files.
+
+## Restricted updates
+
+An owner can be explicitly listed in the default branch ruleset and still see GitHub report a blocked state. After every other check passes, the queue recognizes the existing owner grant only for that owner's own PR, a single repository ruleset with restricted updates and no additional review or check requirements, and no outstanding changes requested. It never changes protections, uses an admin flag or force pushes. Unexpected rules require investigation. In a cloud checkout that tracks only HEAD, refresh main explicitly with `git fetch origin refs/heads/main:refs/remotes/origin/main` before updating a child.

@@ -158,7 +158,8 @@ export class Bridge {
           const [commands, trace, count, updates] = payload;
           if (!Array.isArray(commands) || commands.length > 1024 || !Array.isArray(trace))
             throw Error("Too many actions");
-          for (const entry of trace.slice(-200)) if (Array.isArray(entry)) this.describeEvent(entry);
+          for (const entry of trace.slice(-200))
+            if (Array.isArray(entry)) this.describeEvent(entry);
           this.scheduled = Boolean(count);
           this.receiving = Boolean(updates);
           for (const command of commands) {

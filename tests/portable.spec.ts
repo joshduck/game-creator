@@ -36,6 +36,9 @@ test("installed app reloads and runs Python offline", async ({ page, context, br
     await navigator.serviceWorker.ready;
   });
   await page.waitForFunction(() => !!navigator.serviceWorker.controller);
+  // The local preview serves /index.html directly. On Pages it redirects,
+  // so verify that we actually cached the canonical URL used for navigation.
+  expect(await page.evaluate(async () => (await caches.match("/"))?.redirected)).toBe(false);
   await context.setOffline(true);
   await page.reload();
   const b = (name: string) => page.getByRole("button", { name, exact: true });
@@ -43,6 +46,13 @@ test("installed app reloads and runs Python offline", async ({ page, context, br
   await page.getByLabel("Try a recipe").selectOption("0");
   await b("Run").click();
   await expect(page.locator(".hud")).toContainText("★ 10", { timeout: 10000 });
+  await b("Stop").click();
+  await page.goto("/?starter=sudoku");
+  await expect(page.locator(".projectName b")).toHaveText("Mini Sudoku");
+  await page.goto("/?starter=outpost");
+  await expect(page.locator(".projectName b")).toHaveText("Outpost Dash");
+  await page.reload();
+  await expect(page.locator(".projectName b")).toHaveText("Outpost Dash");
 });
 
 test("local file sync preserves a conflicting external edit", async ({ page, browserName }) => {

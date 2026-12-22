@@ -68,6 +68,12 @@ Open Backdrops to choose a scene. Search by scene or layer name. Try Village wit
 
 Use Add property on a game, level or object to give it a number, text or a yes/no value. You can show a property during play, give it a label and choose which numbers change on pickup or damage. Try Python events with the keyboard or screen controls. During play choose What happened? to read recent activity, or add a log call in Python. Script errors link to their source line when available.
 
+## Make an object chase the player
+
+Select Slime or Security Bot under Objects. In Add behaviour choose **Walk towards player** to replace Patrol. Set Speed in pixels per second. In a platformer, the walker lands on the ground and turns towards the player. It stops at a wall or ledge and cannot jump. In a top-down game it moves on both axes and stops at solid tiles. It follows the player directly, so it can get stuck behind obstacles.
+
+Choose **Fly towards player** to cross gaps and pass through walls. Both choices keep other behaviours such as Hazard and Stomp. Turn off Screen layer on a placed copy to let it move. The level needs a Player or Explorer. In Python use `self.speed` to change speed or `on_collision(other)` to react to contact. Check Log to see why a walker stopped.
+
 ## Playtest starters
 
 Choose Files to create an editable starter or use a direct link. Direct links reopen that browser’s saved example. Files creates a fresh copy. Tap Play to start and Stop to edit.

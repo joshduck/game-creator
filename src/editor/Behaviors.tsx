@@ -2,7 +2,9 @@ import { Zap } from "lucide-react";
 import { useMemo } from "react";
 import { inspect } from "../python/inspect";
 import {
+  acceptsTouch,
   effectsOf,
+  followsPlayer,
   info,
   partsOf,
   type Role,
@@ -21,16 +23,18 @@ export function Behaviors({
   edit,
   code,
   screen,
+  hasPlayer,
 }: {
   def: Definition;
   edit: Edit;
   code: (line?: number) => void;
   screen: boolean;
+  hasPlayer: boolean;
 }) {
   const scan = useMemo(() => inspect(def.code), [def.code]);
   const role = roleOf(def);
   const active = effectsOf(def);
-  const playable = role === "Still" || role === "Patrol";
+  const playable = acceptsTouch(role);
   const parts = partsOf(def);
   function change(part: Role | Effect, add: boolean) {
     edit((g) => {
@@ -47,6 +51,12 @@ export function Behaviors({
         <div className="parts">
           {!parts.length && !scan.handlers.length && (
             <p>Stays still. Add a behaviour or write code.</p>
+          )}
+          {!screen && !hasPlayer && followsPlayer(role) && (
+            <p>Add a Player or Explorer to this level so I have someone to follow.</p>
+          )}
+          {screen && followsPlayer(role) && (
+            <p>Turn off Screen layer on this copy to let it move.</p>
           )}
           {def.contact && (
             <p>
@@ -96,7 +106,7 @@ export function Behaviors({
             <option value="">＋ Add behaviour</option>
             <optgroup label="Movement or role · pick one">
               {roles
-                .filter((x) => x !== role)
+                .filter((x) => x !== role && !(screen && followsPlayer(x)))
                 .map((x) => (
                   <option key={x} value={x}>
                     {x} · {info[x]}

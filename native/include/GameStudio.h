@@ -17,6 +17,9 @@ void studio_move_to(double x, double y, double vertical_velocity);
 // Copy them before the next call. Rust owns the returned memory.
 const double *studio_advance(int32_t dx, int32_t dy, bool jump,
                              double speed, double power, bool flying);
+// Read x, y, falling velocity and obstacle (0 clear, 1 wall, 2 edge) before the next call.
+const double *studio_pursue(double x, double y, double vy, double width, double height,
+                            double speed, bool fly, bool top_down);
 double studio_patrol_x(double x, double speed, double radius, uint32_t time);
 
 #ifdef __cplusplus

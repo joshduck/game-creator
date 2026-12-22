@@ -7,6 +7,8 @@ export const behaviors = [
   "Player",
   "Explorer",
   "Patrol",
+  "Walk towards player",
+  "Fly towards player",
   "Collect",
   "Hazard",
   "Exit",

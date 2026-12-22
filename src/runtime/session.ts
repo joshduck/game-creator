@@ -1,6 +1,14 @@
 import wasm from "../../target/wasm32-unknown-unknown/release/studio_engine.wasm?url";
 import { dimensions, paintItem, scenery, terrain } from "../editor/art";
-import { effectsOf, info, partsOf, roleOf, settingsOf, togglePart } from "../editor/behaviors";
+import {
+  effectsOf,
+  followsPlayer,
+  info,
+  partsOf,
+  roleOf,
+  settingsOf,
+  togglePart,
+} from "../editor/behaviors";
 import {
   copyName,
   type Definition,
@@ -33,6 +41,16 @@ type Physics = {
     fly: boolean,
   ) => number;
   move_to: (x: number, y: number, vy: number) => void;
+  pursue: (
+    x: number,
+    y: number,
+    vy: number,
+    width: number,
+    height: number,
+    speed: number,
+    fly: boolean,
+    topDown: boolean,
+  ) => number;
   patrol_x: (x: number, speed: number, range: number, time: number) => number;
 };
 export async function physics(url = wasm) {
@@ -181,6 +199,9 @@ export class Session {
     this.notice = { text: text.slice(0, 120), at: this.time };
   }
   hidden = new Set<string>();
+  private falling = new Map<string, number>();
+  private blockedBy = new Map<string, number>();
+  private pursuitState?: Float64Array;
   private startPos = new Map<string, number>();
   private regions = new Map<number, Item[]>();
   private nearby: Item[] = [];
@@ -243,6 +264,8 @@ export class Session {
     this.taps = [];
     this.moving.clear();
     this.startPos.clear();
+    this.falling.clear();
+    this.blockedBy.clear();
     this.hidden.clear();
     this.regions.clear();
     this.lastHit.clear();
@@ -494,7 +517,10 @@ export class Session {
     for (const item of this.nearby) {
       const def = this.definition(item);
       if (!def || item === p || this.hidden.has(item.id)) continue;
-      if (def.behavior === "Patrol") {
+      if (p && !item.screen && followsPlayer(def.behavior) && !this.moving.has(item.id)) {
+        this.pursue(item, def);
+        if (this.hidden.has(item.id)) continue;
+      } else if (def.behavior === "Patrol") {
         const clock = this.patrolClocks.get(item.id);
         if (clock?.pausedAt === undefined)
           item.x = this.body.patrol_x(
@@ -530,6 +556,46 @@ export class Session {
     this.lastHit = hits;
     this.scripts?.flush(false, Boolean(this.next));
     if (!this.end) this.transition();
+  }
+  private pursue(item: Item, def: Definition) {
+    const { w, h } = dimensions(def, item);
+    const fly = def.behavior === "Fly towards player";
+    const ptr = this.body.pursue(
+      item.x,
+      item.y,
+      this.falling.get(item.id) ?? 0,
+      w,
+      h,
+      num(item.props.speed, fly ? 55 : 40),
+      fly,
+      this.flying,
+    );
+    // Read the shared motion result before another actor can replace it.
+    let state = this.pursuitState;
+    if (!state || state.buffer !== this.body.memory.buffer || state.byteOffset !== ptr) {
+      state = this.pursuitState = new Float64Array(this.body.memory.buffer, ptr, 4);
+    }
+    const obstacle = state[3] ?? 0;
+    // Log a change once, rather than the same wall on every simulation tick.
+    if ((this.blockedBy.get(item.id) ?? 0) !== obstacle) {
+      if (obstacle) {
+        this.blockedBy.set(item.id, obstacle);
+        this.log(
+          this.name(item) + (obstacle === 1 ? " stopped at a wall" : " stopped at an edge"),
+          item,
+          "Walk towards player stays on the ground. Try Fly towards player to go across.",
+        );
+      } else this.blockedBy.delete(item.id);
+    }
+    const vy = state[2] ?? 0;
+    if (vy) this.falling.set(item.id, vy);
+    else this.falling.delete(item.id);
+    if ((state[1] ?? 0) > this.level.height) {
+      this.hidden.add(item.id);
+      this.falling.delete(item.id);
+      return;
+    }
+    this.relocate(item, state[0] ?? item.x, state[1] ?? item.y);
   }
   relocate(item: Item, x: number, y: number) {
     const bucket = (x: number, y: number) => Math.floor(x / 384) + Math.floor(y / 216) * 100000;
@@ -632,7 +698,8 @@ export class Session {
         const def = this.definition(item);
         if (!def || item === this.player || item.screen !== screen || this.hidden.has(item.id))
           continue;
-        paintItem(g, item, def, this.cam, false, this.time, false, this.top);
+        const flip = followsPlayer(def.behavior) && !!this.player && this.player.x < item.x;
+        paintItem(g, item, def, this.cam, false, this.time, flip, this.top);
       }
       if (!screen && this.player && this.immunity % 8 < 5) {
         const def = this.game.objects[this.player.object];

@@ -1,0 +1,143 @@
+import { useState } from "react";
+import { image, scenery } from "./art";
+import { distant, type Layers, nearby, presets, skies } from "./landscape";
+import { type Game, type Level, type Theme, themes } from "./model";
+import { Thumb } from "./ui";
+
+const samples = new Map<Theme, HTMLCanvasElement>();
+function sample(theme: Theme) {
+  const old = samples.get(theme);
+  if (old) return old;
+  const c = document.createElement("canvas");
+  c.width = 384;
+  c.height = 216;
+  const g = c.getContext("2d");
+  if (g) scenery(g, theme, 0);
+  samples.set(theme, c);
+  return c;
+}
+export function Backdrops({
+  game,
+  level,
+  change,
+}: {
+  game: Game;
+  level: Level;
+  change: (fn: (l: Level) => void) => void;
+}) {
+  const config: Layers = level.backdrop ?? presets[level.theme];
+  const [mix, show] = useState(!!level.backdrop);
+  function update(patch: Partial<Layers>) {
+    change((l) => {
+      l.backdrop = { ...config, ...patch };
+    });
+  }
+  const def = game.objects[config.stamp ?? ""];
+  return (
+    <div className="backdrops">
+      <div className="pair">
+        <button type="button" aria-pressed={!mix} className="soft" onClick={() => show(false)}>
+          Scenes
+        </button>
+        <button type="button" aria-pressed={mix} className="soft" onClick={() => show(true)}>
+          Mix layers
+        </button>
+      </div>
+      {!mix ? (
+        <>
+          <p>Pick a scene, then mix layers to make it yours.</p>
+          <div className="catalog">
+            {themes.map((t) => (
+              <button
+                type="button"
+                key={t}
+                aria-pressed={!level.backdrop && level.theme === t}
+                onClick={() =>
+                  change((l) => {
+                    l.theme = t;
+                    delete l.backdrop;
+                  })
+                }
+              >
+                <span>
+                  <Thumb img={sample(t)} />
+                </span>
+                {t}
+              </button>
+            ))}
+          </div>
+          <p>Paint a floor in Terrain. Backdrops are pictures.</p>
+        </>
+      ) : (
+        <>
+          <p>Build from the sky forward. The closer layers glide faster as you move.</p>
+          {(
+            [
+              ["sky", "1 · Sky", skies],
+              ["far", "2 · Far away", distant],
+              ["near", "3 · Up close", nearby],
+            ] as const
+          ).map(([key, title, choices]) => (
+            <label key={key}>
+              {title}
+              <select value={config[key]} onChange={(e) => update({ [key]: e.target.value })}>
+                {choices.map((name) => (
+                  <option key={name}>{name}</option>
+                ))}
+              </select>
+            </label>
+          ))}
+          <label>
+            4 · Repeat a picture
+            <select
+              value={config.stamp ?? ""}
+              onChange={(e) => update({ stamp: e.target.value || undefined })}
+            >
+              <option value="">None</option>
+              {Object.values(game.objects)
+                .sort(
+                  (a, b) => Number(!!b.pixels) - Number(!!a.pixels) || a.name.localeCompare(b.name),
+                )
+                .map((o) => (
+                  <option key={o.id} value={o.id}>
+                    {o.name}
+                  </option>
+                ))}
+            </select>
+          </label>
+          {def ? (
+            <>
+              <div className="portrait">
+                <Thumb img={image(def)} />
+              </div>
+              {(
+                [
+                  ["base", "Height", 48, 216, 173, 1],
+                  ["spacing", "Spacing", 32, 384, 96, 8],
+                  ["size", "Size", 1, 4, 2, 1],
+                  ["speed", "Scroll speed", 0, 100, 50, 5],
+                ] as const
+              ).map(([key, title, min, max, value, step]) => (
+                <label key={key}>
+                  {title} · {config[key] ?? value}
+                  {key === "speed" ? "%" : key === "size" ? "×" : " px"}
+                  <input
+                    type="range"
+                    min={min}
+                    max={max}
+                    step={step}
+                    value={config[key] ?? value}
+                    aria-label={title}
+                    onChange={(e) => update({ [key]: Number(e.target.value) })}
+                  />
+                </label>
+              ))}
+            </>
+          ) : (
+            <p>Try Pine, or use Objects → Draw new to make your own picture.</p>
+          )}
+        </>
+      )}
+    </div>
+  );
+}

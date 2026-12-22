@@ -690,3 +690,27 @@
 .catalog canvas.thumb {
   max-height: 100%;
 }
+.backdrops select,
+.backdrops input {
+  width: 100%;
+  display: block;
+  min-height: 44px;
+  margin: 4px 0 10px;
+}
+.backdrops label {
+  font-weight: 650;
+  font-size: 14px;
+}
+.backdrops .pair button {
+  padding: 0 6px;
+}
+.backdrops .catalog {
+  grid-template-columns: 1fr;
+}
+.backdrops .catalog button span {
+  height: auto;
+}
+.backdrops .catalog canvas.thumb {
+  width: 100%;
+  height: auto;
+}

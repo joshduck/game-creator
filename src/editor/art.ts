@@ -1,3 +1,5 @@
+import { catalogue, originals } from "../pack";
+import { raster } from "../pack/ink";
 import {
   blob,
   cat,
@@ -40,31 +42,9 @@ const palette = {
 function icon(pattern: string) {
   return sprite(pattern.split("/"), palette);
 }
-export const images: Record<Art, HTMLCanvasElement> = {
-  Cat: cat,
+const images: Partial<Record<Art, HTMLCanvasElement>> = {
   Star: star,
   Flowers: flowers,
-  Slime: icon(
-    ".....####..##.../....#llgg##l#.../....##gghhg#..../...##ggggg##..../..#llggggggg#.../.#lwggggggggg#../.#lgg#gggg#gg#../#gggg#gggg#ggg#./#ggppgg##ggppg#./#hgggggggggggh#./.##hhhhhhhhh##../...#########....",
-  ),
-  Heart: icon(
-    ".###...###./#wrr#.#rrr#/#wprr#rrrr#/#rrrrrrrrr#/.#rrrrrrr#./..#rrrrr#../...#rrr#.../....#r#..../.....#.....",
-  ),
-  Door: icon(
-    "....#####..../..##yoyoy##../.#yoyoyoyoy#./.#oy#####yo#./#yy#obobo#yy#/#oo#obobo#oo#/#yy#bbbbb#yy#/#oo#obobo#oo#/#yy#oboyo#yy#/#oo#obobo#oo#/#yy#obobo#yy#/#oo#bbbbb#oo#/#yy#obobo#yy#/#oo#obobo#oo#/#############",
-  ),
-  Fish: icon(
-    "......####..../.....#aaaa##../##..#awwaaaa#./#a##aaaaaa#a#./.#aaaaaaaaaaa#/#a##avvvvvva#./##..##aaa###../......###.....",
-  ),
-  Spring: icon(
-    ".##########./#wpprrrrrrr#/############/..#awwwwa#../...######.../..#awwwwa#../...######.../.#vvvvvvvv#./.##########.",
-  ),
-  Flag: icon(
-    ".##........./#yy#......../.###########/.#w#rwwwrr#./.#w#rrwrr#../.#w#rrrrrr#./.#w#########/.#w#......../.#w#......../.#w#......../.#w#......../.#w#......../.#w#......../.#w#......../.###........",
-  ),
-  Bee: icon(
-    "...##.##.../..#wa#aw#../..#wa#aw#../..#######../.#yy#yyyy#./##yy#yw#yy#/.#yy#yyoyy#/..#######..",
-  ),
   Gem: icon(
     "..#######../.#aatattt#./#awaatattv#/###########/.#aavatvv#./..#avatv#.../...#vat#..../....#v#...../.....#......",
   ),
@@ -72,9 +52,6 @@ export const images: Record<Art, HTMLCanvasElement> = {
     rect(g, "#875237", 15, 40, 8, 14);
     pine(g, 19, 5 + 44, 48, "#27614c", "#3b9c61");
   }),
-  Mushroom: icon(
-    "....#####..../...#rrwrr#.../..#rwwwrrr#../.#rrrwrrwwr#./.#wwrrrrrrr#./#rwwrrrwrrrr#/#############/....#www#..../....#wyw#..../....#####....",
-  ),
   Bush: surface(30, 18, (g) => {
     for (const x of [8, 22, 15]) {
       blob(g, "#24714e", x, x === 15 ? 8 : 12, 8, 7);
@@ -82,12 +59,8 @@ export const images: Record<Art, HTMLCanvasElement> = {
       blob(g, "#a1d83a", x - 2, x === 15 ? 4 : 9, 4, 2);
     }
   }),
-  Butterfly: icon("##......##/#t#....#t#/#pt#..#tp#/#ppt##tpp#/.###bb###./.#pt##tp#./..##..##.."),
   Fence: icon(
     ".##....##./.oo....oo./##########/oyoyoyoyoy/##########/.oo....oo./##########/oyoyoyoyoy/##########/.oo....oo.",
-  ),
-  Box: icon(
-    "###########/#yyyyyyyyy#/#yoooooooy#/#yboooooby#/#yoboooboy#/#yoobobooy#/#yoooboooy#/#yoobobooy#/#yoboooboy#/#yboooooby#/#yyyyyyyyy#/###########",
   ),
   Button: icon(
     ".###########./#ttttttttttt#/#vvvvvwvvvvv#/#vvvvvwwvvvv#/#vvvvvwwwvvv#/#vvvvvwwvvvv#/#vvvvvwvvvvv#/#vvvvvvvvvvv#/.###########.",
@@ -97,27 +70,23 @@ export const images: Record<Art, HTMLCanvasElement> = {
   ),
 };
 const custom = new WeakMap<string[], HTMLCanvasElement>();
-const blink = surface(24, 20, (g) => {
-  g.drawImage(cat, 0, 0);
-  for (const x of [13, 20]) {
-    rect(g, "#fca048", x, 7, 2, 1);
-    rect(g, "#542f41", x - 1, 8, 3, 1);
-  }
-});
-const flap = surface(10, 7, (g) => g.drawImage(images.Butterfly, 3, 0, 5, 7));
+export function artwork(art: Art) {
+  return originals[art] ?? catalogue[art]?.art;
+}
 export function image(def: Definition, tick = 0) {
   if (!def.pixels) {
-    if (def.art === "Cat" && tick % 211 > 201) return blink;
-    if (def.art === "Butterfly" && tick % 16 > 7) return flap;
-    return images[def.art];
+    const builtIn = artwork(def.art);
+    if (builtIn) return raster(builtIn, Math.floor(tick / builtIn.speed));
+    return images[def.art] ?? cat;
   }
   const frame = Math.floor(tick / 9) % ((def.frames?.length ?? 0) + 1);
   const pixels = def.frames?.[frame - 1] ?? def.pixels;
   const existing = custom.get(pixels);
   if (existing) return existing;
-  const result = surface(24, 24, (g) => {
+  const width = def.pixelWidth ?? 24;
+  const result = surface(width, def.pixelHeight ?? 24, (g) => {
     pixels.forEach((color, i) => {
-      if (color) rect(g, color, i % 24, Math.floor(i / 24), 1, 1);
+      if (color) rect(g, color, i % width, Math.floor(i / width), 1, 1);
     });
   });
   custom.set(pixels, result);
@@ -176,26 +145,10 @@ export function terrain(g: G, level: Level, cam: number) {
     }
 }
 export function dimensions(def: Definition) {
-  const scale = def.pixels
-    ? 1
-    : ((
-        {
-          Door: 2,
-          Flag: 2,
-          Slime: 1.5,
-          Bee: 1.5,
-          Mushroom: 1.5,
-          Box: 2,
-          Heart: 1.5,
-          Fish: 1.5,
-          Spring: 1.5,
-          Butterfly: 1.5,
-        } as Partial<Record<Art, number>>
-      )[def.art] ?? 1);
   const img = image(def);
   return def.behavior === "Button" || def.behavior === "Label"
     ? { w: 104, h: 28 }
-    : { w: Math.round(img.width * scale), h: Math.round(img.height * scale) };
+    : { w: img.width, h: img.height };
 }
 
 export function paintItem(
@@ -236,7 +189,7 @@ export function paintItem(
       def.behavior === "Collect" || def.art === "Butterfly"
         ? Math.round(2 * Math.sin(tick / 12))
         : 0;
-    g.drawImage(image(def, tick), left, -h + bob, w, h);
+    g.drawImage(image(def, tick), left, -h + bob);
   }
   if (selected) {
     g.strokeStyle = "#fff";

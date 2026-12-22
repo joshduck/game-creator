@@ -45,3 +45,7 @@ Open Files → Blank game → Guide. Add the grass floor, place a cat above the 
 Open Game to move the direction buttons to your right hand, enlarge the buttons or hide the hearts and score. These choices travel with the project and exported player. Start game works even when the clapperboard is hidden on a narrow screen.
 
 For iPad backups, use Files → Save to Files and choose iCloud Drive. If Safari only offers downloads, choose Export project and move the download in the Files app. See [backups and recovery](docs/projects.md) before changing devices.
+
+## Cozy Cats library
+
+Use Category inside Objects or Assets to pick a family or search across the library by name or behavior. Built-in art uses whole pixels and transparent silhouettes at the exact size drawn in the level. Pixel Studio creates new art on a 24 × 24 grid and keeps the native size of existing sprites, including all animation frames. Older projects gain missing designs when opened, while existing definitions, placements and edits keep their IDs. The artwork in src/pack is original to Game Studio.

@@ -10,7 +10,7 @@ import {
   Upload,
 } from "lucide-react";
 import { type PointerEvent, useEffect, useRef, useState } from "react";
-import { image } from "./art";
+import { artwork, image } from "./art";
 import type { Definition } from "./model";
 import { Modal } from "./ui";
 import "./pixel.css";
@@ -29,19 +29,20 @@ const colors = [
   "#94d943",
   "#87462f",
 ];
-const empty = () => Array<string>(576).fill("");
-function read(source: HTMLCanvasElement | ImageBitmap) {
+const blank = (size: number) => Array<string>(size).fill("");
+function read(source: HTMLCanvasElement | ImageBitmap, width: number, height: number) {
   const c = document.createElement("canvas");
-  c.width = c.height = 24;
+  c.width = width;
+  c.height = height;
   const g = c.getContext("2d");
-  if (!g) return empty();
-  const ratio = Math.min(24 / source.width, 24 / source.height);
+  if (!g) return blank(width * height);
+  const ratio = Math.min(width / source.width, height / source.height);
   const w = Math.round(source.width * ratio),
     h = Math.round(source.height * ratio);
   g.imageSmoothingEnabled = false;
-  g.drawImage(source, Math.floor((24 - w) / 2), 24 - h, w, h);
-  const data = g.getImageData(0, 0, 24, 24).data;
-  return empty().map((_, i) =>
+  g.drawImage(source, Math.floor((width - w) / 2), height - h, w, h);
+  const data = g.getImageData(0, 0, width, height).data;
+  return blank(width * height).map((_, i) =>
     (data[i * 4 + 3] ?? 0) < 128
       ? ""
       : "#" +
@@ -52,12 +53,12 @@ function read(source: HTMLCanvasElement | ImageBitmap) {
 }
 function draw(c: HTMLCanvasElement | null, pixels: string[]) {
   const g = c?.getContext("2d");
-  if (!g) return;
-  g.clearRect(0, 0, 24, 24);
+  if (!g || !c) return;
+  g.clearRect(0, 0, c.width, c.height);
   pixels.forEach((color, i) => {
     if (color) {
       g.fillStyle = color;
-      g.fillRect(i % 24, Math.floor(i / 24), 1, 1);
+      g.fillRect(i % c.width, Math.floor(i / c.width), 1, 1);
     }
   });
 }
@@ -71,8 +72,15 @@ export function Pixel({
   save: (definition: Definition) => void;
   close: () => void;
 }) {
+  const { width, height } = image(object);
+  const size = width * height;
+  const native = artwork(object.art);
   const [current, set] = useState<Snapshot>(() => ({
-    frames: [object.pixels ?? read(image(object)), ...(object.frames ?? [])],
+    frames: object.pixels
+      ? [object.pixels, ...(object.frames ?? [])]
+      : Array.from({ length: native?.frames ?? 1 }, (_, i) =>
+          read(image(object, i * (native?.speed ?? 1)), width, height),
+        ),
     index: 0,
   }));
   const [name, rename] = useState(object.name);
@@ -84,7 +92,7 @@ export function Pixel({
     preview = useRef<HTMLCanvasElement>(null);
   const stroke = useRef<{ from: number; pixels: string[] } | null>(null);
   const { frames, index } = current;
-  const page = frames[index] ?? empty();
+  const page = frames[index] ?? blank(size);
   function apply(next: Snapshot) {
     remember([...past.slice(-39), current]);
     ahead([]);
@@ -103,20 +111,20 @@ export function Pixel({
   }, [frames]);
   function at(e: PointerEvent<HTMLCanvasElement>) {
     const r = e.currentTarget.getBoundingClientRect();
-    const x = Math.floor(((e.clientX - r.left) * 24) / r.width),
-      y = Math.floor(((e.clientY - r.top) * 24) / r.height);
-    return x < 0 || x >= 24 || y < 0 || y >= 24 ? -1 : x + 24 * y;
+    const x = Math.floor(((e.clientX - r.left) * width) / r.width),
+      y = Math.floor(((e.clientY - r.top) * height) / r.height);
+    return x < 0 || x >= width || y < 0 || y >= height ? -1 : x + width * y;
   }
   function paint(e: PointerEvent<HTMLCanvasElement>) {
     const line = stroke.current,
       to = at(e);
     if (!line || to < 0) return;
     const { pixels, from } = line;
-    const dx = (to % 24) - (from % 24),
-      dy = Math.floor(to / 24) - Math.floor(from / 24);
+    const dx = (to % width) - (from % width),
+      dy = Math.floor(to / width) - Math.floor(from / width);
     const steps = Math.max(1, Math.abs(dx), Math.abs(dy));
     for (let i = 0; i <= steps; i++)
-      pixels[from + Math.round((dx * i) / steps) + 24 * Math.round((dy * i) / steps)] =
+      pixels[from + Math.round((dx * i) / steps) + width * Math.round((dy * i) / steps)] =
         tool === "Erase" ? "" : color;
     line.from = to;
     draw(canvas.current, pixels);
@@ -131,11 +139,11 @@ export function Pixel({
       const queue = [from];
       while (queue.length) {
         const k = queue.pop();
-        if (k === undefined || k < 0 || k >= 576 || pixels[k] !== prev) continue;
+        if (k === undefined || k < 0 || k >= size || pixels[k] !== prev) continue;
         pixels[k] = color;
-        queue.push(k - 24, k + 24);
-        if (k % 24) queue.push(k - 1);
-        if (k % 24 < 23) queue.push(k + 1);
+        queue.push(k - width, k + width);
+        if (k % width) queue.push(k - 1);
+        if (k % width < width - 1) queue.push(k + 1);
       }
       replace(pixels);
     } else {
@@ -147,12 +155,23 @@ export function Pixel({
   return (
     <Modal title="Pixel studio" close={close}>
       <div className="pixelStudio">
-        <div className="paintGrid">
+        <div
+          className="paintGrid"
+          style={
+            {
+              aspectRatio: width + "/" + height,
+              maxWidth: "calc(65svh * " + width + " / " + height + ")",
+              backgroundSize: 200 / width + "% " + 200 / height + "%",
+              "--cell-width": 100 / width + "%",
+              "--cell-height": 100 / height + "%",
+            } as React.CSSProperties
+          }
+        >
           <canvas
             aria-label="Draw pixels"
             ref={canvas}
-            width="24"
-            height="24"
+            width={width}
+            height={height}
             onPointerDown={start}
             onPointerMove={(e) => {
               if (e.isPrimary) paint(e);
@@ -248,7 +267,7 @@ export function Pixel({
                 choose("Draw");
               }}
             />
-            <button className="plain" type="button" onClick={() => replace(empty())}>
+            <button className="plain" type="button" onClick={() => replace(blank(size))}>
               Clear
             </button>
             <label className="file">
@@ -268,7 +287,7 @@ export function Pixel({
                     )
                       throw Error();
                     const bmp = await createImageBitmap(file);
-                    replace(read(bmp));
+                    replace(read(bmp, width, height));
                     bmp.close();
                   } catch {
                     alert("Choose a PNG, JPEG or WebP under 6 MB.");
@@ -278,7 +297,7 @@ export function Pixel({
             </label>
           </div>
           <div className="row">
-            <canvas ref={preview} width="24" height="24" className="flipbook" />
+            <canvas ref={preview} width={width} height={height} className="flipbook" />
             <span>
               Frame {index + 1} / {frames.length}
             </span>
@@ -325,6 +344,8 @@ export function Pixel({
                 ...object,
                 name: name.trim() || object.name,
                 pixels: frames[0],
+                pixelWidth: width,
+                pixelHeight: height,
                 frames: frames.slice(1),
               })
             }

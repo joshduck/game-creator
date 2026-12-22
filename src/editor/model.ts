@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { catalogue, packIds } from "../pack";
 
 export const behaviors = [
   "Player",
@@ -36,6 +37,7 @@ export const artNames = [
   "Bush",
   "Fence",
   "Box",
+  ...packIds,
 ] as const;
 const id = z
   .string()
@@ -49,11 +51,16 @@ const props = z.record(
   z.union([z.boolean(), z.number(), z.string().max(500)]),
 );
 const scope = z.object({ id, name: z.string().max(80), props, code: z.string().max(100000) });
-const picture = z.array(z.string().regex(/^(#[0-9a-fA-F]{6})?$/)).length(576);
+const picture = z
+  .array(z.string().regex(/^(#[0-9a-fA-F]{6})?$/))
+  .min(1)
+  .max(128 * 128);
 const definition = scope.extend({
   behavior: z.enum(behaviors),
   art: z.enum(artNames),
   pixels: picture.optional(),
+  pixelWidth: z.int().min(1).max(128).optional(),
+  pixelHeight: z.int().min(1).max(128).optional(),
   frames: z.array(picture).optional(),
 });
 const placement = z.object({
@@ -130,13 +137,30 @@ const defaults: Partial<Record<Art, [Behavior, Props]>> = {
   Box: ["Still", {}],
 };
 
+function addPack(objects: Game["objects"], taken = new Set<string>()) {
+  for (const id of packIds) {
+    const entry = catalogue[id];
+    if (entry && !objects[id] && !taken.has(id))
+      objects[id] = {
+        id,
+        art: id,
+        name: id.replace(/([a-z])([A-Z])/g, "$1 $2"),
+        behavior: entry.behavior,
+        code: "",
+        props: { ...entry.props },
+      };
+  }
+}
+
 export function fresh(starter: boolean): Game {
   const level = emptyLevel(starter ? "Sunny Meadow" : "Level 1");
   const objects: Game["objects"] = {};
   for (const art of artNames) {
+    if (catalogue[art]) continue;
     const [behavior, props] = defaults[art] ?? ["Decoration", {}];
     objects[art] = { id: art, name: art, art, behavior, props: { ...props }, code: "" };
   }
+  addPack(objects);
   const game: Game = {
     version: 1,
     id: uid(),
@@ -248,6 +272,9 @@ export function parseProject(input: unknown) {
   for (const [key, obj] of Object.entries(game.objects)) {
     if (key !== obj.id) throw Error("Mismatched object");
     register(key);
+    const size = (obj.pixelWidth ?? 24) * (obj.pixelHeight ?? 24);
+    if ((obj.pixels && obj.pixels.length !== size) || obj.frames?.some((f) => f.length !== size))
+      throw Error("Invalid frame dimensions");
   }
   if (!game.levels.some((l) => l.id === game.entry)) throw Error("Missing first level");
   for (const l of game.levels) {
@@ -258,6 +285,7 @@ export function parseProject(input: unknown) {
         throw Error("Invalid placement");
     }
   }
+  addPack(game.objects, ids);
   return game;
 }
 

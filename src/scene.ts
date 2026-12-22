@@ -10,6 +10,7 @@ export function surface(width: number, height: number, paint: (g: G) => void) {
   canvas.height = height;
   const g = canvas.getContext("2d");
   if (!g) throw Error("Canvas unavailable");
+  g.imageSmoothingEnabled = false;
   paint(g);
   return canvas;
 }

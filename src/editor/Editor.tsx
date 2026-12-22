@@ -32,6 +32,7 @@ import {
   X,
 } from "lucide-react";
 import { lazy, type PointerEvent, Suspense, useRef, useState } from "react";
+import { group } from "../pack";
 import { Player } from "../runtime/Player";
 import { blocks, image, scenery } from "./art";
 import { bound, Canvas, coords, type Tool } from "./Canvas";
@@ -87,6 +88,7 @@ export function Editor() {
   const [coding, code] = useState("");
   const [playing, play] = useState("");
   const [files, showFiles] = useState(false);
+  const [filter, category] = useState("");
   const [query, search] = useState("");
   const [clipboard, copy] = useState<Item>();
   const [collapsed, collapse] = useState(false);
@@ -140,6 +142,7 @@ export function Editor() {
   function section(p: Panel) {
     collapse(false);
     setPanel(p);
+    category("");
     search("");
     activate("Select");
   }
@@ -214,10 +217,17 @@ export function Editor() {
     if (x >= 0 && x < 384 && y >= 0 && y < 216) place(id, x, y);
   }
   const showObjects = panel === "Objects" || panel === "Assets";
-  const filtered = Object.values(game.objects).filter(
+  const library = Object.values(game.objects).filter(
+    (o) => (panel === "Assets") === (o.behavior === "Decoration"),
+  );
+  const sectionOf = (o: Definition) => (o.pixels || o.id !== o.art ? "My art" : group(o.art));
+  const groups = Array.from(new Set(library.map(sectionOf)));
+  const filtered = library.filter(
     (o) =>
-      (panel === "Assets") === (o.behavior === "Decoration") &&
-      o.name.toLowerCase().includes(query.toLowerCase()),
+      (!filter || sectionOf(o) === filter) &&
+      (o.name + " " + sectionOf(o) + " " + o.behavior)
+        .toLowerCase()
+        .includes(query.toLowerCase().trim()),
   );
   function scopeProps(props: Props) {
     edit((g) => {
@@ -312,6 +322,7 @@ export function Editor() {
             });
             draw(undefined);
             if (isNew) {
+              category("");
               search("");
               pick(next.id);
             }
@@ -361,7 +372,10 @@ export function Editor() {
                   <input
                     placeholder={"Search " + panel.toLowerCase()}
                     value={query}
-                    onChange={(e) => search(e.target.value)}
+                    onChange={(e) => {
+                      category("");
+                      search(e.target.value);
+                    }}
                   />
                 </label>
                 <button
@@ -382,7 +396,24 @@ export function Editor() {
                   <Pencil size={17} />
                   Draw new
                 </button>
-                <h4>Cozy Cats</h4>
+                <select
+                  className="wide packFilter"
+                  aria-label="Category"
+                  value={filter}
+                  onChange={(e) => {
+                    category(e.target.value);
+                    search("");
+                  }}
+                >
+                  <option value="">
+                    All {panel.toLowerCase()} ({library.length})
+                  </option>
+                  {groups.map((name) => (
+                    <option value={name} key={name}>
+                      {name}
+                    </option>
+                  ))}
+                </select>
                 <div className="catalog">
                   {filtered.map((o) => (
                     <button

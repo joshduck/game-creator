@@ -158,7 +158,7 @@ export class Bridge {
           const [commands, trace, count, updates] = payload;
           if (!Array.isArray(commands) || commands.length > 1024 || !Array.isArray(trace))
             throw Error("Too many actions");
-          for (const s of trace.slice(-10)) this.run.log(String(s));
+          for (const entry of trace.slice(-200)) if (Array.isArray(entry)) this.describeEvent(entry);
           this.scheduled = Boolean(count);
           this.receiving = Boolean(updates);
           for (const command of commands) {
@@ -174,12 +174,49 @@ export class Bridge {
       },
     );
   }
+  private describeEvent([id, event, otherId, values, senderId]: unknown[]) {
+    const receiver = typeof id === "string" && this.map.get(id);
+    if (!receiver || typeof event !== "string" || typeof values !== "string") return;
+    const name = this.run.name(receiver);
+    const other = typeof otherId === "string" && this.map.get(otherId);
+    const sender = typeof senderId === "string" && this.map.get(senderId);
+    const input = other ? this.run.name(other) : values;
+    const detail = "on_" + event + "(" + input + ")";
+    if (sender) {
+      this.run.log(
+        this.run.name(sender) +
+          " sent “" +
+          event +
+          "” to " +
+          name +
+          (input ? " with " + input : ""),
+        receiver,
+        detail,
+      );
+      return;
+    }
+    const key =
+      input === "action" ? "Z" : input === "extra" ? "X" : input === "jump" ? "Space" : input;
+    const text = new Map([
+      ["key_press", "responded to pressing " + key],
+      ["key_release", "responded to releasing " + key],
+      ["collision", "ran its collision code with " + input],
+      ["collect", "picked up " + input],
+      ["start", "ran its starting code"],
+      ["tap", "ran its tap code"],
+      ["screen_tap", "saw a tap at " + input],
+      ["second", "ran its one-second timer"],
+      ["jump", "jumped"],
+      ["hurt", "got hurt"],
+    ]).get(event);
+    this.run.log(name + " " + (text ?? "ran “" + event + "”"), receiver, detail);
+  }
   private apply([op, id, key, value, extra]: unknown[]) {
     const obj = typeof id === "string" ? this.map.get(id) : undefined;
     if (!obj) return;
     if (op === "after" && typeof value === "string") this.run.after(obj, Number(key), value);
     if (op === "finish" && typeof key === "string") this.run.end = key.slice(0, 120) || "Finished";
-    if (op === "log") this.run.log(String(key));
+    if (op === "log") this.run.log(this.run.name(obj) + " logged “" + String(key) + "”", obj);
     if ("object" in obj) {
       if (op === "fly") this.run.move(obj, Number(key), Number(value), Number(extra));
       if (
@@ -196,10 +233,16 @@ export class Bridge {
         this.run.react(obj, key as Effect[]);
       }
     }
-    if (op === "sound" && typeof key === "string") this.run.sound.play(key);
+    if (op === "sound" && typeof key === "string") {
+      this.run.sound.play(key);
+      this.run.log(this.run.name(obj) + " played the “" + key + "” sound", obj);
+    }
     if (op === "jump" && obj === this.run.player && "x" in obj)
       this.run.body.move_to(obj.x, obj.y, -Math.max(0, Math.min(800, Number(key) || 0)));
-    if (op === "destroy" && "object" in obj) this.run.hidden.add(obj.id);
+    if (op === "destroy" && "object" in obj) {
+      this.run.hidden.add(obj.id);
+      this.run.log(this.run.name(obj) + " disappeared", obj);
+    }
     if (op === "load" && typeof key === "string") this.run.go(key);
     if (op === "restart") this.run.restart();
     if (op === "spawn" && typeof key === "string") {
@@ -230,11 +273,9 @@ export class Bridge {
       } else if (Object.hasOwn(obj.props, key)) {
         if (obj.props[key] !== value)
           this.run.log(
-            ("object" in obj ? this.run.definition(obj)?.name : obj.name) +
-              "." +
-              key +
-              " → " +
-              String(value),
+            this.run.name(obj) + " changed " + key + " → " + String(value),
+            obj,
+            "Was " + String(obj.props[key]),
           );
         obj.props[key] = value as Props[string];
       }

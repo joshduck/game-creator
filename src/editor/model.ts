@@ -82,6 +82,7 @@ const definition = scope.extend({
 const placement = z.object({
   id,
   object: id,
+  number: z.int().positive().max(1000000000).optional(),
   x: z.int().min(0).max(10000000),
   y: z.int().min(0).max(10000000),
   props,
@@ -168,6 +169,38 @@ export function emptyLevel(name: string): Level {
     music: false,
   };
 }
+// Display numbers are local to a level. Script names and permanent IDs never change.
+export function copyName(item: Item, def: Definition) {
+  return def.name + " " + (item.number ?? 1);
+}
+
+export function nextNumber(level: Level, object: string) {
+  return (
+    1 + level.items.reduce((n, i) => (i.object === object ? Math.max(n, i.number ?? 0) : n), 0)
+  );
+}
+
+// Reserve existing numbers before assigning missing ones in older projects.
+export function numberItems(level: Level) {
+  const last = new Map<string, number>();
+  const used = new Set<string>();
+  for (const i of level.items) {
+    const key = i.object + ":" + i.number;
+    if (!i.number || used.has(key)) {
+      i.number = undefined;
+      continue;
+    }
+    used.add(key);
+    last.set(i.object, Math.max(last.get(i.object) ?? 0, i.number));
+  }
+  for (const i of level.items) {
+    if (i.number) continue;
+    i.number = (last.get(i.object) ?? 0) + 1;
+    last.set(i.object, i.number);
+  }
+  return last;
+}
+
 export function createItem(object: string, x: number, y: number, screen = false): Item {
   return { id: uid(), object, x, y, screen, props: {} };
 }
@@ -378,6 +411,7 @@ export function parseProject(input: unknown) {
   if (!game.levels.some((l) => l.id === game.entry)) throw Error("Missing first level");
   for (const l of game.levels) {
     register(l.id);
+    numberItems(l);
     for (const item of l.items) {
       register(item.id);
       if (

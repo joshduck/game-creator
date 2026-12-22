@@ -105,5 +105,5 @@ test("outpost uses project counters, a script-driven bounce and a flying shot", 
   await expect(page.locator(".overlay h2")).toHaveText(/Dock reached/, { timeout: 25000 });
   await page.keyboard.up("ArrowRight");
   await page.locator(".historyPanel summary").click();
-  await expect(page.locator(".overlay pre")).toContainText("Bouncing Pad → Bounce");
+  await expect(page.locator(".overlay pre")).toContainText("Bouncing Pad 1 used behaviour Bounce");
 });

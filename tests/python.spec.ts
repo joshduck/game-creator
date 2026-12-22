@@ -105,6 +105,6 @@ def on_bonus(amount):
   await b("Run").click();
   await expect(page.locator(".hud")).toContainText("★ 9", { timeout: 10000 });
   await b("Pause").click();
-  await expect(page.locator("pre")).toContainText("Cozy Cats → Cat.party(8)");
-  await expect(page.locator("pre")).toContainText("Cat → Cozy Cats.bonus(9)");
+  await expect(page.locator("pre")).toContainText("Cozy Cats sent “party” to Cat 1 with 8");
+  await expect(page.locator("pre")).toContainText("Cat 1 sent “bonus” to Cozy Cats with 9");
 });

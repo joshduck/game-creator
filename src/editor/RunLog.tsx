@@ -1,6 +1,7 @@
 import { ScrollText, Search } from "lucide-react";
 import { useState } from "react";
 import type { Report } from "../runtime/Player";
+import { TraceRow } from "../runtime/TraceRow";
 import type { Game } from "./model";
 export function RunLog({
   run,
@@ -18,8 +19,8 @@ export function RunLog({
         <ScrollText size={44} />
         <h2>What happened?</h2>
         <p>
-          Tap <b>Play</b>, try something in your game, then tap <b>Stop</b>. Your last 60 events and
-          final values will appear here.
+          Tap <b>Play</b>, try something in your game, then tap <b>Stop</b>. Your last 200 events
+          and final values will appear here.
         </p>
         <p>
           Try <code>log("Hello", self.name)</code> in Python to leave yourself a clue.
@@ -33,7 +34,7 @@ export function RunLog({
       game.levels.find((l) => l.id === fault.id) ??
       (game.id === fault.id ? game : undefined));
   const matches = run.events.filter((e) =>
-    e.text.toLowerCase().includes(query.toLowerCase().trim()),
+    [e.text, e.detail, e.time].join(" ").toLowerCase().includes(query.toLowerCase().trim()),
   );
   return (
     <main className="runLog">
@@ -70,15 +71,9 @@ export function RunLog({
             </label>
           </div>
           <ol>
-            {matches.map((e) => {
-              const split = e.text.indexOf(" ");
-              return (
-                <li key={e.id}>
-                  <time>{e.text.slice(0, split)}</time>
-                  {e.text.slice(split + 1)}
-                </li>
-              );
-            })}
+            {matches.map((e) => (
+              <TraceRow entry={e} game={game} key={e.id} />
+            ))}
           </ol>
           {!matches.length && (
             <p>

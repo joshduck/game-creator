@@ -2,6 +2,7 @@ import wasm from "../../target/wasm32-unknown-unknown/release/studio_engine.wasm
 import { dimensions, paintItem, scenery, terrain } from "../editor/art";
 import { effectsOf, roleOf, togglePart } from "../editor/behaviors";
 import {
+  copyName,
   type Definition,
   decodeCell,
   type Effect,
@@ -9,6 +10,7 @@ import {
   type Game,
   type Item,
   type Level,
+  numberItems,
   type Props,
 } from "../editor/model";
 import type { Bridge } from "../python/bridge";
@@ -44,9 +46,26 @@ export type Status = {
 };
 export const num = (v: Props[string] | undefined, d: number) =>
   typeof v === "number" && Number.isFinite(v) ? v : d;
+export type LogEntry = {
+  id: number;
+  text: string;
+  time: string;
+  object?: string;
+  detail?: string;
+};
+const meaning: Record<Effect | "Patrol", string> = {
+  Patrol: "Walk back and forth",
+  Hazard: "Hurt the player on touch",
+  Stomp: "The player can jump on top to defeat it",
+  Collect: "Pick up and disappear",
+  Bounce: "Bounce the player up",
+  Exit: "Go to the next level",
+  Checkpoint: "Save a place to restart",
+};
 export class Session {
   scripts?: Bridge;
-  trace: { id: number; text: string }[] = [];
+  trace: LogEntry[] = [];
+  private numbers = new Map<string, number>();
   private serial = 0;
   game: Game;
   level!: Level;
@@ -64,12 +83,20 @@ export class Session {
   private moving = new Map<string, { item: Item; vx: number; vy: number; expires: number }>();
   private taps: [number, number][] = [];
   private keys: [string, boolean][] = [];
-  log(message: string) {
+  name(target: Game | Level | Item) {
+    if (!("object" in target)) return target.name;
+    const def = this.definition(target);
+    return def ? copyName(target, def) : "Object";
+  }
+  log(message: string, target?: Game | Level | Item, detail?: string) {
     this.trace.push({
       id: ++this.serial,
-      text: (this.time / 60).toFixed(1) + "s  " + message.slice(0, 150),
+      time: (this.time / 60).toFixed(1) + "s",
+      text: message.slice(0, 240),
+      object: target && "object" in target ? target.object : undefined,
+      detail: detail?.slice(0, 160),
     });
-    if (this.trace.length > 60) this.trace.shift();
+    if (this.trace.length > 200) this.trace.shift();
   }
   definition(item: Item) {
     return this.changed.get(item.id) ?? this.game.objects[item.object];
@@ -120,7 +147,16 @@ export class Session {
     }
     item.props = def.props;
     this.changed.set(item.id, def);
-    this.log(def.name + (enabled ? " added " : " removed ") + part);
+    const settings = Object.entries(props)
+      .map(([key, value]) => key + " " + value)
+      .join(", ");
+    this.log(
+      this.name(item) + (enabled ? " added behaviour " : " removed behaviour ") + part,
+      item,
+      enabled
+        ? [meaning[part as Effect | "Patrol"], settings].filter(Boolean).join(" · ")
+        : "This behaviour is off now",
+    );
   }
 
   jump = false;
@@ -169,6 +205,7 @@ export class Session {
       return;
     }
     this.level = structuredClone(original);
+    this.numbers = numberItems(this.level);
     this.propsAtEntry = { ...this.game.props };
     this.time = 0;
     this.log("Opened " + this.level.name);
@@ -257,6 +294,13 @@ export class Session {
     this.transition();
   }
   add(item: Item) {
+    item.number = (this.numbers.get(item.object) ?? 0) + 1;
+    this.numbers.set(item.object, item.number);
+    this.log(
+      this.name(item) + " appeared",
+      item,
+      "At x " + Math.round(item.x) + ", y " + Math.round(item.y),
+    );
     this.level.items.push(item);
     this.index(item);
     this.activeRegion = -1;
@@ -303,7 +347,7 @@ export class Session {
         y <= item.y + (item.screen ? 0 : 3) &&
         y >= item.y - h - (item.screen ? 0 : 3)
       ) {
-        this.log("Tapped " + def.name);
+        this.log("Tapped " + this.name(item), item);
         this.scripts?.event(item, "tap");
         if (def.behavior === "Button") this.reach(item);
         this.transition();
@@ -316,7 +360,7 @@ export class Session {
     const obj = kind === "damage" ? this.player : this.game;
     if (!key || !obj || typeof obj.props[key] !== "number") return;
     obj.props[key] += delta;
-    if (delta) this.log(key + " → " + obj.props[key]);
+    if (delta) this.log(this.name(obj) + " changed " + key + " → " + obj.props[key], obj);
     return obj.props[key];
   }
   damage(reset = false) {
@@ -414,7 +458,7 @@ export class Session {
       if (Math.abs(p.x - item.x) > w / 2 + 7 || p.y < item.y - h || p.y > item.y + 18) continue;
       hits.add(item.id);
       if (this.lastHit.has(item.id)) continue;
-      this.log((this.definition(p)?.name ?? "Player") + " touched " + def.name);
+      this.log(this.name(p) + " touched " + this.name(item), item, "Collision");
       this.scripts?.event(p, "collision", item);
       const action = def.contact ?? "Auto";
       if (action === "Auto" || action === "Script") this.scripts?.event(item, "collision", p);
@@ -455,7 +499,7 @@ export class Session {
     const p = this.player,
       def = this.definition(item);
     if (!p || !def || item === p) return;
-    if (parts.length) this.log(def.name + " → " + parts.join(" + "));
+    if (parts.length) this.log(this.name(item) + " used behaviour " + parts.join(" + "), item);
     const { h } = dimensions(def, item);
     if (parts.some((part) => part === "Stomp") && this.vy > 0 && p.y <= item.y - h + 10) {
       this.hidden.add(item.id);

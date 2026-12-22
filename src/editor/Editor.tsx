@@ -61,6 +61,7 @@ import {
   uid,
 } from "./model";
 import { matchesObject, ObjectLibrary } from "./ObjectLibrary";
+import { OrientationTools } from "./Orientation";
 import { type Drawing, Pixel } from "./Pixel";
 import { ProjectSettings } from "./ProjectSettings";
 import { RunLog } from "./RunLog";
@@ -359,9 +360,11 @@ export function Editor() {
         placed.number = 1;
         g.objects[id] = {
           ...def,
+          orientation: placed.orientation ?? def.orientation,
           id,
           name: (def.name + " copy").slice(0, 80),
         };
+        delete placed.orientation;
       }
     });
     editType(true);
@@ -1094,7 +1097,7 @@ export function Editor() {
             key={item?.id ?? def.id}
             title={item ? copyName(item, def) : def.name}
             kind={item ? "Placed object" : "Object Type"}
-            picture={<Thumb img={image(def)} />}
+            picture={<Thumb img={image(def, 0, item)} />}
             actions={
               <>
                 {item ? (
@@ -1191,6 +1194,13 @@ export function Editor() {
                     </p>
                   </div>
                 </Section>
+                <div className="settingGroup">
+                  <OrientationTools
+                    def={def}
+                    item={item}
+                    change={(orientation) => patch({ orientation })}
+                  />
+                </div>
                 <Section title="Position" icon={Move} tone="blue">
                   <div className="fieldPair">
                     <Field
@@ -1286,6 +1296,7 @@ export function Editor() {
                     value={def.name}
                     change={(v) => redefine({ name: String(v) || def.art })}
                   />
+                  <OrientationTools def={def} change={(orientation) => redefine({ orientation })} />
                 </div>
                 <Behaviors
                   hasPlayer={!!driving}

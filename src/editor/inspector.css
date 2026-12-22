@@ -455,3 +455,42 @@
 .inspector .identityFields:has(.typeCount) label.field {
   grid-area: 1 / 1;
 }
+
+.inspector .orientation {
+  border: none;
+  padding: 0;
+  margin: 0;
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+.inspector .identityFields .orientation {
+  margin-top: 10px;
+}
+.inspector .orientation legend {
+  padding: 0;
+  font-size: 14px;
+  font-weight: 750;
+  color: #383755;
+  margin-bottom: 7px;
+}
+.inspector .orientation > div {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+}
+.inspector .orientation .soft {
+  padding: 6px 1px;
+  gap: 4px;
+  flex-direction: column;
+  font-size: 13px;
+  line-height: 1.2;
+}
+.inspector .orientation .soft[aria-pressed="true"] {
+  background: var(--purple);
+  color: white;
+}
+.inspector .orientation .plain {
+  color: var(--purple);
+  width: 100%;
+  margin-top: 4px;
+}

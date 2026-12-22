@@ -10,7 +10,7 @@ import {
   Upload,
 } from "lucide-react";
 import { type PointerEvent, useEffect, useRef, useState } from "react";
-import { artwork, image } from "./art";
+import { artwork, rawImage } from "./art";
 import type { Definition, Tile, TileType } from "./model";
 
 import "./pixel.css";
@@ -82,7 +82,7 @@ export function Pixel({
   mark: (dirty: boolean) => void;
 }) {
   const tile = "tile" in object;
-  const { width, height } = tile ? { width: 16, height: 16 } : image(object);
+  const { width, height } = tile ? { width: 16, height: 16 } : rawImage(object);
   const size = width * height;
   const native = tile ? undefined : artwork(object.art);
   const [current, set] = useState<Snapshot>(() => ({
@@ -91,7 +91,7 @@ export function Pixel({
       : object.pixels
         ? [object.pixels, ...(object.frames ?? [])]
         : Array.from({ length: native?.frames ?? 1 }, (_, i) =>
-            readPixels(image(object, i * (native?.speed ?? 1)), width, height),
+            readPixels(rawImage(object, i * (native?.speed ?? 1)), width, height),
           ),
     index: 0,
   }));

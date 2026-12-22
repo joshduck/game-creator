@@ -11,6 +11,7 @@ import {
   type Game,
   type Item,
   type Level,
+  type Orientation,
   type Theme,
   type Tile,
   type tiles,
@@ -65,7 +66,7 @@ const custom = new WeakMap<string[], HTMLCanvasElement>();
 export function artwork(art: Art) {
   return originals[art] ?? catalogue[art]?.art;
 }
-export function image(def: Definition, tick = 0) {
+export function rawImage(def: Definition, tick = 0) {
   if (!def.pixels) {
     const builtIn = artwork(def.art);
     if (builtIn) return raster(builtIn, Math.floor(tick / builtIn.speed));
@@ -74,6 +75,46 @@ export function image(def: Definition, tick = 0) {
   const frame = Math.floor(tick / 9) % ((def.frames?.length ?? 0) + 1);
   const pixels = def.frames?.[frame - 1] ?? def.pixels;
   return pixelImage(pixels, def.pixelWidth ?? 24, def.pixelHeight ?? 24);
+}
+// Mirror in screen coordinates. Rotating swaps the mirror axes so each
+// button acts on the picture the learner sees. Keep texels on whole pixels.
+function orient(g: G, direction: Orientation) {
+  g.scale(direction.flipX ? -1 : 1, direction.flipY ? -1 : 1);
+  switch (direction.turns) {
+    case 1:
+      g.transform(0, 1, -1, 0, 0, 0);
+      break;
+    case 2:
+      g.scale(-1, -1);
+      break;
+    case 3:
+      g.transform(0, -1, 1, 0, 0, 0);
+      break;
+  }
+}
+const poses = new WeakMap<HTMLCanvasElement, Map<number, HTMLCanvasElement>>();
+export function image(def: Definition, tick = 0, item?: Item) {
+  const source = rawImage(def, tick);
+  const direction = item?.orientation ?? def.orientation;
+  if (!direction) return source;
+  const key = direction.turns + (direction.flipX ? 4 : 0) + (direction.flipY ? 8 : 0);
+  if (!key) return source;
+  const cached = poses.get(source) ?? new Map<number, HTMLCanvasElement>();
+  const hit = cached.get(key);
+  if (hit) return hit;
+  const { width, height } = source;
+  const odd = direction.turns % 2;
+  const w = odd ? height : width,
+    h = odd ? width : height;
+  const turned = surface(w, h, (g) => {
+    g.imageSmoothingEnabled = false;
+    g.translate(w / 2, h / 2);
+    orient(g, direction);
+    g.drawImage(source, -width / 2, -height / 2);
+  });
+  cached.set(key, turned);
+  poses.set(source, cached);
+  return turned;
 }
 function pixelImage(pixels: string[], width: number, height: number) {
   const existing = custom.get(pixels);
@@ -149,13 +190,13 @@ export function terrain(g: G, game: Game, level: Level, cam: number, top = 0) {
 const size = (v: unknown, defaultSize: number, max: number) =>
   typeof v === "number" ? Math.min(max, Math.max(8, Math.round(v))) : defaultSize;
 export function dimensions(def: Definition, item?: Item) {
-  const img = image(def);
-  return def.behavior === "Button" || def.behavior === "Label"
-    ? {
-        w: size(item?.props.width ?? def.props.width, 104, 384),
-        h: size(item?.props.height ?? def.props.height, 28, 216),
-      }
-    : { w: img.width, h: img.height };
+  if (def.behavior === "Label" || def.behavior === "Button") {
+    const w = size(item?.props.width ?? def.props.width, 104, 384);
+    const h = size(item?.props.height ?? def.props.height, 28, 216);
+    return ((item?.orientation ?? def.orientation)?.turns ?? 0) % 2 ? { w: h, h: w } : { w, h };
+  }
+  const img = image(def, 0, item);
+  return { w: img.width, h: img.height };
 }
 
 export function paintItem(
@@ -178,6 +219,13 @@ export function paintItem(
   if (flip) g.scale(-1, 1);
   const left = -Math.floor(w / 2);
   if (def.behavior === "Label" || def.behavior === "Button") {
+    g.save();
+    const direction = item.orientation ?? def.orientation;
+    const rotated = (direction?.turns ?? 0) % 2;
+    const width = rotated ? h : w,
+      height = rotated ? w : h;
+    g.translate(left + w / 2, -h / 2);
+    if (direction) orient(g, direction);
     const btn = def.behavior === "Button";
     const color = (v: unknown, fallback: string) =>
       typeof v === "string" && /^#[0-9A-Fa-f]{6}$/.test(v) ? v : fallback;
@@ -185,7 +233,7 @@ export function paintItem(
     if (fill) {
       g.fillStyle = fill;
       g.beginPath();
-      g.roundRect(left, -h, w, h, btn ? 7 : 3);
+      g.roundRect(-width / 2, -height / 2, width, height, btn ? 7 : 3);
       g.fill();
     }
     g.textAlign = "center";
@@ -194,15 +242,16 @@ export function paintItem(
     g.lineWidth = 3;
     g.strokeStyle = "#3f305d";
     const text = String(item.props.text ?? def.props.text ?? def.name);
-    if (!fill) g.strokeText(text, 0, -h / 2, w - 4);
+    if (!fill) g.strokeText(text, 0, 0, width - 4);
     g.fillStyle = color(item.props.color ?? def.props.color, "#ffffff");
-    g.fillText(text, 0, -h / 2, w - 4);
+    g.fillText(text, 0, 0, width - 4);
+    g.restore();
   } else {
     const bob =
       effectsOf(def).includes("Collect") || def.art === "Butterfly"
         ? Math.round(2 * Math.sin(tick / 12))
         : 0;
-    g.drawImage(image(def, tick), left, -h + bob);
+    g.drawImage(image(def, tick, item), left, -h + bob);
   }
   if (selected) {
     g.strokeStyle = "#fff";

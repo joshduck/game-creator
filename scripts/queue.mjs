@@ -1,6 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { setTimeout as wait } from "node:timers/promises";
-import { gate } from "./gate.mjs";
+import { gate, ownerMayUpdate } from "./gate.mjs";
 
 const [, , number, sha] = process.argv;
 if (!/^\d+$/.test(number) || !/^[a-f\d]{40}$/.test(sha))
@@ -23,7 +23,22 @@ for (let attempt = 0; attempt < 90; attempt++) {
   );
   const { check_runs, total_count } = api(`commits/${sha}/check-runs?per_page=100`);
   if (total_count > 100) throw Error("Inspect additional checks manually");
-  const decision = gate(pr, sha, check_runs, run);
+  let decision = gate(pr, sha, check_runs, run);
+  if (decision === "verify-permission") {
+    const rules = api("rules/branches/main?per_page=100");
+    const id = rules.find((r) => r.type === "update")?.ruleset_id;
+    const user = JSON.parse(execFileSync("gh", ["api", "user"], { encoding: "utf8" }));
+    const reviews = api(`${path}/reviews?per_page=100`);
+    if (
+      !id ||
+      reviews.length >= 100 ||
+      reviews.some((r) => r.state === "CHANGES_REQUESTED") ||
+      !ownerMayUpdate(pr, user, rules, api(`rulesets/${id}`))
+    ) {
+      throw Error("GitHub reports blocked. Inspect branch rules and reviews.");
+    }
+    decision = "merge";
+  }
   console.log(`#${number} ${sha.slice(0, 8)} ${decision}`);
   if (decision === "stop" || decision === "stacked") process.exit(1);
   if (decision === "merge") {

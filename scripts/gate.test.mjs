@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { gate } from "./gate.mjs";
+import { gate, ownerMayUpdate } from "./gate.mjs";
 
 const repo = { full_name: "org/studio" };
 const pr = {
@@ -45,4 +45,44 @@ test("fails closed on absent or failed preview, failed extras and unrelated runs
   );
   assert.equal(gate(pr, "abc", checks, { ...run, id: 55 }), "stop");
   assert.equal(gate(pr, "abc", checks, { ...run, status: "in_progress" }), "waiting");
+});
+test("requires green checks even for a named owner with update permission", () => {
+  const blocked = { ...pr, mergeable: true, mergeable_state: "blocked" };
+  assert.equal(gate(blocked, "abc", checks, run), "verify-permission");
+  assert.equal(gate(blocked, "abc", [], run), "stop");
+  assert.equal(gate(blocked, "abc", checks, { ...run, conclusion: "failure" }), "stop");
+});
+test("does not generalize owner permission to other actors or rules", () => {
+  const user = { id: 12 };
+  const pull = { user, base: { repo: { owner: user } } };
+  const policy = {
+    id: 5,
+    bypass_actors: [{ actor_type: "User", actor_id: 12, bypass_mode: "always" }],
+  };
+  const update = { type: "update", ruleset_id: 5, ruleset_source_type: "Repository" };
+  const review = {
+    ...update,
+    type: "pull_request",
+    parameters: { required_approving_review_count: 0, allowed_merge_methods: ["merge"] },
+  };
+  const rules = [update, review];
+  assert.equal(ownerMayUpdate(pull, user, rules, policy), true);
+  assert.equal(ownerMayUpdate(pull, user, rules, { ...policy, bypass_actors: [] }), false);
+  assert.equal(ownerMayUpdate(pull, { id: 42 }, rules, policy), false);
+  assert.equal(
+    ownerMayUpdate(pull, user, [...rules, { ...update, type: "required_status_checks" }], policy),
+    false,
+  );
+  assert.equal(
+    ownerMayUpdate(
+      pull,
+      user,
+      [
+        update,
+        { ...review, parameters: { ...review.parameters, required_approving_review_count: 1 } },
+      ],
+      policy,
+    ),
+    false,
+  );
 });

@@ -48,10 +48,10 @@ Open Game → Touch controls to move or enlarge the buttons. Choose Levels to re
 
 In **Files**, choose a download for what you want to do.
 
-| Goal | Choose | Use the file |
-| --- | --- | --- |
-| Keep editing | Export project | Open the .gamestudio backup with Import project. |
-| Play offline | Export game | Open the HTML in a browser that runs local files. |
+| Goal            | Choose         | Use the file                                                                                                      |
+| --------------- | -------------- | ----------------------------------------------------------------------------------------------------------------- |
+| Keep editing    | Export project | Open the .gamestudio backup with Import project.                                                                  |
+| Play offline    | Export game    | Open the HTML in a browser that runs local files.                                                                 |
 | Share a website | Export website | Upload the ZIP to a static website host. If it asks for a folder, unzip it and choose the folder with index.html. |
 
 Test with **Play from start** before sharing. All downloads include artwork and Python code. Check for private details first. Game Studio does not publish files for you.

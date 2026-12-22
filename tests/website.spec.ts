@@ -54,13 +54,11 @@ test("website ZIP plays from the root or a nested folder with no editor or exter
     await game.keyboard.up("ArrowRight");
   }
   expect(requests).toEqual(urls);
-  await page
-    .getByLabel("Import project")
-    .setInputFiles({
-      name: "game-website.zip",
-      mimeType: "application/zip",
-      buffer: await readFile(path),
-    });
+  await page.getByLabel("Import project").setInputFiles({
+    name: "game-website.zip",
+    mimeType: "application/zip",
+    buffer: await readFile(path),
+  });
   await expect(page.getByRole("alert")).toContainText("That file is for playing");
   await button("Close").click();
   await expect(page.locator(".cm-content")).toContainText("game.cells = 42");

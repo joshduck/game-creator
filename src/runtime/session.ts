@@ -369,7 +369,7 @@ export class Session {
   }
   draw(g: CanvasRenderingContext2D) {
     g.imageSmoothingEnabled = false;
-    scenery(g, this.level.theme, this.cam);
+    scenery(g, this.level.theme, this.cam, this.level.backdrop, this.game.objects);
     terrain(g, this.level, this.cam, this.top);
     for (const screen of [false, true]) {
       for (const item of this.nearby) {

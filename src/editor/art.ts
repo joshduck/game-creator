@@ -1,20 +1,8 @@
 import { catalogue, originals } from "../pack";
 import { raster } from "../pack/ink";
-import {
-  blob,
-  cat,
-  flowers,
-  grass,
-  peaks,
-  pine,
-  rect,
-  sky,
-  sprite,
-  star,
-  surface,
-  woods,
-} from "../scene";
+import { blob, cat, flowers, grass, pine, rect, sprite, star, surface } from "../scene";
 import { effectsOf } from "./behaviors";
+import { type Layers, landscape, presets } from "./landscape";
 import {
   type Art,
   cell,
@@ -117,20 +105,16 @@ export const blocks: Record<Tile, HTMLCanvasElement> = {
     rect(g, "#fffbf6", 3, 0, 9, 4);
   }),
 };
-const layers = [sky(), peaks(), woods()];
 type G = CanvasRenderingContext2D;
-export function scenery(g: G, theme: Theme, cam: number) {
-  for (const [n, layer] of layers.entries()) {
-    if (theme === "Sky" && n > 0) break;
-    const shift = Math.round(cam * ([0, 0.08, 0.35][n] ?? 0)) % 384;
-    for (const x of [-shift, 384 - shift]) g.drawImage(layer, x, 0);
-  }
-  rect(g, "#79babb", 0, 180, 384, 36);
-  if (theme === "Sunset") rect(g, "#ff65494f", 0, 0, 384, 216);
-  if (theme === "Twilight") {
-    rect(g, "#38157896", 0, 0, 384, 216);
-    for (let i = 0; i < 22; i++) rect(g, "#fffbbf", (i * 71) % 384, (i * 29) % 81, 1, 1);
-  }
+export function scenery(
+  g: G,
+  theme: Theme,
+  cam: number,
+  config?: Layers,
+  objects?: Record<string, Definition>,
+) {
+  const def = objects?.[config?.stamp ?? ""];
+  landscape(g, config ?? presets[theme], cam, def ? image(def) : undefined);
 }
 export function terrain(g: G, level: Level, cam: number, top = 0) {
   g.save();

@@ -96,12 +96,19 @@ export const butterfly = sprite(["yy..y", "oyooy", ".opo.", "yy.y."], {
 
 export function sky() {
   return surface(W, H, (g) => {
-    const gradient = g.createLinearGradient(0, 0, 0, 150);
-    gradient.addColorStop(0, "#78cefa");
-    gradient.addColorStop(0.75, "#ffe5bf");
-    gradient.addColorStop(1, "#fff7c4");
-    g.fillStyle = gradient;
-    g.fillRect(0, 0, W, H);
+    [
+      "#78cefa",
+      "#83d1f7",
+      "#91d6f2",
+      "#a7d9e8",
+      "#badddf",
+      "#cfdfd5",
+      "#e1e3cc",
+      "#ffe5bf",
+      "#fff7c4",
+    ].forEach((color, n) => {
+      rect(g, color, 0, n * 16, W, H - n * 16);
+    });
     blob(g, "#fff4b6", 290, 46, 22, 22);
     blob(g, "#fffbd7", 290, 46, 18, 18);
     function cloud(x: number, y: number, s: number) {

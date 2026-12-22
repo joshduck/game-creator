@@ -15,6 +15,7 @@ import {
   Gamepad2,
   Grid2X2,
   Hand,
+  Images,
   Layers3,
   Minus,
   MousePointer2,
@@ -34,7 +35,8 @@ import {
 import { lazy, type PointerEvent, Suspense, useRef, useState } from "react";
 import { group } from "../pack";
 import { Player } from "../runtime/Player";
-import { blocks, image, scenery } from "./art";
+import { blocks, image } from "./art";
+import { Backdrops } from "./Backdrops";
 import { Behaviors } from "./Behaviors";
 import { effectsOf } from "./behaviors";
 import { bound, Canvas, coords, type Tool } from "./Canvas";
@@ -51,7 +53,6 @@ import {
   type Item,
   type Level,
   type Props,
-  themes,
   tiles,
   uid,
 } from "./model";
@@ -64,6 +65,7 @@ const Code = lazy(() => import("../python/Code").then((m) => ({ default: m.Code 
 const panels = {
   Objects: Shapes,
   Terrain: Grid2X2,
+  Backdrops: Images,
 
   Levels: Layers3,
   Events: Zap,
@@ -71,14 +73,6 @@ const panels = {
   Guide: BookOpen,
 };
 type Panel = keyof typeof panels;
-function postcard(level: Level) {
-  const c = document.createElement("canvas");
-  c.width = 384;
-  c.height = 216;
-  const g = c.getContext("2d");
-  if (g) scenery(g, level.theme, 0);
-  return c;
-}
 export function Editor() {
   const { history, open, edit, status, undo, redo, failure } = useProject();
   const [panel, setPanel] = useState<Panel>("Objects");
@@ -491,27 +485,13 @@ export function Editor() {
                     </button>
                   ))}
                 </div>
-                <h4>Background</h4>
-                <div className="catalog">
-                  {themes.map((theme) => (
-                    <button
-                      type="button"
-                      key={theme}
-                      aria-pressed={level.theme === theme}
-                      onClick={() =>
-                        change((l) => {
-                          l.theme = theme;
-                        })
-                      }
-                    >
-                      <span>
-                        <Thumb img={postcard({ ...level, theme })} />
-                      </span>
-                      {theme}
-                    </button>
-                  ))}
-                </div>
+                <button type="button" className="soft wide" onClick={() => section("Backdrops")}>
+                  Mix backgrounds
+                </button>
               </>
+            )}
+            {panel === "Backdrops" && (
+              <Backdrops key={lid} game={game} level={level} change={change} />
             )}
             {panel === "Guide" && (
               <Guide

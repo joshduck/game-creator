@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { catalogue, packIds } from "../pack";
+import { distant, nearby, skies } from "./landscape";
 
 export const behaviors = [
   "Player",
@@ -16,7 +17,16 @@ export const behaviors = [
 ] as const;
 export const effects = ["Hazard", "Stomp", "Bounce", "Collect", "Checkpoint", "Exit"] as const;
 export type Effect = (typeof effects)[number];
-export const themes = ["Meadow", "Sunset", "Twilight", "Sky"] as const;
+export const themes = [
+  "Meadow",
+  "Sunset",
+  "Twilight",
+  "Sky",
+  "Outpost",
+  "Tundra",
+  "Badlands",
+  "Harbour",
+] as const;
 export const tiles = ["Grass", "Rock", "Wood", "Cloud"] as const;
 export const artNames = [
   "Cat",
@@ -79,6 +89,18 @@ const placement = z.object({
 });
 const level = scope.extend({
   theme: z.enum(themes),
+  backdrop: z
+    .object({
+      sky: z.enum(skies),
+      far: z.enum(distant),
+      near: z.enum(nearby),
+      stamp: id.optional(),
+      base: z.int().min(48).max(216).optional(),
+      spacing: z.int().min(32).max(384).optional(),
+      size: z.int().min(1).max(4).optional(),
+      speed: z.int().min(0).max(100).optional(),
+    })
+    .optional(),
   width: z.int().min(384).max(10000000),
   height: z.int().min(216).max(10000000).default(216),
   items: z.array(placement),

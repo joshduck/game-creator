@@ -70,7 +70,7 @@ export function Canvas({
     const g = ref.current?.getContext("2d");
     if (!g) return;
     g.imageSmoothingEnabled = false;
-    scenery(g, level.theme, cam);
+    scenery(g, level.theme, cam, level.backdrop, game.objects);
     const ground = Object.keys(stroke).length ? { ...level.ground } : level.ground;
     for (const [key, tile] of Object.entries(stroke)) {
       if (tile) ground[key] = tile;

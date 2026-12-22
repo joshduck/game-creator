@@ -36,6 +36,9 @@ test("stress a large map and a crowded screen independently", async ({ page, isM
   await expect(range).toHaveValue("1000");
   await page.getByLabel("400 butterflies").check();
   await expect(drawn).toHaveText("417");
+  await page.keyboard.down("ArrowRight");
+  await expect(page.locator(".score")).not.toHaveText("0");
+  await page.keyboard.up("ArrowRight");
   await page.getByRole("button", { name: "Expand game" }).click();
   await expect(page.locator("aside")).toBeHidden();
   await expect(page.getByRole("button", { name: "Jump" })).toBeInViewport();

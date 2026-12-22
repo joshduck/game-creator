@@ -117,7 +117,8 @@ export function play(
       event.ctrlKey ||
       event.altKey ||
       paused ||
-      event.target instanceof HTMLInputElement
+      (event.target instanceof HTMLInputElement &&
+        (event.target.type === "range" || event.code === "Space"))
     )
       return;
     if (event.code === "Space" && event.target instanceof HTMLButtonElement) return;

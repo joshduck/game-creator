@@ -80,9 +80,15 @@ pub extern "C" fn pursue(
         width: w.clamp(1., 128.),
         height: h.clamp(1., 128.),
     };
-    MOVER.with_borrow(|world| follower.step(world, speed, fly, top_down));
+    let obstacle = MOVER.with_borrow(|world| follower.step(world, speed, fly, top_down));
     STATE.with_borrow_mut(|state| {
-        *state = [follower.x, follower.y, follower.vy, 0., 0.];
+        *state = [
+            follower.x,
+            follower.y,
+            follower.vy,
+            obstacle as u8 as f64,
+            0.,
+        ];
         state.as_ptr()
     })
 }

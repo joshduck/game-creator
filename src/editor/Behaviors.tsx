@@ -23,11 +23,13 @@ export function Behaviors({
   edit,
   code,
   screen,
+  hasPlayer,
 }: {
   def: Definition;
   edit: Edit;
   code: (line?: number) => void;
   screen: boolean;
+  hasPlayer: boolean;
 }) {
   const scan = useMemo(() => inspect(def.code), [def.code]);
   const role = roleOf(def);
@@ -49,6 +51,9 @@ export function Behaviors({
         <div className="parts">
           {!parts.length && !scan.handlers.length && (
             <p>Stays still. Add a behaviour or write code.</p>
+          )}
+          {!screen && !hasPlayer && followsPlayer(role) && (
+            <p>Add a Player or Explorer to this level so I have someone to follow.</p>
           )}
           {screen && followsPlayer(role) && (
             <p>Turn off Screen layer on this copy to let it move.</p>

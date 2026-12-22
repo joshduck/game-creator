@@ -1263,6 +1263,7 @@ export function Editor() {
                   />
                 </div>
                 <Behaviors
+                  hasPlayer={!!driving}
                   def={def}
                   edit={edit}
                   screen={selected?.screen ?? false}

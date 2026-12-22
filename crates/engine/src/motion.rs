@@ -123,6 +123,14 @@ pub struct Follower {
     pub height: f64,
 }
 
+#[derive(Debug, PartialEq)]
+#[repr(u8)]
+pub enum Obstacle {
+    Clear = 0,
+    Wall = 1,
+    Edge = 2,
+}
+
 impl Follower {
     fn blocked(&self, world: &Motion, x: f64, y: f64) -> bool {
         let left = x - self.width * 0.5;
@@ -145,17 +153,18 @@ impl Follower {
         x >= 0. && y >= 0. && world.tiles.contains_key(&(x as i32 / 16, y as i32 / 16))
     }
 
-    pub fn step(&mut self, world: &Motion, speed: f64, fly: bool, top_down: bool) {
+    pub fn step(&mut self, world: &Motion, speed: f64, fly: bool, top_down: bool) -> Obstacle {
         let dx = world.x - self.x;
         let dy = world.y - self.y;
         let stride = speed.clamp(0., 600.) / 60.;
         if fly || top_down {
             self.vy = 0.;
             let distance = (dx * dx + dy * dy).sqrt();
-            if distance == 0. {
-                return;
+            if distance == 0. || stride == 0. {
+                return Obstacle::Clear;
             }
             let amount = (stride / distance).min(1.);
+            let before = (self.x, self.y);
             // The maximum stride is ten pixels, smaller than a solid cell.
             // Test each axis separately to slide along walls in top-down games.
             if fly || !self.blocked(world, self.x + dx * amount, self.y) {
@@ -164,7 +173,11 @@ impl Follower {
             if fly || !self.blocked(world, self.x, self.y + dy * amount) {
                 self.y += dy * amount;
             }
-            return;
+            return if before == (self.x, self.y) {
+                Obstacle::Wall
+            } else {
+                Obstacle::Clear
+            };
         }
 
         // A new walker may be placed above the ground or a few pixels inside it.
@@ -179,7 +192,7 @@ impl Follower {
                 self.vy = 0.;
             } else {
                 self.y = y;
-                return;
+                return Obstacle::Clear;
             }
         }
         // Check the leading foot and the ground under
@@ -189,14 +202,15 @@ impl Follower {
         for _ in 0..steps {
             let x = self.x + movement / steps as f64;
             let toe = x + movement.signum() * (self.width * 0.5 - 0.01);
-            if !self.floor(world, x, self.y)
-                || !self.floor(world, toe, self.y)
-                || self.blocked(world, x, self.y)
-            {
-                break;
+            if !self.floor(world, x, self.y) || !self.floor(world, toe, self.y) {
+                return Obstacle::Edge;
+            }
+            if self.blocked(world, x, self.y) {
+                return Obstacle::Wall;
             }
             self.x = x;
         }
+        Obstacle::Clear
     }
 }
 
@@ -232,11 +246,13 @@ mod tests {
             chaser.step(&world, 600., false, false);
         }
         assert_eq!((chaser.x, chaser.y), (119., 160.));
+        assert_eq!(chaser.step(&world, 600., false, false), Obstacle::Edge);
         world.x = 3.;
         for _ in 0..60 {
             chaser.step(&world, 600., false, false);
         }
         assert_eq!((chaser.x, chaser.y), (57., 160.));
+        assert_eq!(chaser.step(&world, 600., false, false), Obstacle::Wall);
         assert_eq!((world.x, world.y), (3., 160.));
     }
     #[test]

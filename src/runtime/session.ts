@@ -200,6 +200,7 @@ export class Session {
   }
   hidden = new Set<string>();
   private falling = new Map<string, number>();
+  private blockedBy = new Map<string, number>();
   private pursuitState?: Float64Array;
   private startPos = new Map<string, number>();
   private regions = new Map<number, Item[]>();
@@ -264,6 +265,7 @@ export class Session {
     this.moving.clear();
     this.startPos.clear();
     this.falling.clear();
+    this.blockedBy.clear();
     this.hidden.clear();
     this.regions.clear();
     this.lastHit.clear();
@@ -571,7 +573,19 @@ export class Session {
     // Read the shared motion result before another actor can replace it.
     let state = this.pursuitState;
     if (!state || state.buffer !== this.body.memory.buffer || state.byteOffset !== ptr) {
-      state = this.pursuitState = new Float64Array(this.body.memory.buffer, ptr, 3);
+      state = this.pursuitState = new Float64Array(this.body.memory.buffer, ptr, 4);
+    }
+    const obstacle = state[3] ?? 0;
+    // Log a change once, rather than the same wall on every simulation tick.
+    if ((this.blockedBy.get(item.id) ?? 0) !== obstacle) {
+      if (obstacle) {
+        this.blockedBy.set(item.id, obstacle);
+        this.log(
+          this.name(item) + (obstacle === 1 ? " stopped at a wall" : " stopped at an edge"),
+          item,
+          "Walk towards player stays on the ground. Try Fly towards player to go across.",
+        );
+      } else this.blockedBy.delete(item.id);
     }
     const vy = state[2] ?? 0;
     if (vy) this.falling.set(item.id, vy);

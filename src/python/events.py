@@ -12,6 +12,8 @@ subscriptions = {}
 current = None
 depth = 0
 commands = []
+cause = 0
+local_cause = 0
 trace = []
 compiled = {}
 held = ()
@@ -21,7 +23,7 @@ behavior_defaults = {}
 def emit(*parts):
     if len(commands) >= 1024:
         raise ValueError("Too many actions in one frame")
-    commands.append(parts)
+    commands.append((cause, parts))
 
 
 class Receiver:
@@ -186,34 +188,40 @@ def enqueue(receivers, event, values):
 
 
 def describe(entry):
-    receiver, event, args, sender, message = entry
+    receiver, event, args, sender, message, origin = entry
     other = args[0]._id if args and isinstance(args[0], Receiver) else None
     values = "" if other else ", ".join(str(v)[:30] for v in args)
-    return [receiver, event, other, values, sender, message]
+    return [receiver, event, other, values, sender, message, origin]
 
 
-def handle(obj, event, args, sender=None, hops=0):
-    global current, depth
+def handle(obj, event, args, sender=None, hops=0, origin=None):
+    global current, depth, cause, local_cause
     space = spaces.get(obj._id)
     if not space:
         return
     message = sender is not None and "on_message" in space
     handler = space.get("on_message" if message else "on_" + event)
     if handler:
+        # Host events have positive identifiers. Messages and updates begin
+        # independent chains on the Python side, even on a shared tick.
+        if origin is None:
+            local_cause -= 1
+            origin = local_cause
+        cause = origin
         current, depth = obj, hops
         if sender is not None or event != "update":
-            trace.append((obj._id, event, args, sender, message))
+            trace.append((obj._id, event, args, sender, message, cause))
         if message:
             value = args if len(args) > 1 else (args[0] if args else None)
             handler(event, value)
         else:
             handler(*args)
-        current, depth = None, 0
+        current, depth, cause = None, 0, 0
 
 
 def advance(raw):
     global pending, queued, commands, trace, spaces, nodes, updates, compiled
-    global subscriptions, current, depth, held, behavior_defaults
+    global subscriptions, current, depth, held, behavior_defaults, local_cause, cause
     commands, trace = [], []
     packet = json.loads(raw)
     if "checkSyntax" in packet:
@@ -224,6 +232,7 @@ def advance(raw):
     if packet.get("init"):
         behavior_defaults = packet.get("behaviorDefaults", {})
         pending, spaces, nodes, updates, compiled = [], {}, {}, [], {}
+        local_cause = 0
         subscriptions, current, depth = {}, None, 0
     for key in packet.get("gone", ()):
         removed = nodes.pop(key, None)
@@ -259,9 +268,10 @@ def advance(raw):
         source_key = (node.name, node._source)
         if source_key not in compiled:
             compiled[source_key] = compile(node._source, node.name, "exec")
-        current = node
+        local_cause -= 1
+        current, cause = node, local_cause
         exec(compiled[source_key], scope)
-        current = None
+        current, cause = None, 0
         if "on_update" in scope:
             updates.append(node)
         if node._kind not in ("Game", "Level"):
@@ -276,7 +286,7 @@ def advance(raw):
     for event in packet["events"]:
         key, name, other = event[:3]
         if key in nodes:
-            handle(nodes[key], name, (nodes[other],) if other in nodes else tuple(event[3:]))
+            handle(nodes[key], name, (nodes[other],) if other in nodes else tuple(event[4:]), origin=event[3])
     if packet.get("tick"):
         for obj in updates:
             handle(obj, "update", ())

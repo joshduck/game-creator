@@ -1,3 +1,4 @@
+import { CornerDownRight } from "lucide-react";
 import { memo } from "react";
 import { image } from "../editor/art";
 import type { Game } from "../editor/model";
@@ -7,18 +8,16 @@ import type { LogEntry } from "./session";
 export const TraceRow = memo(function TraceRow({
   entry,
   game,
-  current,
-  choose,
+  first,
 }: {
   entry: LogEntry;
   game: Game;
-  current?: boolean;
-  choose?: (entry: LogEntry) => void;
+  first: boolean;
 }) {
   const def = entry.object && game.objects[entry.object];
-  const row = (
-    <>
-      <time>{entry.time}</time>
+  return (
+    <div className="traceRow">
+      {first ? <time>{entry.time}</time> : <CornerDownRight aria-hidden="true" size={16} />}
       <span aria-hidden="true" className="traceIcon">
         {def ? <Thumb img={image(def)} /> : "◆"}
       </span>
@@ -26,23 +25,6 @@ export const TraceRow = memo(function TraceRow({
         {entry.text}
         {entry.detail && <small>{entry.detail}</small>}
       </span>
-    </>
-  );
-  return (
-    <li className="traceRow">
-      {choose ? (
-        <button
-          type="button"
-          className="plain"
-          data-event={entry.id}
-          aria-current={current ? "time" : undefined}
-          onClick={() => choose(entry)}
-        >
-          {row}
-        </button>
-      ) : (
-        row
-      )}
-    </li>
+    </div>
   );
 });

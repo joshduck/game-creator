@@ -12,7 +12,7 @@ import { num, type Session } from "../runtime/session";
 import { type assets, Sandbox } from "./sandbox";
 
 type Receiver = Game | Level | Item;
-type Event = [string, string, string, ...(string | number)[]];
+type Event = [string, string, string, number, ...(string | number)[]];
 export class Bridge {
   private sandbox: Sandbox;
   private receiving = false;
@@ -43,14 +43,15 @@ export class Bridge {
   }
   event(target: Receiver, name: string, other?: Item, ...values: (string | number)[]) {
     if (this.listeners.has(target.id))
-      this.frameEvents.push([target.id, name, other?.id ?? "", ...values]);
+      this.frameEvents.push([target.id, name, other?.id ?? "", this.run.eventCause(), ...values]);
   }
   signal(name: string, ...values: (string | number)[]) {
     for (const id of this.listeners) {
       const obj = this.map.get(id);
       if (!obj || this.run.hidden.has(id)) continue;
       const code = "object" in obj ? this.run.definition(obj)?.code : obj.code;
-      if (code?.includes("on_" + name)) this.frameEvents.push([id, name, "", ...values]);
+      if (code?.includes("on_" + name))
+        this.frameEvents.push([id, name, "", this.run.eventCause(), ...values]);
     }
   }
   private describe(target: Receiver) {
@@ -169,12 +170,19 @@ export class Bridge {
           if (!Array.isArray(commands) || commands.length > 1024 || !Array.isArray(trace))
             throw Error("Too many actions");
           for (const entry of trace.slice(-200))
-            if (Array.isArray(entry)) this.describeEvent(entry);
+            if (Array.isArray(entry))
+              this.run.inChain(
+                () => this.describeEvent(entry),
+                typeof entry[6] === "number" ? entry[6] : undefined,
+              );
           this.scheduled = Boolean(count);
           this.receiving = Boolean(updates);
           for (const command of commands) {
             if (!Array.isArray(command)) throw Error("Invalid action");
-            this.apply(command);
+            const [cause, commandParts] = command;
+            if (typeof cause !== "number" || !Array.isArray(commandParts))
+              throw Error("Invalid action");
+            this.run.inChain(() => this.apply(commandParts), cause);
             if (gen !== this.run.life) break;
           }
         } catch (e) {
@@ -189,7 +197,7 @@ export class Bridge {
     const receiver = typeof id === "string" && this.map.get(id);
     if (!receiver || typeof event !== "string" || typeof values !== "string") return;
     const name = this.run.name(receiver);
-    const other = typeof otherId === "string" && this.map.get(otherId);
+    const other = typeof otherId === "string" ? this.map.get(otherId) : undefined;
     const sender = typeof senderId === "string" && this.map.get(senderId);
     const input = other ? this.run.name(other) : values;
     const detail = message
@@ -206,6 +214,7 @@ export class Bridge {
         receiver,
         detail,
         message ? "on_message()" : "on_" + event + "()",
+        sender,
       );
       return;
     }
@@ -229,6 +238,7 @@ export class Bridge {
       receiver,
       detail,
       "on_" + event + "()",
+      other,
     );
   }
   private apply([op, id, key, value, extra]: unknown[]) {

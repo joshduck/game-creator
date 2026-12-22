@@ -63,7 +63,7 @@ test("a stopped drifter changes direction in on_edge and replays its velocity", 
     .click();
   const props = page.getByLabel("Recorded properties");
   await expect(props).toContainText("vx63");
-  await b("Previous frame").click();
+  await page.getByLabel("Replay time").press("ArrowLeft");
   await expect(props).toContainText("vx-220");
 });
 

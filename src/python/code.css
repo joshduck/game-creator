@@ -439,3 +439,48 @@
     font-size: 14px;
   }
 }
+.referenceHead {
+  position: sticky;
+  top: -6px;
+  z-index: 3;
+  background: #f9f8ff;
+  padding-top: 2px;
+}
+.referenceHead input[type="search"] {
+  background: white;
+}
+.referenceHead .pair {
+  position: static;
+}
+.reference .provider,
+.cm-tooltip-autocomplete .provider {
+  display: inline-block;
+  color: #155e52;
+  background: #dcf6ec;
+  font:
+    700 12px / 1.5 "DM Sans Variable",
+    sans-serif;
+  border-radius: 6px;
+  padding: 1px 6px;
+  max-width: 100%;
+}
+.cm-tooltip-autocomplete .provider {
+  margin-left: 6px;
+}
+.reference .lesson.highlight {
+  border: 2px solid #6a42ce;
+  background: #f2ecff;
+}
+.reference .lesson.match strong {
+  font-size: 13px;
+  color: #57369a;
+}
+.reference .lesson.match code {
+  font-size: 14px;
+  color: #28243d;
+}
+@container python (max-height: 410px) {
+  .referenceHead {
+    position: static;
+  }
+}

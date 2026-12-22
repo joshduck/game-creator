@@ -27,7 +27,12 @@ function messages(
   }
   const names = new Map<string, string>();
   for (const owner of owners) {
-    for (const h of inspect(owner.id === scope.id ? doc : owner.code).handlers) {
+    const scan = inspect(owner.id === scope.id ? doc : owner.code);
+    if (method !== "after" && scan.handlers.some((h) => h.name === "message")) {
+      for (const name of scan.messageNames) names.set(name, owner.name + " · on_message");
+      continue;
+    }
+    for (const h of scan.handlers) {
       if (!h.name || Object.hasOwn(triggers, h.name)) continue;
       if (method === "after" && !/^\(\s*\)$/.test(h.params)) continue;
       names.set(h.name, owner.name + " · on_" + h.name + h.params);

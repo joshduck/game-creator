@@ -15,6 +15,7 @@ commands = []
 trace = []
 compiled = {}
 held = ()
+behavior_defaults = {}
 
 
 def emit(*parts):
@@ -54,6 +55,9 @@ class Receiver:
     def add_behavior(self, name, **settings):
         if name not in self._parts:
             self._parts.append(name)
+        for key, value in behavior_defaults.get(name, {}).items():
+            if key not in self._props and not (name == "Collect" and "healing" in self._props):
+                self._props[key] = value
         self._props.update(settings)
         emit("part", self._id, name, True, settings)
 
@@ -64,6 +68,16 @@ class Receiver:
 
     def run_behavior(self, *names):
         emit("react", self._id, names)
+
+    def pause_patrol(self):
+        if not self.has_behavior("Patrol"):
+            raise ValueError("Add Patrol before calling pause_patrol()")
+        emit("pause_patrol", self._id, True)
+
+    def resume_patrol(self):
+        if not self.has_behavior("Patrol"):
+            raise ValueError("Add Patrol before calling resume_patrol()")
+        emit("pause_patrol", self._id, False)
 
     def fly(self, vx, vy, seconds=3):
         emit("fly", self._id, vx, vy, seconds)
@@ -160,11 +174,12 @@ def handle(obj, event, args, sender=None, hops=0):
 
 def advance(raw):
     global pending, queued, commands, trace, spaces, nodes, updates, compiled
-    global subscriptions, current, depth, held
+    global subscriptions, current, depth, held, behavior_defaults
     commands, trace = [], []
     packet = json.loads(raw)
     held = packet.get("held", ())
     if packet.get("init"):
+        behavior_defaults = packet.get("behaviorDefaults", {})
         pending, spaces, nodes, updates, compiled = [], {}, {}, [], {}
         subscriptions, current, depth = {}, None, 0
     for key in packet.get("gone", ()):

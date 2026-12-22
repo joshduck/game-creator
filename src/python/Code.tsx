@@ -13,11 +13,13 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { effectsOf, roleOf } from "../editor/behaviors";
 import type { Game, Level, Scope } from "../editor/model";
 import type { Edit } from "../editor/useProject";
+import { CodeSearch, type Destination } from "./CodeSearch";
 import {
   available,
   contactCode,
   controls,
   eventCode,
+  type Member,
   suggestions,
   type Trigger,
   toolbox,
@@ -130,7 +132,11 @@ function Writer({
   save,
   edit,
   line,
+  open,
+  match,
 }: {
+  open: (to: Destination) => void;
+  match?: Destination;
   scope: Scope;
   game: Game;
   level: Level;
@@ -151,6 +157,19 @@ function Writer({
   const [tools, show] = useState("Events");
   const [root, setRoot] = useState("self");
   const [query, search] = useState("");
+  const [highlight, highlightTool] = useState("");
+  const [cursor, point] = useState(0);
+  const right = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!match || match.id !== scope.id) return;
+    search("");
+    const label = match.member?.label ?? "";
+    highlightTool(label);
+    setRoot("self");
+    show(label ? "Tools" : "Events");
+    if (label) setTip(match.member?.detail ?? "Tap a tool to insert it.");
+    if (right.current) right.current.scrollTop = 0;
+  }, [match, scope.id]);
   const el = useRef<HTMLDivElement>(null);
   const ref = useRef<EditorView | null>(null);
   const [tip, setTip] = useState(
@@ -167,6 +186,19 @@ function Writer({
     const { scope } = initial.current;
     if (!el.current) return;
     const completion = autocompletion({
+      addToOptions: [
+        {
+          position: 60,
+          render(option) {
+            const origin = (option as Member).origin;
+            if (!origin) return null;
+            const badge = document.createElement("span");
+            badge.className = "provider";
+            badge.textContent = origin;
+            return badge;
+          },
+        },
+      ],
       override: [
         (ctx) => {
           const { game, level, scope } = initial.current;
@@ -219,6 +251,7 @@ function Writer({
         EditorView.updateListener.of((update) => {
           if (update.docChanged || update.selectionSet) {
             const source = update.state.doc.toString();
+            point(update.state.selection.main.head);
             if (update.docChanged && source !== initial.current.scope.code)
               initial.current.save(source, converting.current);
             prompt(
@@ -344,7 +377,12 @@ function Writer({
   }
   const defined = new Set(scan.handlers.map((h) => h.name));
   const parts = object ? [roleOf(object), ...effectsOf(object)].filter((x) => x !== "Still") : [];
-  const methods = [...suggestions(game, level, scope, root, scope.code), ...toolbox];
+  const methods =
+    tools === "Tools"
+      ? [...suggestions(game, level, scope, root, scope.code.slice(0, cursor)), ...toolbox]
+      : [];
+  if (highlight)
+    methods.sort((a, b) => Number(b.label === highlight) - Number(a.label === highlight));
   return (
     <>
       <div className="codeTools">
@@ -452,25 +490,54 @@ function Writer({
             </div>
           )}
         </div>
-        <div className="reference">
-          <div className="pair">
-            {["Events", "Tools"].map((name) => (
-              <button
-                key={name}
-                type="button"
-                className="soft"
-                aria-label={"Show " + name.toLowerCase()}
-                aria-pressed={tools === name}
-                onClick={() => show(name)}
-              >
-                {name}
-                {name === "Events" && warnings.length > 0 && (
-                  <span title="Check your script">!</span>
-                )}
-              </button>
-            ))}
+        <div className="reference" ref={right}>
+          <div className="referenceHead">
+            <input
+              type="search"
+              placeholder="Search all code"
+              aria-label="Search all code"
+              value={query}
+              onChange={(e) => {
+                search(e.target.value);
+                if (right.current) right.current.scrollTop = 0;
+              }}
+            />
+            <div className="pair">
+              {["Events", "Tools"].map((name) => (
+                <button
+                  key={name}
+                  type="button"
+                  className="soft"
+                  aria-label={"Show " + name.toLowerCase()}
+                  aria-pressed={tools === name}
+                  onClick={() => {
+                    search("");
+                    highlightTool("");
+                    show(name);
+                    if (right.current) right.current.scrollTop = 0;
+                  }}
+                >
+                  {name}
+                  {name === "Events" && warnings.length > 0 && (
+                    <span title="Check your script">!</span>
+                  )}
+                </button>
+              ))}
+            </div>
           </div>
-          {tools === "Events" ? (
+          {query.trim() ? (
+            <CodeSearch
+              game={game}
+              level={level}
+              scope={scope}
+              query={query}
+              open={(to) => {
+                if (to.id === scope.id && to.line)
+                  reveal(ref.current?.state.doc.line(to.line).from ?? 0, "Line " + to.line);
+                open(to);
+              }}
+            />
+          ) : tools === "Events" ? (
             <>
               {warnings.map((w) => (
                 <button
@@ -588,49 +655,40 @@ function Writer({
                   </option>
                 ))}
               </select>
-              <input
-                type="search"
-                value={query}
-                placeholder="Find a tool"
-                onChange={(e) => search(e.target.value)}
-              />
               <p>
                 Tap to insert at the cursor.{" "}
                 {root === "other" ? "Use other inside on_collision or on_collect." : ""}
               </p>
-              {methods
-                .filter((m) =>
-                  (m.label + " " + m.detail).toLowerCase().includes(query.toLowerCase()),
-                )
-                .map((m) => {
-                  const text =
-                    (toolbox.includes(m) ? "" : root + ".") +
-                    (typeof m.apply === "string" ? m.apply : m.label);
-                  return (
-                    <button
-                      type="button"
-                      className="lesson"
-                      key={text}
-                      onClick={() => {
-                        insertTool(text, m.type === "function");
-                        const view = ref.current;
-                        if (view && text.includes('"')) {
-                          const end = view.state.selection.main.head;
-                          const start = view.state.doc.sliceString(0, end).lastIndexOf(text);
-                          const anchor = start + text.indexOf('"') + 1;
-                          if (start >= 0 && end - start <= text.length + 1) {
-                            view.dispatch({ selection: { anchor }, scrollIntoView: true });
-                            startCompletion(view);
-                          }
+              {methods.map((m) => {
+                const text =
+                  (toolbox.includes(m) ? "" : root + ".") +
+                  (typeof m.apply === "string" ? m.apply : m.label);
+                return (
+                  <button
+                    type="button"
+                    className={m.label === highlight ? "lesson highlight" : "lesson"}
+                    key={text}
+                    onClick={() => {
+                      insertTool(text, m.type === "function");
+                      const view = ref.current;
+                      if (view && text.includes('"')) {
+                        const end = view.state.selection.main.head;
+                        const start = view.state.doc.sliceString(0, end).lastIndexOf(text);
+                        const anchor = start + text.indexOf('"') + 1;
+                        if (start >= 0 && end - start <= text.length + 1) {
+                          view.dispatch({ selection: { anchor }, scrollIntoView: true });
+                          startCompletion(view);
                         }
-                        setTip(m.detail ?? "");
-                      }}
-                    >
-                      <code>{text}</code>
-                      <small>{m.detail}</small>
-                    </button>
-                  );
-                })}
+                      }
+                      setTip(m.detail ?? "");
+                    }}
+                  >
+                    {m.origin && <span className="provider">{m.origin}</span>}
+                    <code>{text}</code>
+                    <small>{m.detail}</small>
+                  </button>
+                );
+              })}
               <p>{controls}</p>
             </>
           )}
@@ -686,7 +744,9 @@ export function Code({
   line,
   edit,
   instance,
+  navigate,
 }: {
+  navigate: (to: Destination) => void;
   game: Game;
   level: Level;
   target: string;
@@ -694,6 +754,7 @@ export function Code({
   edit: Edit;
   instance?: string;
 }) {
+  const [match, focus] = useState<Destination>();
   const scope = game.levels.find((l) => l.id === target) ?? game.objects[target] ?? game;
   const count = game.levels.reduce(
     (n, l) => n + l.items.filter((i) => i.object === scope.id).length,
@@ -716,6 +777,11 @@ export function Code({
       </div>
       <Writer
         key={scope.id}
+        match={match}
+        open={(to) => {
+          focus(to);
+          navigate(to);
+        }}
         line={line}
         game={game}
         level={level}

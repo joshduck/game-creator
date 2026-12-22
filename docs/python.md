@@ -103,7 +103,11 @@ The Python notebook lists every non-empty project script below the active editor
 
 In Canvas, choose an object. The inspector lists configured behaviors, then **From Python** for direct calls to `self.add_behavior`, `self.remove_behavior` and `self.run_behavior`. Try Security Bot in Outpost Dash. Its start event adds Patrol, Hazard and Stomp. Change speed from 26 to 50, then tap the Patrol rule. The editor jumps to the corresponding line. The number is part of the shared script, so all three bots use it. Undo reverses that edit.
 
-**My events** lists the active script’s top-level `on_...` functions, including custom messages and timers. Tap an entry to find it. **Add an event** offers unused events for this object. Select another owner at the top to see a different script. The other scripts are also visible below the editor.
+**My events** lists the active script’s top-level `on_...` functions, including custom messages and timers. Tap an entry to find it. **Add an event** offers unused events for this object. Choose a game, level, object type or copy on the left to switch scripts.
+
+Use **Search all code** on the right (Ctrl or Cmd + Shift + F) to look up methods, properties and functions. Try “Security Bot 2 pause”, “Power Cell on_collision” and “level spawn”. Selecting a function jumps to its line. Selecting a tool opens its explanation. A numbered copy uses the shared script for its type.
+
+**Tools** and autocomplete show which behavior supplies a name. For instance, Patrol gives you `self.speed`, `self.range`, `self.pause_patrol()` and `self.resume_patrol()`. Pausing holds the current position along the path. Resuming continues from that point. **From Patrol** means the editor found Patrol in the settings or startup code. **If Patrol** means you should check `self.has_behavior("Patrol")` before using it.
 
 Try typing `play_sound("`, `level.spawn("` or `self.add_behavior("`. Choose from the suggestions or tap inside an existing name and use the picker below the code. It keeps the surrounding arguments. A new spawn call starts at x = 120, y = 80 when coordinates are missing. Use the same picker for level names, key names, `other.name`, touching and behavior checks. When suitable handlers exist, send, broadcast and timer calls offer their names. Check the handler’s inputs before sending a message.
 

@@ -1,25 +1,19 @@
 import type { Completion } from "@codemirror/autocomplete";
-import { effectsOf, roleOf } from "../editor/behaviors";
-import type { Definition, Game, Level, Scope } from "../editor/model";
+import { behaviorDefaults, effectsOf, roleOf } from "../editor/behaviors";
+import {
+  type Behavior,
+  type Definition,
+  type Effect,
+  effects,
+  type Game,
+  type Level,
+  type Props,
+  type Scope,
+} from "../editor/model";
+import { inspect } from "./inspect";
+import { type Trigger, triggers } from "./triggers";
 
-export const triggers = {
-  start: ["When I start", "Set things up before playing.", ""],
-  collision: ["When we touch", "other is the object that touched me.", "other"],
-  tap: ["When I’m tapped", "Tap this picture in Play.", ""],
-  key_press: ["When a key goes down", "Try Z or tap Z. The key is called action.", "key"],
-  key_release: ["When a key goes up", "Run once when a button is released.", "key"],
-  message: [
-    "When I get a message",
-    "Check the message name and use the value that came with it.",
-    "message, value",
-  ],
-  second: ["Every second", "Make a countdown or a repeating surprise.", ""],
-  screen_tap: ["Tap the screen", "Get pixel coordinates anywhere on the screen.", "x, y"],
-  jump: ["When I jump", "Runs when the player leaves the ground.", ""],
-  collect: ["When I collect", "other is the prize the player picked up.", "other"],
-  update: ["Every game step", "Runs up to 60 times a second. Keep it short.", ""],
-} as const;
-export type Trigger = keyof typeof triggers;
+export { type Trigger, triggers };
 export const triggerNames = Object.keys(triggers) as Trigger[];
 export function available(d?: Definition) {
   const hero = d && ["Player", "Explorer"].includes(d.behavior);
@@ -104,8 +98,51 @@ const helpers: Method[] = [
   ["log", 'log("Hello")', "Show a value in What happened?"],
   ["is_pressed", 'is_pressed("right")', "True while that control is held down."],
 ];
-function method([label, apply, detail]: Method): Completion {
-  return { label, apply, type: "function", detail, info: apply + " — " + detail };
+export type Member = Completion & { origin?: string };
+type Part = Behavior | Effect;
+function membersOf(d: Definition) {
+  const parts = new Map<Part, boolean>();
+  const props: Props = { ...d.props };
+  const origins = new Map<string, string>();
+  const note = (part: Part, maybe = false) => (maybe ? "If " : "From ") + part;
+  function include(part: Part, maybe: boolean, settings: { name: string; value: number }[] = []) {
+    parts.set(part, maybe);
+    const fields = behaviorDefaults[part] ?? {};
+    const extra =
+      part === "Collect"
+        ? ["healing"]
+        : part === "Label" || part === "Button"
+          ? ["size", "color", "width", "height", "fill"]
+          : part === "Player" || part === "Explorer"
+            ? ["persistent"]
+            : [];
+    for (const key of [...Object.keys(fields), ...extra]) {
+      if (key === "points" && props.healing !== undefined) continue;
+      if (key in props || fields[key] !== undefined) origins.set(key, note(part, maybe));
+      const value = fields[key];
+      if (value !== undefined) props[key] ??= value;
+    }
+    for (const setting of settings)
+      if (Object.hasOwn(fields, setting.name)) props[setting.name] = setting.value;
+  }
+  include(roleOf(d), false);
+  for (const part of effectsOf(d)) include(part, false);
+  if (d.code.includes("_behavior")) {
+    for (const r of inspect(d.code).rules) {
+      if (!r.part || (r.part !== "Patrol" && !effects.includes(r.part as Effect))) continue;
+      const part = r.part as Part;
+      const maybe = r.conditional || r.event !== "on_start";
+      if (r.verb === "Add") include(part, maybe && parts.get(part) !== false, r.settings);
+      if (r.verb === "Remove" && parts.has(part)) {
+        if (maybe) include(part, true);
+        else parts.delete(part);
+      }
+    }
+  }
+  return { props, origins, parts };
+}
+function method([label, apply, detail]: Method, origin?: string): Member {
+  return { label, apply, type: "function", detail, origin, info: apply + " — " + detail };
 }
 export const controls = "left · right · up · down · jump (Space) · action (Z) · extra (X)";
 export function suggestions(
@@ -114,7 +151,7 @@ export function suggestions(
   scope: Scope,
   root: string,
   before: string,
-): Completion[] {
+): Member[] {
   const player = activePlayer(game, level),
     self = game.objects[scope.id];
   if (!root) {
@@ -128,7 +165,7 @@ export function suggestions(
       names.push(["other", "The object that touched me"]);
     return [
       ...names.map(([name, title]) => ({ label: name ?? "", type: "variable", detail: title })),
-      ...helpers.map(method),
+      ...helpers.map((m) => method(m)),
       ...available(self).map((k) => ({
         label: "on_" + k,
         detail: triggers[k][0],
@@ -176,43 +213,73 @@ export function suggestions(
       });
   }
   if (!targets.length) return [];
-  const result = new Map<string, Completion>();
-  for (const obj of targets) {
-    const d = game.objects[obj.id],
-      hero = d && ["Player", "Explorer"].includes(roleOf(d));
-    const fields = { ...obj.props, ...(d ? { x: 0, y: 0 } : {}), name: obj.name };
+  const result = new Map<string, Member>();
+  // Parse each candidate once. A collision can involve settings added by startup code.
+  const candidates = targets.map((obj) => {
+    const d = game.objects[obj.id];
+    return { obj, d, memberSet: d && membersOf(d) };
+  });
+  for (const { obj, d, memberSet } of candidates) {
+    const hero = d && ["Player", "Explorer"].includes(roleOf(d));
+    const fields = {
+      ...(memberSet?.props ?? obj.props),
+      ...(d ? { x: 0, y: 0 } : {}),
+      name: obj.name,
+    };
     const prefix = targets.length === 1 ? obj.name + " · " : "";
     for (const [label, value] of Object.entries(fields)) {
       if (result.has(label)) continue;
       let detail =
         prefix +
         (typeof value === "boolean" ? "yes/no" : typeof value === "number" ? "number" : "text");
+      let origin = memberSet?.origins.get(label);
       if (label === "x") detail += " · across";
       else if (label === "y") detail += " · down";
       else if (label === "name") detail += " · read only";
       else if (targets.length > 1) {
-        const owners = targets.filter((t) => label in t.props);
+        const owners = candidates.filter(({ obj, memberSet }) =>
+          Object.hasOwn(memberSet?.props ?? obj.props, label),
+        );
+        const providers = new Set(
+          owners.map(({ memberSet }) => memberSet?.origins.get(label)).filter(Boolean),
+        );
+        origin = [...providers].join(" · ") || undefined;
         detail +=
           " · " +
           (owners.length === targets.length
             ? "all"
             : owners
                 .slice(0, 2)
-                .map((d) => d.name)
-                .join(", ") + " only");
+                .map(({ obj }) => obj.name)
+                .join(", ") + (owners.length > 2 ? " and more" : " only"));
       } else detail += " · " + String(value).slice(0, 25);
       result.set(label, {
         label,
         detail,
         type: "property",
+        origin,
         info: "Use " + root + "." + label + ". " + detail,
       });
     }
     for (const entry of [...common, ...(d ? actor : []), ...(d && !hero ? moving : [])])
       result.set(entry[0], method(entry));
     if (d?.behavior === "Player")
-      result.set("jump", method(["jump", "jump(400)", "Launch a platform player upwards."]));
+      result.set(
+        "jump",
+        method(["jump", "jump(400)", "Launch a platform player upwards."], "From Player"),
+      );
+    if (memberSet?.parts.has("Patrol")) {
+      const origin = memberSet.parts.get("Patrol") ? "If Patrol" : "From Patrol";
+      result.set(
+        "pause_patrol",
+        method(["pause_patrol", "pause_patrol()", "Stop walking until resume_patrol()."], origin),
+      );
+      result.set(
+        "resume_patrol",
+        method(["resume_patrol", "resume_patrol()", "Continue walking from the pause."], origin),
+      );
+    }
   }
   return [...result.values()];
 }
-export const toolbox = helpers.map(method);
+export const toolbox = helpers.map((m) => method(m));

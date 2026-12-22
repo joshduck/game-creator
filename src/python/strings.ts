@@ -12,6 +12,7 @@ function messages(
   scope: Scope,
   doc: string,
 ): Menu | undefined {
+  const timer = ["after", "every", "cancel_timer"].includes(method);
   const player = activePlayer(game, level);
   const owners: Scope[] = [];
   if (method === "broadcast" || root === "other") {
@@ -28,19 +29,19 @@ function messages(
   const names = new Map<string, string>();
   for (const owner of owners) {
     const scan = inspect(owner.id === scope.id ? doc : owner.code);
-    if (method !== "after" && scan.handlers.some((h) => h.name === "message")) {
+    if (!timer && scan.handlers.some((h) => h.name === "message")) {
       for (const name of scan.messageNames) names.set(name, owner.name + " · on_message");
       continue;
     }
     for (const h of scan.handlers) {
       if (!h.name || Object.hasOwn(triggers, h.name)) continue;
-      if (method === "after" && !/^\(\s*\)$/.test(h.params)) continue;
+      if (timer && !/^\(\s*\)$/.test(h.params)) continue;
       names.set(h.name, owner.name + " · on_" + h.name + h.params);
     }
   }
   if (!names.size) return;
   return {
-    kind: method === "after" ? "timer" : "message",
+    kind: timer ? "timer" : "message",
     strict: false,
     options: Array.from(names, ([name, hint]) => ({ name, hint })),
   };
@@ -71,7 +72,14 @@ export function slot(
       node.prevSibling?.name === "CompareOp"
     ) {
       const subject = doc.slice(node.parent.from, node.prevSibling.from).trim();
-      const method = subject === "key" ? "is_pressed" : subject === "other.name" ? "touching" : "";
+      const method =
+        subject === "side"
+          ? "edge"
+          : subject === "key"
+            ? "is_pressed"
+            : subject === "other.name"
+              ? "touching"
+              : "";
       const menu = choices(method, 0, game);
       const quote = doc[node.from];
       if (menu && (quote === "'" || quote === '"'))
@@ -100,8 +108,8 @@ export function slot(
   if (start > pos) return;
   const method = callee.split(".").at(-1) ?? "";
   const menu =
-    ((method === "send" || method === "broadcast") && index === 0) ||
-    (method === "after" && index === 1)
+    ((method === "send" || method === "broadcast" || method === "cancel_timer") && index === 0) ||
+    ((method === "after" || method === "every") && index === 1)
       ? messages(method, callee.split(".")[0] ?? "", game, level, scope, doc)
       : choices(method, index, game);
   if (!menu) return;

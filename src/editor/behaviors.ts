@@ -3,6 +3,7 @@ import type { Behavior, Definition, Effect, Props } from "./model";
 export const info: Record<Behavior | Effect, string> = {
   Player: "Run and jump with the controls",
   Explorer: "Move freely in four directions",
+  Drift: "Move in any direction through tiles",
   Patrol: "Walk back and forth",
   "Walk towards player": "Follow the player on foot. Stop at walls and edges.",
   "Fly towards player": "Head straight to the player, even through walls.",
@@ -19,6 +20,7 @@ export const info: Record<Behavior | Effect, string> = {
 export const roles = [
   "Still",
   "Patrol",
+  "Drift",
   "Walk towards player",
   "Fly towards player",
   "Player",
@@ -31,7 +33,7 @@ export function followsPlayer(role: Behavior) {
   return role === "Walk towards player" || role === "Fly towards player";
 }
 export function acceptsTouch(role: Role) {
-  return role === "Still" || role === "Patrol" || followsPlayer(role);
+  return role === "Still" || role === "Drift" || role === "Patrol" || followsPlayer(role);
 }
 export const roleOf = (d: Definition): Role =>
   roles.includes(d.behavior as Role) ? (d.behavior as Role) : "Still";
@@ -54,6 +56,7 @@ export function effectsOf(d: Definition): readonly Effect[] {
 export const behaviorDefaults: Partial<Record<Behavior | Effect, Props>> = {
   Player: { speed: 120, jump_strength: 330 },
   Explorer: { speed: 120 },
+  Drift: { vx: 60, vy: 0, ax: 0, ay: 0 },
   Patrol: { speed: 28, range: 30 },
   "Walk towards player": { speed: 40 },
   "Fly towards player": { speed: 55 },
@@ -62,6 +65,12 @@ export const behaviorDefaults: Partial<Record<Behavior | Effect, Props>> = {
   Exit: { target: "Next" },
   Button: { target: "Next", text: "Play" },
   Label: { text: "Hello!" },
+};
+export const driftLabels: Record<string, string> = {
+  vx: "Right (vx)",
+  vy: "Down (vy)",
+  ax: "Change vx (ax)",
+  ay: "Change vy (ay)",
 };
 export function partsOf(d: Definition): (Role | Effect)[] {
   const role = roleOf(d);

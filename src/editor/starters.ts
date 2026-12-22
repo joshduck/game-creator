@@ -338,9 +338,85 @@ def on_collision(other):
   );
   return game;
 }
+function starSweep() {
+  const { game, level, actor, put } = build("Star Sweep", "Space");
+  level.name = "Catch 3 stars · Z blasts rocks";
+  game.props = { stars: 0, shields: 3 };
+  game.propertySettings = { stars: { label: "★" }, shields: { label: "Shields" } };
+  level.code = `import random
+
+def on_start():
+    self.every(1.5, "drop")
+
+def on_drop():
+    level.spawn("Asteroid", random.randint(40, 344), 22)`;
+  actor(
+    "Shuttle",
+    "Explorer",
+    { speed: 140 },
+    `def on_key_press(key):
+    if key == "action":
+        level.spawn("Spark", self.x, self.y - 18)
+        play_sound("jump")`,
+  );
+  put("Shuttle", 44, 118);
+  actor(
+    "Star",
+    "Drift",
+    { vx: -40, vy: 0, ax: 0, ay: 0 },
+    `def on_collision(other):
+    if other is player:
+        game.stars += 1
+        play_sound("collect")
+        self.destroy()
+        if game.stars == 3:
+            level.cancel_timer("drop")
+            game.show_message("All three stars caught!")
+            game.finish()
+
+def on_edge(side):
+    if side == "right":
+        self.vy = -self.vy`,
+  ).edgeRule = "Bounce";
+  put("Star", 118, 118);
+  put("Star", 244, 66, { vx: 42, vy: 27 });
+  put("Star", 312, 176, { vx: -25, vy: -18 });
+  actor(
+    "Asteroid",
+    "Drift",
+    { vx: 0, vy: 35, ax: 0, ay: 60 },
+    `def on_collision(other):
+    if other is player:
+        self.destroy()
+        game.shields -= 1
+        play_sound("hurt")
+        if game.shields == 0:
+            game.show_message("Out of shields. Try again!")
+            game.finish()
+    elif other.name == "Spark":
+        self.destroy()
+        other.destroy()
+        play_sound("collect")`,
+  ).edgeRule = "Disappear";
+  put("Asteroid", 182, 40);
+  const spark = actor("Amethyst", "Drift", { vx: 0, vy: -200, ax: 0, ay: 0 }, "", "Spark");
+  spark.inGame = true;
+  spark.edgeRule = "Disappear";
+  actor(
+    "Satellite",
+    "Drift",
+    { vx: 52, vy: 0, ax: 0, ay: 0 },
+    `def on_tap():
+    self.set_velocity(-self.vx, 0)`,
+  ).edgeRule = "Wrap";
+  put("Satellite", 332, 46);
+  return game;
+}
+
 export const starters: Record<string, { title: string; type: string; make: () => Game }> = {
   outpost: { title: "Outpost Dash", type: "Platformer", make: outpost },
   sudoku: { title: "Mini Sudoku", type: "Puzzle", make: sudoku },
+  sweep: { title: "Star Sweep", type: "Arcade", make: starSweep },
   relay: { title: "Relay Hunt", type: "Top-down", make: relay },
   signals: { title: "Signal Shift", type: "Static screen", make: signals },
   cats: { title: "Cozy Cats", type: "Platformer", make: () => fresh(true) },

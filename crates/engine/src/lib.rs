@@ -1,6 +1,8 @@
 //! Fixed 60 Hz Cozy Cats prototype. All positions use logical pixels.
 #[cfg(any(target_arch = "wasm32", feature = "native"))]
 mod author;
+#[cfg(any(target_arch = "wasm32", feature = "native", test))]
+mod drift;
 pub mod motion;
 #[cfg(target_arch = "wasm32")]
 mod web;

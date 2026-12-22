@@ -23,6 +23,11 @@ export const triggers = {
     "x counts pixels from the left. y counts pixels from the top.",
     "x, y",
   ],
+  edge: [
+    "When I reach an edge",
+    "Drift tells you which level edge I reached. Check side for left, right, top or bottom.",
+    "side",
+  ],
   jump: ["When I jump", "Runs when the player leaves the ground.", ""],
   update: ["Every game step", "Runs up to 60 times a second. Keep it short.", ""],
 } as const;

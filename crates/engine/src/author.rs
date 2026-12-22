@@ -92,3 +92,63 @@ pub extern "C" fn pursue(
         state.as_ptr()
     })
 }
+
+#[cfg_attr(target_arch = "wasm32", unsafe(no_mangle))]
+#[cfg_attr(not(target_arch = "wasm32"), unsafe(export_name = "studio_drift"))]
+pub extern "C" fn drift(
+    x: f64,
+    y: f64,
+    vx: f64,
+    vy: f64,
+    ax: f64,
+    ay: f64,
+    w: f64,
+    h: f64,
+    width: f64,
+    height: f64,
+    rule: u8,
+) -> *const f64 {
+    use crate::drift::{Axis, Edge};
+    let edge = match rule {
+        1 => Edge::Wrap,
+        2 => Edge::Remove,
+        3 => Edge::Stop,
+        _ => Edge::Bounce,
+    };
+    let half = w.clamp(1., 128.) / 2.;
+    let mut horizontal = Axis {
+        position: x,
+        velocity: vx,
+        acceleration: ax,
+        low: half,
+        high: width.max(384.) - half,
+    };
+    let mut vertical = Axis {
+        position: y,
+        velocity: vy,
+        acceleration: ay,
+        low: h.clamp(1., 128.),
+        high: height.max(216.),
+    };
+    let hit_x = horizontal.step(edge);
+    let hit_y = vertical.step(edge);
+    let hits = match hit_x {
+        -1 => 1,
+        1 => 2,
+        _ => 0,
+    } | match hit_y {
+        -1 => 4,
+        1 => 8,
+        _ => 0,
+    };
+    STATE.with_borrow_mut(|state| {
+        *state = [
+            horizontal.position,
+            vertical.position,
+            horizontal.velocity,
+            vertical.velocity,
+            hits as f64,
+        ];
+        state.as_ptr()
+    })
+}

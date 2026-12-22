@@ -7,6 +7,7 @@ export { type Trigger, triggers };
 export const triggerNames = Object.keys(triggers) as Trigger[];
 export function available(d?: Definition) {
   return triggerNames.filter((k) => {
+    if (k === "edge") return d?.behavior === "Drift";
     if (k === "jump") return d?.behavior === "Player";
     if (k === "tap" || k === "collision") return !!d;
     return true;
@@ -22,6 +23,7 @@ export function eventCode(name: Trigger) {
     message: "log(message, value)",
     second: 'log("Tick")',
     start: 'log("Ready", self.name)',
+    edge: 'log("Reached the", side, "edge")',
     jump: 'play_sound("win")',
     collision: 'log("Touched", other.name)',
   };
@@ -48,6 +50,16 @@ const common: Method[] = [
     'after(2, "alarm")',
     "Wait 2 seconds, then run on_alarm(). Change the name and time to match your event.",
   ],
+  [
+    "every",
+    'every(0.5, "drop")',
+    "Run on_drop() every half second. Start this once in on_start(). Using the same name restarts the timer.",
+  ],
+  [
+    "cancel_timer",
+    'cancel_timer("drop")',
+    "Stop my timer named drop, whether I used after() or every().",
+  ],
   ["spawn", 'spawn("Star", 120, 80)', "Add a copy at x, y in pixels from the left and top."],
   ["load_level", 'load_level("Next")', "Open the next level or use its name."],
   ["restart", "restart()", "Start this level again."],
@@ -71,6 +83,10 @@ const helpers: Method[] = [
   ["is_pressed", 'is_pressed("right")', "True while that control is held down."],
 ];
 const fieldTips: Record<string, string> = {
+  vx: "Pixels across per second. Positive goes right, negative goes left.",
+  vy: "Pixels down per second. Negative goes up.",
+  ax: "How much vx changes each second. A positive number pushes right.",
+  ay: "How much vy changes each second. Try 80 to pull me down.",
   speed: "How many pixels I move each second.",
   range: "How far I walk from my starting point before turning back.",
   jump_strength: "A bigger number makes me jump higher.",
@@ -244,6 +260,18 @@ export function suggestions(
         method(
           ["jump", "jump(400)", "Make the player jump. A bigger number goes higher."],
           "From Player",
+        ),
+      );
+    if (d?.behavior === "Drift")
+      result.set(
+        "set_velocity",
+        method(
+          [
+            "set_velocity",
+            "set_velocity(60, -30)",
+            "Set both speeds. Move 60 pixels right and 30 up each second.",
+          ],
+          "From Drift",
         ),
       );
     if (d && roleOf(d) === "Patrol") {

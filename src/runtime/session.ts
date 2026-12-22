@@ -14,6 +14,7 @@ import {
   type Definition,
   decodeCell,
   type Effect,
+  edgeRules,
   effects,
   type Game,
   type Item,
@@ -51,6 +52,19 @@ type Physics = {
     speed: number,
     fly: boolean,
     topDown: boolean,
+  ) => number;
+  drift: (
+    x: number,
+    y: number,
+    vx: number,
+    vy: number,
+    ax: number,
+    ay: number,
+    w: number,
+    h: number,
+    width: number,
+    height: number,
+    rule: number,
   ) => number;
   patrol_x: (x: number, speed: number, range: number, time: number) => number;
 };
@@ -98,7 +112,12 @@ export class Session {
   life = 0;
   input = new Set<string>();
   private changed = new Map<string, Definition>();
-  private timers: { at: number; target: Game | Level | Item; event: string }[] = [];
+  private drifters = new Map<
+    string,
+    { item: Item; w: number; h: number; rule: number; waitForStart: boolean }
+  >();
+  private timers: { at: number; interval: number; target: Game | Level | Item; event: string }[] =
+    [];
   private moving = new Map<string, { item: Item; vx: number; vy: number; expires: number }>();
   private taps: [number, number][] = [];
   private keys: [string, boolean][] = [];
@@ -141,10 +160,17 @@ export class Session {
     else this.input.delete(name);
     if (this.scripts && this.keys.length < 128) this.keys.push([name, down]);
   }
-  after(target: Game | Level | Item, seconds: number, event: string) {
-    if (this.timers.length >= 512 || !Number.isFinite(seconds) || seconds < 0)
-      throw Error("Use a short delay in seconds.");
-    this.timers.push({ at: this.time + Math.max(1, Math.round(seconds * 60)), target, event });
+  cancelTimer(target: Game | Level | Item, event: string) {
+    this.timers = this.timers.filter((t) => t.target !== target || t.event !== event);
+  }
+  after(target: Game | Level | Item, seconds: number, event: string, repeat = false) {
+    if (!Number.isFinite(seconds) || seconds < 0 || (repeat && !seconds))
+      throw Error("Use a positive number of seconds, like 0.5.");
+    if (repeat) this.cancelTimer(target, event);
+    if (this.timers.length >= 512)
+      throw Error("Too many timers. Start a repeating timer once in on_start().");
+    const delay = Math.max(1, Math.round(seconds * 60));
+    this.timers.push({ at: this.time + delay, interval: repeat ? delay : 0, target, event });
   }
   move(item: Item, vx: number, vy: number, seconds: number) {
     if (![vx, vy, seconds].every(Number.isFinite) || seconds < 0 || item === this.player)
@@ -219,7 +245,15 @@ export class Session {
   hidden = new Set<string>();
   private falling = new Map<string, number>();
   private blockedBy = new Map<string, number>();
-  private pursuitState?: Float64Array;
+  private stateView?: Float64Array;
+  // All three Rust calls write to the same five doubles. Read before the next
+  // call and refresh the cached view if the WebAssembly memory grows.
+  private motionState(ptr: number) {
+    const state = this.stateView;
+    if (state && state.buffer === this.body.memory.buffer && state.byteOffset === ptr) return state;
+    this.stateView = new Float64Array(this.body.memory.buffer, ptr, 5);
+    return this.stateView;
+  }
   private startPos = new Map<string, number>();
   private regions = new Map<number, Item[]>();
   private nearby: Item[] = [];
@@ -283,6 +317,7 @@ export class Session {
     this.keys = [];
     this.taps = [];
     this.moving.clear();
+    this.drifters.clear();
     this.startPos.clear();
     this.falling.clear();
     this.blockedBy.clear();
@@ -315,6 +350,7 @@ export class Session {
       const def = this.game.objects[actor.object];
       if (!def) continue;
       actor.props = { ...def.props, ...actor.props, ...this.carried.get(actor.object) };
+      this.trackDrift(actor, def);
       this.replay?.add(actor);
       this.index(actor);
       if (setupEntries < setupLogLimit) {
@@ -390,6 +426,7 @@ export class Session {
   add(item: Item) {
     item.number = (this.numbers.get(item.object) ?? 0) + 1;
     this.numbers.set(item.object, item.number);
+    this.trackDrift(item, this.definition(item), true);
     this.replay?.add(item);
     this.log(
       this.name(item) + " appeared",
@@ -508,9 +545,11 @@ export class Session {
     if (this.time % 60 === 0) this.scripts?.signal("second");
     if (this.timers.length)
       this.timers = this.timers.filter((t) => {
+        if (this.hidden.has(t.target.id)) return false;
         if (t.at > this.time) return true;
-        if (!this.hidden.has(t.target.id)) this.scripts?.event(t.target, t.event);
-        return false;
+        this.scripts?.event(t.target, t.event);
+        t.at += t.interval;
+        return t.interval > 0;
       });
     for (const [id, m] of this.moving) {
       if (this.time >= m.expires || this.hidden.has(id)) {
@@ -520,6 +559,7 @@ export class Session {
       }
       this.relocate(m.item, m.item.x + m.vx / 60, m.item.y + m.vy / 60);
     }
+    this.advanceDrift();
     if (this.immunity > 0) this.immunity--;
     const p = this.player;
     const direction = (a: Controls, b: Controls) =>
@@ -533,7 +573,7 @@ export class Session {
         num(p.props.jump_strength ?? p.props.jump, 330),
         this.flying,
       );
-      const state = new Float64Array(this.body.memory.buffer, ptr, 5);
+      const state = this.motionState(ptr);
       p.x = state[0] ?? 0;
       p.y = state[1] ?? 0;
       this.face = state[2] ?? 1;
@@ -600,6 +640,7 @@ export class Session {
   }
   hide(id: string) {
     this.hidden.add(id);
+    this.drifters.delete(id);
     this.replay?.remove(id);
   }
   private recordView() {
@@ -608,6 +649,65 @@ export class Session {
       (this.input.has("left") || this.input.has("right")) && Math.floor(this.time / 6) % 2;
     const flags = (this.face < 0 ? 1 : 0) | (hop ? 2 : 0) | (this.immunity % 8 >= 5 ? 4 : 0);
     this.replay.camera(this.cam, this.top, this.player, flags);
+  }
+  private trackDrift(item: Item, def?: Definition, spawned = false) {
+    if (def?.behavior !== "Drift" || item.screen) return;
+    const { w, h } = dimensions(def, item);
+    // A new copy receives on_start in the next Python batch. Let that
+    // batch choose its initial speed before testing the level edges.
+    const waitForStart = spawned && def.code.includes("on_start");
+    this.drifters.set(item.id, {
+      item,
+      w,
+      h,
+      waitForStart,
+      rule: edgeRules.indexOf(def.edgeRule ?? "Bounce"),
+    });
+  }
+  // Move independently of the camera so a distant object can arrive on screen.
+  private advanceDrift() {
+    for (const drifter of this.drifters.values()) {
+      if (drifter.waitForStart) {
+        drifter.waitForStart = false;
+        continue;
+      }
+      const { item, w, h, rule } = drifter;
+      if (this.moving.has(item.id)) continue;
+      const props = item.props;
+      const ptr = this.body.drift(
+        item.x,
+        item.y,
+        num(props.vx, 60),
+        num(props.vy, 0),
+        num(props.ax, 0),
+        num(props.ay, 0),
+        w,
+        h,
+        this.level.width,
+        this.level.height,
+        rule,
+      );
+      const state = this.motionState(ptr);
+      const vx = state[2] ?? 0,
+        vy = state[3] ?? 0,
+        hits = state[4] ?? 0;
+      if (props.vx !== vx) this.replay?.set(item.id, "vx", vx);
+      if (props.vy !== vy) this.replay?.set(item.id, "vy", vy);
+      props.vx = vx;
+      props.vy = vy;
+      this.relocate(item, state[0] ?? item.x, state[1] ?? item.y);
+      if (!hits) continue;
+      const action = ["bounced", "wrapped around", "disappeared", "stopped"][rule];
+      const sides = ["left", "right", "top", "bottom"].filter((_, i) => hits & (1 << i));
+      this.log(
+        this.name(item) + " " + action + " at the " + sides.join(" and ") + " edge",
+        item,
+        "Drift",
+        edgeRules[rule],
+      );
+      for (const side of sides) this.scripts?.event(item, "edge", undefined, side);
+      if (edgeRules[rule] === "Disappear") this.hide(item.id);
+    }
   }
   private pursue(item: Item, def: Definition) {
     const { w, h } = dimensions(def, item);
@@ -622,11 +722,7 @@ export class Session {
       fly,
       this.flying,
     );
-    // Read the shared motion result before another actor can replace it.
-    let state = this.pursuitState;
-    if (!state || state.buffer !== this.body.memory.buffer || state.byteOffset !== ptr) {
-      state = this.pursuitState = new Float64Array(this.body.memory.buffer, ptr, 4);
-    }
+    const state = this.motionState(ptr);
     const obstacle = state[3] ?? 0;
     // Log a change once, rather than the same wall on every simulation tick.
     if ((this.blockedBy.get(item.id) ?? 0) !== obstacle) {

@@ -22,6 +22,7 @@ export class Bridge {
   private frameEvents: Event[] = [];
   private map = new Map<string, Receiver>();
   private forgotten = new Set<string>();
+  private updates = new Set<Item>();
   private listeners = new Set<string>();
   private first = true;
   private live = false;
@@ -40,8 +41,9 @@ export class Bridge {
   stop() {
     this.sandbox.stop();
   }
-  event(target: Receiver, name: string, other?: Item) {
-    if (this.listeners.has(target.id)) this.frameEvents.push([target.id, name, other?.id ?? ""]);
+  event(target: Receiver, name: string, other?: Item, ...values: (string | number)[]) {
+    if (this.listeners.has(target.id))
+      this.frameEvents.push([target.id, name, other?.id ?? "", ...values]);
   }
   signal(name: string, ...values: (string | number)[]) {
     for (const id of this.listeners) {
@@ -77,6 +79,7 @@ export class Bridge {
     const code = "object" in obj ? this.run.game.objects[obj.object]?.code : obj.code;
     if (code) {
       this.listeners.add(obj.id);
+      if ("object" in obj && code.includes("on_update")) this.updates.add(obj);
       if (start) this.event(obj, "start");
     }
   }
@@ -96,6 +99,7 @@ export class Bridge {
     this.frameEvents = [];
     this.map.clear();
     this.listeners.clear();
+    this.updates.clear();
     this.forgotten.clear();
     this.register(this.run.game, this.first);
     this.first = false;
@@ -113,6 +117,10 @@ export class Bridge {
     const { game, level, player } = this.run;
     const targets = new Set<Receiver>(init ? this.map.values() : [game, level]);
     if (player) targets.add(player);
+    for (const item of this.updates) {
+      if (this.run.hidden.has(item.id)) this.updates.delete(item);
+      else targets.add(item);
+    }
     for (const [id, , other] of this.frameEvents) {
       const target = this.map.get(id);
       if (target) targets.add(target);
@@ -212,6 +220,7 @@ export class Bridge {
       ["tap", "ran its tap code"],
       ["screen_tap", "saw a tap at " + input],
       ["second", "ran its one-second timer"],
+      ["edge", "ran its code for the " + input + " edge"],
       ["jump", "jumped"],
       ["hurt", "got hurt"],
     ]).get(event);
@@ -228,6 +237,9 @@ export class Bridge {
     if (
       this.run.replay &&
       (op === "after" ||
+        op === "every" ||
+        op === "cancel_timer" ||
+        op === "set_velocity" ||
         op === "jump" ||
         op === "fly" ||
         op === "load" ||
@@ -246,7 +258,9 @@ export class Bridge {
         method + "()",
       );
     }
-    if (op === "after" && typeof value === "string") this.run.after(obj, Number(key), value);
+    if ((op === "after" || op === "every") && typeof value === "string")
+      this.run.after(obj, Number(key), value, op === "every");
+    if (op === "cancel_timer" && typeof key === "string") this.run.cancelTimer(obj, key);
     if (op === "finish") {
       this.run.end = true;
       this.run.log(this.run.name(obj) + " ended the game", obj, "finish()", "finish()");
@@ -263,6 +277,20 @@ export class Bridge {
     if (op === "log")
       this.run.log(this.run.name(obj) + " logged “" + String(key) + "”", obj, undefined, "log()");
     if ("object" in obj) {
+      if (op === "set_velocity") {
+        if (
+          this.run.definition(obj)?.behavior !== "Drift" ||
+          typeof key !== "number" ||
+          typeof value !== "number" ||
+          !Number.isFinite(key) ||
+          !Number.isFinite(value)
+        )
+          throw Error("Use two speeds with Drift, like self.set_velocity(60, 0).");
+        obj.props.vx = key;
+        obj.props.vy = value;
+        this.run.replay?.set(obj.id, "vx", key);
+        this.run.replay?.set(obj.id, "vy", value);
+      }
       if (op === "pause_patrol" && typeof key === "boolean") this.run.pausePatrol(obj, key);
       if (op === "fly") this.run.move(obj, Number(key), Number(value), Number(extra));
       if (
@@ -315,6 +343,13 @@ export class Bridge {
       if (typeof value === "string" && value.length > 500)
         throw Error("Keep text under 500 characters.");
       if (typeof value === "number" && !Number.isFinite(value)) throw Error("Check your number.");
+      if (
+        "object" in obj &&
+        this.run.definition(obj)?.behavior === "Drift" &&
+        ["vx", "vy", "ax", "ay"].includes(key) &&
+        typeof value !== "number"
+      )
+        throw Error("Use a number for " + key + ", like 60.");
       if ((key === "x" || key === "y") && "object" in obj) {
         this.run.relocate(
           obj,

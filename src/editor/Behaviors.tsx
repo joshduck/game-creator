@@ -3,6 +3,7 @@ import { useMemo } from "react";
 import { inspect } from "../python/inspect";
 import {
   acceptsTouch,
+  driftLabels,
   effectsOf,
   followsPlayer,
   info,
@@ -14,7 +15,7 @@ import {
   togglePart,
 } from "./behaviors";
 import { CodeSection, Section } from "./Inspector";
-import { type Definition, type Effect, effects } from "./model";
+import { type Definition, type Effect, edgeRules, effects } from "./model";
 import { Field } from "./ui";
 import type { Edit } from "./useProject";
 
@@ -59,7 +60,7 @@ export function Behaviors({
             <option value="">＋ Add behaviour</option>
             <optgroup label="Movement or role · choose one">
               {roles
-                .filter((x) => x !== role && !(screen && followsPlayer(x)))
+                .filter((x) => x !== role && !(screen && (followsPlayer(x) || x === "Drift")))
                 .map((x) => (
                   <option key={x} value={x}>
                     {x} · {info[x]}
@@ -88,7 +89,7 @@ export function Behaviors({
           {!screen && !hasPlayer && followsPlayer(role) && (
             <p>Place a Player or Explorer in this level for {def.name} to follow.</p>
           )}
-          {screen && followsPlayer(role) && (
+          {screen && (followsPlayer(role) || role === "Drift") && (
             <p>Turn off Screen layer on this copy to let it move.</p>
           )}
           {def.contact && (
@@ -114,10 +115,45 @@ export function Behaviors({
                 </button>
               </div>
               <div className="partSettings">
+                {part === "Drift" && (
+                  <>
+                    <p>
+                      Speed is in pixels per second. Use − for left or up. Change speed with ax and
+                      ay. Try ay = 80 for gravity.
+                    </p>
+                    <label className="edgeRule">
+                      At the level edge
+                      <select
+                        value={def.edgeRule ?? "Bounce"}
+                        onChange={(e) => {
+                          const rule = edgeRules[e.target.selectedIndex];
+                          if (rule)
+                            edit((g) => {
+                              const d = g.objects[def.id];
+                              if (d) d.edgeRule = rule;
+                            });
+                        }}
+                      >
+                        {edgeRules.map((rule) => (
+                          <option value={rule} key={rule}>
+                            {
+                              {
+                                Bounce: "Bounce back",
+                                Wrap: "Wrap to the other side",
+                                Disappear: "Disappear",
+                                Stop: "Stop in that direction",
+                              }[rule]
+                            }
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  </>
+                )}
                 {settingsOf(def, part).map((key) => (
                   <Field
                     key={key}
-                    label={key.replaceAll("_", " ")}
+                    label={part === "Drift" ? (driftLabels[key] ?? key) : key.replaceAll("_", " ")}
                     value={def.props[key] as number}
                     change={(value) =>
                       edit((g) => {

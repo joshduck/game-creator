@@ -71,6 +71,7 @@ export function Field({
 }
 
 export function Properties({
+  labels,
   levels,
   defaults,
   scope,
@@ -85,6 +86,7 @@ export function Properties({
   defaults: Props;
   omit?: string[];
   values?: Props;
+  labels?: Record<string, string>;
   change: (props: Props) => void;
 }) {
   const [editing, open] = useState<string>();
@@ -111,7 +113,7 @@ export function Properties({
               </label>
             ) : (
               <Field
-                label={name}
+                label={labels?.[name] ?? name}
                 value={values?.[name] ?? value}
                 change={(v) => change({ ...(values ?? defaults), [name]: v })}
               />

@@ -7,6 +7,7 @@ export const behaviors = [
   "Player",
   "Explorer",
   "Patrol",
+  "Drift",
   "Walk towards player",
   "Fly towards player",
   "Collect",
@@ -87,7 +88,10 @@ const tileType = z.object({
   pixels: picture.length(256).optional(),
 });
 const contactChoices = ["Auto", "Reward", "Bounce", "Hurt", "Ignore", "Script"] as const;
+// Keep in sync with the native studio_drift rule numbers.
+export const edgeRules = ["Bounce", "Wrap", "Disappear", "Stop"] as const;
 const definition = scope.extend({
+  edgeRule: z.enum(edgeRules).optional(),
   inGame: z.boolean().optional(),
   contact: z.enum(contactChoices).optional(),
   reward: z.number().optional(),

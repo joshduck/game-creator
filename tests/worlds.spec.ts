@@ -17,7 +17,7 @@ test("extend a blank map in both directions, paint below row 16 and save", async
   await y.press("End");
   await expect(x).toHaveValue("384");
   await expect(y).toHaveValue("216");
-  await b("Terrain").click();
+  await b("Map").click();
   await b("Grass").click();
   const c = page.locator("[data-stage]");
   const paint = async (v: number) => {

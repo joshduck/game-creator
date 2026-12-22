@@ -283,32 +283,6 @@
 .portrait canvas.thumb {
   height: 62px;
 }
-.levelSettings h2 {
-  margin: 4px 0 14px;
-}
-.levelSettings .field:has(input[type="text"]) {
-  flex-wrap: wrap;
-  margin-bottom: 6px;
-}
-.levelSettings .field input[type="text"] {
-  width: 100%;
-}
-.levelSettings .newprop {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 6px;
-}
-.levelSettings .newprop input {
-  grid-column: 1 / -1;
-  width: 100%;
-}
-.levelSettings .newprop select {
-  width: 100%;
-  padding: 0 8px;
-}
-.levelSettings button.soft.wide {
-  margin-top: 6px;
-}
 .editor .levelTab {
   background: white;
   justify-content: start;
@@ -332,17 +306,6 @@
 .field input[type="checkbox"] {
   width: 22px;
   margin-left: auto;
-}
-.newprop {
-  gap: 3px;
-  margin: 10px 0;
-}
-.newprop input {
-  flex: 1;
-}
-.newprop select {
-  width: 56px;
-  padding: 2px;
 }
 .pair {
   margin-bottom: 10px;
@@ -622,9 +585,6 @@
   width: 100%;
   margin: 8px 0 13px;
 }
-.inspector .portrait canvas.thumb {
-  max-height: 100%;
-}
 .worldView {
   display: flex;
   flex: 1;
@@ -652,17 +612,6 @@
   color: var(--purple);
   font-weight: 700;
 }
-.parts h4 {
-  margin: 4px 0 8px;
-  font-size: 16px;
-}
-.parts p {
-  margin: 4px 0 8px;
-}
-.parts .pair button {
-  padding: 0 6px;
-  gap: 4px;
-}
 .part {
   display: flex;
   align-items: center;
@@ -684,10 +633,6 @@
   border-radius: 8px;
   color: #165744;
   font-weight: 700;
-}
-.inspector .portrait {
-  height: 64px;
-  margin: 6px 0;
 }
 .catalog canvas.thumb {
   max-height: 100%;

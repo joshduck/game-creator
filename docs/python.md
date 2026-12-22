@@ -72,7 +72,7 @@ Here `self` is Bunny. The other object may be the player, a slime or another obj
 
 For a no-code response select the object type, then choose On contact. Options include Bounce up and Do nothing. These replace that object's usual collision response and pause its collision function. Python only keeps the object's motion and runs just its contact script. The first option restores the built-in behavior alongside any collision function. Each side of a collision gets its own response. A new event needs separation and contact again. All world objects can receive contact events. Fixed screen items receive taps.
 
-Event settings and code apply to every copy. Use Make unique on a single placement to change just that one. The player’s Look setting changes the shared artwork while keeping the player’s name, behavior and properties.
+Event settings and code apply to every copy. Use Make unique on a single placement to change just that one. Open Edit Type → Artwork for the player’s Look setting. This changes the shared artwork while keeping the player’s name, behavior and properties.
 
 ## Controls, timers and behaviors
 
@@ -97,7 +97,7 @@ Use `self.run_behavior("Bounce")` to run an existing contact action in a collisi
 
 Open What happened? for a recent history of collisions, events, messages, behaviors, changes and your own `log("ready")` calls. The most recent event appears first. See values and full log shows property values and coordinates. Fix line jumps back to the script when Python reports a source location.
 
-The Python notebook lists every non-empty project script below the active editor. Tap an event card to add working code. Choose Tools to browse methods, example arguments and hints. A dot opens suggestions for the current object. Inside a guard such as `if other is player:`, suggestions use the player’s properties. Inside `if other.name == "Star":`, they use Star’s properties. Outside a guard, hints identify possible owners. This is contextual assistance for the studio API, not a general Python type checker.
+In Canvas, choose Game, a level or an object type. Its Code section opens Python and links to each event in that script. Tap an event card to add working code. Choose Tools to browse methods, example arguments and hints. A dot opens suggestions for the current object. Inside a guard such as `if other is player:`, suggestions use the player’s properties. Inside `if other.name == "Star":`, they use Star’s properties. Outside a guard, hints identify possible owners. This is contextual assistance for the studio API, not a general Python type checker.
 
 ## Find a rule without running the game
 

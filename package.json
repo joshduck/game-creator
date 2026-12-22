@@ -6,8 +6,8 @@
     "node": ">=22.13"
   },
   "scripts": {
-    "dev": "npm run engine && vite",
-    "build": "npm run engine && tsc --noEmit && vite build",
+    "dev": "npm run engine && npm run pack && vite",
+    "build": "npm run engine && tsc --noEmit && npm run pack && vite build && node scripts/offline.mjs",
     "preview": "vite preview",
     "lint": "biome check .",
     "test": "node --test scripts/*.test.mjs",
@@ -15,7 +15,8 @@
     "check": "npm run lint && npm run rust && npm test && npm run build && npm run e2e",
     "queue": "node scripts/queue.mjs",
     "engine": "cargo build --locked --release --target wasm32-unknown-unknown",
-    "rust": "cargo fmt --check && cargo clippy --locked --all-targets -- -D warnings && cargo test --locked"
+    "rust": "cargo fmt --check && cargo clippy --locked --all-targets -- -D warnings && cargo test --locked",
+    "pack": "node scripts/pack.mjs"
   },
   "dependencies": {
     "@codemirror/autocomplete": "6.20.4",

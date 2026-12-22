@@ -62,6 +62,15 @@ export class Bridge {
       if (start) this.event(obj, "start");
     }
   }
+  get settled() {
+    return (
+      this.live &&
+      this.generation === this.run.life &&
+      !this.busy &&
+      !this.scheduled &&
+      !this.frameEvents.length
+    );
+  }
   before() {
     if (!this.live || this.busy) return false;
     if (this.generation === this.run.life) return true;

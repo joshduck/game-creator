@@ -159,7 +159,7 @@ export class Session {
     this.next = String(actor.props.target ?? "Next");
   }
   transition() {
-    if (!this.next) return;
+    if (!this.next || (this.scripts && !this.scripts.settled)) return;
     for (const actor of this.level.items)
       if (actor.props.persistent === true && !this.hidden.has(actor.id))
         this.carried.set(actor.object, actor.props);
@@ -215,6 +215,12 @@ export class Session {
   }
   tick() {
     if (this.end || (this.scripts && !this.scripts.before())) return;
+    // Taps can arrive while on_start is still running. Finish its message
+    // batch before changing the level generation or the replies would be stale.
+    if (this.next && this.scripts?.settled) {
+      this.transition();
+      return;
+    }
     this.frame++;
     this.time++;
     if (this.time % 24 === 0 && this.level.music) this.sound.play("music", this.time);

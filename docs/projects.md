@@ -5,3 +5,13 @@ A .gamestudio project is a stored ZIP containing game.json and optional scripts/
 Coordinates are logical pixels measured from the upper left. Object positions refer to the center of their feet. Each level is 216 pixels tall and at least 384 wide. Screen placements stay relative to the viewport. Terrain keys encode column × 16 + row, with 16 pixel tiles.
 
 The studio-projects database commits the current snapshot and a recent-project pointer atomically. It keeps up to ten prior snapshots at roughly minute intervals while editing. Recovering a snapshot creates a copy. The current revision timestamp guards against concurrent overwrites. A failed transaction should leave the project open for export. Keep snapshots before migrating. Browser storage can be evicted.
+
+## File sync and standalone games
+
+Use Files → Export project for a portable backup, including on iPad. Import always creates a copy. On browsers with the File System Access API, Link new file saves subsequent edits to a chosen file as well. Open & sync reads a local file as a new working copy and links edits back to it. Handles stay in IndexedDB. The last working project reopens automatically. Devices may require renewed permission.
+
+Use a folder synced by the operating system if you want an off-device copy. Before each write Studio checks file modification time and size. A mismatch pauses file writes and preserves local edits. To reconcile, export a local backup, unlink and open the external version separately. This check cannot detect replacements preserving both metadata fields or simultaneous writes in another program. Keep independent backups.
+
+Export game creates a playable HTML file with the project, Rust engine, interpreter and artwork embedded. It starts only after Play game. Only open shared HTML files from trusted sources. Some mobile file viewers block scripts. Use Safari and the web editor with project import on those devices.
+
+Install the site from the browser or choose Share → Add to Home Screen in Safari. Open it online first and check Files for offline readiness. Only app files are precached. Close other Studio tabs and reopen to pick up a waiting update. Projects stay in IndexedDB, separate from the app cache. Each PR, device and browser has its own local projects.

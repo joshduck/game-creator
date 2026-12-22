@@ -1,0 +1,71 @@
+.sheet:has(.pixelStudio) {
+  width: min(920px, 96vw);
+}
+.pixelStudio {
+  display: grid;
+  grid-template-columns: 1fr 268px;
+  align-items: center;
+  gap: 22px;
+}
+.paintGrid {
+  position: relative;
+  background: repeating-conic-gradient(#f5f4fa 0 25%, #dddbe9 0 50%) 0 / 8.333333% 8.333333%;
+  border: 1px solid #dbd3e8;
+}
+.paintGrid::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  inset: 0;
+  background:
+    linear-gradient(#33216622 1px, transparent 1px) 0 0 / 100% 4.166667%,
+    linear-gradient(90deg, #33216622 1px, transparent 1px) 0 0 / 4.166667% 100%;
+}
+.pixelStudio canvas {
+  aspect-ratio: 1;
+  touch-action: none;
+  cursor: crosshair;
+}
+.palette {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.palette .file {
+  padding: 0 12px;
+}
+.palette .soft[aria-pressed="true"] {
+  background: var(--purple);
+  color: white;
+}
+.swatches {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 5px;
+}
+.swatches button {
+  border: 2px solid #34245620;
+}
+.swatches button[aria-pressed="true"] {
+  outline: 2px solid var(--purple);
+  outline-offset: 1px;
+}
+.frameStrip {
+  display: flex;
+  gap: 3px;
+  overflow: auto;
+}
+.flipbook {
+  width: 56px;
+  background: #efedf9;
+  border-radius: 9px;
+}
+@media (max-width: 680px) {
+  .pixelStudio {
+    grid-template-columns: 1fr;
+  }
+  .paintGrid {
+    width: min(100%, 42svh);
+    margin: auto;
+  }
+}

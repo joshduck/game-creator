@@ -54,6 +54,7 @@ const definition = scope.extend({
   behavior: z.enum(behaviors),
   art: z.enum(artNames),
   pixels: picture.optional(),
+  frames: z.array(picture).optional(),
 });
 const placement = z.object({
   id,
@@ -249,5 +250,32 @@ export function parseProject(input: unknown) {
         throw Error("Invalid placement");
     }
   }
+  return game;
+}
+
+// The same object library also works without gravity.
+export function garden(): Game {
+  const game = fresh(false);
+  game.name = "Garden Trail";
+  const l = game.levels[0];
+  if (!l) return game;
+  l.name = "Find the fish";
+  if (game.objects.Cat) game.objects.Cat.behavior = "Explorer";
+  for (let y = 0; y < 13; y++)
+    for (let x = 0; x < 24; x++) {
+      if (!x || x === 23 || !y || y === 12 || (x === 7 && y < 9) || (x === 15 && y > 3))
+        l.ground[x * 16 + y] = "Rock";
+    }
+  for (const [name, x, y] of [
+    ["Cat", 56, 64],
+    ["Fish", 76, 157],
+    ["Fish", 175, 104],
+    ["Heart", 186, 155],
+    ["Star", 280, 50],
+    ["Slime", 311, 108],
+    ["Flowers", 220, 158],
+    ["Door", 340, 176],
+  ] as const)
+    l.items.push(createItem(name, x, y));
   return game;
 }

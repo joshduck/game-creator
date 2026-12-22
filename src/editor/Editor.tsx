@@ -18,6 +18,7 @@ import {
   Layers3,
   Minus,
   MousePointer2,
+  Pencil,
   Play,
   Plus,
   Redo2,
@@ -46,6 +47,7 @@ import {
   tiles,
   uid,
 } from "./model";
+import { Pixel } from "./Pixel";
 import { Field, Properties, Thumb } from "./ui";
 import { useProject } from "./useProject";
 import "./editor.css";
@@ -78,6 +80,7 @@ export function Editor() {
   const [grid, setGrid] = useState(false);
   const [zoom, setZoom] = useState(100);
   const [cam, pan] = useState(0);
+  const [art, draw] = useState<Definition>();
   const [coding, code] = useState("");
   const [playing, play] = useState("");
   const [files, showFiles] = useState(false);
@@ -295,6 +298,23 @@ export function Editor() {
           />
         </Suspense>
       )}
+      {art && (
+        <Pixel
+          object={art}
+          close={() => draw(undefined)}
+          save={(next) => {
+            const isNew = !game.objects[next.id];
+            edit((g) => {
+              g.objects[next.id] = next;
+            });
+            draw(undefined);
+            if (isNew) {
+              search("");
+              pick(next.id);
+            }
+          }}
+        />
+      )}
       {playing && <Player start={playing} game={game} close={() => play("")} />}
       {failure && (
         <div className="error" role="alert">
@@ -341,6 +361,24 @@ export function Editor() {
                     onChange={(e) => search(e.target.value)}
                   />
                 </label>
+                <button
+                  className="wide soft"
+                  type="button"
+                  onClick={() =>
+                    draw({
+                      id: uid(),
+                      name: panel === "Assets" ? "My asset" : "My object",
+                      art: "Box",
+                      behavior: panel === "Assets" ? "Decoration" : "Still",
+                      props: {},
+                      pixels: Array(576).fill(""),
+                      code: "",
+                    })
+                  }
+                >
+                  <Pencil size={17} />
+                  Draw new
+                </button>
                 <h4>Cozy Cats</h4>
                 <div className="catalog">
                   {filtered.map((o) => (
@@ -704,6 +742,12 @@ export function Editor() {
             {shared ? (
               <>
                 <p>Changes apply to all {uses} copies.</p>
+                {!["Button", "Label"].includes(def.behavior) && (
+                  <button className="wide soft" type="button" onClick={() => draw(def)}>
+                    <Pencil size={17} />
+                    Edit artwork
+                  </button>
+                )}
                 <Field
                   label="Name"
                   value={def.name}

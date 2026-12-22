@@ -10,7 +10,7 @@ import {
   Upload,
 } from "lucide-react";
 import { useEffect, useState } from "react";
-import { fresh, type Game, parseProject } from "./model";
+import { fresh, type Game, garden, parseProject } from "./model";
 import {
   bundle,
   canLink,
@@ -71,6 +71,10 @@ export function Files({
         <button type="button" className="soft" onClick={() => load(fresh(true))}>
           <LibraryBig />
           Cozy Cats
+        </button>
+        <button type="button" className="soft" onClick={() => load(garden())}>
+          <LibraryBig />
+          Garden Trail
         </button>
         <button type="button" className="soft" onClick={() => load(copy(game))}>
           <Copy />

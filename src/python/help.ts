@@ -214,10 +214,13 @@ export function suggestions(
   }
   if (!targets.length) return [];
   const result = new Map<string, Member>();
-  for (const obj of targets) {
-    const d = game.objects[obj.id],
-      hero = d && ["Player", "Explorer"].includes(roleOf(d));
-    const memberSet = d && membersOf(d);
+  // Parse each candidate once. A collision can involve settings added by startup code.
+  const candidates = targets.map((obj) => {
+    const d = game.objects[obj.id];
+    return { obj, d, memberSet: d && membersOf(d) };
+  });
+  for (const { obj, d, memberSet } of candidates) {
+    const hero = d && ["Player", "Explorer"].includes(roleOf(d));
     const fields = {
       ...(memberSet?.props ?? obj.props),
       ...(d ? { x: 0, y: 0 } : {}),
@@ -229,25 +232,32 @@ export function suggestions(
       let detail =
         prefix +
         (typeof value === "boolean" ? "yes/no" : typeof value === "number" ? "number" : "text");
+      let origin = memberSet?.origins.get(label);
       if (label === "x") detail += " · across";
       else if (label === "y") detail += " · down";
       else if (label === "name") detail += " · read only";
       else if (targets.length > 1) {
-        const owners = targets.filter((t) => label in t.props);
+        const owners = candidates.filter(({ obj, memberSet }) =>
+          Object.hasOwn(memberSet?.props ?? obj.props, label),
+        );
+        const providers = new Set(
+          owners.map(({ memberSet }) => memberSet?.origins.get(label)).filter(Boolean),
+        );
+        origin = [...providers].join(" · ") || undefined;
         detail +=
           " · " +
           (owners.length === targets.length
             ? "all"
             : owners
                 .slice(0, 2)
-                .map((d) => d.name)
-                .join(", ") + " only");
+                .map(({ obj }) => obj.name)
+                .join(", ") + (owners.length > 2 ? " and more" : " only"));
       } else detail += " · " + String(value).slice(0, 25);
       result.set(label, {
         label,
         detail,
         type: "property",
-        origin: memberSet?.origins.get(label),
+        origin,
         info: "Use " + root + "." + label + ". " + detail,
       });
     }

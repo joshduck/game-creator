@@ -134,6 +134,8 @@ export function Properties({
                 "add_behavior",
                 "remove_behavior",
                 "run_behavior",
+                "pause_patrol",
+                "resume_patrol",
                 "touching",
                 "finish",
                 "jump",

@@ -464,6 +464,9 @@
   padding: 1px 6px;
   max-width: 100%;
 }
+.cm-tooltip-autocomplete .provider {
+  margin-left: 6px;
+}
 .reference .lesson.highlight {
   border: 2px solid #6a42ce;
   background: #f2ecff;

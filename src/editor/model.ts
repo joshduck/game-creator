@@ -106,7 +106,7 @@ export function createItem(object: string, x: number, y: number, screen = false)
 }
 
 const defaults: Partial<Record<Art, [Behavior, Props]>> = {
-  Cat: ["Player", { speed: 120, jump: 330, hearts: 3 }],
+  Cat: ["Player", { speed: 120, jump_strength: 330, hearts: 3, persistent: false }],
   Star: ["Collect", { points: 1 }],
   Slime: ["Patrol", { speed: 28, range: 30 }],
   Door: ["Exit", { target: "Next" }],
@@ -163,6 +163,68 @@ export function fresh(starter: boolean): Game {
       ["Butterfly", 64, 108],
     ] as const)
       level.items.push(createItem(obj, x, y));
+
+    level.items.push(createItem("Star", 86, 171));
+    const second = emptyLevel("Sunset Grove");
+    const third = emptyLevel("Moonlit Pass");
+    second.theme = "Sunset";
+    third.theme = "Twilight";
+    for (const l of [second, third]) {
+      l.music = true;
+      l.width = l === second ? 768 : 1152;
+      for (let i = 0; i < l.width / 16; i++) {
+        if (l === third && i % 24 === 17) continue;
+        for (let row = 11; row < 14; row++)
+          l.ground[16 * i + row] = l === second ? "Grass" : "Wood";
+      }
+      for (let offset = 0; offset < l.width; offset += 384) {
+        for (let i = 0; i < 4; i++)
+          l.ground[(offset / 16 + 8 + i) * 16 + 8] = l === second ? "Wood" : "Cloud";
+        for (const [art, x, y] of [
+          ["Pine", 14, 176],
+          ["Flowers", 70, 176],
+          ["Fish", 85, 166],
+          ["Spring", 110, 176],
+          ["Gem", 158, 112],
+          ["Heart", 191, 159],
+          ["Slime", 227, 176],
+          ["Bee", 280, 119],
+          ["Mushroom", 330, 176],
+        ] as const)
+          l.items.push(createItem(art, x + offset, y));
+        if (offset > 0) l.items.push(createItem("Flag", offset + 30, 176));
+      }
+      l.items.push(createItem("Cat", 40, 176), createItem("Door", l.width - 24, 176));
+    }
+    function menu(name: string, title: string, caption: string) {
+      const l = emptyLevel(name);
+      const text = createItem("Text", 192, 77, true);
+      text.props.text = title;
+      const button = createItem("Button", 192, 139, true);
+      button.props = { text: caption, target: level.id };
+      l.items.push(
+        text,
+        button,
+        createItem("Mascot", 192, 173),
+        createItem("Star", 114, 122),
+        createItem("Star", 270, 122),
+      );
+
+      return l;
+    }
+    objects.Mascot = {
+      id: "Mascot",
+      name: "Kitten",
+      art: "Cat",
+      behavior: "Still",
+      props: {},
+      code: "",
+    };
+    const title = menu("Title screen", "Cozy Cats", "Start");
+    const win = menu("Victory", "You did it!", "Play again");
+    win.theme = "Sunset";
+    game.entry = title.id;
+    game.levels.push(second, third, win, title);
   }
   return game;
 }

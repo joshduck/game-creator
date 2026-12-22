@@ -1,0 +1,46 @@
+import { expect, test } from "@playwright/test";
+
+test("start screen opens the playable project and crossing the door loads another level", async ({
+  page,
+  isMobile,
+}) => {
+  await page.goto("/");
+  const b = (name: string) => page.getByRole("button", { name, exact: true });
+  await b("Play from start").click();
+  const bar = page.locator(".playerBar strong");
+  await expect(bar).toHaveText("Title screen");
+  const canvas = page.locator(".view canvas");
+  const box = await canvas.boundingBox();
+  if (!box) throw Error("Game preview is missing");
+  const position = { x: box.width / 2, y: (box.height * 125) / 216 };
+  if (isMobile) await canvas.tap({ position });
+  else await canvas.click({ position });
+  await expect(bar).toHaveText("Sunny Meadow");
+  await page.keyboard.down("ArrowRight");
+  await expect(page.locator(".hud")).toContainText("★ 1");
+  await expect(bar).toHaveText("Sunset Grove", { timeout: 10000 });
+  await page.keyboard.up("ArrowRight");
+  await b("Stop").click();
+  await b("Play").click();
+  await expect(bar).toHaveText("Sunny Meadow");
+  await expect(page.locator(".hud")).toContainText("★ 0");
+  await expect(page.locator(".hud")).toContainText("♥ 3");
+  await b("Stop").click();
+  await expect(b("Undo")).toBeDisabled();
+});
+
+test("a custom level uses edited player properties", async ({ page }) => {
+  await page.goto("/");
+  const b = (name: string) => page.getByRole("button", { name, exact: true });
+  await b("Files").click();
+  await b("Blank game").click();
+  await b("Cat").click();
+  await page.locator("[data-stage]").click({ position: { x: 50, y: 60 } });
+  await page.getByLabel("hearts", { exact: true }).fill("8");
+  await page.getByLabel("hearts", { exact: true }).press("Enter");
+  await b("Play").click();
+  await expect(page.locator(".hud")).toContainText("♥ 8");
+  await b("Pause").click();
+  await expect(b("Continue")).toBeVisible();
+  await b("Stop").click();
+});

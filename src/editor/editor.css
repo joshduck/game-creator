@@ -550,3 +550,18 @@
     grid-template-columns: 1fr;
   }
 }
+.editor .playNow {
+  background: #6139d7;
+  font-size: 16px;
+  padding: 0 21px;
+  box-shadow: 0 3px #4725aa;
+}
+@media (max-width: 710px) {
+  .top .projectName,
+  .top .soft.square {
+    display: none;
+  }
+  .editor .playNow {
+    padding: 0 12px;
+  }
+}

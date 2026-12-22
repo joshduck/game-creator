@@ -44,7 +44,7 @@ Open Files → Blank game. In Objects → Add from library, choose Cat, tap the 
 
 Choose Cat in Objects, then Python → + Event → `on_jump()`. Replace the sound line with `game.gems += 2`, keeping the four spaces at the start. Press Run and jump.
 
-Open Game → Touch controls to move or enlarge the buttons. Choose Levels to reorder scenes with Move up and Move down. Play tests the selected level. Play from start and exported games begin at the top of the list.
+Open Game → Touch controls to move or enlarge the buttons. Choose Levels to reorder scenes with Move up and Move down. In a game with several levels, Play level tests the selected level. Play from start and exported games begin at the top of the list. With a single level, just choose Play.
 
 In **Files**, choose a download for what you want to do.
 
@@ -107,6 +107,8 @@ Use Canvas, Python, Pixels and Log at the top. Tap an object before switching to
 After playing, choose **Stop → Log** or **What happened? → Stop & open log**. Drag the time slider, tap a frame arrow or replay at a slower speed. Tap an event to pause at that moment. Tap a copy in the picture or the list to follow it. Its values and recent actions move with the slider. Use **Hide properties** for a clear view or **Game camera** to see what the player saw. Select the game or level to check its values.
 
 The replay keeps your latest playtest in this tab. Starting another run replaces it. Changing projects or reloading clears it. An error with a line number can take you back to Python.
+
+Select an object name in the sidebar to see **Add behaviour**. Pick one movement and combine effects. A Security Bot can patrol, hurt the player on contact and let the player defeat it by jumping on top. Use **Edit Type** to change shared code or behaviours from a numbered copy. Choose **Make unique** first if you want it to have its own code and behaviours.
 
 Each placed copy has a number in its level, such as Cat 1 and Cat 2. Its object type is Cat. Python still uses the shared name in `self.name`, collision checks and spawn calls. The play log shows the copy's picture, name, action and, where available, the event or settings that explain it.
 

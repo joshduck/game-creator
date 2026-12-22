@@ -34,6 +34,9 @@ export function Backdrops({
     });
   }
   const def = game.objects[config.stamp ?? ""];
+  const matches = themes.filter((t) =>
+    [t, ...Object.values(presets[t])].join(" ").toLowerCase().includes(query.toLowerCase().trim()),
+  );
   return (
     <div className="backdrops">
       <div className="pair">
@@ -56,37 +59,34 @@ export function Backdrops({
             />
           </label>
           <div className="catalog">
-            {themes
-              .filter((t) =>
-                [t, ...Object.values(presets[t])]
-                  .join(" ")
-                  .toLowerCase()
-                  .includes(query.toLowerCase().trim()),
-              )
-              .map((t) => (
-                <button
-                  type="button"
-                  key={t}
-                  aria-pressed={!level.backdrop && level.theme === t}
-                  onClick={() =>
-                    change((l) => {
-                      l.theme = t;
-                      delete l.backdrop;
-                    })
-                  }
-                >
-                  <span>
-                    <Thumb img={sample(t)} />
-                  </span>
-                  {t}
-                </button>
-              ))}
+            {matches.map((t) => (
+              <button
+                type="button"
+                key={t}
+                aria-pressed={!level.backdrop && level.theme === t}
+                onClick={() =>
+                  change((l) => {
+                    l.theme = t;
+                    delete l.backdrop;
+                  })
+                }
+              >
+                <span>
+                  <Thumb img={sample(t)} />
+                </span>
+                {t}
+              </button>
+            ))}
           </div>
-          <p>Try Space, Village or Ruins. Use Mix layers to change the sky and scenery.</p>
+          {matches.length ? (
+            <p>Pick a scene for this level. Use Mix layers to change the sky and scenery.</p>
+          ) : (
+            <p role="status">No scenes found. Try Space, Village or Ruins.</p>
+          )}
         </>
       ) : (
         <>
-          <p>Build from the sky forward. The closer layers glide faster as you move.</p>
+          <p>Choose a picture for each layer. Closer layers move faster as you scroll.</p>
           {(
             [
               ["sky", "1 · Sky", skies],

@@ -382,3 +382,60 @@
 .tilePreview canvas.flipbook {
   border-radius: 0;
 }
+
+.inspector .parts select {
+  margin: 0 0 10px;
+  font-size: 15px;
+  color: #5431b0;
+  border-color: #d8cef6;
+  background-color: #f2efff;
+}
+.inspector .field input[type="checkbox"] {
+  margin-right: 5px;
+}
+.inspector .field:has(input[type="checkbox"]) {
+  min-height: 44px;
+  cursor: pointer;
+}
+.inspector .field input[type="checkbox"]:focus-visible {
+  outline: 2px solid var(--purple);
+}
+.inspector .settingGroup .typeLink p:last-child {
+  margin-bottom: 0;
+}
+.inspector .settingGroup .typeLink b {
+  color: #473382;
+}
+
+.inspector .partSettings:has(> label + label) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: end;
+}
+.inspector .partSettings:has(> label + label) label {
+  align-items: stretch;
+  flex-direction: column;
+  gap: 4px;
+  padding: 3px 7px 6px;
+}
+.inspector .partSettings:has(> label + label) input {
+  width: 100%;
+}
+.inspector .parts .behaviorCard:last-child {
+  margin-bottom: 0;
+}
+.inspector .identityFields:has(.typeCount) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.inspector .identityFields > .typeCount {
+  grid-area: 1 / 1;
+  justify-self: end;
+  align-self: start;
+  margin: 0;
+  text-align: right;
+  max-width: 72%;
+}
+.inspector .identityFields:has(.typeCount) label.field {
+  grid-area: 1 / 1;
+}

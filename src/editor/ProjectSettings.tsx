@@ -59,7 +59,7 @@ export function ProjectSettings({
         </div>
         <CodeSection scan={scan} open={code} />
         <Section title="Game properties" icon={Braces}>
-          <p>These values carry over to every level.</p>
+          <p>Keep these values when you move between levels.</p>
           <Properties
             defaults={game.props}
             scope={game}
@@ -146,7 +146,8 @@ export function ProjectSettings({
             className="soft danger"
             disabled={game.levels.length === 1}
             onClick={() => {
-              if (!confirm("Remove this level? You can undo this.")) return;
+              if (!confirm("Delete “" + level.name + "” and everything in it? You can undo this."))
+                return;
               edit((g) => {
                 g.levels = g.levels.filter((l) => l.id !== lid);
               });
@@ -173,6 +174,10 @@ export function ProjectSettings({
       </div>
       <CodeSection scan={scan} open={code} />
       <Section title="Map size" icon={Ruler} tone="blue">
+        <p>
+          One screen is 384 × 216 pixels. Increase width to scroll sideways or height to scroll up
+          and down.
+        </p>
         <div className="fieldPair">
           <Field
             label="Width"
@@ -203,7 +208,7 @@ export function ProjectSettings({
         </div>
       </Section>
       <Section title="Level properties" icon={Braces}>
-        <p>These values start fresh each time you enter this level.</p>
+        <p>These values reset each time you enter this level.</p>
         <Properties
           defaults={level.props}
           scope={level}

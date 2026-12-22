@@ -4,15 +4,18 @@ thread_local! {
     static MOVER:RefCell<Motion>=RefCell::new(Motion::default());
     static STATE:RefCell<[f64;5]>=const {RefCell::new([0.;5])};
 }
-#[unsafe(no_mangle)]
+#[cfg_attr(target_arch = "wasm32", unsafe(no_mangle))]
+#[cfg_attr(not(target_arch = "wasm32"), unsafe(export_name = "studio_spawn"))]
 pub extern "C" fn spawn(x: f64, y: f64, width: i32) {
     MOVER.with_borrow_mut(|m| *m = Motion::spawn(x, y, width));
 }
-#[unsafe(no_mangle)]
+#[cfg_attr(target_arch = "wasm32", unsafe(no_mangle))]
+#[cfg_attr(not(target_arch = "wasm32"), unsafe(export_name = "studio_tile"))]
 pub extern "C" fn tile(key: i32, solid: bool) {
     MOVER.with_borrow_mut(|m| m.tile(key, solid));
 }
-#[unsafe(no_mangle)]
+#[cfg_attr(target_arch = "wasm32", unsafe(no_mangle))]
+#[cfg_attr(not(target_arch = "wasm32"), unsafe(export_name = "studio_move_to"))]
 pub extern "C" fn move_to(x: f64, y: f64, vy: f64) {
     MOVER.with_borrow_mut(|m| {
         m.x = x;
@@ -20,7 +23,8 @@ pub extern "C" fn move_to(x: f64, y: f64, vy: f64) {
         m.vy = vy
     });
 }
-#[unsafe(no_mangle)]
+#[cfg_attr(target_arch = "wasm32", unsafe(no_mangle))]
+#[cfg_attr(not(target_arch = "wasm32"), unsafe(export_name = "studio_advance"))]
 pub extern "C" fn advance(
     dx: i32,
     dy: i32,
@@ -37,7 +41,8 @@ pub extern "C" fn advance(
         })
     })
 }
-#[unsafe(no_mangle)]
+#[cfg_attr(target_arch = "wasm32", unsafe(no_mangle))]
+#[cfg_attr(not(target_arch = "wasm32"), unsafe(export_name = "studio_patrol_x"))]
 pub extern "C" fn patrol_x(x: f64, speed: f64, r: f64, time: u32) -> f64 {
     patrol(x, speed, r, time)
 }

@@ -1,0 +1,4 @@
+module GameStudio {
+    header "GameStudio.h"
+    export *
+}

@@ -35,3 +35,5 @@ Read [Your first script](docs/python.md) for recipes, supported events and runti
 Choose Draw new in Objects or Assets. Paint on the 24 × 24 grid or import a PNG, JPEG or WebP. Copy the current frame and edit the new one to animate. Save artwork, then tap the level to place it. Select a placement → All → Edit artwork to change all copies. Make unique first to keep a separate design.
 
 Files → Garden Trail is a top-down starter using the same engine and object system. Explore with four directional buttons instead of gravity and jumping. Find the fish and reach the door.
+
+See [the native motion interface](native/README.md) to build Rust libraries for iOS devices and Apple silicon simulators.

@@ -236,8 +236,8 @@ export function Player({
         />
         {status && status.mode !== "screen" && (
           <div className="hud">
-            <span>♥ {status.hearts}</span>
-            <span>★ {status.score}</span>
+            {!game.controls?.hideHearts && <span>♥ {status.hearts}</span>}
+            {!game.controls?.hideScore && <span className="score">★ {status.score}</span>}
           </div>
         )}
         {(paused || status?.end || error) && (
@@ -268,22 +268,26 @@ export function Player({
           </div>
         )}
       </div>
-      <div className="keys">
+      <div className="keys" data-swap={game.controls?.moveRight} data-large={game.controls?.large}>
         {status?.mode === "screen" ? (
           <span>Tap a button in your game</span>
         ) : (
           <>
-            {pad("left", ArrowLeft)}
-            {pad("right", ArrowRight)}
+            <div className="keyGroup">
+              {pad("left", ArrowLeft)}
+              {pad("right", ArrowRight)}
+            </div>
             <div className="grow" />
-            {status?.mode === "explore" ? (
-              <>
-                {pad("up", ArrowUp)}
-                {pad("down", ArrowDown)}
-              </>
-            ) : (
-              pad("jump", ArrowUp)
-            )}
+            <div className="keyGroup">
+              {status?.mode === "explore" ? (
+                <>
+                  {pad("up", ArrowUp)}
+                  {pad("down", ArrowDown)}
+                </>
+              ) : (
+                pad("jump", ArrowUp)
+              )}
+            </div>
           </>
         )}
       </div>

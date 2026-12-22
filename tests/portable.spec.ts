@@ -10,7 +10,7 @@ test("exported game starts offline with its own script and no editor", async ({
   const b = (name: string) => page.getByRole("button", { name, exact: true });
   await b("Python").click();
   await page.getByLabel("Try a recipe").selectOption("3");
-  await b("Close code").click();
+  await b("Canvas").click();
   await b("Files").click();
   const pending = page.waitForEvent("download");
   await b("Export game").click();
@@ -111,7 +111,7 @@ test("Files shares an editable ZIP on request and imports its Python into a new 
   const b = (name: string) => page.getByRole("button", { name, exact: true });
   await b("Python").click();
   await page.getByLabel("Try a recipe").selectOption("3");
-  await b("Close code").click();
+  await b("Canvas").click();
   await b("Files").click();
   await expect(page.locator(".backupHelp")).toContainText("iCloud Drive");
   expect(await page.evaluate(() => "sharedBackup" in window)).toBe(false);

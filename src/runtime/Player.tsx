@@ -13,12 +13,20 @@ import {
   VolumeX,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import type { Game } from "../editor/model";
+import type { Game, Props } from "../editor/model";
 import { Bridge } from "../python/bridge";
 import { Soundtrack } from "./audio";
 import { type Controls, physics, Session, type Status } from "./session";
 import "./player.css";
 
+export type Report = {
+  level: string;
+  end: string;
+  error: string;
+  fault?: { id: string; line: number };
+  events: Session["trace"];
+  values: Record<string, Props>;
+};
 export function Player({
   game,
   start,
@@ -28,7 +36,7 @@ export function Player({
 }: {
   game: Game;
   start: string;
-  close?: () => void;
+  close?: (report: Report, log: boolean) => void;
   source?: string;
   fix?: (id: string, line: number) => void;
 }) {
@@ -189,6 +197,35 @@ export function Player({
       </button>
     );
   }
+  function stop(log = false) {
+    const session = sim.current;
+    close?.(
+      {
+        level: session?.level.name ?? "Playtest",
+        end: session?.end ?? "",
+        error,
+        fault,
+        events: session?.trace.slice().reverse() ?? [],
+        values: session
+          ? {
+              Game: { ...session.game.props },
+              Level: { ...session.level.props },
+              ...(session.player
+                ? {
+                    Player: {
+                      ...session.player.props,
+                      x: Math.round(session.player.x),
+                      y: Math.round(session.player.y),
+                    },
+                  }
+                : {}),
+              Camera: { x: Math.round(session.cam), y: Math.round(session.top) },
+            }
+          : {},
+      },
+      log,
+    );
+  }
   function reset() {
     if (error) {
       setError("");
@@ -205,7 +242,7 @@ export function Player({
       className={big ? "player theatre" : "player"}
       onCancel={(e) => {
         e.preventDefault();
-        close?.();
+        stop();
       }}
       onPointerDown={() => sound.unlock()}
     >
@@ -243,7 +280,7 @@ export function Player({
           What happened?
         </button>
         {close && (
-          <button type="button" className="stop" onClick={close}>
+          <button type="button" className="stop" onClick={() => stop()}>
             <Square fill="currentColor" size={16} />
             Stop
           </button>
@@ -279,7 +316,13 @@ export function Player({
             <div>
               <h2>{error || status?.end || "Paused"}</h2>
               {fault && error && fix && (
-                <button type="button" onClick={() => fix(fault.id, fault.line)}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    stop();
+                    fix(fault.id, fault.line);
+                  }}
+                >
                   Fix line {fault.line}
                 </button>
               )}
@@ -315,6 +358,11 @@ export function Player({
                       {sim.current.trace.map((t) => t.text).join("\n")}
                     </pre>
                   </details>
+                  {close && (
+                    <button type="button" onClick={() => stop(true)}>
+                      Stop &amp; open log
+                    </button>
+                  )}
                 </div>
               )}
               {!error && (

@@ -3,7 +3,7 @@ import { python } from "@codemirror/lang-python";
 import { indentUnit } from "@codemirror/language";
 import { placeholder } from "@codemirror/view";
 import { basicSetup, EditorView } from "codemirror";
-import { Lightbulb, Play, X } from "lucide-react";
+import { Lightbulb } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { effectsOf, roleOf } from "../editor/behaviors";
 import type { Game, Level, Scope } from "../editor/model";
@@ -122,7 +122,7 @@ function Writer({
     initial.current = { scope, game, level, save };
   }, [scope, game, level, save]);
   useEffect(() => {
-    const { scope, save } = initial.current;
+    const { scope } = initial.current;
     if (!el.current) return;
     const completion = autocompletion({
       override: [
@@ -162,13 +162,18 @@ function Writer({
           spellcheck: "false",
         }),
         EditorView.updateListener.of((update) => {
-          if (update.docChanged) save(update.state.doc.toString());
+          if (update.docChanged) initial.current.save(update.state.doc.toString());
         }),
       ],
     });
     ref.current = view;
     return () => view.destroy();
   }, []);
+  useEffect(() => {
+    const view = ref.current;
+    if (view && view.state.doc.toString() !== scope.code)
+      view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: scope.code } });
+  }, [scope.code]);
   useEffect(() => {
     const view = ref.current;
     if (!view || !line) return;
@@ -460,35 +465,25 @@ function Writer({
 export function Code({
   game,
   level,
-  initial,
+  target,
   line,
   edit,
-  close,
-  play,
+  select: setTarget,
 }: {
   game: Game;
   level: Level;
-  initial: string;
+  target: string;
   line: number;
   edit: Edit;
-  close: () => void;
-  play: () => void;
+  select: (id: string) => void;
 }) {
-  const [target, setTarget] = useState(initial);
-  const modal = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    modal.current?.showModal();
-  }, []);
-  useEffect(() => {
-    setTarget(initial);
-  }, [initial]);
   const scope = game.levels.find((l) => l.id === target) ?? game.objects[target] ?? game;
   const count = game.levels.reduce(
     (n, l) => n + l.items.filter((i) => i.object === scope.id).length,
     0,
   );
   return (
-    <dialog ref={modal} onCancel={close} className="codeSheet" aria-label="Python">
+    <section className="codeSheet" aria-label="Python">
       <div className="codeBar">
         <strong>Python</strong>
         <select
@@ -509,18 +504,10 @@ export function Code({
           ))}
         </select>
         <span>{count > 1 ? "Shared by " + count + " copies" : ""}</span>
-        <div className="grow" />
-        <button type="button" onClick={play}>
-          <Play size={16} />
-          Run
-        </button>
-        <button type="button" aria-label="Close code" className="soft square" onClick={close}>
-          <X />
-        </button>
       </div>
       <Writer
         key={scope.id}
-        line={target === initial ? line : 0}
+        line={line}
         game={game}
         level={level}
         scope={scope}
@@ -541,6 +528,6 @@ export function Code({
           })
         }
       />
-    </dialog>
+    </section>
   );
 }

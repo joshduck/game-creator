@@ -44,6 +44,6 @@ test("code configures a single patrol and its touch reaction", async ({ page }) 
   await b("Pause").click();
   await expect(page.locator(".historyPanel ol")).toContainText("removed Hazard");
   await b("Stop").click();
-  await b("Close code").click();
+  await b("Canvas").click();
   await expect(b("Remove Patrol")).toHaveCount(0);
 });

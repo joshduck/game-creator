@@ -29,7 +29,7 @@ test("edit a built-in reaction without substituting a different action", async (
   await b("Code").click();
   await b("Edit touch in Python").click();
   await expect(page.locator(".cm-content")).toContainText('self.run_behavior("Hazard", "Stomp")');
-  await b("Close code").click();
+  await b("Canvas").click();
   await b("Object events").click();
   await expect(page.getByLabel("On contact")).toHaveValue("Script");
   await b("When a key is pressed").click();

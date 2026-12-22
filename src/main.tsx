@@ -1,3 +1,4 @@
+import { Editor } from "./editor/Editor";
 import "@fontsource-variable/dm-sans";
 import "@fontsource-variable/nunito";
 import "./studio.css";
@@ -89,4 +90,4 @@ function Studio() {
 }
 
 const root = document.getElementById("root");
-if (root) createRoot(root).render(<Studio />);
+if (root) createRoot(root).render(location.search.includes("lab") ? <Studio /> : <Editor />);

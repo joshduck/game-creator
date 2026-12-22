@@ -1,0 +1,779 @@
+import {
+  Box,
+  Check,
+  ChevronDown,
+  ChevronLeft,
+  Clipboard,
+  Copy,
+  CopyPlus,
+  Eraser,
+  FilePlus2,
+  FolderOpen,
+  Gamepad2,
+  Grid2X2,
+  Hand,
+  Images,
+  Layers3,
+  Minus,
+  MousePointer2,
+  Plus,
+  Redo2,
+  Scan,
+  Search,
+  Settings2,
+  Shapes,
+  Trash2,
+  Undo2,
+  X,
+} from "lucide-react";
+import { type PointerEvent, useRef, useState } from "react";
+import { blocks, image, scenery } from "./art";
+import { bound, Canvas, coords, type Tool } from "./Canvas";
+import { Files } from "./Files";
+import {
+  behaviors,
+  createItem,
+  type Definition,
+  emptyLevel,
+  type Item,
+  type Level,
+  type Props,
+  themes,
+  tiles,
+  uid,
+} from "./model";
+import { Field, Properties, Thumb } from "./ui";
+import { useProject } from "./useProject";
+import "./editor.css";
+
+const panels = {
+  Objects: Shapes,
+  Terrain: Grid2X2,
+  Assets: Images,
+  Levels: Layers3,
+  Game: Settings2,
+};
+type Panel = keyof typeof panels;
+function postcard(level: Level) {
+  const c = document.createElement("canvas");
+  c.width = 384;
+  c.height = 216;
+  const g = c.getContext("2d");
+  if (g) scenery(g, level.theme, 0);
+  return c;
+}
+export function Editor() {
+  const { history, open, edit, status, undo, redo, failure } = useProject();
+  const [panel, setPanel] = useState<Panel>("Objects");
+  const [levelId, choose] = useState("");
+  const [selection, select] = useState("");
+  const [tool, setTool] = useState<Tool>("Select");
+  const [brush, setBrush] = useState("");
+  const [shared, share] = useState(false);
+  const [grid, setGrid] = useState(false);
+  const [zoom, setZoom] = useState(100);
+  const [cam, pan] = useState(0);
+  const [files, showFiles] = useState(false);
+  const [query, search] = useState("");
+  const [clipboard, copy] = useState<Item>();
+  const [collapsed, collapse] = useState(false);
+  const drag = useRef<{ x: number; y: number } | null>(null);
+  const board = useRef<HTMLDivElement>(null);
+  if (!history) return <div className="loading">Opening Game Studio…</div>;
+  const { game } = history;
+  const level = game.levels.find((l) => l.id === levelId) ?? game.levels[0];
+  if (!level) return null;
+  const lid = level.id;
+  const item = level.items.find((i) => i.id === selection);
+  const def = item && game.objects[item.object];
+  const camera = bound(cam, level.width - 384);
+  const uses = def
+    ? game.levels.reduce((n, l) => n + l.items.filter((i) => i.object === def.id).length, 0)
+    : 0;
+  function change(fn: (l: Level) => void) {
+    edit((g) => {
+      const l = g.levels.find((l) => l.id === lid);
+      if (l) fn(l);
+    });
+  }
+  function patch(props: Partial<Item>) {
+    change((l) => {
+      const found = l.items.find((i) => i.id === selection);
+      if (found) Object.assign(found, props);
+    });
+  }
+  function redefine(props: Partial<Definition>) {
+    if (def)
+      edit((g) => {
+        const obj = g.objects[def.id];
+        if (obj) Object.assign(obj, props);
+      });
+  }
+  function reset() {
+    setZoom(100);
+    pan(0);
+  }
+  function activate(t: Tool) {
+    setTool(t);
+    setBrush("");
+    select("");
+    share(false);
+  }
+  function go(id: string) {
+    choose(id);
+    reset();
+    activate("Select");
+  }
+  function section(p: Panel) {
+    collapse(false);
+    setPanel(p);
+    search("");
+    activate("Select");
+  }
+  function addLevel() {
+    const next = emptyLevel("Level " + (game.levels.length + 1));
+    edit((g) => {
+      g.levels.push(next);
+    });
+    go(next.id);
+    section("Levels");
+  }
+  function place(id: string, x: number, y: number) {
+    const object = game.objects[id];
+    if (!object) return;
+    const screen = ["Button", "Label"].includes(object.behavior);
+    const snap = (v: number) => (grid ? Math.round(v / 16) * 16 : v);
+    const next = createItem(
+      id,
+      bound(snap(x) + (screen ? 0 : camera), screen ? 384 : camera + 384),
+      bound(snap(y), 216),
+      screen,
+    );
+    change((l) => {
+      l.items.push(next);
+    });
+    activate("Select");
+    select(next.id);
+  }
+  function paste(obj: Item, duplicate = false) {
+    const next = {
+      ...obj,
+      id: uid(),
+      x: bound(
+        duplicate ? obj.x + 24 : (obj.screen ? 0 : camera) + 192,
+        obj.screen ? 384 : camera + 384,
+      ),
+    };
+    change((l) => {
+      l.items.push(next);
+    });
+    select(next.id);
+    setBrush("");
+    share(false);
+  }
+  function unique() {
+    if (!def) return;
+    const id = uid();
+    edit((g) => {
+      const placed = g.levels.find((l) => l.id === lid)?.items.find((i) => i.id === selection);
+      if (placed) {
+        placed.object = id;
+        g.objects[id] = {
+          ...def,
+          id,
+          name: (def.name + " copy").slice(0, 80),
+          behavior: def.behavior === "Decoration" ? "Still" : def.behavior,
+        };
+      }
+    });
+    share(true);
+  }
+  function pick(id: string) {
+    activate("Select");
+    setBrush(id === brush ? "" : id);
+  }
+  function drop(e: PointerEvent, id: string) {
+    const start = drag.current;
+    drag.current = null;
+    const surface = board.current?.querySelector<HTMLCanvasElement>("canvas[data-stage]");
+    if (!start || !surface || Math.hypot(start.x - e.clientX, start.y - e.clientY) < 8) return;
+    const { x, y } = coords(surface, e.clientX, e.clientY);
+    if (x >= 0 && x < 384 && y >= 0 && y < 216) place(id, x, y);
+  }
+  const showObjects = panel === "Objects" || panel === "Assets";
+  const filtered = Object.values(game.objects).filter(
+    (o) =>
+      (panel === "Assets") === (o.behavior === "Decoration") &&
+      o.name.toLowerCase().includes(query.toLowerCase()),
+  );
+  function scopeProps(props: Props) {
+    edit((g) => {
+      g.props = props;
+    });
+  }
+  return (
+    <div className="editor">
+      <div className="top">
+        <div className="brand">
+          <span>
+            <Gamepad2 size={28} />
+          </span>
+          <b>Game Studio</b>
+        </div>
+        <button type="button" className="projectName" onClick={() => showFiles(true)}>
+          <FolderOpen size={18} />
+          <b>{game.name}</b>
+          <ChevronDown size={16} />
+        </button>
+        <span className="saved">
+          {status === "Saved" && <Check size={15} />}
+          {status}
+        </span>
+        <div className="grow" />
+        <button
+          type="button"
+          className="plain square"
+          aria-label="Undo"
+          disabled={!history.past.length}
+          onClick={undo}
+        >
+          <Undo2 />
+        </button>
+        <button
+          type="button"
+          className="plain square"
+          aria-label="Redo"
+          disabled={!history.future.length}
+          onClick={redo}
+        >
+          <Redo2 />
+        </button>
+        <button type="button" className="soft" onClick={() => showFiles(true)}>
+          <FolderOpen size={18} />
+          Files
+        </button>
+      </div>
+      {failure && (
+        <div className="error" role="alert">
+          {failure}
+        </div>
+      )}
+      <div className="layout">
+        <nav>
+          {(Object.keys(panels) as Panel[]).map((name) => {
+            const Icon = panels[name];
+            return (
+              <button
+                type="button"
+                key={name}
+                aria-pressed={!collapsed && panel === name}
+                onClick={() => (panel === name && !collapsed ? collapse(true) : section(name))}
+              >
+                <Icon />
+                {name}
+              </button>
+            );
+          })}
+        </nav>
+        {!collapsed && (
+          <aside className="library">
+            <div className="row">
+              <h2>{panel}</h2>
+              <button
+                type="button"
+                aria-label="Hide library"
+                className="square plain"
+                onClick={() => collapse(true)}
+              >
+                <ChevronLeft size={18} />
+              </button>
+            </div>
+            {showObjects && (
+              <>
+                <label className="search">
+                  <Search size={18} />
+                  <input
+                    placeholder={"Search " + panel.toLowerCase()}
+                    value={query}
+                    onChange={(e) => search(e.target.value)}
+                  />
+                </label>
+                <h4>Cozy Cats</h4>
+                <div className="catalog">
+                  {filtered.map((o) => (
+                    <button
+                      type="button"
+                      key={o.id}
+                      aria-pressed={brush === o.id}
+                      onPointerDown={(e) => {
+                        drag.current = { x: e.clientX, y: e.clientY };
+                        e.currentTarget.setPointerCapture(e.pointerId);
+                      }}
+                      onPointerUp={(e) => drop(e, o.id)}
+                      onClick={(e) => {
+                        const r = e.currentTarget.getBoundingClientRect();
+                        if (
+                          !e.detail ||
+                          (e.clientX >= r.left &&
+                            e.clientX <= r.right &&
+                            e.clientY >= r.top &&
+                            e.clientY <= r.bottom)
+                        )
+                          pick(o.id);
+                      }}
+                    >
+                      <span>
+                        <Thumb img={image(o)} />
+                      </span>
+                      {o.name}
+                    </button>
+                  ))}
+                </div>
+                {!filtered.length && <p>No matches</p>}
+              </>
+            )}
+            {panel === "Terrain" && (
+              <>
+                <p>Choose a tile and paint across the level.</p>
+                <div className="catalog">
+                  {tiles.map((tile) => (
+                    <button
+                      type="button"
+                      key={tile}
+                      aria-pressed={tool === tile}
+                      onClick={() => activate(tile)}
+                    >
+                      <span>
+                        <Thumb img={blocks[tile]} />
+                      </span>
+                      {tile}
+                    </button>
+                  ))}
+                </div>
+                <h4>Background</h4>
+                <div className="catalog">
+                  {themes.map((theme) => (
+                    <button
+                      type="button"
+                      key={theme}
+                      aria-pressed={level.theme === theme}
+                      onClick={() =>
+                        change((l) => {
+                          l.theme = theme;
+                        })
+                      }
+                    >
+                      <span>
+                        <Thumb img={postcard({ ...level, theme })} />
+                      </span>
+                      {theme}
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
+            {panel === "Game" && (
+              <>
+                <Field
+                  label="Name"
+                  value={game.name}
+                  change={(v) =>
+                    edit((g) => {
+                      g.name = String(v) || "My game";
+                    })
+                  }
+                />
+                <label className="field">
+                  Start
+                  <select
+                    value={game.entry}
+                    onChange={(e) =>
+                      edit((g) => {
+                        g.entry = e.target.value;
+                      })
+                    }
+                  >
+                    {game.levels.map((l) => (
+                      <option key={l.id} value={l.id}>
+                        {l.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <h4>Game properties</h4>
+                <Properties defaults={game.props} change={scopeProps} />
+                <a href="?lab">Performance lab</a>
+              </>
+            )}
+            {panel === "Levels" && (
+              <>
+                <button type="button" className="wide soft" onClick={addLevel}>
+                  <FilePlus2 size={18} />
+                  New level
+                </button>
+                {game.levels.map((l, index) => (
+                  <button
+                    type="button"
+                    key={l.id}
+                    className="levelTab"
+                    aria-pressed={l.id === lid}
+                    onClick={() => go(l.id)}
+                  >
+                    {index + 1}. {l.name}
+                  </button>
+                ))}
+                <h4>Level settings</h4>
+                <Field
+                  label="Name"
+                  value={level.name}
+                  change={(v) =>
+                    change((l) => {
+                      l.name = String(v) || "Level";
+                    })
+                  }
+                />
+                <Field
+                  label="Width"
+                  value={level.width}
+                  change={(v) =>
+                    change((l) => {
+                      l.width = Math.max(
+                        384,
+                        bound(Number(v), 10000000),
+                        ...l.items.map((i) => i.x),
+                      );
+                    })
+                  }
+                />
+                <Field
+                  label="Music"
+                  value={level.music}
+                  change={(v) =>
+                    change((l) => {
+                      l.music = Boolean(v);
+                    })
+                  }
+                />
+                <Properties
+                  defaults={level.props}
+                  change={(props) =>
+                    change((l) => {
+                      l.props = props;
+                    })
+                  }
+                />
+                <button
+                  type="button"
+                  className="plain"
+                  onClick={() => {
+                    const next = {
+                      ...level,
+                      id: uid(),
+                      name: (level.name + " copy").slice(0, 80),
+                      items: level.items.map((i) => ({ ...i, id: uid() })),
+                    };
+                    edit((g) => {
+                      g.levels.push(next);
+                    });
+                    go(next.id);
+                  }}
+                >
+                  <Copy size={16} />
+                  Copy level
+                </button>
+                <button
+                  type="button"
+                  className="plain danger"
+                  disabled={game.levels.length === 1}
+                  onClick={() => {
+                    if (!confirm("Remove this level? You can undo this.")) return;
+                    edit((g) => {
+                      g.levels = g.levels.filter((l) => l.id !== lid);
+                      if (g.entry === lid && g.levels[0]) g.entry = g.levels[0].id;
+                    });
+                    go("");
+                  }}
+                >
+                  <Trash2 size={16} />
+                  Remove
+                </button>
+              </>
+            )}
+          </aside>
+        )}
+        <main className="workspace" ref={board}>
+          <div className="tools">
+            <button type="button" className="plain levelName" onClick={() => section("Levels")}>
+              <Layers3 size={17} />
+              {level.name}
+              <ChevronDown size={15} />
+            </button>
+            <div className="grow" />
+            {(
+              [
+                ["Select", MousePointer2],
+                ["Hand", Hand],
+                ["Erase", Eraser],
+              ] as const
+            ).map(([name, Icon]) => (
+              <button
+                key={name}
+                type="button"
+                title={name}
+                aria-label={name}
+                aria-pressed={!brush && tool === name}
+                className="plain square"
+                onClick={() => activate(name)}
+              >
+                <Icon size={20} />
+              </button>
+            ))}
+            <button
+              type="button"
+              className="plain square"
+              aria-label="Snap to grid"
+              title="Snap to grid"
+              aria-pressed={grid}
+              onClick={() => setGrid(!grid)}
+            >
+              <Grid2X2 size={18} />
+            </button>
+            {clipboard && (
+              <button
+                type="button"
+                className="plain square"
+                aria-label="Paste"
+                onClick={() => paste(clipboard)}
+              >
+                <Clipboard size={19} />
+              </button>
+            )}
+          </div>
+          <div className="board">
+            <Canvas
+              key={lid}
+              game={game}
+              level={level}
+              tool={tool}
+              brush={brush}
+              selected={selection}
+              grid={grid}
+              zoom={zoom}
+              cam={camera}
+              setCam={(x) => pan(bound(x, level.width - 384))}
+              setZoom={(z) => setZoom(Math.max(100, bound(z, 400)))}
+              select={(v) => {
+                select(v);
+                share(false);
+              }}
+              place={place}
+              update={change}
+            />
+          </div>
+          {level.width > 384 && (
+            <input
+              type="range"
+              aria-label="Scroll level"
+              className="scrollLevel"
+              min={0}
+              max={level.width - 384}
+              value={camera}
+              onChange={(e) => pan(Number(e.target.value))}
+            />
+          )}
+          <div className="foot">
+            <span>
+              {brush
+                ? "Tap to place " + game.objects[brush]?.name
+                : tool === "Select"
+                  ? item
+                    ? "Drag to move"
+                    : "Choose an object, then tap the level"
+                  : tool === "Hand"
+                    ? "Drag to pan"
+                    : tool === "Erase"
+                      ? "Tap to remove"
+                      : "Drag to paint " + tool}
+            </span>
+            <div className="zoom">
+              <button
+                type="button"
+                className="plain square"
+                aria-label="Zoom out"
+                onClick={() => setZoom(Math.max(100, zoom - 25))}
+              >
+                <Minus size={18} />
+              </button>
+              {zoom}%
+              <button
+                type="button"
+                className="plain square"
+                aria-label="Zoom in"
+                onClick={() => setZoom(Math.min(400, zoom + 25))}
+              >
+                <Plus size={18} />
+              </button>
+              <button
+                type="button"
+                className="plain square"
+                aria-label="Reset view"
+                onClick={reset}
+              >
+                <Scan size={18} />
+              </button>
+            </div>
+          </div>
+        </main>
+        {item && def && (
+          <aside className="inspector" key={item.id}>
+            <div className="row">
+              <h2>{def.name}</h2>
+              <button
+                type="button"
+                className="plain square"
+                aria-label="Close inspector"
+                onClick={() => select("")}
+              >
+                <X />
+              </button>
+            </div>
+            <div className="portrait">
+              <Thumb img={image(def)} />
+            </div>
+            <div className="pair">
+              <button
+                type="button"
+                className="soft"
+                aria-pressed={!shared}
+                onClick={() => share(false)}
+              >
+                This one
+              </button>
+              <button
+                type="button"
+                className="soft"
+                aria-pressed={shared}
+                onClick={() => share(true)}
+              >
+                All ({uses})
+              </button>
+            </div>
+            {shared ? (
+              <>
+                <p>Changes apply to all {uses} copies.</p>
+                <Field
+                  label="Name"
+                  value={def.name}
+                  change={(v) => redefine({ name: String(v) || def.art })}
+                />
+                {def.behavior !== "Decoration" && (
+                  <>
+                    <label className="field">
+                      Behavior
+                      <select
+                        value={def.behavior}
+                        onChange={(e) =>
+                          redefine({ behavior: e.target.value as Definition["behavior"] })
+                        }
+                      >
+                        {behaviors
+                          .filter((v) => v !== "Decoration")
+                          .map((b) => (
+                            <option key={b}>{b}</option>
+                          ))}
+                      </select>
+                    </label>
+                    <h4>Default properties</h4>
+                    <Properties defaults={def.props} change={(props) => redefine({ props })} />
+                  </>
+                )}
+              </>
+            ) : (
+              <>
+                <Field
+                  label="X"
+                  value={item.x}
+                  change={(v) => patch({ x: bound(Number(v), item.screen ? 384 : level.width) })}
+                />
+                <Field
+                  label="Y"
+                  value={item.y}
+                  change={(v) => patch({ y: bound(Number(v), 216) })}
+                />
+                <Field
+                  label="Screen layer"
+                  value={item.screen}
+                  change={(v) =>
+                    patch({
+                      screen: Boolean(v),
+                      x: bound(item.x + (v ? -camera : camera), v ? 384 : level.width),
+                    })
+                  }
+                />
+                {def.behavior !== "Decoration" && (
+                  <>
+                    <h4>{def.behavior}</h4>
+                    <Properties
+                      values={item.props}
+                      defaults={def.props}
+                      change={(props) => patch({ props })}
+                    />
+                  </>
+                )}
+                <div className="row">
+                  <button
+                    type="button"
+                    className="soft square"
+                    aria-label="Duplicate"
+                    title="Duplicate"
+                    onClick={() => paste(item, true)}
+                  >
+                    <CopyPlus size={19} />
+                  </button>
+                  <button
+                    type="button"
+                    className="soft square"
+                    aria-label="Copy"
+                    title="Copy"
+                    onClick={() => copy(item)}
+                  >
+                    <Copy size={19} />
+                  </button>
+                  <button
+                    type="button"
+                    className="soft square danger"
+                    aria-label="Delete"
+                    title="Delete"
+                    onClick={() =>
+                      change((l) => {
+                        l.items = l.items.filter((i) => i.id !== item.id);
+                      })
+                    }
+                  >
+                    <Trash2 size={19} />
+                  </button>
+                </div>
+              </>
+            )}
+            <button type="button" className="plain wide" onClick={unique}>
+              <Box size={16} />
+              {def.behavior === "Decoration" ? "Make into object" : "Make unique"}
+            </button>
+          </aside>
+        )}
+      </div>
+      {files && (
+        <Files
+          game={game}
+          open={(r) => {
+            open(r);
+            go("");
+            copy(undefined);
+            section("Objects");
+          }}
+          close={() => showFiles(false)}
+        />
+      )}
+    </div>
+  );
+}

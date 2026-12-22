@@ -1,0 +1,191 @@
+import { z } from "zod";
+
+export const behaviors = [
+  "Player",
+  "Explorer",
+  "Patrol",
+  "Collect",
+  "Hazard",
+  "Exit",
+  "Bounce",
+  "Checkpoint",
+  "Button",
+  "Label",
+  "Decoration",
+  "Still",
+] as const;
+export const themes = ["Meadow", "Sunset", "Twilight", "Sky"] as const;
+export const tiles = ["Grass", "Rock", "Wood", "Cloud"] as const;
+export const artNames = [
+  "Cat",
+  "Star",
+  "Slime",
+  "Door",
+  "Heart",
+  "Fish",
+  "Spring",
+  "Flag",
+  "Bee",
+  "Gem",
+  "Button",
+  "Text",
+  "Flowers",
+  "Pine",
+  "Butterfly",
+  "Mushroom",
+  "Bush",
+  "Fence",
+  "Box",
+] as const;
+const id = z
+  .string()
+  .regex(/^[a-zA-Z0-9_-]{1,80}$/)
+  .refine((k) => !Object.hasOwn(Object.prototype, k));
+const props = z.record(
+  z
+    .string()
+    .regex(/^[a-zA-Z][a-zA-Z0-9_]*$/)
+    .refine((k) => !Object.hasOwn(Object.prototype, k)),
+  z.union([z.boolean(), z.number(), z.string().max(500)]),
+);
+const scope = z.object({ id, name: z.string().max(80), props, code: z.string().max(100000) });
+const picture = z.array(z.string().regex(/^(#[0-9a-fA-F]{6})?$/)).length(576);
+const definition = scope.extend({
+  behavior: z.enum(behaviors),
+  art: z.enum(artNames),
+  pixels: picture.optional(),
+});
+const placement = z.object({
+  id,
+  object: id,
+  x: z.int().min(0).max(10000000),
+  y: z.int().min(0).max(216),
+  props,
+  screen: z.boolean(),
+});
+const level = scope.extend({
+  theme: z.enum(themes),
+  width: z.int().min(384).max(10000000),
+  items: z.array(placement),
+  ground: z.record(z.string().regex(/^\d+$/), z.enum(tiles)),
+  music: z.boolean(),
+});
+export const manifest = scope.extend({
+  version: z.literal(1),
+  objects: z.record(id, definition),
+  levels: z.array(level).min(1),
+  entry: id,
+});
+export type Game = z.infer<typeof manifest>;
+export type Item = z.infer<typeof placement>;
+export type Level = z.infer<typeof level>;
+export type Definition = z.infer<typeof definition>;
+export type Art = Definition["art"];
+export type Props = Item["props"];
+export type Behavior = Definition["behavior"];
+export type Tile = (typeof tiles)[number];
+export type Theme = Level["theme"];
+export type Scope = Pick<Game, "name" | "code" | "props" | "id">;
+export const uid = () => crypto.randomUUID();
+export const cell = (x: number, y: number) => Math.floor(x / 16) * 16 + Math.floor(y / 16);
+export function emptyLevel(name: string): Level {
+  return {
+    id: uid(),
+    name,
+    props: {},
+    code: "",
+    theme: "Meadow",
+    width: 384,
+    items: [],
+    ground: {},
+    music: false,
+  };
+}
+export function createItem(object: string, x: number, y: number, screen = false): Item {
+  return { id: uid(), object, x, y, screen, props: {} };
+}
+
+const defaults: Partial<Record<Art, [Behavior, Props]>> = {
+  Cat: ["Player", { speed: 120, jump: 330, hearts: 3 }],
+  Star: ["Collect", { points: 1 }],
+  Slime: ["Patrol", { speed: 28, range: 30 }],
+  Door: ["Exit", { target: "Next" }],
+  Heart: ["Collect", { healing: 1 }],
+  Fish: ["Collect", { points: 5 }],
+  Spring: ["Bounce", { power: 455 }],
+  Flag: ["Checkpoint", {}],
+  Bee: ["Hazard", {}],
+  Gem: ["Collect", { points: 10 }],
+  Button: ["Button", { text: "Play", target: "Next" }],
+  Text: ["Label", { text: "Hello!" }],
+  Box: ["Still", {}],
+};
+
+export function fresh(starter: boolean): Game {
+  const level = emptyLevel(starter ? "Sunny Meadow" : "Level 1");
+  const objects: Game["objects"] = {};
+  for (const art of artNames) {
+    const [behavior, props] = defaults[art] ?? ["Decoration", {}];
+    objects[art] = { id: art, name: art, art, behavior, props: { ...props }, code: "" };
+  }
+  const game: Game = {
+    version: 1,
+    id: uid(),
+    name: starter ? "Cozy Cats" : "My game",
+    props: { score: 0 },
+    code: "",
+    objects,
+    levels: [level],
+    entry: level.id,
+  };
+  if (starter) {
+    for (let i = 0; i < 24; i++) for (let j = 11; j <= 13; j++) level.ground[i * 16 + j] = "Grass";
+    for (const [x, y] of [
+      [6, 9],
+      [11, 7],
+      [16, 9],
+    ] as const)
+      for (let i = 0; i < 4; i++) level.ground[(x + i) * 16 + y] = "Grass";
+    for (const [obj, x, y] of [
+      ["Pine", 22, 176],
+      ["Flowers", 78, 176],
+      ["Mushroom", 321, 176],
+      ["Bush", 376, 176],
+      ["Cat", 48, 176],
+      ["Slime", 218, 176],
+      ["Door", 350, 176],
+      ["Star", 112, 133],
+      ["Star", 142, 133],
+      ["Star", 191, 101],
+      ["Star", 222, 101],
+      ["Star", 270, 133],
+      ["Star", 302, 133],
+      ["Butterfly", 64, 108],
+    ] as const)
+      level.items.push(createItem(obj, x, y));
+  }
+  return game;
+}
+
+export function parseProject(input: unknown) {
+  const game = manifest.parse(input);
+  const ids = new Set<string>([game.id]);
+  function register(key: string) {
+    if (ids.has(key)) throw Error("Repeated ID");
+    ids.add(key);
+  }
+  for (const [key, obj] of Object.entries(game.objects)) {
+    if (key !== obj.id) throw Error("Mismatched object");
+    register(key);
+  }
+  if (!game.levels.some((l) => l.id === game.entry)) throw Error("Missing first level");
+  for (const l of game.levels) {
+    register(l.id);
+    for (const item of l.items) {
+      register(item.id);
+      if (!game.objects[item.object] || item.x > (item.screen ? 384 : l.width))
+        throw Error("Invalid placement");
+    }
+  }
+  return game;
+}

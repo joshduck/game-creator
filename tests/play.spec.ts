@@ -5,7 +5,7 @@ async function scene(page: Page) {
 }
 
 test.beforeEach(async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/?lab");
   await expect(page.getByRole("button", { name: "Pause" })).toBeEnabled();
 });
 

@@ -1,5 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
+import { strFromU8, unzipSync } from "fflate";
 
 test("exported game starts offline with its own script and no editor", async ({
   page,
@@ -133,6 +134,9 @@ test("a failed local save can be backed up before switching projects", async ({ 
   await page.goto("/");
   const b = (name: string) => page.getByRole("button", { name, exact: true });
   await expect(page.locator(".saved")).toHaveText("Unsaved");
+  await b("Cat").click();
+  await page.locator("[data-stage]").click({ position: { x: 80, y: 90 } });
+  await expect(page.locator(".saved")).toHaveText("Unsaved");
   await b("Files").click();
   const prompt = page.waitForEvent("dialog");
   const switching = b("Cozy Cats").click();
@@ -143,5 +147,12 @@ test("a failed local save can be backed up before switching projects", async ({ 
   await expect(page.getByRole("dialog")).toBeVisible();
   const pending = page.waitForEvent("download");
   await b("Export project").click();
-  expect((await pending).suggestedFilename()).toBe("My game.gamestudio");
+  const download = await pending;
+  // WebKit changes spaces to underscores when suggesting a filename.
+  expect(download.suggestedFilename()).toMatch(/^My[ _]game\.gamestudio$/);
+  const manifest = unzipSync(await readFile(await download.path()))["game.json"];
+  if (!manifest) throw Error("Missing game.json");
+  const project = JSON.parse(strFromU8(manifest));
+  expect(project.name).toBe("My game");
+  expect(project.levels[0].items[0].object).toBe("Cat");
 });

@@ -16,4 +16,4 @@ Use a trusted private repository. Review workflow changes before giving anyone w
 | CLOUDFLARE_API_KEY       | Secret containing an API token scoped to Pages Edit on that account    |
 | CLOUDFLARE_PAGES_PROJECT | Optional variable for the Pages project name. Defaults to game-creator |
 
-A global API key and a Pages project ID are different credentials. The workflow creates a missing Pages project only on a confirmed project-not-found response. It leaves the production branch alone. Check the project name and scope before deploying. Preview URLs may be public even for a private repo. Never embed private projects or personal data in sample files.
+The workflow also accepts the standard secret name `CLOUDFLARE_API_TOKEN`. A global API key and a Pages project ID are different credentials. The workflow creates a missing Pages project only on a confirmed project-not-found response. It leaves the production branch alone. Check the project name and scope before deploying. Preview URLs may be public even for a private repo. Never embed private projects or personal data in sample files.

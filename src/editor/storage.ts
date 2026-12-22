@@ -53,18 +53,24 @@ export function copy(game: Game): Game {
   return { ...game, id: uid(), name: game.name.slice(0, 74) + " copy" };
 }
 
+const archiveLimit = 32 * 1024 * 1024;
 export function bundle(game: Game) {
-  const clean = structuredClone(game);
+  // Validate a copy before offering a backup or opening a writable stream.
+  const clean = parseProject(game);
   const entries: Record<string, Uint8Array> = {};
   for (const s of [clean, ...clean.levels, ...Object.values(clean.objects)]) {
     if (s.code) entries[`scripts/${s.id}.py`] = strToU8(s.code);
     s.code = "";
   }
-  entries["game.json"] = strToU8(JSON.stringify(clean, null, 2));
-  return new Blob([new Uint8Array(zipSync(entries, { level: 0 }))], { type: "application/zip" });
+  entries["game.json"] = strToU8(JSON.stringify(clean));
+  const data = new Blob([new Uint8Array(zipSync(entries, { level: 0 }))], {
+    type: "application/zip",
+  });
+  if (data.size > archiveLimit) throw new RangeError("Archive exceeds 32 MiB");
+  return data;
 }
 export async function readBundle(file: Blob) {
-  if (file.size > 32 * 1024 * 1024) throw Error("Archive exceeds 32 MiB");
+  if (file.size > archiveLimit) throw Error("Archive exceeds 32 MiB");
   const seen = new Set();
   let remaining = file.size;
   const files = unzipSync(new Uint8Array(await file.arrayBuffer()), {
@@ -91,6 +97,31 @@ export async function readBundle(file: Blob) {
   }
   return parseProject(game);
 }
+// The share sheet accepts ZIP on devices that reject unknown extensions.
+// Both extensions contain exactly the same editable project.
+function shareFile(data: Blob, name: string) {
+  return new File([data], name.replaceAll("/", "-") + ".gamestudio.zip", {
+    type: "application/zip",
+  });
+}
+export function canSaveToFiles() {
+  try {
+    return (
+      typeof navigator.share === "function" &&
+      navigator.canShare?.({
+        files: [shareFile(new Blob(["PK"]), "Game")],
+      }) === true
+    );
+  } catch {
+    return false;
+  }
+}
+export async function saveToFiles(data: Blob, name: string) {
+  const file = shareFile(data, name);
+  if (!navigator.canShare?.({ files: [file] })) throw Error("File sharing unavailable");
+  await navigator.share({ files: [file] });
+}
+
 export function download(data: Blob, filename: string) {
   const a = document.createElement("a");
   a.href = URL.createObjectURL(data);

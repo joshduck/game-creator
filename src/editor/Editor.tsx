@@ -900,6 +900,7 @@ export function Editor() {
       {files && (
         <Files
           game={game}
+          unsaved={status === "Unsaved"}
           open={(r) => {
             open(r);
             go("");

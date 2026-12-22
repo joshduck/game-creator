@@ -15,3 +15,9 @@ Use a folder synced by the operating system if you want an off-device copy. Befo
 Export game creates a playable HTML file with the project, Rust engine, interpreter and artwork embedded. It starts only after Play game. Only open shared HTML files from trusted sources. Some mobile file viewers block scripts. Use Safari and the web editor with project import on those devices.
 
 Install the site from the browser or choose Share → Add to Home Screen in Safari. Open it online first and check Files for offline readiness. Only app files are precached. Close other Studio tabs and reopen to pick up a waiting update. Projects stay in IndexedDB, separate from the app cache. Each PR, device and browser has its own local projects.
+
+## Back up to iCloud Drive
+
+Open Files → Save to Files if the browser supports sharing ZIP files. In the device share sheet choose Save to Files, select iCloud Drive, choose a folder and save. The .gamestudio.zip contains the editable project, including Python and custom sprites. Leave the ZIP intact and use Import project to restore a separate copy. If the option is missing, choose Export project and move the .gamestudio download from Downloads to iCloud Drive in the Files app. The contents are identical. The browser cannot verify that the operating system finished uploading the file.
+
+Backups on iPad are manual. Save a new one after editing. Where supported, Ask browser to keep saves requests persistent local storage. It cannot protect against device loss or manually clearing browser data. Projects stay in this browser unless you explicitly export or link a file. If saving fails, cancel the warning before switching projects and export the current design first.

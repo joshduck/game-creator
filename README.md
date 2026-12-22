@@ -43,3 +43,5 @@ See [the native motion interface](native/README.md) to build Rust libraries for 
 Open Files → Blank game → Guide. Add the grass floor, place a cat above the grass and put a star just ahead. Test level lets you try it right away. Choose Player script → Recipe → A jump bonus. Change 2 to 5, run and jump three times. The guide checks off steps from the current level, so undo and redo work there too.
 
 Open Game to move the direction buttons to your right hand, enlarge the buttons or hide the hearts and score. These choices travel with the project and exported player. Start game works even when the clapperboard is hidden on a narrow screen.
+
+For iPad backups, use Files → Save to Files and choose iCloud Drive. If Safari only offers downloads, choose Export project and move the download in the Files app. See [backups and recovery](docs/projects.md) before changing devices.

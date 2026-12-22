@@ -22,7 +22,7 @@ test("learn from a scripted bunny, then override its reward without doubling the
   await expect(page.locator(".hud")).toContainText("★ 9", { timeout: 10000 });
   await page.keyboard.up("ArrowRight");
   await b("Stop").click();
-  await b("Close code").click();
+  await b("Canvas").click();
   await page.getByLabel("On contact").selectOption("Reward");
   await page.getByLabel("Points").fill("16");
   await page.getByLabel("Points").press("Enter");

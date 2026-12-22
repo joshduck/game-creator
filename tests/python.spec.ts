@@ -11,7 +11,7 @@ test("message delivery, real Python and project persistence", async ({ page }) =
   await b("Pause").click();
   await expect(page.locator("pre")).toContainText("bonus");
   await b("Stop").click();
-  await b("Close code").click();
+  await b("Canvas").click();
   await expect(page.locator(".saved")).toHaveText("Saved");
   await page.reload();
   await b("Play").click();
@@ -34,7 +34,7 @@ test("script errors and loops leave the editor usable", async ({ page }) => {
     await b("Stop").click();
     await expect(page.locator(".cm-content")).toBeVisible();
   }
-  await b("Close code").click();
+  await b("Canvas").click();
   await expect(b("Undo")).toBeEnabled();
 });
 test("independent receiver state and object event", async ({ page }) => {

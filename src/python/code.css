@@ -1,14 +1,9 @@
 .codeSheet {
-  border-radius: 22px;
-  width: min(1100px, 96vw);
-  height: 94svh;
-  padding: 0;
-  max-height: 96svh;
-  color: #2d2744;
-}
-.codeSheet[open] {
   display: flex;
   flex-direction: column;
+  height: 100%;
+  color: #2d2744;
+  background: white;
 }
 .codeBar,
 .codeTools,
@@ -221,5 +216,45 @@
   }
   .allScripts {
     max-height: 25%;
+  }
+}
+@media (max-height: 540px) {
+  .codeSheet .codeTools span,
+  .codeBar strong {
+    display: none;
+  }
+  .codeSheet {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+  }
+  .codeBar,
+  .codeTools,
+  .codeKeys {
+    padding: 4px 6px;
+  }
+  .codeBar select {
+    max-width: 100%;
+  }
+  .codeTools {
+    flex-wrap: nowrap;
+  }
+  .codeTools select {
+    max-width: 48%;
+  }
+  .workshop,
+  .codeKeys {
+    grid-column: span 2;
+  }
+  .allScripts {
+    min-height: 0;
+    max-height: 21%;
+  }
+  .ownerTitle {
+    min-height: 0;
+    padding: 3px 10px;
+  }
+  .source .cm-content {
+    padding: 6px 0;
   }
 }

@@ -38,7 +38,7 @@ test("a blank game becomes playable through Guide and earns a Python jump bonus"
     await expect(page.locator(".hud")).toContainText("★ 2", { timeout: 300 });
   }).toPass({ timeout: 10000 });
   await press("Stop");
-  await press("Close code");
+  await press("Canvas");
   await expect(page.locator(".step svg")).toHaveCount(4);
 });
 

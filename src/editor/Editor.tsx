@@ -19,11 +19,13 @@ import {
   Layers3,
   Minus,
   MousePointer2,
+  PanelsTopLeft,
   Pencil,
   Play,
   Plus,
   Redo2,
   Scan,
+  ScrollText,
   Search,
   Settings2,
   Shapes,
@@ -34,7 +36,7 @@ import {
 } from "lucide-react";
 import { lazy, type PointerEvent, Suspense, useRef, useState } from "react";
 import { group } from "../pack";
-import { Player } from "../runtime/Player";
+import { Player, type Report } from "../runtime/Player";
 import { blocks, image } from "./art";
 import { Backdrops } from "./Backdrops";
 import { Behaviors } from "./Behaviors";
@@ -59,9 +61,11 @@ import {
   uid,
 } from "./model";
 import { Pixel } from "./Pixel";
+import { RunLog } from "./RunLog";
 import { Field, Properties, Thumb } from "./ui";
 import { useProject } from "./useProject";
 import "./editor.css";
+import "./views.css";
 
 const Code = lazy(() => import("../python/Code").then((m) => ({ default: m.Code })));
 const panels = {
@@ -74,6 +78,19 @@ const panels = {
   Game: Settings2,
   Guide: BookOpen,
 };
+const views = { Canvas: PanelsTopLeft, Python: CodeXml, Pixels: Pencil, Log: ScrollText };
+type View = keyof typeof views;
+function blankArt(): Definition {
+  return {
+    id: uid(),
+    name: "My object",
+    art: "Box",
+    behavior: "Still",
+    props: {},
+    pixels: Array(576).fill(""),
+    code: "",
+  };
+}
 type Panel = keyof typeof panels;
 export function Editor() {
   const { history, open, edit, status, undo, redo, failure } = useProject();
@@ -87,9 +104,12 @@ export function Editor() {
   const [zoom, setZoom] = useState(100);
   const [vertical, raise] = useState(0);
   const [cam, pan] = useState(0);
-  const [art, draw] = useState<Definition>();
+  const [view, switchTo] = useState<View>("Canvas");
+  const [lastRun, report] = useState<Report>();
+  const [dirty, mark] = useState(false);
+  const [art, setArt] = useState<Definition>();
   const [eventItem, setEventItem] = useState("");
-  const [coding, code] = useState("");
+  const [coding, setCoding] = useState("");
   const [line, jumpTo] = useState(0);
   const [playing, play] = useState("");
   const [files, showFiles] = useState(false);
@@ -117,6 +137,67 @@ export function Editor() {
   const uses = def
     ? game.levels.reduce((n, l) => n + l.items.filter((i) => i.object === def.id).length, 0)
     : 0;
+  function code(id: string, n = 0) {
+    setCoding(id);
+    jumpTo(n);
+    switchTo("Python");
+  }
+  function draw(next: Definition) {
+    if (art?.id !== next.id) {
+      if (dirty && !confirm("Replace your unfinished drawing? Cancel to keep editing it.")) return;
+      mark(false);
+      setArt(next);
+    }
+    switchTo("Pixels");
+  }
+  const switchView = (next: View) => {
+    if (view === next) return;
+    if (next === "Python") {
+      const owner =
+        view === "Canvas"
+          ? (def?.id ??
+            (panel === "Events"
+              ? eventOwner(game, level, eventItem).target?.id
+              : panel === "Levels"
+                ? lid
+                : panel === "Game"
+                  ? game.id
+                  : undefined))
+          : undefined;
+      const painting = view === "Pixels" && art ? game.objects[art.id] : undefined;
+      code(owner || painting?.id || coding || def?.id || game.id);
+    } else if (next === "Pixels") {
+      const fromCode = view === "Python" && game.objects[coding];
+      const target = fromCode || def;
+      draw(
+        dirty && art
+          ? art
+          : target && !["Label", "Button"].includes(target.behavior)
+            ? target
+            : (art ?? blankArt()),
+      );
+    } else switchTo(next);
+  };
+  function ownerChanged(id: string) {
+    code(id);
+    if (game.objects[id]) {
+      if (panel === "Events") setEventItem(id);
+      else {
+        section("Objects");
+        setBrush(id);
+      }
+    } else section(id === game.id ? "Game" : "Levels");
+  }
+  function filesMenu() {
+    if (
+      dirty &&
+      !confirm(
+        "Your drawing is still a draft. Save artwork in Pixels before exporting or changing games. Open Files anyway?",
+      )
+    )
+      return;
+    showFiles(true);
+  }
   function change(fn: (l: Level) => void) {
     edit((g) => {
       const l = g.levels.find((l) => l.id === lid);
@@ -271,54 +352,60 @@ export function Editor() {
           </span>
           <b>Game Studio</b>
         </div>
-        <button type="button" className="projectName" onClick={() => showFiles(true)}>
+        <button type="button" className="projectName" onClick={filesMenu}>
           <FolderOpen size={18} />
           <b>{game.name}</b>
           <ChevronDown size={16} />
         </button>
         <span className="saved">
-          {status === "Saved" && <Check size={15} />}
-          {status}
+          {status === "Saved" && !dirty && <Check size={15} />}
+          {dirty && status === "Saved" ? "Art draft" : status}
         </span>
-        <div className="grow" />
-        <button
-          type="button"
-          className="plain square"
-          aria-label="Undo"
-          disabled={!history.past.length}
-          onClick={undo}
+        <fieldset className="viewTabs" aria-label="Workspace">
+          {(Object.keys(views) as View[]).map((name) => {
+            const Icon = views[name];
+            return (
+              <button
+                type="button"
+                key={name}
+                aria-pressed={view === name}
+                onClick={() => switchView(name)}
+              >
+                <Icon size={18} />
+                {name}
+                {((name === "Pixels" && dirty) || (name === "Log" && lastRun?.error)) && (
+                  <i aria-hidden="true" />
+                )}
+              </button>
+            );
+          })}
+        </fieldset>
+        <div
+          className="revisionButtons"
+          style={{ visibility: view === "Pixels" ? "hidden" : "visible" }}
         >
-          <Undo2 />
-        </button>
-        <button
-          type="button"
-          className="plain square"
-          aria-label="Redo"
-          disabled={!history.future.length}
-          onClick={redo}
-        >
-          <Redo2 />
-        </button>
-        <button type="button" className="soft" onClick={() => showFiles(true)}>
+          <button
+            type="button"
+            className="plain square"
+            aria-label="Undo"
+            disabled={!history.past.length}
+            onClick={undo}
+          >
+            <Undo2 />
+          </button>
+          <button
+            type="button"
+            className="plain square"
+            aria-label="Redo"
+            disabled={!history.future.length}
+            onClick={redo}
+          >
+            <Redo2 />
+          </button>
+        </div>
+        <button type="button" className="soft" onClick={filesMenu}>
           <FolderOpen size={18} />
           Files
-        </button>
-        <button
-          type="button"
-          className="soft"
-          onClick={() =>
-            code(
-              def?.id ??
-                (panel === "Events"
-                  ? (eventOwner(game, level, eventItem).target?.id ?? game.id)
-                  : panel === "Levels"
-                    ? lid
-                    : game.id),
-            )
-          }
-        >
-          <CodeXml size={19} />
-          Python
         </button>
         <button
           className="soft square"
@@ -331,54 +418,100 @@ export function Editor() {
         </button>
         <button className="playNow" type="button" onClick={() => play(lid)}>
           <Play size={17} fill="currentColor" />
-          Play
+          {view === "Python" ? "Run" : "Play"}
         </button>
       </div>
       {coding && (
-        <Suspense fallback="Opening Python…">
-          <Code
-            key={coding + "-" + line}
-            initial={coding}
-            game={game}
-            level={level}
-            edit={edit}
-            line={line}
-            close={() => {
-              code("");
-              jumpTo(0);
-            }}
-            play={() => play(lid)}
-          />
-        </Suspense>
+        <div className="mode" hidden={view !== "Python"}>
+          <Suspense fallback="Opening Python…">
+            <Code
+              target={coding}
+              select={ownerChanged}
+              game={game}
+              level={level}
+              edit={edit}
+              line={line}
+            />
+          </Suspense>
+        </div>
       )}
       {art && (
-        <Pixel
-          object={art}
-          close={() => draw(undefined)}
-          save={(next) => {
-            const isNew = !game.objects[next.id];
-            edit((g) => {
-              g.objects[next.id] = next;
-            });
-            draw(undefined);
-            if (isNew) {
-              category("");
-              search("");
-              pick(next.id);
-            }
-          }}
-        />
+        <div className="mode pixelMode" hidden={view !== "Pixels"}>
+          <div className="artHeader">
+            <select
+              aria-label="Artwork"
+              value={art.id}
+              onChange={(e) => draw(game.objects[e.target.value] ?? blankArt())}
+            >
+              {!game.objects[art.id] && <option value={art.id}>New object</option>}
+              {library
+                .filter((d) => !["Button", "Label"].includes(d.behavior))
+                .map((d) => (
+                  <option value={d.id} key={d.id}>
+                    {d.name}
+                  </option>
+                ))}
+            </select>
+            <button type="button" className="soft" onClick={() => draw(blankArt())}>
+              <Plus size={17} />
+              New
+            </button>
+            <span>
+              {dirty
+                ? "Draft · Save artwork to use in Play"
+                : "Draw one pixel at a time or fill a shape."}
+            </span>
+            <button
+              type="button"
+              className="plain"
+              onClick={() => {
+                if (dirty && !confirm("Discard your unfinished drawing?")) return;
+                setArt(undefined);
+                mark(false);
+                switchTo("Canvas");
+              }}
+            >
+              Cancel
+            </button>
+          </div>
+          <Pixel
+            key={art.id}
+            object={art}
+            active={view === "Pixels"}
+            mark={mark}
+            save={(next) => {
+              const isNew = !game.objects[next.id];
+              edit((g) => {
+                const current = g.objects[next.id];
+                if (!current) g.objects[next.id] = next;
+                else {
+                  const { pixels, frames, pixelWidth, pixelHeight } = next;
+                  Object.assign(current, { pixels, frames, pixelWidth, pixelHeight });
+                  if (next.name !== art.name) current.name = next.name;
+                }
+              });
+              mark(false);
+              setArt(undefined);
+              switchTo("Canvas");
+              if (isNew || def?.id !== next.id) {
+                section("Objects");
+                setBrush(next.id);
+              }
+            }}
+          />
+        </div>
       )}
+      {view === "Log" && <RunLog run={lastRun} game={game} code={code} />}
       {playing && (
         <Player
           start={playing}
           game={game}
-          close={() => play("")}
-          fix={(id, n) => {
+          close={(result, showLog) => {
+            report(result);
             play("");
-            code(id);
-            jumpTo(n);
+            if (showLog) switchTo("Log");
           }}
+          fix={code}
         />
       )}
       {failure && (
@@ -386,7 +519,7 @@ export function Editor() {
           {failure}
         </div>
       )}
-      <div className="layout">
+      <div className="layout" hidden={view !== "Canvas"}>
         <nav>
           {(Object.keys(panels) as Panel[]).map((name) => {
             const Icon = panels[name];
@@ -436,21 +569,7 @@ export function Editor() {
                     }}
                   />
                 </label>
-                <button
-                  className="wide soft"
-                  type="button"
-                  onClick={() =>
-                    draw({
-                      id: uid(),
-                      name: "My object",
-                      art: "Box",
-                      behavior: "Still",
-                      props: {},
-                      pixels: Array(576).fill(""),
-                      code: "",
-                    })
-                  }
-                >
+                <button className="wide soft" type="button" onClick={() => draw(blankArt())}>
                   <Pencil size={17} />
                   Draw new
                 </button>
@@ -806,33 +925,35 @@ export function Editor() {
           </div>
           <div className="worldView">
             <div className="board">
-              <Canvas
-                key={lid}
-                game={game}
-                level={level}
-                tool={tool}
-                brush={brush}
-                selected={selection}
-                grid={grid}
-                zoom={zoom}
-                cam={camera}
-                top={top}
-                setTop={(y) => raise(bound(y, level.height - 216))}
-                setCam={(x) => pan(bound(x, level.width - 384))}
-                setZoom={(z) => setZoom(Math.max(100, bound(z, 400)))}
-                select={(v) => {
-                  const target = level.items.find((i) => i.id === v);
-                  const obj = target && game.objects[target.object];
-                  if (panel === "Events" && !collapsed && obj) {
-                    setEventItem(obj.id);
-                    return;
-                  }
-                  select(v);
-                  share(false);
-                }}
-                place={place}
-                update={change}
-              />
+              {view === "Canvas" && (
+                <Canvas
+                  key={lid}
+                  game={game}
+                  level={level}
+                  tool={tool}
+                  brush={brush}
+                  selected={selection}
+                  grid={grid}
+                  zoom={zoom}
+                  cam={camera}
+                  top={top}
+                  setTop={(y) => raise(bound(y, level.height - 216))}
+                  setCam={(x) => pan(bound(x, level.width - 384))}
+                  setZoom={(z) => setZoom(Math.max(100, bound(z, 400)))}
+                  select={(v) => {
+                    const target = level.items.find((i) => i.id === v);
+                    const obj = target && game.objects[target.object];
+                    if (panel === "Events" && !collapsed && obj) {
+                      setEventItem(obj.id);
+                      return;
+                    }
+                    select(v);
+                    share(false);
+                  }}
+                  place={place}
+                  update={change}
+                />
+              )}
             </div>
             {level.height > 216 && (
               <label className="scrollY">
@@ -1118,9 +1239,15 @@ export function Editor() {
       {files && (
         <Files
           game={game}
-          unsaved={status === "Unsaved"}
+          unsaved={dirty || status === "Unsaved"}
           open={(r) => {
             open(r);
+            setArt(undefined);
+            mark(false);
+            setCoding("");
+            jumpTo(0);
+            report(undefined);
+            switchTo("Canvas");
             go("");
             copy(undefined);
             section("Objects");

@@ -12,7 +12,7 @@ import {
 import { type PointerEvent, useEffect, useRef, useState } from "react";
 import { artwork, image } from "./art";
 import type { Definition } from "./model";
-import { Modal } from "./ui";
+
 import "./pixel.css";
 
 const colors = [
@@ -66,11 +66,13 @@ type Snapshot = { frames: string[][]; index: number };
 export function Pixel({
   object,
   save,
-  close,
+  active,
+  mark,
 }: {
   object: Definition;
   save: (definition: Definition) => void;
-  close: () => void;
+  active: boolean;
+  mark: (dirty: boolean) => void;
 }) {
   const { width, height } = image(object);
   const size = width * height;
@@ -103,12 +105,24 @@ export function Pixel({
   }
   useEffect(() => draw(canvas.current, page), [page]);
   useEffect(() => {
+    if (!active) return;
     let frame = 0;
     const animate = () => draw(preview.current, frames[frame++ % frames.length] ?? []);
     animate();
     const timer = setInterval(animate, 155);
     return () => clearInterval(timer);
-  }, [frames]);
+  }, [frames, active]);
+  const dirty = past.length > 0 || name !== object.name;
+  useEffect(() => {
+    mark(dirty);
+    if (!dirty) return;
+    function protect(e: BeforeUnloadEvent) {
+      e.preventDefault();
+      e.returnValue = true;
+    }
+    window.addEventListener("beforeunload", protect);
+    return () => window.removeEventListener("beforeunload", protect);
+  }, [dirty, mark]);
   function at(e: PointerEvent<HTMLCanvasElement>) {
     const r = e.currentTarget.getBoundingClientRect();
     const x = Math.floor(((e.clientX - r.left) * width) / r.width),
@@ -153,208 +167,206 @@ export function Pixel({
     }
   }
   return (
-    <Modal title="Pixel studio" close={close}>
-      <div className="pixelStudio">
-        <div
-          className="paintGrid"
-          style={
-            {
-              aspectRatio: width + "/" + height,
-              maxWidth: "calc(65svh * " + width + " / " + height + ")",
-              backgroundSize: 200 / width + "% " + 200 / height + "%",
-              "--cell-width": 100 / width + "%",
-              "--cell-height": 100 / height + "%",
-            } as React.CSSProperties
-          }
-        >
-          <canvas
-            aria-label="Draw pixels"
-            ref={canvas}
-            width={width}
-            height={height}
-            onPointerDown={start}
-            onPointerMove={(e) => {
-              if (e.isPrimary) paint(e);
-            }}
-            onLostPointerCapture={() => {
-              if (stroke.current) replace(stroke.current.pixels);
-              stroke.current = null;
-            }}
-          />
-        </div>
-        <div className="palette">
-          <input
-            aria-label="Artwork name"
-            value={name}
-            maxLength={64}
-            onChange={(e) => rename(e.target.value)}
-          />
-          <div className="row">
-            {(
-              [
-                ["Draw", Pencil],
-                ["Fill", PaintBucket],
-                ["Erase", Eraser],
-              ] as const
-            ).map(([t, Icon]) => (
-              <button
-                key={t}
-                type="button"
-                className="soft square"
-                aria-pressed={tool === t}
-                title={t}
-                aria-label={t}
-                onClick={() => choose(t)}
-              >
-                <Icon size={19} />
-              </button>
-            ))}
+    <div className="pixelStudio">
+      <div
+        className="paintGrid"
+        style={
+          {
+            aspectRatio: width + "/" + height,
+            maxWidth: "calc(65svh * " + width + " / " + height + ")",
+            backgroundSize: 200 / width + "% " + 200 / height + "%",
+            "--cell-width": 100 / width + "%",
+            "--cell-height": 100 / height + "%",
+          } as React.CSSProperties
+        }
+      >
+        <canvas
+          aria-label="Draw pixels"
+          ref={canvas}
+          width={width}
+          height={height}
+          onPointerDown={start}
+          onPointerMove={(e) => {
+            if (e.isPrimary) paint(e);
+          }}
+          onLostPointerCapture={() => {
+            if (stroke.current) replace(stroke.current.pixels);
+            stroke.current = null;
+          }}
+        />
+      </div>
+      <div className="palette">
+        <input
+          aria-label="Artwork name"
+          value={name}
+          maxLength={64}
+          onChange={(e) => rename(e.target.value)}
+        />
+        <div className="row">
+          {(
+            [
+              ["Draw", Pencil],
+              ["Fill", PaintBucket],
+              ["Erase", Eraser],
+            ] as const
+          ).map(([t, Icon]) => (
             <button
+              key={t}
               type="button"
-              className="plain square"
-              aria-label="Undo stroke"
-              disabled={!past.length}
-              onClick={() => {
-                const last = past.at(-1);
-                if (last) {
-                  ahead([current, ...future]);
-                  remember(past.slice(0, -1));
-                  set(last);
-                }
-              }}
+              className="soft square"
+              aria-pressed={tool === t}
+              title={t}
+              aria-label={t}
+              onClick={() => choose(t)}
             >
-              <Undo2 size={19} />
+              <Icon size={19} />
             </button>
-            <button
-              type="button"
-              className="plain square"
-              aria-label="Redo stroke"
-              disabled={!future.length}
-              onClick={() => {
-                const next = future[0];
-                if (next) {
-                  remember([...past, current]);
-                  ahead(future.slice(1));
-                  set(next);
-                }
-              }}
-            >
-              <Redo2 size={19} />
-            </button>
-          </div>
-          <div className="swatches">
-            {colors.map((c) => (
-              <button
-                type="button"
-                key={c}
-                style={{ background: c }}
-                aria-label={c}
-                aria-pressed={c === color}
-                onClick={() => {
-                  select(c);
-                  if (tool === "Erase") choose("Draw");
-                }}
-              />
-            ))}
-          </div>
-          <div className="row">
-            <input
-              type="color"
-              aria-label="Custom ink"
-              value={color}
-              onChange={(e) => {
-                select(e.target.value);
-                choose("Draw");
-              }}
-            />
-            <button className="plain" type="button" onClick={() => replace(blank(size))}>
-              Clear
-            </button>
-            <label className="file">
-              <Upload size={16} />
-              Image
-              <input
-                aria-label="Import sprite"
-                type="file"
-                accept="image/png,image/jpeg,image/webp"
-                onChange={async (e) => {
-                  const file = e.target.files?.[0];
-                  if (!file) return;
-                  try {
-                    if (
-                      file.size > 6000000 ||
-                      !["image/png", "image/jpeg", "image/webp"].includes(file.type)
-                    )
-                      throw Error();
-                    const bmp = await createImageBitmap(file);
-                    replace(read(bmp, width, height));
-                    bmp.close();
-                  } catch {
-                    alert("Choose a PNG, JPEG or WebP under 6 MB.");
-                  }
-                }}
-              />
-            </label>
-          </div>
-          <div className="row">
-            <canvas ref={preview} width={width} height={height} className="flipbook" />
-            <span>
-              Frame {index + 1} / {frames.length}
-            </span>
-            <button
-              type="button"
-              aria-label="Copy frame"
-              className="square soft"
-              onClick={() => apply({ frames: [...frames, page], index: frames.length })}
-            >
-              <Plus />
-            </button>
-            <button
-              type="button"
-              className="square plain"
-              disabled={frames.length === 1}
-              aria-label="Remove frame"
-              onClick={() =>
-                apply({
-                  frames: frames.filter((_, i) => i !== index),
-                  index: Math.max(0, index - 1),
-                })
-              }
-            >
-              <Trash2 size={18} />
-            </button>
-          </div>
-          <div className="frameStrip">
-            {Array.from({ length: frames.length }, (_, i) => i).map((n) => (
-              <button
-                key={n}
-                type="button"
-                className="plain square"
-                aria-pressed={index === n}
-                onClick={() => set({ frames, index: n })}
-              >
-                {n + 1}
-              </button>
-            ))}
-          </div>
+          ))}
           <button
             type="button"
+            className="plain square"
+            aria-label="Undo stroke"
+            disabled={!past.length}
+            onClick={() => {
+              const last = past.at(-1);
+              if (last) {
+                ahead([current, ...future]);
+                remember(past.slice(0, -1));
+                set(last);
+              }
+            }}
+          >
+            <Undo2 size={19} />
+          </button>
+          <button
+            type="button"
+            className="plain square"
+            aria-label="Redo stroke"
+            disabled={!future.length}
+            onClick={() => {
+              const next = future[0];
+              if (next) {
+                remember([...past, current]);
+                ahead(future.slice(1));
+                set(next);
+              }
+            }}
+          >
+            <Redo2 size={19} />
+          </button>
+        </div>
+        <div className="swatches">
+          {colors.map((c) => (
+            <button
+              type="button"
+              key={c}
+              style={{ background: c }}
+              aria-label={c}
+              aria-pressed={c === color}
+              onClick={() => {
+                select(c);
+                if (tool === "Erase") choose("Draw");
+              }}
+            />
+          ))}
+        </div>
+        <div className="row">
+          <input
+            type="color"
+            aria-label="Custom ink"
+            value={color}
+            onChange={(e) => {
+              select(e.target.value);
+              choose("Draw");
+            }}
+          />
+          <button className="plain" type="button" onClick={() => replace(blank(size))}>
+            Clear
+          </button>
+          <label className="file">
+            <Upload size={16} />
+            Image
+            <input
+              aria-label="Import sprite"
+              type="file"
+              accept="image/png,image/jpeg,image/webp"
+              onChange={async (e) => {
+                const file = e.target.files?.[0];
+                if (!file) return;
+                try {
+                  if (
+                    file.size > 6000000 ||
+                    !["image/png", "image/jpeg", "image/webp"].includes(file.type)
+                  )
+                    throw Error();
+                  const bmp = await createImageBitmap(file);
+                  replace(read(bmp, width, height));
+                  bmp.close();
+                } catch {
+                  alert("Choose a PNG, JPEG or WebP under 6 MB.");
+                }
+              }}
+            />
+          </label>
+        </div>
+        <div className="row">
+          <canvas ref={preview} width={width} height={height} className="flipbook" />
+          <span>
+            Frame {index + 1} / {frames.length}
+          </span>
+          <button
+            type="button"
+            aria-label="Copy frame"
+            className="square soft"
+            onClick={() => apply({ frames: [...frames, page], index: frames.length })}
+          >
+            <Plus />
+          </button>
+          <button
+            type="button"
+            className="square plain"
+            disabled={frames.length === 1}
+            aria-label="Remove frame"
             onClick={() =>
-              save({
-                ...object,
-                name: name.trim() || object.name,
-                pixels: frames[0],
-                pixelWidth: width,
-                pixelHeight: height,
-                frames: frames.slice(1),
+              apply({
+                frames: frames.filter((_, i) => i !== index),
+                index: Math.max(0, index - 1),
               })
             }
           >
-            <Check />
-            Save artwork
+            <Trash2 size={18} />
           </button>
         </div>
+        <div className="frameStrip">
+          {Array.from({ length: frames.length }, (_, i) => i).map((n) => (
+            <button
+              key={n}
+              type="button"
+              className="plain square"
+              aria-pressed={index === n}
+              onClick={() => set({ frames, index: n })}
+            >
+              {n + 1}
+            </button>
+          ))}
+        </div>
+        <button
+          type="button"
+          onClick={() =>
+            save({
+              ...object,
+              name: name.trim() || object.name,
+              pixels: frames[0],
+              pixelWidth: width,
+              pixelHeight: height,
+              frames: frames.slice(1),
+            })
+          }
+        >
+          <Check />
+          Save artwork
+        </button>
       </div>
-    </Modal>
+    </div>
   );
 }

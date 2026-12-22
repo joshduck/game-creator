@@ -1,0 +1,261 @@
+.editor > [hidden] {
+  display: none;
+}
+.mode {
+  flex: 1;
+  min-height: 0;
+}
+.viewTabs {
+  border: 0;
+  min-width: 0;
+  display: flex;
+  background: #f6f5fa;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 15px;
+  margin: 0 auto;
+}
+.viewTabs button {
+  background: transparent;
+  color: #615979;
+  padding: 0 14px;
+}
+.viewTabs button[aria-pressed="true"] {
+  background: white;
+  color: #5930cf;
+  box-shadow:
+    0 2px 6px #3a2e6d21,
+    0 0 0 1px #e5e0f8;
+}
+.viewTabs i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #d15135;
+}
+.top button.projectName {
+  max-width: 17vw;
+  flex-shrink: 1;
+}
+.editor .top {
+  padding: 0 14px;
+}
+@media (max-width: 1260px) {
+  .top .brand b {
+    display: none;
+  }
+  .top .brand {
+    padding-right: 4px;
+    border: none;
+  }
+  .top button.projectName {
+    padding: 0 6px;
+  }
+  .viewTabs button {
+    padding: 0 10px;
+  }
+}
+@media (max-width: 1050px) {
+  .top .projectName svg:first-child {
+    display: none;
+  }
+  .editor .top {
+    padding: 0 8px;
+    gap: 2px;
+  }
+  .viewTabs button {
+    padding: 0 8px;
+    gap: 5px;
+  }
+}
+@media (max-width: 900px) {
+  .top .brand,
+  .viewTabs svg {
+    display: none;
+  }
+  .top .projectName {
+    max-width: 16vw;
+  }
+}
+@media (max-width: 745px) {
+  .editor .top {
+    height: auto;
+    flex-wrap: wrap;
+    padding: 5px 8px;
+  }
+  .top button.projectName {
+    display: flex;
+    margin-right: auto;
+    max-width: 35vw;
+  }
+  .viewTabs {
+    order: 2;
+    width: 100%;
+  }
+  .viewTabs button {
+    flex: 1;
+    padding: 0 2px;
+  }
+  .viewTabs svg {
+    display: block;
+  }
+}
+@media (max-width: 435px) {
+  .viewTabs svg {
+    display: none;
+  }
+  .top button.projectName {
+    max-width: 24vw;
+    font-size: 13px;
+  }
+}
+.pixelMode {
+  overflow: auto;
+  background: radial-gradient(#dedbe9 1px, transparent 1px) 0 0 / 20px 20px;
+}
+.artHeader {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: white;
+  padding: 9px 18px;
+  border-bottom: 1px solid var(--line);
+}
+.artHeader select {
+  max-width: 45%;
+}
+.artHeader span {
+  color: #615979;
+  font-size: 14px;
+}
+.artHeader button:last-child {
+  margin-left: auto;
+}
+.pixelMode .pixelStudio {
+  max-width: 1100px;
+  padding: 22px;
+  margin: auto;
+  grid-template-columns: minmax(0, 1fr) 330px;
+  min-height: calc(100% - 68px);
+}
+.pixelMode .palette {
+  background: white;
+  border-radius: 20px;
+  padding: 18px;
+  box-shadow: 0 6px 24px #3e306a0d;
+  border: 1px solid var(--line);
+}
+.pixelMode .swatches button {
+  padding: 0;
+  min-width: 44px;
+}
+@media (max-width: 680px) {
+  .pixelMode .pixelStudio {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 10px;
+  }
+  .artHeader span {
+    display: none;
+  }
+}
+.emptyLog {
+  margin: auto;
+  padding: 24px;
+  max-width: 520px;
+  text-align: center;
+  line-height: 1.6;
+}
+.emptyLog svg,
+.logTitle small {
+  color: #6740c6;
+}
+.runLog {
+  padding: 24px;
+  overflow: auto;
+  width: min(100%, 1190px);
+  margin: 0 auto;
+  overflow-wrap: anywhere;
+}
+.logTitle,
+.logHead,
+.logFault,
+.runLog dl div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.logTitle small {
+  font-weight: 800;
+  letter-spacing: 1px;
+}
+.logTitle h2 {
+  margin: 4px 0;
+}
+.logColumns {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(235px, 1fr);
+  gap: 18px;
+  align-items: start;
+  margin-top: 16px;
+}
+.logColumns section,
+.logFault {
+  background: white;
+  border: 1px solid var(--line);
+  padding: 16px 20px;
+  border-radius: 18px;
+}
+.logFault {
+  margin-top: 15px;
+  background: #fff0eb;
+}
+.runLog ol {
+  padding: 0;
+  list-style: none;
+}
+.runLog li {
+  padding: 13px 0;
+  border-top: 1px solid var(--line);
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+}
+.runLog time {
+  font-variant-numeric: tabular-nums;
+  color: #695b8b;
+}
+.runLog h3 {
+  margin: 10px 0;
+}
+.runLog h4 {
+  color: #7255b5;
+  margin-bottom: 4px;
+}
+.runLog dl {
+  margin: 0;
+}
+.runLog dl div {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+.runLog dd {
+  margin: 0;
+  font-weight: bold;
+}
+@media (max-width: 670px) {
+  .logColumns {
+    grid-template-columns: 1fr;
+  }
+  .runLog {
+    padding: 10px;
+  }
+}
+.revisionButtons {
+  display: flex;
+  gap: 2px;
+}
+.editor .viewTabs button[aria-pressed="true"] {
+  background: #fff;
+  color: #5426c3;
+}

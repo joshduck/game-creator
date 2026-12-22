@@ -71,3 +71,9 @@ Choose Files to create an editable starter or use a direct link. Direct links re
 - [Cozy Cats](https://studio-dev.game-creator-4gb.pages.dev/?starter=cats) and [Garden Trail](https://studio-dev.game-creator-4gb.pages.dev/?starter=garden) · Try different player movement and collision rules.
 
 [The tutorial comparison and playtest notes](docs/tutorials.md) cover the MakeCode Arcade concepts exercised in these examples.
+
+## Switch workspaces
+
+Use Canvas, Python, Pixels and Log at the top. Tap an object before switching to Python or Pixels to work on it. Each view has one tab. The Python tab keeps the editor open while you check the level. In Pixels, the dot means there is an unfinished drawing. Switching tabs keeps it in memory. Choose Save artwork to include it in playtests and backups.
+
+Stop a playtest and open Log to search the latest 60 events and inspect final values. From What happened? choose Stop & open log to go there directly. If an error points to a script, tap its line to return to Python. Log shows the most recent run and clears when you change projects or reload.

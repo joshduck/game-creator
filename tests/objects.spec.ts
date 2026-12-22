@@ -21,7 +21,7 @@ test("library opens settings, combines patrol with hazard, and keeps the event o
   await expect(page.getByLabel("Event object")).toHaveValue("Mushroom");
   await b("Python").click();
   await expect(page.getByLabel("Script owner")).toHaveValue("Mushroom");
-  await b("Close code").click();
+  await b("Canvas").click();
   await expect(page.locator(".saved")).toHaveText("Saved");
   await page.reload();
   await b("Mushroom").click();

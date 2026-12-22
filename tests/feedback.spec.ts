@@ -36,7 +36,7 @@ test("screen Events keeps the correct owner and shooter recipes belong to a play
   await expect(page.locator(".events")).not.toContainText("Add a Player");
   await b("Python").click();
   await expect(page.getByLabel("Script owner")).toHaveValue("Square");
-  await b("Close code").click();
+  await b("Canvas").click();
   await b("Files").click();
   await b("Outpost Dash").click();
   await b("Python").click();

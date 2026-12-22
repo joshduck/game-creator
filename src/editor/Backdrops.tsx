@@ -66,7 +66,7 @@ export function Backdrops({
               </button>
             ))}
           </div>
-          <p>Paint a floor in Terrain. Backdrops are pictures.</p>
+          <p>Paint a floor in Map. Backdrops are pictures.</p>
         </>
       ) : (
         <>

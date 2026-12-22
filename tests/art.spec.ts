@@ -17,7 +17,7 @@ test("draw a sprite, add a second frame, place it and reload", async ({ page, is
   await b("Save artwork").click();
   await expect(b("Peach")).toHaveAttribute("aria-pressed", "true");
   await page.locator("[data-stage]").click({ position: { x: 100, y: 100 } });
-  await b("All (1)").click();
+  await b("Edit Type").click();
   await expect(page.locator(".saved")).toHaveText("Saved");
   await page.reload();
   await expect(b("Peach")).toBeAttached();
@@ -48,7 +48,7 @@ test("browse a new family, keep its native grid and recover animation frames", a
   const position = { x: 180, y: 150 };
   if (isMobile) await canvas.tap({ position });
   else await canvas.click({ position });
-  await b("All (1)").click();
+  await b("Edit Type").click();
   await b("Edit artwork").click();
   await expect(page.getByText("Frame 1 / 4")).toBeVisible();
   expect(await page.getByLabel("Draw pixels").evaluate(pixels)).toEqual(data);

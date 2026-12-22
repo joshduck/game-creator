@@ -1,5 +1,7 @@
 import {
+  ArrowLeft,
   Box,
+  Braces,
   Check,
   ChevronDown,
   Clapperboard,
@@ -17,6 +19,8 @@ import {
   Layers3,
   Minus,
   MousePointer2,
+  Move,
+  Palette,
   PanelsTopLeft,
   Pencil,
   Play,
@@ -29,7 +33,6 @@ import {
   Shapes,
   Trash2,
   Undo2,
-  X,
 } from "lucide-react";
 import { Fragment, lazy, type PointerEvent, Suspense, useEffect, useRef, useState } from "react";
 import { group } from "../pack";
@@ -39,8 +42,8 @@ import { Backdrops } from "./Backdrops";
 import { Behaviors } from "./Behaviors";
 import { effectsOf } from "./behaviors";
 import { bound, Canvas, coords, type Tool } from "./Canvas";
-import { Counters } from "./Counters";
 import { Files } from "./Files";
+import { Inspector, Section, TypeSummary } from "./Inspector";
 import {
   type Art,
   artNames,
@@ -52,22 +55,23 @@ import {
   type Item,
   type Level,
   nextNumber,
-  type Props,
   tiles,
   uid,
 } from "./model";
 import { Pixel } from "./Pixel";
+import { ProjectSettings } from "./ProjectSettings";
 import { RunLog } from "./RunLog";
 import { Field, Properties, Thumb } from "./ui";
 import { useProject } from "./useProject";
 import "./editor.css";
 import "./views.css";
+import "./inspector.css";
 
 const Code = lazy(() => import("../python/Code").then((m) => ({ default: m.Code })));
 const isPlayer = (def: Definition) => def.behavior === "Player" || def.behavior === "Explorer";
 const panels = {
   Objects: Shapes,
-  Terrain: Grid2X2,
+  Map: Grid2X2,
   Backdrops: Images,
 
   Levels: Layers3,
@@ -94,7 +98,7 @@ export function Editor() {
   const [selection, select] = useState("");
   const [tool, setTool] = useState<Tool>("Select");
   const [brush, setBrush] = useState("");
-  const [shared, share] = useState(false);
+  const [editingType, editType] = useState(false);
   const [grid, setGrid] = useState(false);
   const [zoom, setZoom] = useState(100);
   const [vertical, raise] = useState(0);
@@ -143,8 +147,9 @@ export function Editor() {
   const level = currentLevel;
   const lid = level.id;
   const { width: worldWidth, height: worldHeight } = level;
-  const item = level.items.find((i) => i.id === selection);
-  const def = game.objects[item?.object ?? (panel === "Objects" ? brush : "")];
+  const selected = level.items.find((i) => i.id === selection);
+  const item = editingType ? undefined : selected;
+  const def = game.objects[selected?.object ?? (panel === "Objects" ? brush : "")];
   const drivers = level.items.filter((i) => {
     const o = game.objects[i.object];
     return !i.screen && o && isPlayer(o);
@@ -230,7 +235,7 @@ export function Editor() {
     setTool(t);
     setBrush("");
     select("");
-    share(false);
+    editType(false);
   }
   function go(id: string) {
     choose(id);
@@ -249,7 +254,7 @@ export function Editor() {
   function section(p: Panel) {
     setPanel(p);
     jumpTo(0);
-    if (view !== "Python" || p === "Terrain" || p === "Backdrops") switchTo("Canvas");
+    if (view !== "Python" || p === "Map" || p === "Backdrops") switchTo("Canvas");
     category("");
     search("");
     activate("Select");
@@ -302,7 +307,7 @@ export function Editor() {
     if (panel !== "Objects") section("Objects");
     select(next.id);
     setBrush("");
-    share(false);
+    editType(false);
   }
   function unique() {
     if (!def) return;
@@ -319,7 +324,7 @@ export function Editor() {
         };
       }
     });
-    share(true);
+    editType(true);
   }
   function pick(id: string) {
     const target = game.objects[id];
@@ -372,11 +377,6 @@ export function Editor() {
         .toLowerCase()
         .includes(query.toLowerCase().trim()),
   );
-  function scopeProps(props: Props) {
-    edit((g) => {
-      g.props = props;
-    });
-  }
   function focusCopy(i: Item) {
     activate("Select");
     select(i.id);
@@ -441,7 +441,11 @@ export function Editor() {
         return;
       }
       if (key === "escape") {
-        handle(() => (view === "Canvas" ? activate("Select") : switchView("Canvas")));
+        handle(() => {
+          if (view !== "Canvas") switchView("Canvas");
+          else if (editingType) editType(false);
+          else activate("Select");
+        });
         return;
       }
     }
@@ -725,7 +729,7 @@ export function Editor() {
               {!filtered.length && <p>No matches</p>}
             </>
           )}
-          {panel === "Terrain" && (
+          {panel === "Map" && (
             <>
               <p>Choose a tile and paint across the level.</p>
               <div className="catalog">
@@ -751,75 +755,32 @@ export function Editor() {
           {panel === "Backdrops" && (
             <Backdrops key={lid} game={game} level={level} change={change} />
           )}
-          {panel === "Game" && (
+          {(panel === "Game" || panel === "Levels") && (
             <>
-              <Field
-                label="Name"
-                value={game.name}
-                change={(v) =>
-                  edit((g) => {
-                    g.name = String(v) || "My game";
-                  })
-                }
-              />
-              <label className="field">
-                Start
-                <select
-                  value={game.entry}
-                  onChange={(e) =>
-                    edit((g) => {
-                      g.entry = e.target.value;
-                    })
-                  }
-                >
-                  {game.levels.map((l) => (
-                    <option key={l.id} value={l.id}>
-                      {l.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <details>
-                <summary>Touch controls</summary>
-                {(
-                  [
-                    ["moveRight", "Move on right"],
-                    ["large", "Bigger buttons"],
-                  ] as const
-                ).map(([key, label]) => (
-                  <Field
-                    key={key}
-                    label={label}
-                    value={game.controls?.[key] ?? false}
-                    change={(value) =>
-                      edit((g) => {
-                        g.controls = { ...g.controls, [key]: Boolean(value) };
-                      })
-                    }
-                  />
-                ))}
-              </details>
-              <details>
-                <summary>Counters</summary>
-                <Counters game={game} level={level} edit={edit} />
-              </details>
-              <h4>Game properties</h4>
-              <Properties defaults={game.props} change={scopeProps} />
-            </>
-          )}
-          {panel === "Levels" && (
-            <>
-              <button type="button" className="wide soft" onClick={addLevel}>
-                <FilePlus2 size={18} />
-                New level
-              </button>
+              {panel === "Game" ? (
+                <>
+                  <div className="currentGame">
+                    <Gamepad2 size={20} />
+                    <strong>{game.name}</strong>
+                  </div>
+                  <div className="groupLabel">Levels · {game.levels.length}</div>
+                </>
+              ) : (
+                <button type="button" className="wide soft" onClick={addLevel}>
+                  <FilePlus2 size={18} />
+                  New level
+                </button>
+              )}
               {game.levels.map((l, index) => (
                 <button
                   type="button"
                   key={l.id}
                   className="levelTab"
-                  aria-pressed={l.id === lid}
-                  onClick={() => go(l.id)}
+                  aria-pressed={panel === "Levels" && l.id === lid}
+                  onClick={() => {
+                    if (panel === "Game") section("Levels");
+                    go(l.id);
+                  }}
                 >
                   {index + 1}. {l.name}
                 </button>
@@ -986,9 +947,10 @@ export function Editor() {
                       browseAll(false);
                       category("");
                       search("");
+                      setBrush("");
                     }
                     select(v);
-                    share(false);
+                    editType(false);
                   }}
                   place={place}
                   update={change}
@@ -1042,9 +1004,13 @@ export function Editor() {
                 : tool === "Select"
                   ? item
                     ? "Drag to move"
-                    : panel === "Levels"
-                      ? level.width + " × " + level.height + " pixels · 16 × 16 grid"
-                      : "Choose an object, then tap the level"
+                    : selected && editingType && def
+                      ? "Editing the " + def.name + " type"
+                      : panel === "Levels"
+                        ? level.width + " × " + level.height + " pixels · 16 × 16 grid"
+                        : panel === "Game"
+                          ? game.levels.length + (game.levels.length === 1 ? " level" : " levels")
+                          : "Choose an object, then tap the level"
                   : tool === "Hand"
                     ? "Drag to pan"
                     : tool === "Erase"
@@ -1080,321 +1046,230 @@ export function Editor() {
             </div>
           </div>
         </main>
-        {view === "Canvas" && panel === "Levels" && !def && (
-          <aside className="inspector levelSettings" aria-label="Level settings" key={lid}>
-            <h2>Level settings</h2>
-            <Field
-              label="Name"
-              value={level.name}
-              change={(v) =>
-                change((l) => {
-                  l.name = String(v) || "Level";
-                })
-              }
-            />
-            <Field
-              label="Width"
-              value={level.width}
-              change={(v) =>
-                change((l) => {
-                  l.width = Math.max(
-                    384,
-                    bound(Number(v), 10000000),
-                    l.items.reduce((x, i) => Math.max(x, i.x), 0),
-                  );
-                })
-              }
-            />
-            <Field
-              label="Height"
-              value={level.height}
-              change={(v) =>
-                change((l) => {
-                  l.height = Math.max(
-                    216,
-                    bound(Number(v), 10000000),
-                    l.items.reduce((n, i) => Math.max(n, i.y), 0),
-                  );
-                })
-              }
-            />
-            <button
-              className="soft wide"
-              type="button"
-              onClick={() =>
-                change((l) => {
-                  l.width = Math.min(10000000, l.width + 384);
-                })
-              }
-            >
-              Wider +384
-            </button>
-            <button
-              className="soft wide"
-              type="button"
-              onClick={() =>
-                change((l) => {
-                  l.height = Math.min(10000000, l.height + 216);
-                })
-              }
-            >
-              Taller +216
-            </button>
-            <h4>Level properties</h4>
-            <Properties
-              defaults={level.props}
-              change={(props) =>
-                change((l) => {
-                  l.props = props;
-                })
-              }
-            />
-            <button
-              type="button"
-              className="plain wide"
-              onClick={() => {
-                const items = level.items.map((i) => ({ ...i, id: uid() }));
-                const next = {
-                  ...level,
-                  id: uid(),
-                  name: (level.name + " copy").slice(0, 80),
-                  items,
-                  controller: items[level.items.findIndex((i) => i.id === level.controller)]?.id,
-                };
-                edit((g) => {
-                  g.levels.push(next);
-                });
-                go(next.id);
-              }}
-            >
-              <Copy size={16} />
-              Copy level
-            </button>
-            <button
-              type="button"
-              className="plain danger wide"
-              disabled={game.levels.length === 1}
-              onClick={() => {
-                if (!confirm("Remove this level? You can undo this.")) return;
-                edit((g) => {
-                  g.levels = g.levels.filter((l) => l.id !== lid);
-                  if (g.entry === lid && g.levels[0]) g.entry = g.levels[0].id;
-                });
-                go("");
-              }}
-            >
-              <Trash2 size={16} />
-              Remove
-            </button>
-          </aside>
+        {view === "Canvas" && (panel === "Levels" || panel === "Game") && !def && (
+          <ProjectSettings
+            key={owner.id}
+            panel={panel}
+            game={game}
+            level={level}
+            go={go}
+            change={change}
+            edit={edit}
+            code={(line) => code(owner.id, line)}
+          />
         )}
         {view === "Canvas" && def && (
-          <aside className="inspector" key={item?.id ?? def.id}>
-            <div className="row">
-              <div>
-                <small className="scopeLabel">{item ? "Placed copy" : "Object type"}</small>
-                <h2>{item ? copyName(item, def) : def.name}</h2>
-              </div>
-              <button
-                type="button"
-                className="plain square"
-                aria-label="Close inspector"
-                onClick={() => activate("Select")}
-              >
-                <X />
-              </button>
-            </div>
-            <div className="portrait">
-              <Thumb img={image(def)} />
-            </div>
-            {item && def.behavior === "Player" && !Object.keys(level.ground).length && (
+          <Inspector
+            key={item?.id ?? def.id}
+            title={item ? copyName(item, def) : def.name}
+            kind={item ? "Placed object" : "Object Type"}
+            picture={<Thumb img={image(def)} />}
+            close={() => activate("Select")}
+          >
+            {item ? (
               <>
-                <button
-                  type="button"
-                  className="wide soft"
-                  onClick={() =>
-                    change((l) => {
-                      for (let x = camera; x < camera + 384; x += 16)
-                        for (let row = 11; row <= 13; row++)
-                          l.ground[cell(x, top + row * 16)] ??= "Grass";
-                    })
-                  }
-                >
-                  Add grass floor
-                </button>
-              </>
-            )}
-            {!item && !inGame(def) && (
-              <button
-                type="button"
-                className="soft wide"
-                onClick={() => {
-                  redefine({ inGame: true });
-                  browseAll(false);
-                  category("");
-                  search("");
-                }}
-              >
-                {" "}
-                <Plus size={16} /> Add to game
-              </button>
-            )}
-            {drivers.length > 1 && driving && isPlayer(def) && (
-              <div className="placeHint">
-                <p>
-                  Controls move {game.objects[driving.object]?.name} {driving.number} at X{" "}
-                  {driving.x}.
-                </p>
-                {item && item.id !== driving.id && (
-                  <button
-                    className="wide soft"
-                    type="button"
-                    onClick={() =>
-                      change((l) => {
-                        l.controller = item.id;
+                <Section title="Object Type" icon={Shapes}>
+                  <div className="typeLink">
+                    <strong>{def.name}</strong>
+                    <TypeSummary uses={uses} />
+                    <p>Artwork, behaviours and code</p>
+                    <button type="button" className="wide editType" onClick={() => editType(true)}>
+                      <Pencil size={16} />
+                      Edit Type
+                    </button>
+                  </div>
+                </Section>
+                <Section title="Position" icon={Move} tone="blue">
+                  <div className="fieldPair">
+                    <Field
+                      label="X"
+                      value={item.x}
+                      change={(v) =>
+                        patch({ x: bound(Number(v), item.screen ? 384 : level.width) })
+                      }
+                    />
+                    <Field
+                      label="Y"
+                      value={item.y}
+                      change={(v) =>
+                        patch({ y: bound(Number(v), item.screen ? 216 : level.height) })
+                      }
+                    />
+                  </div>
+                  <Field
+                    label="Screen layer"
+                    value={item.screen}
+                    change={(v) =>
+                      patch({
+                        screen: Boolean(v),
+                        x: bound(item.x + (v ? -camera : camera), v ? 384 : level.width),
+                        y: bound(item.y + (v ? -top : top), v ? 216 : level.height),
                       })
                     }
-                  >
-                    Control this one
-                  </button>
+                  />
+                  {def.behavior === "Player" && !Object.keys(level.ground).length && (
+                    <button
+                      type="button"
+                      className="wide soft"
+                      onClick={() =>
+                        change((l) => {
+                          for (let x = camera; x < camera + 384; x += 16)
+                            for (let row = 11; row <= 13; row++)
+                              l.ground[cell(x, top + row * 16)] ??= "Grass";
+                        })
+                      }
+                    >
+                      Add grass floor
+                    </button>
+                  )}
+                  {drivers.length > 1 && driving && isPlayer(def) && (
+                    <div className="placeHint">
+                      <p>
+                        Controls move {game.objects[driving.object]?.name} {driving.number} at X{" "}
+                        {driving.x}.
+                      </p>
+                      {item.id !== driving.id && (
+                        <button
+                          className="wide soft"
+                          type="button"
+                          onClick={() =>
+                            change((l) => {
+                              l.controller = item.id;
+                            })
+                          }
+                        >
+                          Control this one
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </Section>
+                {Object.keys(def.props).length > 0 && (
+                  <Section title="Properties" icon={Braces} tone="teal">
+                    <p>Changes here only affect {copyName(item, def)}.</p>
+                    <Properties
+                      values={item.props}
+                      levels={game.levels}
+                      defaults={def.props}
+                      change={(props) => patch({ props })}
+                    />
+                  </Section>
                 )}
-              </div>
-            )}
-            {item && (
-              <div className="pair">
-                <button
-                  type="button"
-                  className="soft"
-                  aria-pressed={!shared}
-                  onClick={() => share(false)}
-                >
-                  This copy
-                </button>
-                <button
-                  type="button"
-                  className="soft"
-                  aria-pressed={shared}
-                  onClick={() => share(true)}
-                >
-                  All ({uses})
-                </button>
-              </div>
-            )}
-            {shared || !item ? (
+                <div className="settingGroup inspectorActions">
+                  <div className="row">
+                    <button
+                      type="button"
+                      className="soft square"
+                      aria-label="Duplicate"
+                      title="Duplicate (Ctrl/⌘ D)"
+                      onClick={() => paste(item, true)}
+                    >
+                      <CopyPlus size={19} />
+                    </button>
+                    <button
+                      type="button"
+                      className="soft square"
+                      aria-label="Copy"
+                      title="Copy (Ctrl/⌘ C)"
+                      onClick={() => copy(item)}
+                    >
+                      <Copy size={19} />
+                    </button>
+                    <button
+                      type="button"
+                      className="soft square danger"
+                      aria-label="Delete"
+                      title="Delete (Delete)"
+                      onClick={() => remove(item)}
+                    >
+                      <Trash2 size={19} />
+                    </button>
+                  </div>
+                  <button type="button" className="plain wide" onClick={unique}>
+                    <Box size={16} />
+                    Make unique
+                  </button>
+                </div>
+              </>
+            ) : (
               <>
+                <div className="settingGroup identityFields">
+                  {selected && (
+                    <button
+                      type="button"
+                      className="plain backToCopy"
+                      onClick={() => editType(false)}
+                    >
+                      <ArrowLeft size={17} />
+                      Back to {copyName(selected, def)}
+                    </button>
+                  )}
+                  <TypeSummary uses={uses} />
+                  {!inGame(def) && (
+                    <button
+                      type="button"
+                      className="soft wide"
+                      onClick={() => {
+                        redefine({ inGame: true });
+                        browseAll(false);
+                        category("");
+                        search("");
+                      }}
+                    >
+                      <Plus size={16} /> Add to game
+                    </button>
+                  )}
+                  <Field
+                    label="Name"
+                    value={def.name}
+                    change={(v) => redefine({ name: String(v) || def.art })}
+                  />
+                </div>
                 <Behaviors
                   def={def}
-                  uses={uses}
                   edit={edit}
-                  screen={item?.screen ?? false}
+                  screen={selected?.screen ?? false}
                   code={(n) => code(def.id, n)}
                   game={game}
                 />
 
+                <Section title="Default properties" icon={Braces}>
+                  <Properties
+                    levels={game.levels}
+                    defaults={def.props}
+                    change={(props) => redefine({ props })}
+                  />
+                </Section>
                 {!["Button", "Label"].includes(def.behavior) && (
-                  <button className="wide soft" type="button" onClick={() => draw(def)}>
-                    <Pencil size={17} />
-                    Edit artwork
-                  </button>
+                  <Section title="Artwork" icon={Palette} tone="blue">
+                    {isPlayer(def) && !def.pixels && (
+                      <label className="field">
+                        Look
+                        <select
+                          aria-label="Player look"
+                          value={def.art}
+                          onChange={(e) => redefine({ art: e.target.value as Art })}
+                        >
+                          {artNames
+                            .filter((art) => !["Button", "Text"].includes(art) || art === def.art)
+                            .map((art) => (
+                              <option key={art} value={art}>
+                                {art}
+                              </option>
+                            ))}
+                        </select>
+                      </label>
+                    )}
+
+                    <button className="wide soft" type="button" onClick={() => draw(def)}>
+                      <Pencil size={17} />
+                      Edit artwork
+                    </button>
+                  </Section>
                 )}
-                <Field
-                  label="Name"
-                  value={def.name}
-                  change={(v) => redefine({ name: String(v) || def.art })}
-                />
-                <h4>Default properties</h4>
-                <Properties
-                  levels={game.levels}
-                  defaults={def.props}
-                  change={(props) => redefine({ props })}
-                />
-              </>
-            ) : (
-              <>
-                {isPlayer(def) && !def.pixels && (
-                  <label className="field">
-                    Look (all)
-                    <select
-                      aria-label="Player look"
-                      value={def.art}
-                      onChange={(e) => redefine({ art: e.target.value as Art })}
-                    >
-                      {artNames
-                        .filter((art) => !["Button", "Text"].includes(art) || art === def.art)
-                        .map((art) => (
-                          <option key={art} value={art}>
-                            {art}
-                          </option>
-                        ))}
-                    </select>
-                  </label>
-                )}
-                <Field
-                  label="X"
-                  value={item.x}
-                  change={(v) => patch({ x: bound(Number(v), item.screen ? 384 : level.width) })}
-                />
-                <Field
-                  label="Y"
-                  value={item.y}
-                  change={(v) => patch({ y: bound(Number(v), item.screen ? 216 : level.height) })}
-                />
-                <Field
-                  label="Screen layer"
-                  value={item.screen}
-                  change={(v) =>
-                    patch({
-                      screen: Boolean(v),
-                      x: bound(item.x + (v ? -camera : camera), v ? 384 : level.width),
-                      y: bound(item.y + (v ? -top : top), v ? 216 : level.height),
-                    })
-                  }
-                />
-                <h4>Properties</h4>
-                <Properties
-                  values={item.props}
-                  levels={game.levels}
-                  defaults={def.props}
-                  change={(props) => patch({ props })}
-                />
-                <div className="row">
-                  <button
-                    type="button"
-                    className="soft square"
-                    aria-label="Duplicate"
-                    title="Duplicate (Ctrl/⌘ D)"
-                    onClick={() => paste(item, true)}
-                  >
-                    <CopyPlus size={19} />
-                  </button>
-                  <button
-                    type="button"
-                    className="soft square"
-                    aria-label="Copy"
-                    title="Copy (Ctrl/⌘ C)"
-                    onClick={() => copy(item)}
-                  >
-                    <Copy size={19} />
-                  </button>
-                  <button
-                    type="button"
-                    className="soft square danger"
-                    aria-label="Delete"
-                    title="Delete (Delete)"
-                    onClick={() => remove(item)}
-                  >
-                    <Trash2 size={19} />
-                  </button>
-                </div>
               </>
             )}
-            {item && (
-              <button type="button" className="plain wide" onClick={unique}>
-                <Box size={16} />
-                Make unique
-              </button>
-            )}
-          </aside>
+          </Inspector>
         )}
       </div>
       {files && (

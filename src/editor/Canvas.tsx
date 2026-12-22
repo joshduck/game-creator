@@ -155,8 +155,9 @@ export function Canvas({
       scroll.current = zoom === 100 ? { x: 0, y: 0 } : offset;
       return;
     }
-    if (brush) return;
     const item = hit(x, y);
+    // Tapping a visible copy of the chosen type selects it without placing a duplicate.
+    if (brush && item?.object !== brush) return;
     if (tool === "Select") {
       if (!item) select("");
       if (item) setMove({ id: item.id, dx: item.x - x, dy: item.y - y, x: item.x, y: item.y });
@@ -196,7 +197,7 @@ export function Canvas({
     touches.current.delete(e.pointerId);
     if (touches.current.size) return;
     if (!pan.current && e.type === "pointerup") {
-      if (brush) {
+      if (brush && !move) {
         const { x, y } = coords(e.currentTarget, e.clientX, e.clientY);
         place(brush, x, y);
       } else if (move) {

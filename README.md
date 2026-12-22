@@ -4,7 +4,7 @@ A touch-first 2D game maker for learning Python by building games. Start with a 
 
 **Open Game Studio** to edit Cozy Cats or start with Files → Blank game. Tap an object, then tap the canvas. Select it to edit this placement or every copy. Paint terrain, add levels, undo changes and export a .gamestudio backup in Files. Autosave is local to each site and browser.
 
-Open **Game → Performance lab** to play Sunny Meadow using the arrow keys and Space or the on-screen controls. Collect stars, switch level size, scrub to the far end or add 400 butterflies. Read [how the measurements work](docs/performance.md). See the [delivery plan](docs/product.md).
+Open the [performance lab](https://studio-dev.game-creator-4gb.pages.dev/?lab) to play Sunny Meadow using the arrow keys and Space or the on-screen controls. Collect stars, switch level size, scrub to the far end or add 400 butterflies. Read [how the measurements work](docs/performance.md). See the [delivery plan](docs/product.md).
 
 ## Work locally
 
@@ -32,7 +32,7 @@ Read [Your first script](docs/python.md) for recipes, supported events and runti
 
 ## Make your own art
 
-Choose Draw new in Objects. Paint on the 24 × 24 grid or import a PNG, JPEG or WebP. Copy the current frame and edit the new one to animate. Save artwork, then tap the level to place it. Select a placement → All → Edit artwork to change all copies. Make unique first to keep a separate design.
+Choose Draw new in Objects. Paint on the 24 × 24 grid or import a PNG, JPEG or WebP. Copy the current frame and edit the new one to animate. Save artwork, then tap the level to place it. Select a placement → Edit Type → Edit artwork to change all copies. Make unique first to keep a separate design.
 
 Files → Garden Trail is a top-down starter using the same engine and object system. Explore with four directional buttons instead of gravity and jumping. Find the fish and reach the door.
 
@@ -54,9 +54,9 @@ Use Category inside Objects to pick a family or search across the library by nam
 
 In Canvas, tap the level name above the map or choose Levels. Select a level on the left. In Level settings on the right, choose Wider +384 or Taller +216, or enter your own Width and Height. A faint grid shows each 16 × 16 tile while editing. Enable Snap to grid to align objects with it. The grid disappears during play. Use the hand tool, a two-finger drag at 100% or the scroll bars to travel around the map. The camera follows the player on both axes. The screen layer stays pinned to the viewport. Pause to see the player and camera coordinates. Try climbing Sunset Grove on springs or walking all four directions in Garden Trail.
 
-Tap an object in the library to see its behaviors before placing it. Add behavior → Patrol makes it walk back and forth. Add Hazard too to hurt the player on contact. Remove just Hazard to keep a friendly moving object. Settings at the top apply to every copy. Select a placed object and choose Make unique to change it independently. Choose Python to see the selected object's events and code. On contact in the type inspector controls collision responses.
+Tap an object in the library to see its behaviors before placing it. Add behavior → Patrol makes it walk back and forth. Add Hazard too to hurt the player on contact. Remove just Hazard to keep a friendly moving object. Select a numbered copy in the sidebar or tap it on the map to set its position and override default properties. Reset an override to follow the type again. Open **Edit Type** for artwork, behaviors, code and default values shared across levels. Choose **Back to** to return to that copy. Select a placed object and choose Make unique to change it independently. Choose Python to see the selected object's events and code. On contact in the type inspector controls collision responses.
 
-Open Backdrops to choose a scene. Mix layers lets each level combine a sky, a far scene, a near scene and a repeating picture. Choose anything you drew in Objects. Change its size, height, spacing and scroll speed. Background pictures are visual only. Paint platforms in Terrain.
+Open Backdrops to choose a scene. Mix layers lets each level combine a sky, a far scene, a near scene and a repeating picture. Choose anything you drew in Objects. Change its size, height, spacing and scroll speed. Background pictures are visual only. Paint platforms in Map.
 
 Blank games have no built-in counters. Game → Counters → Add hearts and score sets up example properties. You can bind rewards and damage to different numbers, change the symbols or turn the rules off. Try Python events with the keyboard or screen controls. During play choose What happened? to read recent activity, or add a log call in Python. Script errors link to their source line when available.
 
@@ -71,6 +71,10 @@ Choose Files to create an editable starter or use a direct link. Direct links re
 - [Cozy Cats](https://studio-dev.game-creator-4gb.pages.dev/?starter=cats) and [Garden Trail](https://studio-dev.game-creator-4gb.pages.dev/?starter=garden) · Try different player movement and collision rules.
 
 [The tutorial comparison and playtest notes](docs/tutorials.md) cover the MakeCode Arcade concepts exercised in these examples.
+
+## Edit properties and code
+
+In Canvas, select Game or Levels. The right panel shows the selected name, Code and properties. Game properties are available in every level. Each level has its own values. Choose Open Python to edit that script, or tap an event in Code to jump to the matching line.
 
 ## Switch workspaces
 

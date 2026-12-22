@@ -176,12 +176,12 @@ export function Properties({
             aria-label="New property"
           />
           <select name="type" aria-label="Property type">
-            <option value="number">123</option>
-            <option value="text">Abc</option>
+            <option value="number">Number</option>
+            <option value="text">Text</option>
             <option value="bool">Yes/no</option>
           </select>
-          <button type="submit" className="square soft" aria-label="Add property">
-            +
+          <button type="submit" className="soft" aria-label="Add property">
+            + Add
           </button>
         </form>
       )}

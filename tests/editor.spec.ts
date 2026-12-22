@@ -15,14 +15,14 @@ test("place, override and persist a shared object across levels", async ({ page 
   await b("Levels").click();
   await b("New level").click();
   await b("Paste").click();
-  await expect(b("All (2)")).toBeVisible();
+  await expect(page.locator(".typeCount")).toHaveText("Shared by 2 copies");
   await expect(page.getByLabel("speed", { exact: true })).toHaveValue("7");
   await b("Reset speed").click();
   await expect(page.getByLabel("speed", { exact: true })).toHaveValue("120");
   await b("Make unique").click();
-  await expect(b("All (1)")).toBeVisible();
+  await expect(page.locator(".typeCount")).toHaveText("Used by 1 copy");
   await b("Undo").click();
-  await expect(b("All (2)")).toBeVisible();
+  await expect(page.locator(".typeCount")).toHaveText("Shared by 2 copies");
   await expect(page.locator(".saved")).toHaveText("Saved");
   await page.reload();
   await b("Levels").click();
@@ -32,7 +32,7 @@ test("place, override and persist a shared object across levels", async ({ page 
 test("paints, exports and restores an independent project", async ({ page, isMobile }) => {
   const b = (name: string) => page.getByRole("button", { name, exact: true });
   await page.goto("/");
-  await b("Terrain").click();
+  await b("Map").click();
   await b("Rock").click();
   const canvas = page.locator("[data-stage]");
   const position = { x: 40, y: 40 };

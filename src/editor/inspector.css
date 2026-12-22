@@ -1,0 +1,278 @@
+.layout .inspector {
+  --inset: 14px;
+  padding: 0;
+  scroll-padding-top: 74px;
+  overflow-wrap: anywhere;
+}
+.inspectTitle,
+.currentGame {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.currentGame {
+  background: var(--lavender);
+  color: #5633af;
+  padding: 12px;
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+  margin: 6px 0 16px;
+}
+.currentGame svg {
+  flex: none;
+}
+.inspectTitle {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  height: auto;
+  min-height: 62px;
+  padding: 10px var(--inset);
+  background: white;
+  justify-content: flex-start;
+  border-bottom: 1px solid var(--line);
+}
+.inspectTitle > div {
+  min-width: 0;
+}
+.editor .inspectTitle h2 {
+  font-size: 19px;
+  line-height: 1.15;
+  letter-spacing: -0.45px;
+  display: -webkit-box;
+  text-wrap: balance;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.inspectTitle small {
+  color: #66578c;
+  font-size: 12px;
+  margin: 0 0 2px;
+}
+.inspectTitle button {
+  margin-left: auto;
+  margin-right: -9px;
+}
+.inspectIcon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  color: #643cce;
+  background: var(--lavender);
+  width: 38px;
+  height: 38px;
+}
+.inspectIcon:has(canvas) {
+  width: 44px;
+  height: 44px;
+  background: #fff1da;
+}
+.inspectIcon canvas.thumb {
+  max-width: 40px;
+  max-height: 40px;
+}
+.settingGroup {
+  padding: 14px var(--inset);
+}
+.settingGroup + .settingGroup {
+  border-top: 5px solid #f4f3f9;
+  box-shadow: inset 0 1px var(--line);
+}
+.settingGroup h3 {
+  margin-bottom: 10px;
+  color: #2f2847;
+  font-size: 16px;
+  gap: 7px;
+}
+.settingGroup h3 svg {
+  color: #7142d4;
+  flex: none;
+}
+.settingGroup[data-tone="teal"] h3 svg {
+  color: #00816f;
+}
+.settingGroup[data-tone="blue"] h3 svg {
+  color: #346dcb;
+}
+.settingGroup[data-tone="amber"] h3 svg {
+  color: #b86000;
+}
+.inspector .settingGroup p {
+  color: #655f79;
+  margin: 0 0 8px;
+  line-height: 1.38;
+  font-size: 13px;
+}
+.inspector .wide {
+  margin: 0;
+}
+.inspector .wide + .wide {
+  margin-top: 6px;
+}
+.inspector .field {
+  font-size: 14px;
+  font-weight: 600;
+}
+.identityFields .field,
+.fieldPair .field {
+  align-items: stretch;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 5px;
+}
+.identityFields .field + .field {
+  margin-top: 10px;
+}
+.identityFields .field input,
+.identityFields .field select,
+.fieldPair .field input {
+  width: 100%;
+}
+.fieldPair,
+.sizeActions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 8px;
+}
+.sizeActions {
+  margin-top: 8px;
+}
+.inspector .sizeActions button.wide {
+  margin: 0;
+  min-width: 0;
+  font-size: 13px;
+  padding: 2px;
+}
+.inspector .openScript {
+  background: #e1f6ef;
+  color: #086855;
+  justify-content: space-between;
+}
+.inspector .eventLink {
+  width: 100%;
+  text-align: left;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--line);
+  padding: 5px 0;
+  border-radius: 0;
+  font-size: 13px;
+}
+.eventLink:last-child {
+  border-bottom: 0;
+}
+.eventLink small {
+  white-space: nowrap;
+  font-size: 12px;
+}
+.settingGroup:has(.eventLink) {
+  padding-bottom: 6px;
+}
+.inspector summary {
+  cursor: pointer;
+  min-height: 44px;
+  padding: 12px 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: #554e6e;
+}
+.inspector details + details {
+  border-top: 1px solid var(--line);
+}
+.inspector .newprop {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px;
+  margin-top: 6px;
+}
+.newprop input {
+  width: 100%;
+  grid-column: 1 / -1;
+}
+.newprop select {
+  width: 100%;
+  padding: 0 5px;
+}
+.inspector .newprop button {
+  padding: 0 11px;
+}
+.inspector .typeCount {
+  margin: 3px 0 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #65587e;
+}
+.typeLink strong {
+  font-size: 16px;
+}
+.inspector .backToCopy {
+  width: 100%;
+  text-align: left;
+  padding: 0;
+  justify-content: flex-start;
+  color: #5c32ba;
+  margin: -8px 0 4px;
+}
+.backToCopy svg {
+  flex: none;
+}
+.inspector .editType {
+  background: #6841da;
+}
+.inspector .identityFields button.wide {
+  margin-bottom: 10px;
+}
+.inspector .contact select {
+  color: #35284f;
+  font-weight: 500;
+  margin-bottom: 0;
+}
+.inspector .placeHint {
+  margin: 6px 0;
+}
+.inspectorActions .row {
+  margin: 0 0 6px;
+}
+@media (max-width: 1170px) {
+  .layout .inspector {
+    --inset: 11px;
+  }
+  .inspectTitle {
+    gap: 7px;
+  }
+  .editor .inspectTitle h2 {
+    font-size: 18px;
+  }
+}
+@media (max-width: 990px) {
+  .layout .inspector {
+    --inset: 9px;
+  }
+  .editor .inspectTitle h2 {
+    font-size: 16px;
+  }
+}
+@media (max-width: 710px) {
+  .inspectTitle {
+    position: static;
+  }
+}
+
+.inspector .property {
+  align-items: end;
+  gap: 5px;
+}
+.inspector .property + .property,
+.inspector .property + .newprop {
+  margin-top: 10px;
+}
+.inspector .property .field:not(:has(input[type="checkbox"])) {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+}
+.inspector .property input:not([type="checkbox"]),
+.inspector .property select {
+  width: 100%;
+}

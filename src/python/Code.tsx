@@ -74,14 +74,14 @@ const recipes = [
     hint: "Try this on Game. Each pickup now earns five extra points.",
   },
   {
-    name: "A jump bonus",
+    name: "Points for jumping",
     text: "def on_jump():\n    game.score += 2",
     hint: "Try this on the player. Can you make three jumps worth 15?",
   },
   {
     name: "Send a message",
-    text: 'def on_start():\n    self.send("bonus", 4)\n\ndef on_bonus(amount):\n    game.score += amount',
-    hint: "The bonus arrives on the next tick. Try changing the amount.",
+    text: 'def on_start():\n    self.send("points", 4)\n\ndef on_message(message, value):\n    if message == "points":\n        game.score += value',
+    hint: "The message arrives on the next tick.",
   },
   {
     name: "Make a star",
@@ -97,7 +97,7 @@ const recipes = [
   {
     name: "Play your own tune",
     text: 'def on_jump():\n    play_sound("win")',
-    hint: "Try jump, hurt and collect in place of win.",
+    hint: "Pick a different sound for your jump.",
   },
   {
     name: "A safe moving object",
@@ -128,7 +128,6 @@ function Writer({
   game,
   level,
   save,
-  selectOwner,
   edit,
   line,
 }: {
@@ -136,7 +135,6 @@ function Writer({
   game: Game;
   level: Level;
   save: (v: string, convert: boolean) => void;
-  selectOwner: (v: string) => void;
   edit: Edit;
   line: number;
 }) {
@@ -147,9 +145,6 @@ function Writer({
     (level.items.some((i) => i.object === object.id && i.screen) ||
       ["Label", "Button"].includes(object.behavior));
   const events = available(object).filter((name) => !(screenOnly && name === "collision"));
-  const scripts = [game, ...game.levels, ...Object.values(game.objects)].filter((o) =>
-    o.code.trim(),
-  );
   const scan = useMemo(() => inspect(scope.code), [scope.code]);
   const warnings = useMemo(() => check(scan, game, object), [scan, game, object]);
   const [place, prompt] = useState<Slot>();
@@ -412,24 +407,28 @@ function Writer({
       </div>
       <div className="workshop">
         <div className="notebook">
-          <div className="ownerTitle">
-            <strong>{scope.name}</strong> {parts.length > 0 && <span> · {parts.join(" + ")}</span>}
-            {scan.rules.slice(0, 4).map((rule) => (
-              <button
-                className="ruleChip"
-                type="button"
-                key={rule.key}
-                onClick={() => reveal(rule.from, "Python · " + rule.event + " · line " + rule.line)}
-              >
-                {rule.part ?? "Behavior"} · line {rule.line}
-              </button>
-            ))}
-            {object && effectsOf(object).length > 0 && !defined.has("collision") && (
-              <button type="button" className="soft" onClick={() => addEvent("collision")}>
-                Edit touch in Python
-              </button>
-            )}
-          </div>
+          {(parts.length > 0 || scan.rules.length > 0) && (
+            <div className="ownerTitle">
+              {parts.length > 0 && <span>{parts.join(" + ")}</span>}
+              {scan.rules.slice(0, 4).map((rule) => (
+                <button
+                  className="ruleChip"
+                  type="button"
+                  key={rule.key}
+                  onClick={() =>
+                    reveal(rule.from, "Python · " + rule.event + " · line " + rule.line)
+                  }
+                >
+                  {rule.part ?? "Behavior"} · line {rule.line}
+                </button>
+              ))}
+              {object && effectsOf(object).length > 0 && !defined.has("collision") && (
+                <button type="button" className="soft" onClick={() => addEvent("collision")}>
+                  Edit touch in Python
+                </button>
+              )}
+            </div>
+          )}
           <div className="source" ref={el} />
           {place && (
             <div className="choiceBar">
@@ -452,24 +451,6 @@ function Writer({
               </label>
             </div>
           )}
-          <div className="allScripts">
-            <strong>All scripts · {scripts.length}</strong>
-            {scripts.length === 0 && <span> Add an event to start your first script.</span>}
-            {scripts
-              .filter((o) => scope.id !== o.id)
-              .map((o) => (
-                <button
-                  type="button"
-                  key={o.id}
-                  className="scriptCard"
-                  aria-label={"Edit script for " + o.name}
-                  onClick={() => selectOwner(o.id)}
-                >
-                  <strong>{o.name} · Edit</strong>
-                  <code>{o.code}</code>
-                </button>
-              ))}
-          </div>
         </div>
         <div className="reference">
           <div className="pair">
@@ -704,14 +685,14 @@ export function Code({
   target,
   line,
   edit,
-  select: setTarget,
+  instance,
 }: {
   game: Game;
   level: Level;
   target: string;
   line: number;
   edit: Edit;
-  select: (id: string) => void;
+  instance?: string;
 }) {
   const scope = game.levels.find((l) => l.id === target) ?? game.objects[target] ?? game;
   const count = game.levels.reduce(
@@ -721,25 +702,17 @@ export function Code({
   return (
     <section className="codeSheet" aria-label="Python">
       <div className="codeBar">
-        <strong>Python</strong>
-        <select
-          aria-label="Script owner"
-          value={scope.id}
-          onChange={(e) => setTarget(e.target.value)}
-        >
-          <option value={game.id}>Game · {game.name}</option>
-          {game.levels.map((l) => (
-            <option key={l.id} value={l.id}>
-              Level · {l.name}
-            </option>
-          ))}
-          {Object.values(game.objects).map((d) => (
-            <option key={d.id} value={d.id}>
-              Object · {d.name}
-            </option>
-          ))}
-        </select>
-        <span>{count > 1 ? "Shared by " + count + " copies" : ""}</span>
+        <strong className="scriptTitle">
+          {game.objects[scope.id]
+            ? scope.name
+            : (scope.id === game.id ? "Game · " : "Level · ") + scope.name}
+        </strong>
+        {game.objects[scope.id] && (
+          <span>
+            {instance ? instance + " · " : ""}
+            {count > 1 ? "Shared by " + count + " copies" : "Object type"}
+          </span>
+        )}
       </div>
       <Writer
         key={scope.id}
@@ -747,7 +720,6 @@ export function Code({
         game={game}
         level={level}
         scope={scope}
-        selectOwner={setTarget}
         edit={edit}
         save={(value, convert) =>
           edit((g) => {

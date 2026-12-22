@@ -34,6 +34,7 @@ test("browse a new family, keep its native grid and recover animation frames", a
 }) => {
   await page.goto("/");
   const b = (name: string) => page.getByRole("button", { name, exact: true });
+  await b("Library").click();
   await page.getByLabel("Category").selectOption("Cats");
   await expect(b("Slime")).toHaveCount(0);
   const source = b("Wizard").locator("canvas");

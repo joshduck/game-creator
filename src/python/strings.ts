@@ -28,7 +28,7 @@ function messages(
   const names = new Map<string, string>();
   for (const owner of owners) {
     for (const h of inspect(owner.id === scope.id ? doc : owner.code).handlers) {
-      if (!h.name || (Object.hasOwn(triggers, h.name) && h.name !== "bonus")) continue;
+      if (!h.name || Object.hasOwn(triggers, h.name)) continue;
       if (method === "after" && !/^\(\s*\)$/.test(h.params)) continue;
       names.set(h.name, owner.name + " · on_" + h.name + h.params);
     }

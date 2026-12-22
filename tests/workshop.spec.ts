@@ -6,8 +6,8 @@ test("inspect all scripts, infer the touching player and insert a real method ca
   const b = (name: string) => page.getByRole("button", { name, exact: true });
   await page.goto("/");
   await b("Python").click();
-  await expect(b("Edit script for Bunny")).toContainText("game.score += 5");
-  await b("Edit script for Bunny").click();
+  await b("Bunny").click();
+  await expect(page.locator(".cm-content")).toContainText("game.score += 5");
   const script = page.locator(".cm-content");
   await script.click();
   await page.keyboard.press("ControlOrMeta+a");
@@ -26,12 +26,12 @@ test("edit a built-in reaction without substituting a different action", async (
   const b = (name: string) => page.getByRole("button", { name, exact: true });
   await page.goto("/");
   await b("Slime").click();
-  await b("Code").click();
+  await b("Python").click();
   await b("Edit touch in Python").click();
   await expect(page.locator(".cm-content")).toContainText('self.run_behavior("Hazard", "Stomp")');
   await b("Canvas").click();
-  await b("Object events").click();
   await expect(page.getByLabel("On contact")).toHaveValue("Script");
-  await b("When a key is pressed").click();
+  await b("Python").click();
+  await page.getByLabel("Add event").selectOption("key_press");
   await expect(page.locator(".cm-content")).toContainText("def on_key_press(key)");
 });

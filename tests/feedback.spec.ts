@@ -26,25 +26,24 @@ test("a remixed signal game updates instructions and ignores paused input", asyn
   await expect(page.locator(".overlay h2")).toHaveText("Signal sent!");
 });
 
-test("screen Events keeps the correct owner and shooter recipes belong to a player", async ({
+test("screen code keeps the correct owner and shooter recipes belong to a player", async ({
   page,
 }) => {
   const b = (name: string) => page.getByRole("button", { name, exact: true });
   await page.goto("/?starter=sudoku");
-  await b("Events").click();
-  await expect(page.getByLabel("Event object")).toHaveValue("Square");
-  await expect(page.locator(".events")).not.toContainText("Add a Player");
+  await b("Square").click();
   await b("Python").click();
-  await expect(page.getByLabel("Script owner")).toHaveValue("Square");
+  await expect(page.locator(".scriptTitle")).toHaveText("Square");
+  await expect(page.locator(".reference")).not.toContainText("on_collision");
   await b("Canvas").click();
   await b("Files").click();
   await b("Outpost Dash").click();
   await b("Python").click();
   const recipes = page.getByLabel("Try a recipe");
   await expect(recipes).not.toContainText("Press Z to fire");
-  await page.getByLabel("Script owner").selectOption("Vanguard");
+  await b("Vanguard").click();
   await expect(recipes).toContainText("Press Z to fire");
-  await recipes.selectOption({ label: "A jump bonus" });
+  await recipes.selectOption({ label: "Points for jumping" });
   const script = page.locator(".cm-content");
   await expect(script).toContainText("game.cells += 2");
   await script.click();

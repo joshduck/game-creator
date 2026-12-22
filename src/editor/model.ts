@@ -69,6 +69,7 @@ const picture = z
 export const contactChoices = ["Auto", "Reward", "Bounce", "Hurt", "Ignore", "Script"] as const;
 export type Contact = (typeof contactChoices)[number];
 const definition = scope.extend({
+  inGame: z.boolean().optional(),
   contact: z.enum(contactChoices).optional(),
   reward: z.number().optional(),
   behavior: z.union([z.enum(behaviors), z.literal("Decoration").transform(() => "Still" as const)]),

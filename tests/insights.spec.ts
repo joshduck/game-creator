@@ -47,7 +47,7 @@ test("behavior choices distinguish contact effects, and a new behavior runs", as
   const { script, tap, replace, choose } = useStudio(page, isMobile);
   await page.goto("/?starter=outpost");
   await tap("Power Cell");
-  await tap("Code");
+  await tap("Python");
   await replace('def on_collision(other):\n    self.run_behavior("Hazard", "');
   const menu = page.getByLabel("Choose behavior");
   await expect(menu).toContainText("Bounce");
@@ -170,7 +170,7 @@ test("the collision warning explains a duplicate and switches to one reaction", 
   const { tap, replace } = useStudio(page, isMobile);
   await page.goto("/");
   await tap("Spring");
-  await tap("Code");
+  await tap("Python");
   await replace(
     'def on_collision(other):\n    if other is player:\n        self.run_behavior("Bounce")',
   );
@@ -178,7 +178,6 @@ test("the collision warning explains a duplicate and switches to one reaction", 
   await tap("Use Python only");
   await expect(page.locator(".note")).toHaveCount(0);
   await tap("Canvas");
-  await tap("Object events");
   await expect(page.getByLabel("On contact")).toHaveValue("Script");
 });
 

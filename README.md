@@ -40,7 +40,7 @@ See [the native motion interface](native/README.md) to build Rust libraries for 
 
 ## Build your first platformer
 
-Open Files → Blank game → Guide. Add the grass floor, place a cat above the grass and put a star just ahead. Test level lets you try it right away. Choose Player script → Recipe → A jump bonus. Change 2 to 5, run and jump three times. The guide checks off steps from the current level, so undo and redo work there too.
+Open Files → Blank game. In Objects → Library, choose Cat, tap the canvas to place it and choose Add grass floor. Choose Library again for Star. Game → Counters lets you add game-specific properties. Select Cat in Objects → In game, then Python → Recipe → Points for jumping.
 
 Open Game to move the direction buttons to your right hand, enlarge the buttons or hide the hearts and score. These choices travel with the project and exported player. Start game works even when the clapperboard is hidden on a narrow screen.
 
@@ -54,11 +54,11 @@ Use Category inside Objects to pick a family or search across the library by nam
 
 Open Levels and choose Wider +384 or Taller +216, or enter your own Width and Height. Use the hand tool, a two-finger drag at 100% or the scroll bars to travel around the map. The camera follows the player on both axes. The screen layer stays pinned to the viewport. Pause to see the player and camera coordinates. Try climbing Sunset Grove on springs or walking all four directions in Garden Trail.
 
-Tap an object in the library to see its behaviors before placing it. Add behavior → Patrol makes it walk back and forth. Add Hazard too to hurt the player on contact. Remove just Hazard to keep a friendly moving object. Settings at the top apply to every copy. Select a placed object and choose Make unique to change it independently. Objects also have Events and Code buttons, including pictures such as trees.
+Tap an object in the library to see its behaviors before placing it. Add behavior → Patrol makes it walk back and forth. Add Hazard too to hurt the player on contact. Remove just Hazard to keep a friendly moving object. Settings at the top apply to every copy. Select a placed object and choose Make unique to change it independently. Choose Python to see the selected object's events and code. On contact in the type inspector controls collision responses.
 
 Open Backdrops to choose a scene. Mix layers lets each level combine a sky, a far scene, a near scene and a repeating picture. Choose anything you drew in Objects. Change its size, height, spacing and scroll speed. Background pictures are visual only. Paint platforms in Terrain.
 
-Blank games have no built-in counters. Game → Add hearts and score sets up example properties. You can bind rewards and damage to different numbers, change the symbols or turn the rules off. Try Python events with the keyboard or screen controls. During play choose What happened? to read recent activity, or add a log call in Python. Script errors link to their source line when available.
+Blank games have no built-in counters. Game → Counters → Add hearts and score sets up example properties. You can bind rewards and damage to different numbers, change the symbols or turn the rules off. Try Python events with the keyboard or screen controls. During play choose What happened? to read recent activity, or add a log call in Python. Script errors link to their source line when available.
 
 ## Playtest starters
 
@@ -79,3 +79,9 @@ Use Canvas, Python, Pixels and Log at the top. Tap an object before switching to
 Stop a playtest and open Log to search the latest 200 events and inspect final values. From What happened? choose Stop & open log to go there directly. If an error points to a script, tap its line to return to Python. Log shows the most recent run and clears when you change projects or reload.
 
 Each placed copy has a number in its level, such as Cat 1 and Cat 2. Its object type is Cat. Python still uses the shared name in `self.name`, collision checks and spawn calls. The play log shows the copy's picture, name, action and, where available, the event or settings that explain it.
+
+Objects → In game shows types used anywhere in this project, including scripted objects that appear during play. Choose a type to list numbered copies in this level. Select a copy to view its own position and settings. All changes the shared type. The Library contains the full collection. Add to game keeps a type available without placing it.
+
+## Keyboard shortcuts
+
+Use 1–4 for Canvas, Python, Pixels and Log. Use Ctrl or Command with Enter to run, or Shift as well to start from the opening level. Escape stops play. In Canvas, V selects, H pans, E erases and G switches grid snapping. Arrow keys nudge the selected copy and Shift moves ten pixels. Use Ctrl or Command with C, X, V or D to copy, cut, paste or duplicate. Delete removes the selected copy. Ctrl or Command with Z undoes, Shift Z redoes and S saves a pixel draft. Project edits save automatically. Text fields and Python retain their own editing shortcuts.

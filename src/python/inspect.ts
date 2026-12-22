@@ -68,7 +68,6 @@ export function inspect(source: string) {
         const hint = Object.hasOwn(triggers, name) ? triggers[name as Trigger] : undefined;
         if (
           hint &&
-          name !== "bonus" &&
           /^\([\w,\s]*\)$/.test(params) &&
           params.split(/\w+/).length !== hint[2].split(/\w+/).length
         )
@@ -152,10 +151,7 @@ export function check(scan: Scan, game: Game, object?: Definition) {
     warnings.push({
       ...collision,
       touch: true,
-      message:
-        "The " +
-        contact +
-        " touch setting pauses this event. Choose Python only in Events to use it.",
+      message: "The " + contact + " touch setting pauses this event. Choose Python only to use it.",
     });
   const sets = new Map<string, ReturnType<typeof choices>>();
   for (const literal of scan.literals) {
@@ -186,7 +182,7 @@ export function check(scan: Scan, game: Game, object?: Definition) {
       warnings.push({
         ...r,
         touch: true,
-        message: r.part + " can run twice. Choose Python only in Events to run it here.",
+        message: r.part + " can run twice. Choose Python only to run it here.",
       });
     }
   }

@@ -35,6 +35,7 @@ test("a custom level uses edited player properties", async ({ page }) => {
   await b("Files").click();
   await b("Blank game").click();
   await b("Game").click();
+  await page.getByText("Counters", { exact: true }).click();
   await b("Add hearts and score").click();
   await b("Objects").click();
   await b("Cat").click();

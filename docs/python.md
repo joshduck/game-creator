@@ -1,6 +1,6 @@
 # Your first script
 
-Open Cozy Cats. Tap the cat, then Python. Check that the dropdown says Object · Cat. Choose Recipe → A jump bonus. Tap Run, wait for the cat to land and tap Jump. Can you change the bonus to five?
+Open Cozy Cats. Tap the cat, then Python. Check the Cat heading. Choose Recipe → Points for jumping. Tap Run, wait for the cat to land and tap Jump. Can you change the bonus to five?
 
 ```python
 def on_jump():
@@ -20,36 +20,33 @@ Use `self` for the receiver, `game` for the project, `level` for this scene and 
 ## Events and messages
 
 - Use on_start() to set up a game, level or placement. Game gets this once per run.
-- Use on_jump() and on_hurt() on the player. An object can respond to on_tap() or on_collision(other). The built-in behaviors still apply. Use Still to implement your own rules.
+- Use on_jump() on a platform player. An object can respond to on_tap() or on_collision(other). The built-in behaviors still apply. Use Still to implement your own rules.
 - On the player, current level or game, on_collect(other) receives the pickup. Check other.name to distinguish coins from hearts.
 - Use on_update() sparingly. It runs on every simulation step. Prefer an event for a specific action.
 - Call self.jump(400) for the Player behavior, play_sound("win"), self.destroy(), level.spawn("Star", 120, 80), level.restart() or game.load_level("Sunset Grove") to request an action.
 
-Send a message when a receiver should react later. Use level.broadcast("party") for objects listening in this level, or game.send("bonus", 4) for a single destination. A send has no return value. The receiver handles it on a subsequent tick.
+Use `game.send("points", 4)` for one receiver or `level.broadcast("party", 8)` for objects in this level. Add **When I get a message**. The message name is yours to choose. The second input is None for no value, a single value for one input or a tuple for several.
 
-```python
-def on_bonus(amount):
-    self.score += amount
-```
-
-In a new Cozy Cats game, try putting this script on Game.
+On Game in Cozy Cats, try this script.
 
 ```python
 def on_start():
     level.broadcast("party", 8)
 
-def on_bonus(amount):
-    self.score += amount
+def on_message(message, value):
+    if message == "points":
+        self.score += value
 ```
 
-Now choose Object · Cat and add a reply.
+Select Cat to write a reply.
 
 ```python
-def on_party(points):
-    game.send("bonus", points + 1)
+def on_message(message, value):
+    if message == "party":
+        game.send("points", value + 1)
 ```
 
-Run Sunny Meadow. Game starts the party, Cat adds one and Game receives nine. Change the eight and predict the new score. Try attaching the reply to another object too.
+The game receives nine points. A receiver with an on_message handler uses that for every message. Projects without it still use their existing named functions. Timers and built-in events continue to call their own functions.
 
 Pause to inspect properties and recent events. Message entries show the sender, recipient, event and values. A send accepts simple values like numbers, text and booleans. Each reply runs on a later simulation step. The runtime stops a chain after 120 replies or more than 512 queued deliveries in a step. An independent send on every update starts a new chain. Stop returns to your design. Changes made while playing never change saved starting values.
 
@@ -61,7 +58,7 @@ Only explicit play starts the interpreter. A sandboxed iframe with opaque origin
 
 ## Change a collision
 
-Choose Files → Cozy Cats, then Events. Choose Bunny and tap Edit collision. The example runs once when the cat reaches the bunny.
+Choose Files → Cozy Cats, then Objects → Bunny → Python. The example runs once when the cat reaches the bunny.
 
 ```python
 def on_collision(other):
@@ -73,7 +70,7 @@ def on_collision(other):
 
 Here `self` is Bunny. The other object may be the player, a slime or another object. Try changing 5 to 8 and running right. With the first star your score should reach 9. In Garden Trail the turtle changes `other.hearts` instead.
 
-Events also works with no code. Tap a level object and choose Add points, Lose a heart, Bounce up or Do nothing. These replace that object's usual collision response and pause its collision function. Python only keeps the object's motion and runs just its contact script. The first option restores the built-in behavior alongside any collision function. Each side of a collision gets its own response. A new event needs separation and contact again. All world objects can receive contact events. Fixed screen items receive taps.
+For a no-code response select the object type, then choose On contact. Options include Bounce up and Do nothing. These replace that object's usual collision response and pause its collision function. Python only keeps the object's motion and runs just its contact script. The first option restores the built-in behavior alongside any collision function. Each side of a collision gets its own response. A new event needs separation and contact again. All world objects can receive contact events. Fixed screen items receive taps.
 
 Event settings and code apply to every copy. Use Make unique on a single placement to change just that one. The player’s Look setting changes the shared artwork while keeping the player’s name, behavior and properties.
 
@@ -110,6 +107,6 @@ In Canvas, choose an object. The inspector lists configured behaviors, then **Fr
 
 Try typing `play_sound("`, `level.spawn("` or `self.add_behavior("`. Choose from the suggestions or tap inside an existing name and use the picker below the code. It keeps the surrounding arguments. A new spawn call starts at x = 120, y = 80 when coordinates are missing. Use the same picker for level names, key names, `other.name`, touching and behavior checks. When suitable handlers exist, send, broadcast and timer calls offer their names. Check the handler’s inputs before sending a message.
 
-The Python parser reads source without executing it. It can spot duplicate events, familiar events with the wrong input count, unknown names and conflicting touch rules. A warning about a double bounce lets you choose **Use Python only**. This keeps your code and stops the automatic touch reaction. The original settings remain available in Events.
+The Python parser reads source without executing it. It can spot duplicate events, familiar events with the wrong input count, unknown names and conflicting touch rules. A warning about a double bounce lets you choose **Use Python only**. This keeps your code and stops the automatic touch reaction. The original settings remain available under On contact.
 
 The inspector only edits simple numeric keyword literals. An expression such as `speed=base+10` stays in Python. A conditional call can be skipped, a name may come from a variable, and functions can be called indirectly. The list describes what the script says. Play, then check Log to see what actually happened.

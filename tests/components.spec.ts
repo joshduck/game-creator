@@ -34,7 +34,7 @@ test("code configures a single patrol and its touch reaction", async ({ page }) 
   await page.goto("/");
   const b = (name: string) => page.getByRole("button", { name, exact: true });
   await b("Mushroom").click();
-  await b("Code").click();
+  await b("Python").click();
   await page.locator(".cm-content").click();
   await page.keyboard.insertText(
     'def on_start():\n    self.add_behavior("Patrol", speed=10, range=12)\n    self.add_behavior("Hazard")\n    if self.has_behavior("Hazard"):\n        self.remove_behavior("Hazard")\n        game.score += self.range',

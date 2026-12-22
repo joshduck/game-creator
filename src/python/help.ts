@@ -8,13 +8,16 @@ export const triggers = {
   tap: ["When I’m tapped", "Tap this picture in Play.", ""],
   key_press: ["When a key goes down", "Try Z or tap Z. The key is called action.", "key"],
   key_release: ["When a key goes up", "Run once when a button is released.", "key"],
+  message: [
+    "When I get a message",
+    "Check the message name and use the value that came with it.",
+    "message, value",
+  ],
   second: ["Every second", "Make a countdown or a repeating surprise.", ""],
   screen_tap: ["Tap the screen", "Get pixel coordinates anywhere on the screen.", "x, y"],
   jump: ["When I jump", "Runs when the player leaves the ground.", ""],
-  hurt: ["When I get hurt", "React to damage or a fall.", ""],
   collect: ["When I collect", "other is the prize the player picked up.", "other"],
   update: ["Every game step", "Runs up to 60 times a second. Keep it short.", ""],
-  bonus: ["Get a message", 'Use self.send("bonus", 4) to send this.', "amount"],
 } as const;
 export type Trigger = keyof typeof triggers;
 export const triggerNames = Object.keys(triggers) as Trigger[];
@@ -22,7 +25,6 @@ export function available(d?: Definition) {
   const hero = d && ["Player", "Explorer"].includes(d.behavior);
   return triggerNames.filter((k) => {
     if (k === "jump") return d?.behavior === "Player";
-    if (k === "hurt") return hero;
     if (k === "collect") return !d || hero;
     if (k === "tap" || k === "collision") return !!d;
     return true;
@@ -36,10 +38,9 @@ export function eventCode(name: Trigger) {
     screen_tap: 'log("Tapped", x, y)',
     tap: 'play_sound("collect")',
     collect: 'log("Found", other.name)',
-    bonus: 'log("Bonus", amount)',
+    message: "log(message, value)",
     second: 'log("Tick")',
     start: 'log("Ready", self.name)',
-    hurt: 'play_sound("hurt")',
     jump: 'play_sound("win")',
     collision: 'log("Touched", other.name)',
   };
@@ -74,9 +75,9 @@ export function activePlayer(game: Game, level: Level) {
 }
 type Method = [string, string, string];
 const common: Method[] = [
-  ["send", 'send("bonus", 4)', "Call my on_bonus(amount) next step."],
-  ["broadcast", 'broadcast("party")', "Tell all objects with on_party() in this level."],
-  ["play_sound", 'play_sound("win")', "Play win, jump, hurt or collect."],
+  ["send", 'send("hello")', "Deliver a name and optional value to my on_message event."],
+  ["broadcast", 'broadcast("party")', "Send a message to objects in this level."],
+  ["play_sound", 'play_sound("win")', "Pick a sound and play it once."],
   ["after", 'after(2, "alarm")', "Call my on_alarm() in 2 seconds."],
   ["spawn", 'spawn("Star", 120, 80)', "Place an object by name at x, y."],
   ["load_level", 'load_level("Next")', "Open the next level or use its name."],
@@ -99,7 +100,7 @@ const moving: Method[] = [
   ["fly", "fly(120, 0, 3)", "Move in pixels per second, then disappear after 3 seconds."],
 ];
 const helpers: Method[] = [
-  ["play_sound", 'play_sound("win")', "Play win, jump, hurt or collect."],
+  ["play_sound", 'play_sound("win")', "Pick a sound and play it once."],
   ["log", 'log("Hello")', "Show a value in What happened?"],
   ["is_pressed", 'is_pressed("right")', "True while that control is held down."],
 ];

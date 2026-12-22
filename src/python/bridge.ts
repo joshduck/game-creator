@@ -175,14 +175,16 @@ export class Bridge {
       },
     );
   }
-  private describeEvent([id, event, otherId, values, senderId]: unknown[]) {
+  private describeEvent([id, event, otherId, values, senderId, message]: unknown[]) {
     const receiver = typeof id === "string" && this.map.get(id);
     if (!receiver || typeof event !== "string" || typeof values !== "string") return;
     const name = this.run.name(receiver);
     const other = typeof otherId === "string" && this.map.get(otherId);
     const sender = typeof senderId === "string" && this.map.get(senderId);
     const input = other ? this.run.name(other) : values;
-    const detail = "on_" + event + "(" + input + ")";
+    const detail = message
+      ? 'on_message("' + event + '", ' + (input || "None") + ")"
+      : "on_" + event + "(" + input + ")";
     if (sender) {
       this.run.log(
         this.run.name(sender) +

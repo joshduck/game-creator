@@ -31,9 +31,6 @@
   background: white;
   max-width: 180px;
 }
-.codeBar select {
-  max-width: 38%;
-}
 .source {
   flex: 1;
   min-height: 140px;
@@ -68,7 +65,7 @@
 }
 @media (max-width: 740px) {
   .codeBar span,
-  .codeBar strong {
+  .codeBar .hint {
     display: none;
   }
   .codeTools {
@@ -92,8 +89,7 @@
   min-height: 0;
   min-width: 0;
 }
-.ownerTitle,
-.allScripts {
+.ownerTitle {
   padding: 8px 14px;
   font-size: 14px;
   background: #faf9fe;
@@ -109,13 +105,6 @@
   margin-left: auto;
   font-size: 13px;
 }
-.allScripts {
-  overflow: auto;
-  border-top: 1px solid #ddd8ee;
-  max-height: 37%;
-  min-height: 46px;
-}
-.editor .scriptCard,
 .editor .lesson {
   width: 100%;
   text-align: left;
@@ -131,7 +120,6 @@
   white-space: normal;
   overflow-wrap: anywhere;
 }
-.editor .scriptCard code,
 .editor .lesson code {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -140,7 +128,6 @@
   font-size: 13px;
   color: #522ca9;
 }
-.editor .scriptCard:hover,
 .editor .lesson:hover {
   border-color: #7653db;
   background: #faf9ff;
@@ -214,13 +201,9 @@
   .codeSheet .codeTools span {
     font-size: 12px;
   }
-  .allScripts {
-    max-height: 25%;
-  }
 }
 @container python (max-height: 485px) {
-  .codeSheet .codeTools span,
-  .codeBar strong {
+  .codeSheet .codeTools span {
     display: none;
   }
   .codeSheet {
@@ -233,9 +216,6 @@
   .codeKeys {
     padding: 4px 6px;
   }
-  .codeBar select {
-    max-width: 100%;
-  }
   .codeTools {
     flex-wrap: nowrap;
   }
@@ -245,10 +225,6 @@
   .workshop,
   .codeKeys {
     grid-column: span 2;
-  }
-  .allScripts {
-    min-height: 0;
-    max-height: 21%;
   }
   .ownerTitle {
     min-height: 0;
@@ -334,9 +310,6 @@
 .codeSheet .codeKeys {
   padding: 7px 12px;
 }
-.codeSheet .codeBar select {
-  max-width: 56%;
-}
 .reference .pair {
   z-index: 2;
 }
@@ -349,12 +322,6 @@
   .codeBar span {
     display: none;
   }
-  .codeSheet .codeBar select {
-    max-width: 100%;
-  }
-  .codeSheet .notebook:has(.choiceBar) .allScripts {
-    display: none;
-  }
   .source .cm-content {
     line-height: 1.4;
   }
@@ -363,9 +330,6 @@
   }
 }
 @media (max-width: 740px) {
-  .codeSheet .codeBar select {
-    max-width: 100%;
-  }
   .codeSheet .codeTools {
     gap: 4px;
   }
@@ -416,10 +380,62 @@
   .codeSheet .ownerTitle {
     display: none;
   }
-  .codeSheet .allScripts {
-    max-height: 15%;
-  }
   .codeSheet .notebook {
     overflow: auto;
+  }
+}
+
+.codeSheet .scriptTitle {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.codeSheet .codeBar {
+  min-height: 52px;
+  border-bottom: 1px solid #ebe7f6;
+}
+.codeSheet .codeTools {
+  min-width: 0;
+}
+.workshop {
+  grid-template-columns: minmax(0, 1fr) clamp(220px, 32cqw, 306px);
+}
+@container python (max-width: 795px) {
+  .codeSheet .source {
+    font-size: 16px;
+  }
+  .reference {
+    padding: 4px 8px;
+  }
+  .codeTools select {
+    max-width: 135px;
+  }
+  .codeSheet .codeKeys {
+    gap: 5px;
+  }
+  .codeSheet .codeKeys button {
+    font-size: 14px;
+    padding: 0 10px;
+  }
+  .codeSheet .codeTools span {
+    font-size: 13px;
+  }
+}
+@container python (max-width: 580px) {
+  .workshop {
+    grid-template-columns: minmax(0, 1fr) 38%;
+  }
+  .reference .pair button {
+    padding: 2px 4px;
+    font-size: 12px;
+  }
+  .codeSheet .codeTools span {
+    display: none;
+  }
+  .reference {
+    padding: 4px;
+  }
+  .codeSheet .source {
+    font-size: 14px;
   }
 }

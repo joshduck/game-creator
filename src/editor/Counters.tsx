@@ -11,15 +11,13 @@ export function Counters({ game, level, edit }: { game: Game; level: Level; edit
     Object.values(game.objects).find((d) => ["Player", "Explorer"].includes(d.behavior));
   return (
     <>
-      <h4>Game counters</h4>
-      <p>Show a number on screen. You can use any number property.</p>
       {(["damage", "reward"] as const).map((key) => {
         const binding = game.rules[key],
           props = key === "damage" ? (player?.props ?? {}) : game.props;
         return (
           <div className="counter" key={key}>
             <label>
-              {key === "damage" ? "Player · lose 1 when hurt" : "Game · gain from pickups"}
+              {key === "damage" ? "Player · lose 1 on hazard" : "Game · gain from pickups"}
               <select
                 value={binding?.property ?? ""}
                 onChange={(e) => {

@@ -5,11 +5,11 @@ test("message delivery, real Python and project persistence", async ({ page }) =
   const b = (name: string) => page.getByRole("button", { name, exact: true });
   await b("Python").click();
   await page.getByLabel("Try a recipe").selectOption("3");
-  await expect(page.locator(".cm-content")).toContainText("on_bonus");
+  await expect(page.locator(".cm-content")).toContainText("on_message(message, value)");
   await b("Run").click();
   await expect(page.locator(".hud")).toContainText("★ 4", { timeout: 10000 });
   await b("Pause").click();
-  await expect(page.locator("pre")).toContainText("bonus");
+  await expect(page.locator("pre")).toContainText('on_message("points", 4)');
   await b("Stop").click();
   await b("Canvas").click();
   await expect(page.locator(".saved")).toHaveText("Saved");
@@ -41,7 +41,7 @@ test("independent receiver state and object event", async ({ page }) => {
   await page.goto("/");
   const b = (name: string) => page.getByRole("button", { name, exact: true });
   await b("Python").click();
-  await page.getByLabel("Script owner").selectOption("Cat");
+  await b("Cat").click();
   await page.locator(".cm-content").click();
   await page.keyboard.insertText(
     "def on_start():\n    self.hearts = 5\n\ndef on_jump():\n    game.score += self.hearts",
@@ -98,7 +98,7 @@ test("broadcast reaches only listening objects and traces a direct reply with it
 
 def on_bonus(amount):
     self.score += amount`);
-  await page.getByLabel("Script owner").selectOption("Cat");
+  await b("Cat").click();
   await page.locator(".cm-content").click();
   await page.keyboard.insertText(`def on_party(points):
     game.send("bonus", points + 1)`);
@@ -107,4 +107,41 @@ def on_bonus(amount):
   await b("Pause").click();
   await expect(page.locator("pre")).toContainText("Cozy Cats sent “party” to Cat 1 with 8");
   await expect(page.locator("pre")).toContainText("Cat 1 sent “bonus” to Cozy Cats with 9");
+});
+
+test("one on_message handles broadcasts, direct sends and optional payloads once", async ({
+  page,
+}) => {
+  await page.goto("/");
+  const b = (name: string) => page.getByRole("button", { name, exact: true });
+  await b("Python").click();
+  const editor = page.locator(".cm-content");
+  await page.getByLabel("Add event").selectOption("message");
+  await expect(editor).toContainText("def on_message(message, value):");
+  await editor.click();
+  await page.keyboard.press("ControlOrMeta+a");
+  await page.keyboard.insertText(`def on_start():
+    level.broadcast("party", 8)
+    player.send("ready")
+    player.send("pair", 2, 3)
+
+def on_message(message, value):
+    if message == "points":
+        game.score += value`);
+  await b("Cat").click();
+  await editor.click();
+  await page.keyboard.insertText(`def on_party(value):
+    game.send("points", 100)
+
+def on_message(message, value):
+    if message == "party":
+        game.send("points", value)
+    if message == "ready" and value is None:
+        game.send("points", 1)
+    if message == "pair":
+        game.send("points", value[0] + value[1])`);
+  await b("Run").click();
+  await expect(page.locator(".hud")).toContainText("★ 14", { timeout: 10000 });
+  await b("What happened?").click();
+  await expect(page.locator(".historyPanel ol")).toContainText('on_message("party", 8)');
 });

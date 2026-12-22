@@ -13,7 +13,7 @@ test("four workspaces preserve the object, drawing and script across switches", 
   await expect(page.getByLabel("Artwork name")).toHaveValue("Power Cell");
   await choose("Copy frame");
   await choose("Python");
-  await expect(page.getByLabel("Script owner")).toHaveValue("PowerCell");
+  await expect(page.locator(".scriptTitle")).toHaveText("Power Cell");
   await expect(page.getByRole("dialog")).toHaveCount(0);
   const script = page.locator(".cm-content");
   await script.click();

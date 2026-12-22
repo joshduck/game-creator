@@ -62,6 +62,7 @@ export class Session {
   private changed = new Map<string, Definition>();
   private timers: { at: number; target: Game | Level | Item; event: string }[] = [];
   private moving = new Map<string, { item: Item; vx: number; vy: number; expires: number }>();
+  private taps: [number, number][] = [];
   private keys: [string, boolean][] = [];
   log(message: string) {
     this.trace.push({
@@ -174,6 +175,7 @@ export class Session {
     this.changed.clear();
     this.timers = [];
     this.keys = [];
+    this.taps = [];
     this.moving.clear();
     this.startPos.clear();
     this.hidden.clear();
@@ -283,16 +285,23 @@ export class Session {
     this.load(this.level.id);
   }
   tap(x: number, screenY: number) {
+    if (this.scripts && this.time === 0) {
+      if (this.taps.length < 64) this.taps.push([x, screenY]);
+      return;
+    }
+    this.handleTap(x, screenY);
+  }
+  private handleTap(x: number, screenY: number) {
     this.scripts?.signal("screen_tap", Math.round(x), Math.round(screenY));
     for (const item of [...this.nearby].reverse()) {
       const y = screenY + (item.screen ? 0 : this.top);
       const def = this.definition(item);
       if (!def || this.hidden.has(item.id)) continue;
-      const { w, h } = dimensions(def);
+      const { w, h } = dimensions(def, item);
       if (
-        Math.abs(item.x - x - (item.screen ? 0 : this.cam)) <= w / 2 + 3 &&
-        y <= item.y + 3 &&
-        y >= item.y - h - 3
+        Math.abs(item.x - x - (item.screen ? 0 : this.cam)) <= w / 2 + (item.screen ? 0 : 3) &&
+        y <= item.y + (item.screen ? 0 : 3) &&
+        y >= item.y - h - (item.screen ? 0 : 3)
       ) {
         this.log("Tapped " + def.name);
         this.scripts?.event(item, "tap");
@@ -331,6 +340,11 @@ export class Session {
   }
   tick() {
     if (this.end || (this.scripts && !this.scripts.before())) return;
+    const life = this.life;
+    for (const [x, y] of this.taps.splice(0)) {
+      this.handleTap(x, y);
+      if (this.life !== life) return;
+    }
     // Taps can arrive while on_start is still running. Finish its message
     // batch before changing the level generation or the replies would be stale.
     if (this.next && this.scripts) {
@@ -396,7 +410,7 @@ export class Session {
           this.time,
         );
       if (!p || item.screen || Math.abs(p.x - item.x) > 80) continue;
-      const { w, h } = dimensions(def);
+      const { w, h } = dimensions(def, item);
       if (Math.abs(p.x - item.x) > w / 2 + 7 || p.y < item.y - h || p.y > item.y + 18) continue;
       hits.add(item.id);
       if (this.lastHit.has(item.id)) continue;
@@ -442,7 +456,7 @@ export class Session {
       def = this.definition(item);
     if (!p || !def || item === p) return;
     if (parts.length) this.log(def.name + " → " + parts.join(" + "));
-    const { h } = dimensions(def);
+    const { h } = dimensions(def, item);
     if (parts.some((part) => part === "Stomp") && this.vy > 0 && p.y <= item.y - h + 10) {
       this.hidden.add(item.id);
       this.body.move_to(p.x, p.y, -240);
@@ -486,7 +500,7 @@ export class Session {
         !["Auto", "Script"].includes(def.contact ?? "Auto")
       )
         continue;
-      const a = dimensions(def);
+      const a = dimensions(def, item);
       for (const other of this.nearby) {
         if (
           item === other ||
@@ -498,7 +512,7 @@ export class Session {
           continue;
         const target = this.definition(other);
         if (!target || ["Button", "Label"].includes(target.behavior)) continue;
-        const b = dimensions(target);
+        const b = dimensions(target, other);
         if (
           Math.abs(item.x - other.x) * 2 >= a.w + b.w ||
           item.y <= other.y - b.h ||

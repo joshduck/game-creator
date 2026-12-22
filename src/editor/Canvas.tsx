@@ -101,11 +101,12 @@ export function Canvas({
     return level.items.findLast((item) => {
       const def = game.objects[item.object];
       if (!def) return false;
-      const { w, h } = dimensions(def);
+      const { w, h } = dimensions(def, item);
       return (
-        Math.abs(x + (item.screen ? 0 : cam) - item.x) < Math.max(10, w / 2 + 2) &&
-        y + (item.screen ? 0 : top) >= item.y - h - 3 &&
-        y + (item.screen ? 0 : top) <= item.y + 4
+        Math.abs(x + (item.screen ? 0 : cam) - item.x) <
+          Math.max(10, w / 2 + (item.screen ? 0 : 2)) &&
+        y + (item.screen ? 0 : top) >= item.y - h - (item.screen ? 0 : 3) &&
+        y + (item.screen ? 0 : top) <= item.y + (item.screen ? 0 : 4)
       );
     });
   }

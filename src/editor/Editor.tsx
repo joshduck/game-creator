@@ -245,12 +245,20 @@ export function Editor() {
     if (x >= 0 && x < 384 && y >= 0 && y < 216) place(id, x, y);
   }
   const showObjects = panel === "Objects";
-  const library = Object.values(game.objects);
+  const present = new Set(level.items.map((i) => i.object));
+  const library = Object.values(game.objects).sort(
+    (a, b) => Number(present.has(b.id)) - Number(present.has(a.id)),
+  );
   const sectionOf = (o: Definition) => (o.pixels || o.id !== o.art ? "My art" : group(o.art));
   const groups = Array.from(new Set(library.map(sectionOf)));
   const filtered = library.filter(
     (o) =>
-      (!filter || sectionOf(o) === filter) &&
+      (!filter ||
+        (filter === "Here"
+          ? present.has(o.id)
+          : filter === "Scripts"
+            ? !!o.code.trim()
+            : sectionOf(o) === filter)) &&
       (o.name + " " + sectionOf(o) + " " + o.behavior + " " + effectsOf(o).join(" "))
         .toLowerCase()
         .includes(query.toLowerCase().trim()),
@@ -459,6 +467,8 @@ export function Editor() {
                   <option value="">
                     All {panel.toLowerCase()} ({library.length})
                   </option>
+                  <option value="Here">In this level ({present.size})</option>
+                  <option value="Scripts">With Python</option>
                   {groups.map((name) => (
                     <option value={name} key={name}>
                       {name}
@@ -492,6 +502,11 @@ export function Editor() {
                         <Thumb img={image(o)} />
                       </span>
                       {o.name}
+                      {o.code.trim() && (
+                        <small aria-hidden="true" className="codeTag">
+                          Python
+                        </small>
+                      )}
                     </button>
                   ))}
                 </div>

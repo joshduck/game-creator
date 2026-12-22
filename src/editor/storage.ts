@@ -1,6 +1,7 @@
 import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
 import { openDB } from "idb";
 import { fresh, type Game, parseProject, uid } from "./model";
+import { starters } from "./starters";
 
 export type Revision = { game: Game; stamp: number };
 const db = () =>
@@ -18,6 +19,17 @@ function connect() {
 }
 export async function recent(): Promise<Revision> {
   const d = await connect();
+  const url = new URL(location.href);
+  const slug = url.searchParams.get("starter");
+  const starter = slug && Object.hasOwn(starters, slug) && starters[slug];
+  if (starter) {
+    const id = "playtest_" + slug;
+    const saved = await d.get("projects", id);
+    url.searchParams.delete("starter");
+    history.replaceState(history.state, "", url);
+    if (saved) return { ...saved, game: parseProject(saved.game) };
+    return { game: { ...starter.make(), id }, stamp: 0 };
+  }
   const key = await d.get("prefs", "recent");
   const record = key && (await d.get("projects", key));
   return record ? { ...record, game: parseProject(record.game) } : { game: fresh(true), stamp: 0 };

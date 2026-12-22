@@ -59,3 +59,15 @@ Tap an object in the library to see its behaviors before placing it. Add behavio
 Open Backdrops to choose a scene. Mix layers lets each level combine a sky, a far scene, a near scene and a repeating picture. Choose anything you drew in Objects. Change its size, height, spacing and scroll speed. Background pictures are visual only. Paint platforms in Terrain.
 
 Blank games have no built-in counters. Game → Add hearts and score sets up example properties. You can bind rewards and damage to different numbers, change the symbols or turn the rules off. Try Python events with the keyboard or screen controls. During play choose What happened? to read recent activity, or add a log call in Python. Script errors link to their source line when available.
+
+## Playtest starters
+
+Choose Files to create an editable starter or use a direct link. Direct links reopen that browser’s saved example. Files creates a fresh copy. Tap Play to start and Stop to edit.
+
+- [Outpost Dash](https://studio-dev.game-creator-4gb.pages.dev/?starter=outpost) · Hold right to reach the gate. Try Z to fire. Open Bouncing Pad → Code to see a collision run a built-in behavior.
+- [Mini Sudoku](https://studio-dev.game-creator-4gb.pages.dev/?starter=sudoku) · Tap teal squares to cycle 1–4 and blank. Open Square → Code to see how every copy sends its own position and value.
+- [Relay Hunt](https://studio-dev.game-creator-4gb.pages.dev/?starter=relay) · Collect five crystals. Each one resets the clock and changes position.
+- [Signal Shift](https://studio-dev.game-creator-4gb.pages.dev/?starter=signals) · Repeat the sequence on a static screen using taps, Z or X.
+- [Cozy Cats](https://studio-dev.game-creator-4gb.pages.dev/?starter=cats) and [Garden Trail](https://studio-dev.game-creator-4gb.pages.dev/?starter=garden) · Try different player movement and collision rules.
+
+[The tutorial comparison and playtest notes](docs/tutorials.md) cover the MakeCode Arcade concepts exercised in these examples.

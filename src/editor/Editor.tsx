@@ -813,6 +813,19 @@ export function Editor() {
                   max={level.height - 216}
                   value={top}
                   aria-label="Scroll vertically"
+                  onKeyDown={(e) => {
+                    // WebKit reverses range End/Home with vertical writing mode.
+                    if (!["Home", "End", "ArrowUp", "ArrowDown"].includes(e.key)) return;
+                    e.preventDefault();
+                    const bottom = level.height - 216;
+                    raise(
+                      e.key === "Home"
+                        ? 0
+                        : e.key === "End"
+                          ? bottom
+                          : bound(top + (e.key === "ArrowUp" ? -16 : 16), bottom),
+                    );
+                  }}
                   onChange={(e) => raise(Number(e.target.value))}
                 />
                 Down

@@ -6,3 +6,4 @@ playwright-report/
 .env*
 .wrangler/
 .DS_Store
+public/bin/

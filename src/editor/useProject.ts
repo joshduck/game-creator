@@ -1,7 +1,7 @@
 import { produce } from "immer";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { fresh, type Game, parseProject } from "./model";
-import { type Revision, recent, save } from "./storage";
+import { type Revision, recent, save, sync } from "./storage";
 
 type History = { game: Game; past: Game[]; future: Game[] };
 export type Edit = (change: (draft: Game) => void) => void;
@@ -9,6 +9,7 @@ export function useProject() {
   const [history, set] = useState<History>();
   const [status, setStatus] = useState("Opening…");
   const [failure, fail] = useState("");
+  const expectedSaves = useRef(new Set<string>());
   const stamps = useRef(new Map<string, number>());
   const pending = useRef(Promise.resolve());
   const open = useCallback(({ game, stamp }: Revision) => {
@@ -30,11 +31,14 @@ export function useProject() {
     setStatus("Saving…");
     pending.current = pending.current.then(async () => {
       try {
+        const expectedInitial = !expectedSaves.current.has(game.id);
         const stamp = await save(game, stamps.current.get(game.id) ?? 0);
+        expectedSaves.current.add(game.id);
         stamps.current.set(game.id, stamp);
+        const warning = expectedInitial ? "" : await sync(game);
         if (active) {
           setStatus("Saved");
-          fail("");
+          fail(warning);
         }
       } catch (e) {
         if (active) {

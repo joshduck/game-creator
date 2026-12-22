@@ -98,3 +98,75 @@ export function download(data: Blob, filename: string) {
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 30000);
 }
+
+interface LinkedHandle extends FileSystemFileHandle {
+  requestPermission(options: { mode: "readwrite" }): Promise<string>;
+  queryPermission(options: { mode: "readwrite" }): Promise<string>;
+}
+interface Link {
+  handle: LinkedHandle;
+  size: number;
+  modified: number;
+}
+const picker = window as Window & {
+  showOpenFilePicker?: () => Promise<LinkedHandle[]>;
+  showSaveFilePicker?: (options: { suggestedName: string }) => Promise<LinkedHandle>;
+};
+export const canLink = Boolean(picker.showOpenFilePicker && picker.showSaveFilePicker);
+export async function linked(id: string): Promise<Link | undefined> {
+  return (await connect()).get("prefs", "file:" + id);
+}
+export async function disconnect(id: string) {
+  await (await connect()).delete("prefs", "file:" + id);
+}
+async function recordLink(id: string, handle: LinkedHandle, file: File) {
+  await (await connect()).put(
+    "prefs",
+    { handle, size: file.size, modified: file.lastModified },
+    "file:" + id,
+  );
+}
+export async function linkExisting() {
+  const [handle] = (await picker.showOpenFilePicker?.()) ?? [];
+  if (!handle || (await handle.requestPermission({ mode: "readwrite" })) !== "granted")
+    throw Error("File access was not granted");
+  const file = await handle.getFile();
+  const game = copy(await readBundle(file));
+  await recordLink(game.id, handle, file);
+  return game;
+}
+async function writeFile(game: Game, handle: LinkedHandle) {
+  const data = bundle(game);
+  const writable = await handle.createWritable();
+  await writable.write(data);
+  await writable.close();
+  await recordLink(game.id, handle, await handle.getFile());
+}
+export async function linkNew(game: Game) {
+  const handle = await picker.showSaveFilePicker?.({ suggestedName: game.name + ".gamestudio" });
+  if (handle) await writeFile(game, handle);
+}
+export async function sync(game: Game) {
+  const link = await linked(game.id);
+  if (!link) return "";
+  try {
+    if ((await link.handle.queryPermission({ mode: "readwrite" })) !== "granted")
+      return "Saved locally. Reopen the linked file to renew access.";
+    const file = await link.handle.getFile();
+    if (file.lastModified !== link.modified || file.size !== link.size)
+      return "The file changed outside Game Studio. Both copies are safe. Use Files to open the other version.";
+    await writeFile(game, link.handle);
+    return "";
+  } catch {
+    return "Saved locally. File sync paused. Check access in Files.";
+  }
+}
+export async function standalone(game: Game) {
+  const response = await fetch("/bin/player.txt");
+  if (!response.ok) throw Error("Cannot load player");
+  const base = await response.text();
+  if (!base.includes("GAME_DATA")) throw Error("Missing player template");
+  const json = JSON.stringify(game).replaceAll("<", "\\u003c");
+  const page = base.replace("GAME_DATA", () => json);
+  download(new Blob([page], { type: "text/html" }), game.name + ".html");
+}

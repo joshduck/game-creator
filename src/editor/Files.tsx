@@ -1,13 +1,29 @@
-import { Copy, Download, FilePlus2, History, LibraryBig, Upload } from "lucide-react";
+import {
+  Copy,
+  Download,
+  FilePlus2,
+  History,
+  LibraryBig,
+  Link,
+  Play,
+  Unlink,
+  Upload,
+} from "lucide-react";
 import { useEffect, useState } from "react";
 import { fresh, type Game, parseProject } from "./model";
 import {
   bundle,
+  canLink,
   copy,
+  disconnect,
   download,
+  linkExisting,
+  linked,
+  linkNew,
   listProjects,
   type Revision,
   readBundle,
+  standalone,
   versions,
 } from "./storage";
 import { Modal } from "./ui";
@@ -22,8 +38,14 @@ export function Files({
 }) {
   const [saved, setSaved] = useState<Revision[]>([]);
   const [past, setPast] = useState<Revision[]>([]);
+  const [handle, setHandle] = useState("");
+  const [offline, ready] = useState(false);
   const [error, setError] = useState("");
   useEffect(() => {
+    if (navigator.serviceWorker) navigator.serviceWorker.ready.then(() => ready(true));
+    linked(game.id)
+      .then((link) => setHandle(link?.handle.name ?? ""))
+      .catch(() => {});
     Promise.all([listProjects(), versions(game.id)])
       .then(([list, versions]) => {
         setSaved(list);
@@ -62,6 +84,16 @@ export function Files({
           <Download />
           Export project
         </button>
+        <button
+          type="button"
+          className="soft"
+          onClick={() =>
+            standalone(game).catch(() => setError("Player could not be loaded. Try again online."))
+          }
+        >
+          <Play />
+          Export game
+        </button>
         <label className="file">
           <Upload />
           Import project
@@ -84,6 +116,62 @@ export function Files({
         Saved in this browser. Export a backup to Files before switching devices or clearing browser
         data.
       </p>
+      <p>
+        {offline ? "Available offline on this device." : "Open online to finish offline setup."}{" "}
+        Export game creates a self-contained HTML file.
+      </p>
+      {canLink && (
+        <>
+          <h3>Sync to a file</h3>
+          <p>
+            {handle
+              ? "Linked to " + handle + ". Edits also save here."
+              : "Choose a file in a local or synced folder. Edits also save there."}
+          </p>
+          <div className="options">
+            {handle ? (
+              <button
+                type="button"
+                className="soft"
+                onClick={() => disconnect(game.id).then(() => setHandle(""))}
+              >
+                <Unlink />
+                Unlink
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="soft"
+                onClick={() =>
+                  linkNew(game)
+                    .then(() => linked(game.id))
+                    .then((v) => setHandle(v?.handle.name ?? ""))
+                    .catch((e) => {
+                      if (e.name !== "AbortError") setError("Could not link this file.");
+                    })
+                }
+              >
+                <Link />
+                Link new file
+              </button>
+            )}
+            <button
+              type="button"
+              className="soft"
+              onClick={() =>
+                linkExisting()
+                  .then((project) => load(project))
+                  .catch((e) => {
+                    if (e.name !== "AbortError")
+                      setError("Choose a valid .gamestudio file and allow editing.");
+                  })
+              }
+            >
+              Open &amp; sync
+            </button>
+          </div>
+        </>
+      )}
       {error && <p role="alert">{error}</p>}
       <h3>Saved games</h3>
       {saved.map((r) => (

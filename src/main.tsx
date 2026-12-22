@@ -91,3 +91,7 @@ function Studio() {
 
 const root = document.getElementById("root");
 if (root) createRoot(root).render(location.search.includes("lab") ? <Studio /> : <Editor />);
+
+if (import.meta.env.PROD && "serviceWorker" in navigator) {
+  navigator.serviceWorker.register("/sw.js").catch(() => console.warn("Offline mode unavailable"));
+}

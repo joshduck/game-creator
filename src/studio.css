@@ -28,14 +28,6 @@ button {
 button:active {
   transform: translateY(1px);
 }
-.welcome {
-  display: grid;
-  justify-items: center;
-  align-content: center;
-  gap: 24px;
-  min-height: 100svh;
-  background: radial-gradient(#dfdcf1 1px, transparent 1px) 0 0 / 22px 22px;
-}
 .brand,
 h1 {
   font:

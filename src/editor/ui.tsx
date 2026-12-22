@@ -186,5 +186,14 @@ export function Thumb({ img }: { img: HTMLCanvasElement }) {
     g?.clearRect(0, 0, img.width, img.height);
     g?.drawImage(img, 0, 0);
   }, [img]);
-  return <canvas className="thumb" ref={ref} width={img.width} height={img.height} />;
+  const scale = Math.max(1, Math.floor(52 / Math.max(img.width, img.height)));
+  return (
+    <canvas
+      style={img.width > 128 ? undefined : { width: img.width * scale, height: img.height * scale }}
+      className="thumb"
+      ref={ref}
+      width={img.width}
+      height={img.height}
+    />
+  );
 }

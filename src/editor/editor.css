@@ -593,3 +593,7 @@
   margin: 4px 0 0;
   color: inherit;
 }
+.editor select.packFilter {
+  width: 100%;
+  margin: 8px 0 13px;
+}

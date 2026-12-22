@@ -27,3 +27,33 @@ test("draw a sprite, add a second frame, place it and reload", async ({ page, is
   await expect(b("down")).toBeVisible();
   await expect(b("up")).toBeVisible();
 });
+
+test("browse a new family, keep its native grid and recover animation frames", async ({
+  page,
+  isMobile,
+}) => {
+  await page.goto("/");
+  const b = (name: string) => page.getByRole("button", { name, exact: true });
+  await page.getByLabel("Category").selectOption("Cats");
+  await expect(b("Slime")).toHaveCount(0);
+  const source = b("Wizard").locator("canvas");
+  const pixels = (node: HTMLCanvasElement) =>
+    Array.from(node.getContext("2d")?.getImageData(0, 0, node.width, node.height).data ?? []);
+  const data = await source.evaluate(pixels);
+  expect(data.length).toBe(24 * 28 * 4);
+  expect(data.filter((_, i) => i % 4 === 3).every((v) => v === 0 || v === 255)).toBe(true);
+  await b("Wizard").click();
+  const canvas = page.locator("[data-stage]");
+  const position = { x: 180, y: 150 };
+  if (isMobile) await canvas.tap({ position });
+  else await canvas.click({ position });
+  await b("All (1)").click();
+  await b("Edit artwork").click();
+  await expect(page.getByText("Frame 1 / 4")).toBeVisible();
+  expect(await page.getByLabel("Draw pixels").evaluate(pixels)).toEqual(data);
+  await b("Save artwork").click();
+  await expect(page.locator(".saved")).toHaveText("Saved");
+  await page.reload();
+  await page.getByPlaceholder("Search objects").fill("Wizard");
+  expect(await b("Wizard").locator("canvas").evaluate(pixels)).toEqual(data);
+});

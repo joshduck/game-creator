@@ -68,7 +68,7 @@ export function Behaviors({
               {settingsOf(def, part).map((key) => (
                 <Field
                   key={key}
-                  label={key}
+                  label={key.replaceAll("_", " ")}
                   value={def.props[key] as number}
                   change={(value) =>
                     edit((g) => {

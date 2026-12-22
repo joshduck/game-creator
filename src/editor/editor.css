@@ -621,11 +621,12 @@
 }
 .behaviorCard .field {
   padding: 3px 8px;
+  text-transform: capitalize;
 }
 .behaviorCard .field input {
   padding: 0 6px;
   background: white;
-  width: 43%;
+  width: 40%;
 }
 .part {
   display: flex;

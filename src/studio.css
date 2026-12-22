@@ -1,0 +1,89 @@
+:root {
+  font:
+    16px "DM Sans Variable",
+    sans-serif;
+  color: #26213e;
+  background: #f7f6fc;
+  --purple: #6944d9;
+}
+* {
+  box-sizing: border-box;
+}
+button {
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  min-height: 46px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 14px;
+  color: white;
+  background: var(--purple);
+  touch-action: manipulation;
+}
+button:active {
+  transform: translateY(1px);
+}
+.welcome {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 24px;
+  min-height: 100svh;
+  background: radial-gradient(#dfdcf1 1px, transparent 1px) 0 0 / 22px 22px;
+}
+.brand,
+h1 {
+  font:
+    900 26px "Nunito Variable",
+    sans-serif;
+  letter-spacing: -1px;
+  margin: 0;
+}
+.brand,
+.device span {
+  display: inline-flex;
+  gap: 9px;
+  align-items: center;
+}
+.brand svg {
+  color: var(--purple);
+}
+.device {
+  padding: 32px;
+  width: min(92vw, 420px);
+  border-radius: 26px;
+  background: white;
+  box-shadow: 0 10px 50px #33247116;
+  border: 1px solid #e6e2ef;
+}
+.device p {
+  color: #635f74;
+  margin: 5px 0;
+}
+.device ul {
+  padding: 0;
+  margin: 20px 0;
+}
+.device li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 15px 0;
+  font-weight: 600;
+  border-top: 1px solid #eeeaf6;
+}
+.device span {
+  color: #10785d;
+  font-size: 14px;
+}
+.device .warn {
+  color: #ae361c;
+}
+.device button {
+  width: 100%;
+}

@@ -1,0 +1,51 @@
+# Design decisions
+
+These are contracts for the editor and runtime. Track implementation separately in the delivery plan.
+
+## Game → Level → Object
+
+Game owns project-wide definitions, global properties, ordered levels and entry level. A Level owns its properties, local placements, terrain and cameras. A title screen is a level. World layers scroll, screen layers use anchors for controls, text, buttons and counters. Terrain is painted collision and tile data. Assets are passive pictures, animations or audio. An asset can become an object.
+
+Every new object creates a reusable definition with a stable ID, art reference, property defaults, behavior configuration and one Python script. A placement stores its own ID, definition ID, transform and explicit overrides. Renames and cross-level paste preserve identity of the definition. Duplicate shares it. Make unique forks the definition and rebinds only the selection. Reset removes an override. Display how many placements across how many levels will receive shared edits. Do not copy script text per placement.
+
+Declare number, text and boolean properties on any scope. Reject names that shadow API members. Instantiate fresh values from defaults plus overrides before start events. A slime with five hearts keeps that override even when other slimes have three. Running code can change a value without changing the design. Level changes reset local state. Cross-level state lives on Game or in explicitly persistent objects matched by ID. Prevent duplicate players on entry. Playtesting always uses an isolated snapshot.
+
+## When to call and when to send
+
+A function call is immediate and can return a value. Prefer it for a known operation like jumping or asking about the ground. Behaviors contribute methods and events with collision checks on names. Only objects with the relevant behavior offer jump. Hearts are a learner property. Keep platformer knowledge out of the base object API.
+
+A message schedules a handler call. Use it when the sender should be able to finish even if nobody listens. Direct sends target one game, level or placement by ID. Level broadcasts fan out only to subscribed objects in that level. No implicit bubbling or cross-level delivery. Show the sender, event name, value and receivers in the debugger. Example scripts for two different scopes follow.
+
+```python
+# Player object. Declare hearts in Properties.
+def on_damage(amount):
+    self.hearts = max(0, self.hearts - amount)
+    if self.hearts == 0:
+        game.send("player_died")
+```
+
+```python
+# Game. The runtime binds self to the current receiver.
+def on_player_died():
+    self.lives -= 1
+    if self.lives > 0:
+        level.restart()
+    else:
+        game.load_level("Game Over")
+```
+
+Dispatch in FIFO order at the next simulation tick, with receivers in stable creation order. Snapshot recipients and simple payloads on send. Drop deleted targets and stale level generations. New sends wait for the following tick. Stop and explain event storms with a trace and a bounded backlog. Resolve competing transitions once per tick. Trigger collision entry once per contact. Test ordering, level changes, missing listeners and cycles. Compile shared code once and keep each receiver's state isolated.
+
+## Runtime boundaries and scale
+
+React and TypeScript own editor tools, commands and inspectors. Rust owns portable fixed-step simulation and spatial queries. WebAssembly is a browser adapter. Pass input and compact batches of visible transforms across that boundary. Avoid a React node, Python callback or physics body for every decorative tile. Use sparse chunks, cached atlases, indexed listeners and sleeping distant actors where semantics allow. Timers and explicitly global events must still work offscreen. Load levels and art on demand.
+
+Target 60 Hz on an approximately three-year-old iPad. Track cold and warm startup, input latency, p95 frame time, visible and total objects, resident assets, memory pressure and restart time. Test sparse worlds up to 100,000 placements, a dense visible group, Python fan-out and repeated level switches separately. These are workloads, never project caps. Report what each test actually simulates. Fixed-step catch-up must be bounded after backgrounding. A desktop browser run cannot certify tablet performance.
+
+Compare MicroPython WASM and Pyodide on the same scripts before adopting one. Measure compatibility, payload, cold start, memory and event throughput. Batch Python events. Avoid per-frame interpreter work for idle objects. Provide a small allowlisted API with typed data. Run scripts in a terminable worker inside an isolated, network-restricted execution context without privileged browser bindings. Workers alone can access storage and network. Limit resources, validate messages, terminate runaway code and restore a playable snapshot. Never execute imported Python automatically.
+
+## Durable projects
+
+Separate design, play session and saved progress. Use a versioned JSON manifest with stable IDs and relative asset references. Bundle manifest, UTF-8 Python files and original assets in a .gamestudio ZIP. Bound decompression and reject unsafe paths, unsupported versions or broken references before importing a new copy. Test round trips and migrations against fixtures.
+
+Commit autosaves atomically in IndexedDB. Keep previous known-good snapshots, request persistent storage where available and visibly report quota failures. Never claim a successful save without transaction completion. Safari may evict data. Offer explicit export to Files and import on every platform. Where filesystem handles are supported, reopen with permission, detect competing edits and preserve both versions on conflict. Keep storage adapters independent of a future sync provider. Cache app assets for offline use separately from projects.

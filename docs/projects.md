@@ -18,7 +18,7 @@ Use a folder synced by the operating system if you want an off-device copy. Befo
 
 Export game creates a playable HTML file with the project, Rust engine, interpreter and artwork embedded. It starts only after Play game. Only open shared HTML files from trusted sources. Some mobile file viewers block scripts. Use Safari and the web editor with project import on those devices.
 
-Install the site from the browser or choose Share → Add to Home Screen in Safari. Open it online first and check Files for offline readiness. Only app files are precached. Close other Studio tabs and reopen to pick up a waiting update. Projects stay in IndexedDB, separate from the app cache. Each PR, device and browser has its own local projects.
+Install the site from the browser or choose Share → Add to Home Screen in Safari. Open it online first and check Files for offline readiness. Only app files are precached. The browser checks each file against the build before installing an update. A partial deployment leaves the previous app available. Reopen online to retry. Close other Studio tabs and reopen to pick up a waiting update. Projects stay in IndexedDB, separate from the app cache. Each PR, device and browser has its own local projects.
 
 ## Back up to iCloud Drive
 

@@ -9,7 +9,9 @@
 }
 .paintGrid {
   position: relative;
-  background: repeating-conic-gradient(#f5f4fa 0 25%, #dddbe9 0 50%) 0 / 8.333333% 8.333333%;
+  background:
+    repeating-conic-gradient(#f5f4fa 0 25%, #dddbe9 0 50%) 0 / calc(2 * var(--cell-width))
+    calc(2 * var(--cell-height));
   outline: 1px solid #dbd3e8;
   margin: auto;
   width: 100%;

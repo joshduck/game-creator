@@ -37,7 +37,7 @@ import {
 } from "lucide-react";
 import { Fragment, lazy, type PointerEvent, Suspense, useEffect, useRef, useState } from "react";
 import { Player, type Report } from "../runtime/Player";
-import { blocks, image } from "./art";
+import { image } from "./art";
 import { Backdrops } from "./Backdrops";
 import { Behaviors } from "./Behaviors";
 import { partsOf, settingsOf } from "./behaviors";
@@ -47,6 +47,7 @@ import { Inspector, PythonButton, Section, TypeSummary } from "./Inspector";
 import {
   type Art,
   artNames,
+  builtinTile,
   cell,
   copyName,
   createItem,
@@ -55,13 +56,15 @@ import {
   type Item,
   type Level,
   nextNumber,
-  tiles,
+  type Tile,
+  tileSettings,
   uid,
 } from "./model";
 import { matchesObject, ObjectLibrary } from "./ObjectLibrary";
-import { Pixel } from "./Pixel";
+import { type Drawing, Pixel } from "./Pixel";
 import { ProjectSettings } from "./ProjectSettings";
 import { RunLog } from "./RunLog";
+import { TilePalette, TileSettings, tileDrawing } from "./Tiles";
 import { Field, Properties, Thumb } from "./ui";
 import { useProject } from "./useProject";
 import "./editor.css";
@@ -107,7 +110,7 @@ export function Editor() {
   const [view, switchTo] = useState<View>("Canvas");
   const [lastRun, report] = useState<Report>();
   const [dirty, mark] = useState(false);
-  const [art, setArt] = useState<Definition>();
+  const [art, setArt] = useState<Drawing>();
   const [hasOpenedCode, showCode] = useState(false);
   const [line, jumpTo] = useState(0);
   const [playing, play] = useState("");
@@ -159,6 +162,19 @@ export function Editor() {
   }, [history?.game, levelId]);
   if (!history) return <div className="loading">Opening Game Studio…</div>;
   const { game } = history;
+  // Undoing tile creation must never leave a brush pointing at a missing tile.
+  const activeTool =
+    tool !== "Select" &&
+    tool !== "Erase" &&
+    tool !== "Hand" &&
+    !builtinTile(tool) &&
+    !game.tileTypes?.[tool]
+      ? "Select"
+      : tool;
+  const tile =
+    activeTool === "Select" || activeTool === "Hand" || activeTool === "Erase"
+      ? undefined
+      : activeTool;
   const currentLevel = game.levels.find((l) => l.id === levelId) ?? game.levels[0];
   if (!currentLevel) return null;
   const level = currentLevel;
@@ -195,8 +211,8 @@ export function Editor() {
     jumpTo(n);
     switchTo("Python");
   }
-  function draw(next: Definition) {
-    if (art?.id !== next.id) {
+  function draw(next: Drawing) {
+    if (art?.id !== next.id || (!dirty && view !== "Pixels")) {
       if (dirty && !confirm("Replace your unfinished drawing? Cancel to keep editing it."))
         return false;
       mark(false);
@@ -205,13 +221,20 @@ export function Editor() {
     switchTo("Pixels");
     return true;
   }
+  function drawTile(source?: Tile, copy = false) {
+    draw(tileDrawing(game, source, copy));
+  }
+  function pickTile(id: Tile) {
+    activate(id);
+    switchTo("Canvas");
+  }
   const switchView = (next: View) => {
     if (view === next) return;
     if (next === "Python") code(owner.id);
     else if (next === "Pixels") {
-      draw(
-        dirty && art ? art : def && !["Label", "Button"].includes(def.behavior) ? def : blankArt(),
-      );
+      if (dirty && art) draw(art);
+      else if (panel === "Map") drawTile(tile);
+      else draw(def && !["Label", "Button"].includes(def.behavior) ? def : blankArt());
     } else switchTo(next);
   };
   function filesMenu() {
@@ -274,7 +297,7 @@ export function Editor() {
     if (view !== "Python" || p === "Map" || p === "Backdrops") switchTo("Canvas");
 
     search("");
-    activate("Select");
+    activate(p === "Map" ? "Grass" : "Select");
   }
   function addLevel() {
     const next = emptyLevel("Level " + (game.levels.length + 1));
@@ -684,24 +707,12 @@ export function Editor() {
               </>
             )}
             {panel === "Map" && (
-              <>
-                <p>Choose a tile and paint across the level.</p>
-                <div className="catalog">
-                  {tiles.map((tile) => (
-                    <button
-                      type="button"
-                      key={tile}
-                      aria-pressed={tool === tile}
-                      onClick={() => activate(tile)}
-                    >
-                      <span>
-                        <Thumb img={blocks[tile]} />
-                      </span>
-                      {tile}
-                    </button>
-                  ))}
-                </div>
-              </>
+              <TilePalette
+                game={game}
+                selected={view === "Pixels" && art && "tile" in art ? art.id : tile}
+                draw={drawTile}
+                select={pickTile}
+              />
             )}
             {panel === "Backdrops" && (
               <Backdrops key={lid} game={game} level={level} change={change} />
@@ -775,7 +786,7 @@ export function Editor() {
                       name + " (" + (name === "Select" ? "V" : name === "Hand" ? "H" : "E") + ")"
                     }
                     aria-label={name}
-                    aria-pressed={!brush && tool === name}
+                    aria-pressed={!brush && activeTool === name}
                     className="plain square"
                     onClick={() => activate(name)}
                   >
@@ -842,14 +853,21 @@ export function Editor() {
           {art && (
             <div className="mode pixelMode" hidden={view !== "Pixels"}>
               <div className="artHeader">
-                <strong>{art.name}</strong>
-                <button type="button" className="soft" onClick={() => draw(blankArt())}>
+                <strong>
+                  {"tile" in art ? "Tile · " : ""}
+                  {art.name}
+                </strong>
+                <button
+                  type="button"
+                  className="soft"
+                  onClick={() => ("tile" in art ? drawTile() : draw(blankArt()))}
+                >
                   <Plus size={17} />
                   New
                 </button>
                 <span>
                   {dirty
-                    ? "Draft · Save artwork to use in Play"
+                    ? "Draft · Save to use in Play"
                     : "Draw one pixel at a time or fill a shape."}
                 </span>
                 <button
@@ -870,7 +888,24 @@ export function Editor() {
                 object={art}
                 active={view === "Pixels"}
                 mark={mark}
-                save={(next) => {
+                save={(data) => {
+                  if ("tile" in art) {
+                    edit((g) => {
+                      g.tileTypes ??= {};
+                      const current = g.tileTypes[art.id];
+                      g.tileTypes[art.id] = {
+                        collision: current?.collision ?? art.collision,
+                        name: data.name === art.name && current ? current.name : data.name,
+                        pixels: data.pixels,
+                      };
+                    });
+                    mark(false);
+                    setArt(undefined);
+                    setPanel("Map");
+                    pickTile(art.id);
+                    return;
+                  }
+                  const next = { ...art, ...data };
                   const isNew = !game.objects[next.id];
                   edit((g) => {
                     const current = g.objects[next.id];
@@ -902,7 +937,8 @@ export function Editor() {
                     key={lid}
                     game={game}
                     level={level}
-                    tool={tool}
+                    tool={activeTool}
+                    pickTile={panel === "Map" ? pickTile : undefined}
                     brush={brush}
                     selected={selection}
                     grid={grid}
@@ -972,7 +1008,7 @@ export function Editor() {
               <span>
                 {brush
                   ? "Tap to place " + game.objects[brush]?.name
-                  : tool === "Select"
+                  : activeTool === "Select"
                     ? item
                       ? "Drag to move"
                       : selected && editingType && def
@@ -981,12 +1017,14 @@ export function Editor() {
                           ? level.width + " × " + level.height + " pixels · 16 × 16 grid"
                           : panel === "Game"
                             ? game.levels.length + (game.levels.length === 1 ? " level" : " levels")
-                            : "Choose an object, then tap the level"
+                            : panel === "Map"
+                              ? "Tap a painted tile to pick it up"
+                              : "Choose an object, then tap the level"
                     : tool === "Hand"
                       ? "Drag to pan"
                       : tool === "Erase"
                         ? "Tap to remove"
-                        : "Drag to paint " + tool}
+                        : "Drag to paint " + (tile && tileSettings(game, tile).name)}
               </span>
               <div className="zoom">
                 <button
@@ -1018,6 +1056,16 @@ export function Editor() {
             </div>
           </main>
         </div>
+        {view === "Canvas" && panel === "Map" && tile && (
+          <TileSettings
+            key={tile}
+            id={tile}
+            edit={edit}
+            game={game}
+            select={pickTile}
+            draw={drawTile}
+          />
+        )}
         {(view === "Python" || (view === "Canvas" && (panel === "Levels" || panel === "Game"))) &&
           !def && (
             <ProjectSettings

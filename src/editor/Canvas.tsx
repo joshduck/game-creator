@@ -26,6 +26,7 @@ type Props = {
   setCam: (x: number) => void;
   setZoom: (z: number) => void;
   select: (id: string) => void;
+  pickTile?: (tile: Tile) => void;
   place: (id: string, x: number, y: number) => void;
   update: (change: (l: Level) => void) => void;
 };
@@ -44,6 +45,7 @@ export function Canvas({
   setCam,
   setZoom,
   select,
+  pickTile,
   place,
   update,
 }: Props) {
@@ -77,11 +79,21 @@ export function Canvas({
       if (tile) ground[key] = tile;
       else delete ground[key];
     }
-    terrain(g, { ...level, ground }, cam, top);
+    terrain(g, game, { ...level, ground }, cam, top);
     // Anchor the editing grid to the terrain. Paint objects last to keep their pixels clear.
     g.save();
     const sky = (level.backdrop ?? presets[level.theme]).sky;
-    g.fillStyle = ["Orbit", "Night", "Storm"].includes(sky) ? "#edeaff" : "#281747";
+    g.fillStyle = [
+      "Orbit",
+      "Night",
+      "Storm",
+      "Deep space",
+      "Cavern",
+      "Embers",
+      "Afterglow",
+    ].includes(sky)
+      ? "#edeaff"
+      : "#281747";
     g.globalAlpha = grid ? 0.21 : 0.095;
     for (let y = -(top % 16); y < 216; y += 16) g.fillRect(0, y, 384, 1);
     for (let x = -(cam % 16); x < 384; x += 16) g.fillRect(x, 0, 1, 216);
@@ -155,7 +167,7 @@ export function Canvas({
       scroll.current = zoom === 100 ? { x: 0, y: 0 } : offset;
       return;
     }
-    const item = hit(x, y);
+    const item = pickTile && tool === "Erase" ? undefined : hit(x, y);
     // Tapping a visible copy of the chosen type selects it without placing a duplicate.
     if (brush && item?.object !== brush) return;
     if (tool === "Select") {
@@ -210,6 +222,10 @@ export function Canvas({
             item.y = move.y;
           }
         });
+      } else if (tool === "Select" && pickTile) {
+        const { x, y } = coords(e.currentTarget, e.clientX, e.clientY);
+        const tile = level.ground[cell(x + cam, y + top)];
+        if (tile) pickTile(tile);
       } else if (Object.keys(stroke).length)
         update((l) => {
           for (const [key, tile] of Object.entries(stroke)) {

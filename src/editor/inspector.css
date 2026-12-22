@@ -337,3 +337,48 @@
 .inspectorActions .fullWidth {
   grid-column: 1 / -1;
 }
+
+.tileOptions {
+  display: grid;
+  gap: 8px;
+}
+.tileOptions button.plain {
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  padding: 10px;
+  border: 1px solid var(--line);
+}
+.tileOptions span {
+  font-weight: 500;
+  font-size: 14px;
+  color: #514969;
+  line-height: 1.35;
+}
+.tileOptions button[aria-pressed="true"] {
+  border-color: var(--purple);
+  background: #f1eeff;
+  color: #5530bd;
+}
+.tilePreview {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+.tilePreview canvas {
+  width: 64px;
+  height: 64px;
+}
+.tilePalette {
+  grid-auto-rows: max-content;
+}
+
+.tileOptions {
+  margin-bottom: 10px;
+}
+.inspector[aria-label="Tile settings"] .identityFields p {
+  margin-top: 10px;
+}
+.tilePreview canvas.flipbook {
+  border-radius: 0;
+}

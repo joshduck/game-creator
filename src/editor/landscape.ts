@@ -1,12 +1,40 @@
 import { brushes } from "../pack/ink";
+import { paintPackLayer, scenePack } from "../pack/scenes";
 import { peaks, sky, surface, woods } from "../scene";
 import type { Level, Theme } from "./model";
 
-export const skies = ["Day", "Amber", "Night", "Orbit", "Storm", "Glacier", "Blank"] as const;
-export const distant = ["Peaks", "Mesa", "City", "Islands", "Citadel", "None"] as const;
-export const nearby = ["Pines", "Ocean", "Canyon", "Rooftops", "Spikes", "None"] as const;
+const scenes = Object.values(scenePack);
+export const skies = [
+  "Day",
+  "Amber",
+  "Night",
+  "Orbit",
+  "Storm",
+  "Glacier",
+  ...scenes.map((s) => s.sky),
+  "Blank",
+] as const;
+export const distant = [
+  "Peaks",
+  "Mesa",
+  "City",
+  "Islands",
+  "Citadel",
+  ...scenes.map((s) => s.far),
+  "None",
+] as const;
+export const nearby = [
+  "Pines",
+  "Ocean",
+  "Canyon",
+  "Rooftops",
+  "Spikes",
+  ...scenes.map((s) => s.near),
+  "None",
+] as const;
 export type Layers = NonNullable<Level["backdrop"]>;
 export const presets: Record<Theme, Pick<Layers, "sky" | "far" | "near">> = {
+  ...scenePack,
   Meadow: { sky: "Day", far: "Peaks", near: "Pines" },
   Sunset: { sky: "Amber", far: "Peaks", near: "Pines" },
   Twilight: { sky: "Night", far: "Peaks", near: "Pines" },
@@ -29,7 +57,9 @@ function layer(name: string) {
         : name === "Day"
           ? sky()
           : surface(384, 216, (g) => {
-              const { r, l, o, p, shine } = brushes(g);
+              const brush = brushes(g);
+              if (paintPackLayer(name, brush)) return;
+              const { r, l, o, p, shine } = brush;
               const palettes: Record<string, string[]> = {
                 Night: [
                   "#131736",

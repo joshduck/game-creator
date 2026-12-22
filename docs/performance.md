@@ -19,9 +19,9 @@ Run `node scripts/bench-python.mjs` on a quiet machine. An optional file argumen
 
 On a shared AMD EPYC 9V74 cloud machine running Node 24.22.3, three alternating runs against the code before indexing listeners and the revised code gave the following median of each run’s p95 values.
 
-| Listening objects | Before | Indexed and batched |
-| --- | --- | --- |
-| 4 | 2.76 ms | 0.66 ms |
-| 400 | 5.79 ms | 4.06 ms |
+| Listening objects | Before  | Indexed and batched |
+| ----------------- | ------- | ------------------- |
+| 4                 | 2.76 ms | 0.66 ms             |
+| 400               | 5.79 ms | 4.06 ms             |
 
 Individual runs varied, including a 4.88 ms p95 for four listeners after indexing. Repeat on the intended iPad before making frame budget assumptions.

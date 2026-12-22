@@ -57,6 +57,6 @@ test("browse a new family, keep its native grid and recover animation frames", a
   await b("Save artwork").click();
   await expect(page.locator(".saved")).toHaveText("Saved");
   await page.reload();
-  await page.getByPlaceholder("Search objects").fill("Wizard");
+  await expect(page.getByPlaceholder("Search objects")).toHaveCount(0);
   expect(await b("Wizard").locator("canvas").evaluate(pixels)).toEqual(data);
 });

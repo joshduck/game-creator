@@ -1,11 +1,10 @@
 import { Plus, X } from "lucide-react";
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import {
+  applyPropertyConventions,
   type Definition,
   type Game,
   type Level,
-  linkedProperty,
-  type PropertyOptions,
   type Props,
 } from "./model";
 import type { Edit } from "./useProject";
@@ -118,7 +117,7 @@ export function Properties({
                 change={(v) => change({ ...(values ?? defaults), [name]: v })}
               />
             )}
-            {scope && (canShow(scope) || scope.propertySettings?.[name]) && name !== "target" && (
+            {scope && name !== "target" && (
               <button
                 type="button"
                 className="soft propertyEdit"
@@ -165,10 +164,8 @@ export function Properties({
 }
 
 type Owner = Game | Level | Definition;
-const canShow = (scope: Owner) =>
-  !("behavior" in scope) || scope.behavior === "Player" || scope.behavior === "Explorer";
 const reserved = new Set(
-  "send broadcast fly after has_behavior add_behavior remove_behavior run_behavior pause_patrol resume_patrol touching finish show_message jump destroy name id x y load_level play_sound restart spawn True False None class def if for while return in and as assert async await break continue del elif else except finally from global import is lambda nonlocal not or pass raise try with yield".split(
+  "send broadcast fly after every cancel_timer set_velocity has_behavior add_behavior remove_behavior run_behavior pause_patrol resume_patrol touching finish show_message jump destroy name id x y load_level play_sound restart spawn True False None class def if for while return in and as assert async await break continue del elif else except finally from global import is lambda nonlocal not or pass raise try with yield".split(
     " ",
   ),
 );
@@ -186,16 +183,18 @@ function PropertyDialog({
 }) {
   const valueId = useId();
   const start = scope.props[current];
-  const old = scope.propertySettings?.[current];
   const [name, rename] = useState(current);
   const [type, chooseType] = useState<string>(current ? typeof start : "number");
-  const [show, setShow] = useState(old?.label !== undefined);
   const [error, explain] = useState("");
   const root = "levels" in scope ? "game" : "items" in scope ? "level" : "self";
-  const link =
-    root === "game" ? "reward" : root === "self" && canShow(scope) ? "damage" : undefined;
-  const linked = link && linkedProperty(scope, link);
-  const demo = type === "number" ? "gems" : type === "string" ? "pet_name" : "has_key";
+  const demo =
+    type === "number"
+      ? root === "game"
+        ? "stars"
+        : "speed_boost"
+      : type === "string"
+        ? "pet_name"
+        : "has_key";
   function submit(form: HTMLFormElement) {
     if (!current) {
       if (!/^[A-Za-z][A-Za-z0-9_]*$/.test(name))
@@ -211,19 +210,12 @@ function PropertyDialog({
     const value =
       type === "number" ? Number(initial) : type === "string" ? String(initial) : initial === "yes";
     if (typeof value === "number" && !Number.isFinite(value)) return explain("Enter a number.");
-    const option: PropertyOptions = {};
-    if (show) option.label = String(fields.get("label") ?? "").trim() || name;
-    if (type === "number" && link && fields.has("link")) option.change = link;
     edit((g) => {
       const owner =
         g.id === scope.id ? g : (g.objects[scope.id] ?? g.levels.find((l) => l.id === scope.id));
       if (!owner) return;
       owner.props[name] = value;
-      owner.propertySettings ??= {};
-      const settings = owner.propertySettings;
-      if (option.change && linked && settings[linked]) delete settings[linked].change;
-      if (option.label !== undefined || option.change) settings[name] = option;
-      else delete settings[name];
+      if (!current && owner === g && g.scriptVersion !== 5) applyPropertyConventions(g, name);
     });
     close();
   }
@@ -295,39 +287,11 @@ function PropertyDialog({
             )}
           </label>
         </div>
-        {canShow(scope) && (
-          <>
-            <label className="checkRow">
-              <input type="checkbox" checked={show} onChange={(e) => setShow(e.target.checked)} />
-              Show during play
-            </label>
-            {show && (
-              <label>
-                Label or symbol
-                <input
-                  name="label"
-                  maxLength={32}
-                  defaultValue={old?.label}
-                  placeholder={name || demo}
-                />
-              </label>
-            )}
-            {link && type === "number" && (
-              <>
-                <label className="checkRow">
-                  <input name="link" type="checkbox" defaultChecked={old?.change === link} />
-                  {link === "damage"
-                    ? "Lose 1 on a hazard and end the game at 0"
-                    : "Add points from objects with Collect"}
-                </label>
-                {linked && linked !== current && (
-                  <small>
-                    If you turn this on, {name || demo} will change instead of {linked}.
-                  </small>
-                )}
-              </>
-            )}
-          </>
+        {root === "game" && type === "number" && (
+          <small>
+            Use <code>stars</code> to count points from Collect, or <code>shields</code> for
+            protection. Both appear during play. Other names are yours to use in Python.
+          </small>
         )}
         {error && <p role="alert">{error}</p>}
         <div className="formActions">

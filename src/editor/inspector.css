@@ -322,9 +322,16 @@
   display: block;
 }
 .inspector .eventLink {
-  gap: 4px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 4px;
 }
 .inspector .eventLink code {
+  grid-column: 1 / -1;
+  width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   font-size: 13px;
   font-weight: 600;
   color: #135749;

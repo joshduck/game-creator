@@ -20,7 +20,7 @@ export function eventCode(name: Trigger) {
     key_release: 'log("Released", key)',
     screen_tap: 'log("Tapped", x, y)',
     tap: 'play_sound("collect")',
-    message: "log(message, value)",
+    message: 'if message == "hello":\n        log(message, value)',
     second: 'log("Tick")',
     start: 'log("Ready", self.name)',
     edge: 'log("Reached the", side, "edge")',
@@ -44,16 +44,11 @@ const common: Method[] = [
     "Send a message to this object, level or game. Its on_message event receives the name and value.",
   ],
   ["broadcast", 'broadcast("party")', "Send a message to objects in this level."],
-  ["play_sound", 'play_sound("win")', "Pick a sound and play it once."],
-  [
-    "after",
-    'after(2, "alarm")',
-    "Wait 2 seconds, then run on_alarm(). Change the name and time to match your event.",
-  ],
+  ["after", 'after(2, "alarm")', "Wait 2 seconds, then send alarm to my on_message event once."],
   [
     "every",
     'every(0.5, "drop")',
-    "Run on_drop() every half second. Start this once in on_start(). Using the same name restarts the timer.",
+    "Send drop to my on_message event every half second. Start once in on_start. Reusing the same name restarts the timer.",
   ],
   [
     "cancel_timer",
@@ -64,7 +59,6 @@ const common: Method[] = [
   ["load_level", 'load_level("Next")', "Open the next level or use its name."],
   ["restart", "restart()", "Start this level again."],
   ["finish", "finish()", "Stop the game. Use show_message first to show a result."],
-  ["show_message", 'show_message("Ready!")', "Show text for 3 seconds while play continues."],
 ];
 const actor: Method[] = [
   ["touching", 'touching("Door")', "True if I’m touching an object with this name."],
@@ -78,6 +72,7 @@ const moving: Method[] = [
   ],
 ];
 const helpers: Method[] = [
+  ["show_message", 'show_message("Ready!")', "Show text for 3 seconds while play continues."],
   ["play_sound", 'play_sound("win")', "Pick a sound and play it once."],
   ["log", 'log("Hello")', "Write a clue in the Log. Open What happened? during play to see it."],
   ["is_pressed", 'is_pressed("right")', "True while that control is held down."],
@@ -91,8 +86,8 @@ const fieldTips: Record<string, string> = {
   range: "How far I walk from my starting point before turning back.",
   jump_strength: "A bigger number makes me jump higher.",
   power: "A bigger number bounces the player higher.",
-  points: "How much to add when picked up. In Game, link a number to Collect.",
-  healing: "How much the player gets back when picking this up.",
+  points: "How much to add to game.stars when picked up.",
+  healing: "How much to add to game.shields when picked up.",
   persistent: "Keep my values when I enter another level.",
   target: "Which level to open. Next follows the list in Levels.",
   width: "How many pixels wide.",
@@ -148,7 +143,7 @@ export function suggestions(
       ["level", level.name],
       ...(player ? [["player", player.name]] : []),
     ];
-    if (/def on_collision\(other\)/.test(before))
+    if (/def on_collision\((?:self,\s*)?other\)/.test(before))
       names.push(["other", "The object that touched me"]);
     return [
       ...names.map(([name, title]) => ({ label: name ?? "", type: "variable", detail: title })),

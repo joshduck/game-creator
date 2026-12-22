@@ -33,23 +33,21 @@ test("a blank game becomes playable from its objects and earns a Python jump bon
   await press("Game");
   await expect(page.getByText("Counters", { exact: true })).toHaveCount(0);
   await press("Add property");
-  await page.getByLabel("Property name").fill("gems");
-  await page.getByLabel("Show during play").check();
-  await page.getByLabel("Label or symbol").fill("◆");
-  await page.getByLabel("Add points from objects").check();
+  await page.getByLabel("Property name").fill("stars");
+  await expect(page.getByRole("dialog").getByRole("checkbox")).toHaveCount(0);
   await press("Create property");
   await press("Objects");
   await press("Cat");
   await press("Python");
   await expect(page.locator(".scriptTitle")).toHaveText("Cat");
   await addEvent(page, "jump");
-  await expect(page.locator(".cm-content")).toContainText("on_jump()");
-  await writeScript(page, "def on_jump():\n    game.gems += 2");
+  await expect(page.locator(".cm-content")).toContainText("on_jump(self)");
+  await writeScript(page, "def on_jump(self):\n    game.stars += 2");
   await press("Run");
-  await expect(page.locator(".hud")).toContainText("◆ 0");
+  await expect(page.locator(".hud")).toContainText("★ 0");
   await expect(async () => {
     await press("jump");
-    await expect(page.locator(".hud")).toContainText("◆ 2", { timeout: 300 });
+    await expect(page.locator(".hud")).toContainText("★ 2", { timeout: 300 });
   }).toPass({ timeout: 10000 });
   await press("Stop");
   await press("Canvas");
@@ -63,15 +61,13 @@ test("control preferences survive a reload and keep directions in order", async 
   await page.getByText("Touch controls", { exact: true }).click();
   for (const name of ["Move buttons on the right", "Bigger buttons"])
     await page.getByLabel(name).check();
-  await b("Objects").click();
-  await b("Cat").click();
-  await b("Edit property hearts").click();
-  await page.getByLabel("Show during play").uncheck();
+  await b("Edit property shields").click();
+  await page.getByLabel("Starting value").fill("8");
   await b("Save property").click();
   await expect(page.locator(".saved")).toHaveText("Saved");
   await page.reload();
   await b("Play").click();
-  await expect(page.locator(".hud")).toHaveText("★ 0");
+  await expect(page.locator(".hud")).toContainText("Shields 8");
   const [left, right, jump] = await Promise.all(
     ["left", "right", "jump"].map((name) => b(name).boundingBox()),
   );

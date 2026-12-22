@@ -18,6 +18,7 @@ trace = []
 compiled = {}
 held = ()
 behavior_defaults = {}
+version = 1
 
 
 def emit(*parts):
@@ -35,6 +36,8 @@ class Receiver:
     def __getattr__(self, key):
         if key in ("add_behavior", "remove_behavior", "has_behavior", "run_behavior"):
             raise AttributeError("Choose Add behaviour in this object’s settings.")
+        if key in ("show_message", "play_sound"):
+            raise AttributeError("Use " + key + "() on its own, without a dot")
         if key in self._props:
             return self._props[key]
         raise AttributeError(self.name + " has no property " + key)
@@ -74,26 +77,69 @@ class Receiver:
         self._props["vx"], self._props["vy"] = vx, vy
         emit("set_velocity", self._id, vx, vy)
 
-    def every(self, seconds, event):
-        if type(seconds) not in (int, float) or seconds <= 0:
-            raise ValueError("Use a positive number of seconds, like 0.5")
-        if not isinstance(event, str) or not event:
-            raise ValueError('Give the timer a name, like self.every(2, "drop")')
-        if "on_" + event not in spaces.get(self._id, {}):
-            raise ValueError("Add def on_" + event + "(): to " + self.name + " for this timer")
-        emit("every", self._id, seconds, event)
+    def every(self, seconds, message):
+        schedule(self, seconds, message, "every")
 
     def cancel_timer(self, event):
         if not isinstance(event, str):
             raise ValueError('Use the timer name, like self.cancel_timer("drop")')
         emit("cancel_timer", self._id, event)
 
-    def after(self, seconds, event):
-        emit("after", self._id, seconds, event)
+    def after(self, seconds, message):
+        schedule(self, seconds, message, "after")
 
     def finish(self):
         emit("finish", self._id)
 
+    def send(self, message, *values):
+        if "on_message" in spaces.get(self._id, {}):
+            enqueue((self,), message, values)
+
+    def broadcast(self, message, *values):
+        listeners = subscriptions.get("message", ())
+        if listeners:
+            enqueue(listeners, message, values)
+
+    def destroy(self):
+        emit("destroy", self._id)
+
+    def jump(self, power=None):
+        if self._kind != "Player":
+            raise ValueError("Add the Player behavior to jump")
+        emit("jump", self._id, power or self._props.get("jump_strength", 330))
+
+    def load_level(self, name):
+        emit("load", self._id, name)
+
+    def restart(self):
+        emit("restart", self._id)
+
+    def spawn(self, name, x, y):
+        emit("spawn", self._id, name, x, y)
+
+
+def schedule(obj, seconds, message, operation):
+    if type(seconds) not in (int, float) or seconds <= 0:
+        raise ValueError("Use a positive number of seconds, like 0.5")
+    if not isinstance(message, str) or not message:
+        raise ValueError('Give the timer a message, like self.every(2, "drop")')
+    scope = spaces.get(obj._id, {})
+    if "on_message" not in scope and (version >= 5 or "on_" + message not in scope):
+        raise ValueError("Add def on_message(self, message, value): to " + obj.name + ' to receive "' + message + '"')
+    emit(operation, obj._id, seconds, message)
+
+
+def play_sound(sound):
+    emit("sound", current._id, sound)
+
+
+def show_message(text):
+    if not isinstance(text, str):
+        raise ValueError('Use text, like show_message("Ready!")')
+    emit("show_message", current._id, text[:120])
+
+
+class LegacyEvents(Receiver):
     def show_message(self, text):
         if not isinstance(text, str):
             raise ValueError('Use text, like game.show_message("Ready!")')
@@ -116,26 +162,9 @@ class Receiver:
     def play_sound(self, sound):
         emit("sound", self._id, sound)
 
-    def destroy(self):
-        emit("destroy", self._id)
-
-    def jump(self, power=None):
-        if self._kind != "Player":
-            raise ValueError("Add the Player behavior to jump")
-        emit("jump", self._id, power or self._props.get("jump_strength", 330))
-
-    def load_level(self, name):
-        emit("load", self._id, name)
-
-    def restart(self):
-        emit("restart", self._id)
-
-    def spawn(self, name, x, y):
-        emit("spawn", self._id, name, x, y)
-
 
 # Existing saves can still run the original call without rewriting their Python.
-class LegacyBehaviorReceiver(Receiver):
+class LegacyBehaviorReceiver(LegacyEvents):
     def has_behavior(self, name):
         return name in self._parts
 
@@ -174,12 +203,14 @@ def log(*values):
 
 def enqueue(receivers, event, values):
     global queued
+    if not isinstance(event, str) or not event:
+        raise ValueError('Give your message a name, like game.send("ready")')
     queued += len(receivers)
     if queued > 512:
         raise ValueError("Too many messages at once")
     # An independent update starts at zero. Count replies in one chain.
     if depth >= 120:
-        raise ValueError("A message keeps triggering itself. Check on_" + event)
+        raise ValueError('A message keeps triggering itself. Check on_message for "' + event + '"')
     for value in values:
         if type(value) not in (int, float, str, bool):
             raise ValueError("Send a number, text, True or False")
@@ -199,7 +230,13 @@ def handle(obj, event, args, sender=None, hops=0, origin=None):
     space = spaces.get(obj._id)
     if not space:
         return
-    message = sender is not None and "on_message" in space
+    timer = sender is None and event == "@timer"
+    if timer:
+        event, args = args[0], ()
+    # Player messages are data, never names of functions to invoke.
+    message = timer or sender is not None
+    if message and version < 5:
+        message = "on_message" in space and (not timer or "on_" + event not in space)
     handler = space.get("on_message" if message else "on_" + event)
     if handler:
         # Host events have positive identifiers. Messages and updates begin
@@ -209,18 +246,20 @@ def handle(obj, event, args, sender=None, hops=0, origin=None):
             origin = local_cause
         cause = origin
         current, depth = obj, hops
-        if sender is not None or event != "update":
+        if message or sender is not None or event != "update":
             trace.append((obj._id, event, args, sender, message, cause))
         if message:
             value = args if len(args) > 1 else (args[0] if args else None)
-            handler(event, value)
+            args = (event, value)
+        if version >= 5 or ("on_message" if message else "on_" + event) in space.get("_explicit", ()):
+            handler(obj, *args)
         else:
             handler(*args)
         current, depth, cause = None, 0, 0
 
 
 def advance(raw):
-    global pending, queued, commands, trace, spaces, nodes, updates, compiled
+    global pending, queued, commands, trace, spaces, nodes, updates, compiled, version
     global subscriptions, current, depth, held, behavior_defaults, local_cause, cause
     commands, trace = [], []
     packet = json.loads(raw)
@@ -244,7 +283,14 @@ def advance(raw):
                 if listeners and removed in listeners:
                     listeners.remove(removed)
     version = packet.get("scriptVersion", 1)
-    receiver_type = Receiver if version >= 3 else LegacyBehaviorReceiver if version == 2 else LegacyReceiver
+    if version >= 5:
+        receiver_type = Receiver
+    elif version >= 3:
+        receiver_type = LegacyEvents
+    elif version == 2:
+        receiver_type = LegacyBehaviorReceiver
+    else:
+        receiver_type = LegacyReceiver
     created = []
     for record in packet["records"]:
         key = record[0]
@@ -263,7 +309,17 @@ def advance(raw):
     for node in created:
         key = node._id
         scope = {"self": node, "game": game, "level": level, "player": player,
-                 "play_sound": node.play_sound, "is_pressed": is_pressed, "log": log}
+                 "play_sound": play_sound, "show_message": show_message,
+                 "is_pressed": is_pressed, "log": log}
+        if version < 5:
+            # A new event can be added to an older, unmodified project.
+            explicit = []
+            for line in node._source.split("\n"):
+                if line.startswith("def on_") and "(" in line:
+                    name, params = line[4:].split("(", 1)
+                    if params.split(",")[0].split(")")[0].strip() == "self":
+                        explicit.append(name.strip())
+            scope["_explicit"] = explicit
         spaces[key] = scope
         source_key = (node.name, node._source)
         if source_key not in compiled:
@@ -276,7 +332,7 @@ def advance(raw):
             updates.append(node)
         if node._kind not in ("Game", "Level"):
             for name in scope:
-                if name.startswith("on_"):
+                if name == "on_message" or (version < 5 and name.startswith("on_")):
                     subscriptions.setdefault(name[3:], []).append(node)
     inbox, pending, queued = pending, [], 0
     for receivers, event, values, sender, hops in inbox:

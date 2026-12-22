@@ -18,6 +18,7 @@ test("code search navigates to game, levels, classes, copies, and custom functio
 }) => {
   const { button, search, result, script, replace } = controls(page);
   await page.goto("/?starter=outpost");
+  await button("Game").click();
   await button("Python").click();
   await replace("def count_cells():\n    return game.cells");
   await search.fill("Security Bot 2 pause");
@@ -82,12 +83,12 @@ test("a new Patrol supplies speed immediately and can pause and resume", async (
   await page.goto("/?starter=outpost");
   await button("Security Bot").click();
   await button("Python").click();
-  await replace(`def on_start():
+  await replace(`def on_start(self):
     self.speed += 10
     self.pause_patrol()
     self.after(0.3, "walk")
 
-def on_walk():
+def on_message(self, message, value):
     self.resume_patrol()
     log("walking", self.speed)`);
   await button("Run").click();
@@ -108,7 +109,7 @@ test("collision suggestions include owners and origins from different configured
   await page.goto("/?starter=outpost");
   await button("Power Cell").click();
   await button("Python").click();
-  await replace("def on_collision(other):\n    ");
+  await replace("def on_collision(self, other):\n    ");
   await button("other.").click();
   const list = page.locator(".cm-tooltip-autocomplete");
   const range = list

@@ -3,18 +3,23 @@ import { addEvent, writeScript } from "./code";
 
 test("Tab and Shift+Tab indent one line or a group, even with suggestions", async ({ page }) => {
   await page.goto("/?starter=outpost");
+  await page.getByRole("button", { name: "Game", exact: true }).click();
   await page.getByRole("button", { name: "Python", exact: true }).click();
   const editor = page.locator(".cm-content");
   const lines = editor.locator(".cm-line");
-  await writeScript(page, "def on_start():\nlog(1)\nlog(2)");
+  await writeScript(page, "def on_start(self):\nlog(1)\nlog(2)");
   await page.keyboard.press("ControlOrMeta+Home");
   await page.keyboard.press("ArrowDown");
   await page.keyboard.press("ControlOrMeta+Shift+End");
   await page.keyboard.press("Tab");
-  expect(await lines.allTextContents()).toEqual(["def on_start():", "    log(1)", "    log(2)"]);
+  expect(await lines.allTextContents()).toEqual([
+    "def on_start(self):",
+    "    log(1)",
+    "    log(2)",
+  ]);
   await page.keyboard.press("Shift+Tab");
-  expect(await lines.allTextContents()).toEqual(["def on_start():", "log(1)", "log(2)"]);
-  await writeScript(page, "def on_start():\n");
+  expect(await lines.allTextContents()).toEqual(["def on_start(self):", "log(1)", "log(2)"]);
+  await writeScript(page, "def on_start(self):\n");
   await page.keyboard.type("game.");
   await expect(page.locator(".cm-tooltip-autocomplete")).toBeVisible();
   await page.keyboard.press("Tab");
@@ -27,15 +32,16 @@ test("live Python feedback finds syntax mistakes and clears after the fix withou
   page,
 }) => {
   await page.goto("/?starter=outpost");
+  await page.getByRole("button", { name: "Game", exact: true }).click();
   await page.getByRole("button", { name: "Python", exact: true }).click();
   const note = page.locator(".note");
   const mark = page.locator(".cm-lintRange-error");
   for (const [source, message, line] of [
-    ["def on_start()\n    log(1)", "Add a colon", 1],
-    ["def on_start():\nlog(2)", "Indent this line", 2],
-    ["def on_start():\n    log('hi)", "Close the text", 2],
-    ["def on_start():\n    if game.cells = 1:\n        pass", "Use ==", 2],
-    ["def on_start():\n    game.cells =", "Add a value", 2],
+    ["def on_start(self)\n    log(1)", "Add a colon", 1],
+    ["def on_start(self):\nlog(2)", "Indent this line", 2],
+    ["def on_start(self):\n    log('hi)", "Close the text", 2],
+    ["def on_start(self):\n    if game.cells = 1:\n        pass", "Use ==", 2],
+    ["def on_start(self):\n    game.cells =", "Add a value", 2],
   ] as const) {
     await writeScript(page, source);
     await expect(note).toContainText(message);
@@ -46,7 +52,10 @@ test("live Python feedback finds syntax mistakes and clears after the fix withou
       source.split("\n")[line - 1]?.trim() ?? "",
     );
   }
-  await writeScript(page, 'raise Exception("Never run on edit")\n\ndef on_start():\n    log(1)');
+  await writeScript(
+    page,
+    'raise Exception("Never run on edit")\n\ndef on_start(self):\n    log(1)',
+  );
   await page.waitForTimeout(750);
   await expect(mark).toHaveCount(0);
   await expect(note).toHaveCount(0);
@@ -74,7 +83,7 @@ test("properties, method search and event choices work together inside Python", 
   await b("Create property").click();
   await addEvent(page, "collision");
   await b("Add event").click();
-  await expect(page.locator(".reference .written code")).toHaveText("on_collision(other)");
+  await expect(page.locator(".reference .written code")).toHaveText("on_collision(self, other)");
   await page.locator(".written").click();
   await expect(page.locator(".cm-activeLine")).toContainText("on_collision");
   await page.keyboard.press("ControlOrMeta+Shift+f");

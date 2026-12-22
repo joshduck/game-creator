@@ -65,9 +65,6 @@ export function sudoku() {
   // Each square owns its value. The game checks the board when a square changes.
   game.code = `board = [0] * 16
 
-def on_clue(index, number):
-    board[index] = number
-
 def repeated(numbers):
     used = []
     for number in numbers:
@@ -91,7 +88,15 @@ def problem():
             return "Check a 2 x 2 box"
     return ""
 
-def on_edit(index, number):
+def on_message(self, message, value):
+    if message == "clue":
+        index, number = value
+        board[index] = number
+    elif message == "edit":
+        index, number = value
+        check_move(index, number)
+
+def check_move(index, number):
     board[index] = number
     error = problem()
     if error:
@@ -101,7 +106,7 @@ def on_edit(index, number):
         level.broadcast("hint", "Looking good!")
     else:
         play_sound("win")
-        game.show_message("Puzzle solved!")
+        show_message("Puzzle solved!")
         game.finish()`;
   actor(
     "Text",
@@ -117,10 +122,10 @@ def on_edit(index, number):
       fill: "#166f80",
       color: "#fcffff",
     },
-    `def on_start():
+    `def on_start(self):
     game.send("clue", self.slot, self.value)
 
-def on_tap():
+def on_tap(self):
     if self.fixed:
         level.broadcast("hint", "A locked clue")
         return
@@ -159,7 +164,7 @@ def on_tap():
     166,
     13,
     "#352969",
-    "def on_hint(message):\n    self.text = message",
+    'def on_message(self, message, value):\n    if message == "hint":\n        self.text = value',
   );
   return game;
 }
@@ -169,23 +174,29 @@ export function signals() {
   game.props = { step: 0 };
   game.code = `sequence = ["Z", "X", "X", "Z", "X"]
 
-def on_show():
+def on_message(self, message, value):
+    if message == "show":
+        show_pattern()
+    elif message == "answer":
+        check_answer(value)
+
+def show_pattern():
     level.broadcast("pattern", "     ".join(sequence))
     level.broadcast("status", "Tap " + sequence[0] + " to start")
 
-def on_key_press(key):
+def on_key_press(self, key):
     if key == "action":
-        self.send("answer", "Z")
+        check_answer("Z")
     if key == "extra":
-        self.send("answer", "X")
+        check_answer("X")
 
-def on_answer(letter):
+def check_answer(letter):
     if letter == sequence[game.step]:
         game.step += 1
         play_sound("collect")
         level.broadcast("status", str(game.step) + " correct")
         if game.step == len(sequence):
-            game.show_message("Signal sent!")
+            show_message("Signal sent!")
             game.finish()
     else:
         game.step = 0
@@ -201,17 +212,18 @@ def on_answer(letter):
     220,
     18,
     "#222c51",
-    `def on_start():
+    `def on_start(self):
     game.send("show")
 
-def on_pattern(letters):
-    self.text = letters`,
+def on_message(self, message, value):
+    if message == "pattern":
+        self.text = value`,
   );
   actor(
     "Text",
     "Label",
     { text: "Z", fill: "#136678", color: "#ffffff", size: 23, width: 84, height: 45 },
-    'def on_tap():\n    game.send("answer", self.text)',
+    'def on_tap(self):\n    game.send("answer", self.text)',
     "Key",
   );
   put("Key", 140, 160, {}, true);
@@ -224,7 +236,7 @@ def on_pattern(letters):
     175,
     13,
     "#222c51",
-    "def on_status(message):\n    self.text = message",
+    'def on_message(self, message, value):\n    if message == "status":\n        self.text = value',
   );
   return game;
 }
@@ -233,12 +245,12 @@ export function outpost() {
   level.name = "Launch district";
   level.width = 1152;
   game.props = { cells: 0 };
-  game.propertySettings = { cells: { change: "reward", label: "⚡" } };
+  game.propertySettings = { cells: { label: "⚡" } };
   actor(
     "Vanguard",
     "Player",
     { speed: 128, jump_strength: 350, energy: 4 },
-    `def on_key_press(key):
+    `def on_key_press(self, key):
     if key == "action":
         level.spawn("Rocket", self.x + 17, self.y - 4)
         play_sound("jump")`,
@@ -247,10 +259,10 @@ export function outpost() {
     "Rocket",
     "Still",
     {},
-    `def on_start():
+    `def on_start(self):
     self.fly(195, 0, 2)
 
-def on_collision(other):
+def on_collision(self, other):
     if other.name == "Security Bot":
         play_sound("win")
         other.destroy()
@@ -261,7 +273,7 @@ def on_collision(other):
     "PowerCell",
     "Still",
     {},
-    `def on_collision(other):
+    `def on_collision(self, other):
     if other is player:
         game.cells += 1
         play_sound("collect")
@@ -272,9 +284,9 @@ def on_collision(other):
     "RuneGate",
     "Still",
     {},
-    `def on_collision(other):
+    `def on_collision(self, other):
     if other is player:
-        game.show_message("Dock reached! Cells " + str(game.cells))
+        show_message("Dock reached! Cells " + str(game.cells))
         game.finish()`,
   );
   put("Vanguard", 32, 176);
@@ -295,12 +307,12 @@ def on_collision(other):
 export function relay() {
   const { game, actor, put, label } = build("Relay Hunt", "Harbour");
   game.props = { seconds: 20, found: 0 };
-  game.propertySettings = { found: { change: "reward", label: "◆" } };
-  game.code = `def on_second():
+  game.propertySettings = { found: { label: "◆" } };
+  game.code = `def on_second(self):
     game.seconds -= 1
     level.broadcast("clock", game.seconds)
     if game.seconds == 0:
-        game.show_message("Time up! Try again")
+        show_message("Time up! Try again")
         game.finish()`;
   actor("StarPilot", "Explorer", { speed: 128 });
   actor(
@@ -309,15 +321,15 @@ export function relay() {
     {},
     `import random
 
-def on_collision(other):
+def on_collision(self, other):
     if other is player:
         game.found += 1
         play_sound("collect")
         if game.found == 5:
-            game.show_message("Five crystals found!")
+            show_message("Five crystals found!")
             game.finish()
             return
-        game.show_message("Crystal " + str(game.found) + " of 5")
+        show_message("Crystal " + str(game.found) + " of 5")
         game.seconds = 20
         level.broadcast("clock", game.seconds)
         self.x = random.randint(35, 345)
@@ -334,7 +346,7 @@ def on_collision(other):
     70,
     13,
     "#213759",
-    'def on_clock(seconds):\n    self.text = str(seconds) + " s"',
+    'def on_message(self, message, value):\n    if message == "clock":\n        self.text = str(value) + " s"',
   );
   return game;
 }
@@ -342,19 +354,20 @@ function starSweep() {
   const { game, level, actor, put } = build("Star Sweep", "Space");
   level.name = "Catch 3 stars · Z blasts rocks";
   game.props = { stars: 0, shields: 3 };
-  game.propertySettings = { stars: { label: "★" }, shields: { label: "Shields" } };
   level.code = `import random
 
-def on_start():
+def on_start(self):
     self.every(1.5, "drop")
 
-def on_drop():
-    level.spawn("Asteroid", random.randint(40, 344), 22)`;
+def on_message(self, message, value):
+    if message == "drop":
+        x = random.randint(40, 344)
+        level.spawn("Asteroid", x, 22)`;
   actor(
     "Shuttle",
     "Explorer",
     { speed: 140 },
-    `def on_key_press(key):
+    `def on_key_press(self, key):
     if key == "action":
         level.spawn("Spark", self.x, self.y - 18)
         play_sound("jump")`,
@@ -364,17 +377,17 @@ def on_drop():
     "Star",
     "Drift",
     { vx: -40, vy: 0, ax: 0, ay: 0 },
-    `def on_collision(other):
+    `def on_collision(self, other):
     if other is player:
         game.stars += 1
         play_sound("collect")
         self.destroy()
         if game.stars == 3:
             level.cancel_timer("drop")
-            game.show_message("All three stars caught!")
+            show_message("All three stars caught!")
             game.finish()
 
-def on_edge(side):
+def on_edge(self, side):
     if side == "right":
         self.vy = -self.vy`,
   ).edgeRule = "Bounce";
@@ -385,13 +398,13 @@ def on_edge(side):
     "Asteroid",
     "Drift",
     { vx: 0, vy: 35, ax: 0, ay: 60 },
-    `def on_collision(other):
+    `def on_collision(self, other):
     if other is player:
         self.destroy()
         game.shields -= 1
         play_sound("hurt")
         if game.shields == 0:
-            game.show_message("Out of shields. Try again!")
+            show_message("Out of shields. Try again!")
             game.finish()
     elif other.name == "Spark":
         self.destroy()
@@ -406,7 +419,7 @@ def on_edge(side):
     "Satellite",
     "Drift",
     { vx: 52, vy: 0, ax: 0, ay: 0 },
-    `def on_tap():
+    `def on_tap(self):
     self.set_velocity(-self.vx, 0)`,
   ).edgeRule = "Wrap";
   put("Satellite", 332, 46);

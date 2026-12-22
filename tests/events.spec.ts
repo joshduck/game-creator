@@ -9,11 +9,11 @@ test("a scripted bunny can use a property to decide how many points to give", as
   if (isMobile) await b("Bunny").tap();
   else await b("Bunny").click();
   await b("Python").click();
-  await expect(page.locator(".cm-content")).toContainText("on_collision(other)");
+  await expect(page.locator(".cm-content")).toContainText("on_collision(self, other)");
   await page.locator(".cm-content").click();
   await page.keyboard.press("ControlOrMeta+a");
   await page.keyboard.insertText(
-    "def on_collision(other):\n    if other is player:\n        game.score += 8",
+    "def on_collision(self, other):\n    if other is player:\n        game.stars += 8",
   );
   await b("Run").click();
   await expect(page.locator(".hud")).toBeVisible();
@@ -30,7 +30,7 @@ test("a scripted bunny can use a property to decide how many points to give", as
   await page.locator(".cm-content").click();
   await page.keyboard.press("ControlOrMeta+a");
   await page.keyboard.insertText(
-    "def on_collision(other):\n    if other is player:\n        game.score += self.gift",
+    "def on_collision(self, other):\n    if other is player:\n        game.stars += self.gift",
   );
   await b("Run").click();
   await expect(page.locator(".hud")).toBeVisible();
@@ -51,7 +51,7 @@ test("try the turtle in Garden Trail, then change the first star into a hazard",
   await b("Play").click();
   await expect(page.locator(".hud")).toBeVisible();
   await page.keyboard.down("ArrowRight");
-  await expect(page.locator(".hud")).toContainText("♥ 4", { timeout: 10000 });
+  await expect(page.locator(".hud")).toContainText("Shields 4", { timeout: 10000 });
   await page.keyboard.up("ArrowRight");
   await b("Stop").click();
   await b("Files").click();
@@ -67,7 +67,7 @@ test("try the turtle in Garden Trail, then change the first star into a hazard",
   await b("Play").click();
   await expect(page.locator(".hud")).toBeVisible();
   await page.keyboard.down("ArrowRight");
-  await expect(page.locator(".hud")).toContainText("♥ 2", { timeout: 10000 });
+  await expect(page.locator(".hud")).toContainText("Shields 2", { timeout: 10000 });
   await page.keyboard.up("ArrowRight");
   await expect(page.locator(".hud")).toContainText("★ 0");
 });

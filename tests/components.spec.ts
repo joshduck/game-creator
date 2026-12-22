@@ -8,11 +8,12 @@ test("press and release controls, set a timer, inspect the log and fix a failing
 }) => {
   await page.goto("/");
   const b = (name: string) => page.getByRole("button", { name, exact: true });
+  await b("Game").click();
   await b("Python").click();
   const script = page.locator(".cm-content");
   await script.click();
   await page.keyboard.insertText(
-    'def on_key_press(key):\n    if key == "action":\n        game.score += 2\n        self.after(0.2, "timer")\n\ndef on_key_release(key):\n    game.score += 1\n\ndef on_timer():\n    game.score += 4\n    log("Timer fired")',
+    'def on_key_press(self, key):\n    if key == "action":\n        game.stars += 2\n        self.after(0.2, "timer")\n\ndef on_key_release(self, key):\n    game.stars += 1\n\ndef on_message(self, message, value):\n    game.stars += 4\n    log("Timer fired")',
   );
   await b("Run").click();
   await expect(b("action")).toBeVisible();
@@ -25,7 +26,7 @@ test("press and release controls, set a timer, inspect the log and fix a failing
   await b("Stop").click();
   await script.click();
   await page.keyboard.press("ControlOrMeta+a");
-  await page.keyboard.insertText("def on_start():\n    missing_name()");
+  await page.keyboard.insertText("def on_start(self):\n    missing_name()");
   await b("Run").click();
   await b("Fix line 2").click();
   await expect(page.locator(".codeHint")).toContainText("line 2");
@@ -49,7 +50,7 @@ test("visual setup supplies per-copy values to Python without inserting setup co
   const script = page.locator(".cm-content");
   await expect(script).not.toContainText("_behavior");
   await script.click();
-  await page.keyboard.insertText("def on_start():\n    game.score += self.range");
+  await page.keyboard.insertText("def on_start(self):\n    game.stars += self.range");
   await b("Run").click();
   await expect(page.locator(".hud")).toContainText("★ 12");
   await b("Stop").click();

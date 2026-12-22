@@ -9,6 +9,7 @@ test("exported game starts offline with its own script and no editor", async ({
 }) => {
   await page.goto("/");
   const b = (name: string) => page.getByRole("button", { name, exact: true });
+  await b("Game").click();
   await b("Python").click();
   await writeScript(page, sendPoints);
   await b("Canvas").click();
@@ -43,8 +44,9 @@ test("installed app reloads and runs Python offline", async ({ page, context, br
   await context.setOffline(true);
   await page.reload();
   const b = (name: string) => page.getByRole("button", { name, exact: true });
+  await b("Game").click();
   await b("Python").click();
-  await writeScript(page, "def on_start():\n    game.score += 10");
+  await writeScript(page, "def on_start(self):\n    game.stars += 10");
   await b("Run").click();
   await expect(page.locator(".hud")).toContainText("★ 10", { timeout: 10000 });
   await b("Stop").click();
@@ -110,6 +112,7 @@ test("Files shares an editable ZIP on request and imports its Python into a new 
   });
   await page.goto("/");
   const b = (name: string) => page.getByRole("button", { name, exact: true });
+  await b("Game").click();
   await b("Python").click();
   await writeScript(page, sendPoints);
   await b("Canvas").click();

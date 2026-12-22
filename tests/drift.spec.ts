@@ -47,10 +47,10 @@ test("a stopped drifter changes direction in on_edge and replays its velocity", 
   await page.keyboard.press("Escape");
   await writeScript(
     page,
-    `def on_edge(side):
+    `def on_edge(self, side):
     if side == "left" and self.vx == 0:
         self.set_velocity(63, 0)
-        game.show_message("Turning!")`,
+        show_message("Turning!")`,
   );
   await b("Run").click();
   await expect(page.locator(".gameMessage")).toHaveText("Turning!", { timeout: 10000 });
@@ -77,7 +77,7 @@ test("timer choices filter arguments, repeat once per name, cancel and explain m
   for (const call of ["every(1, ", "cancel_timer("]) {
     await writeScript(
       page,
-      "def on_rain():\n    pass\n\ndef on_color(x):\n    pass\n\ndef on_start():\n    self." +
+      "def on_message(self, message, value):\n    if message == 'rain':\n        pass\n\ndef on_color(x):\n    pass\n\ndef on_start(self):\n    self." +
         call +
         '"',
     );
@@ -88,25 +88,25 @@ test("timer choices filter arguments, repeat once per name, cancel and explain m
   }
   await writeScript(
     page,
-    `def on_start():
+    `def on_start(self):
     self.every(0.1, "pulse")
     self.every(0.1, "pulse")
     self.after(0.6, "done")
 
-def on_pulse():
-    game.shields += 1
-    if game.shields == 5:
-        self.cancel_timer("pulse")
-
-def on_done():
-    game.show_message(str(game.shields))`,
+def on_message(self, message, value):
+    if message == "pulse":
+        game.shields += 1
+        if game.shields == 5:
+            self.cancel_timer("pulse")
+    if message == "done":
+        show_message(str(game.shields))`,
   );
   await b("Run").click();
   await expect(page.locator(".gameMessage")).toHaveText("5");
   await b("Stop").click();
-  await writeScript(page, 'def on_start():\n    self.every(0.1, "pulse")');
+  await writeScript(page, 'def on_start(self):\n    self.every(0.1, "pulse")');
   await b("Run").click();
-  await expect(page.locator(".player")).toContainText("Add def on_pulse()");
+  await expect(page.locator(".player")).toContainText("Add def on_message(self, message, value)");
 });
 
 test("a copy spawned on the right edge can choose its speed in on_start before it disappears", async ({
@@ -123,21 +123,21 @@ test("a copy spawned on the right edge can choose its speed in on_start before i
     page,
     `import random
 
-def on_start():
+def on_start(self):
     self.set_velocity(-random.randint(90, 110), 0)
 
-def on_update():
+def on_update(self):
     if self.x < 330:
-        game.show_message("Moving left")
+        show_message("Moving left")
         self.destroy()`,
   );
   await b("Levels").click();
   await writeScript(
     page,
-    `def on_start():
+    `def on_start(self):
     self.every(0.5, "drop")
 
-def on_drop():
+def on_message(self, message, value):
     level.spawn("Spark", 384, 180)`,
   );
   await b("Run").click();

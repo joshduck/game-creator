@@ -14,7 +14,7 @@ test("website ZIP plays from the root or a nested folder with no editor or exter
   await button("Python").click();
   await writeScript(
     page,
-    'def on_start():\n    game.cells = 42\n    game.show_message("</script> & 🔑")',
+    'def on_start(self):\n    game.cells = 42\n    show_message("</script> & 🔑")',
   );
   await button("Files").click();
   await expect(button("Export website")).toHaveAccessibleDescription(/ZIP/);

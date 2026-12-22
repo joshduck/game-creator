@@ -44,7 +44,7 @@ test("an enemy follows the player on foot or in the air and still triggers colli
   await tap("Python");
   await writeScript(
     page,
-    'def on_second():\n    if 160 < self.x < 186 and self.y == 176:\n        game.show_message("At the wall")\n\ndef on_collision(other):\n    if other is player:\n        game.show_message("Caught!")',
+    'def on_second(self):\n    if 160 < self.x < 186 and self.y == 176:\n        show_message("At the wall")\n\ndef on_collision(self, other):\n    if other is player:\n        show_message("Caught!")',
   );
   await page.getByLabel("Search methods").fill("speed");
   await expect(page.locator(".lesson").first()).toContainText("From Walk towards player");

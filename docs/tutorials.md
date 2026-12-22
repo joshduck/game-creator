@@ -40,3 +40,9 @@ The starters use ordinary project objects and Python scripts. Each is editable. 
 - **Cozy Cats** shows contact rules in plain Python. Switch between a reward and Python to see that the player earns a single reward. The controls tests cover press, release, a timer, a recorded message and the return from an intentional Python error.
 
 See tests/starters.spec.ts, tests/components.spec.ts and tests/workshop.spec.ts. These are bounded checks. They do not establish that every Microsoft lesson has an equivalent or that real-device play has been tested.
+
+## Remixes to try
+
+Open Signal Shift → Python and replace the first line with `sequence = ["X", "Z"]`. Run the game and check that the prompt starts with X. Pause, tap X and continue. X should still be the next move. Try the wrong letter. The game should tell you where to restart.
+
+In Outpost Dash, tap Vanguard → Code → Recipe → A jump bonus. Check that the recipe adds to the game's cells. A Game script cannot fire a rocket from its own position, so Press Z to fire is offered on the player. Try typing `self.fir()` in a player event. Fix line should return to Vanguard at that line. Undo the typo before continuing.

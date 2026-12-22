@@ -17,6 +17,23 @@ const names: Record<Contact, string> = {
 export const hasContact = (def: Definition) => /^\s*def\s+on_collision\s*\(/m.test(def.code);
 export const isPlayer = (def: Definition) =>
   def.behavior === "Explorer" || def.behavior === "Player";
+export function eventOwner(game: Game, level: Level, initial: string) {
+  const options = Array.from(new Set([...level.items.map((i) => i.object), initial])).flatMap(
+    (id) => {
+      const def = game.objects[id];
+      return def ? [def] : [];
+    },
+  );
+  const player = options.find(isPlayer);
+
+  const target =
+    options.find((d) => d.id === initial) ??
+    options.find(hasContact) ??
+    options.find((d) => d.code.includes("on_tap")) ??
+    options.find((d) => !isPlayer(d)) ??
+    player;
+  return { target, options, player };
+}
 export function Events({
   level,
   game,
@@ -34,28 +51,27 @@ export function Events({
   code: (target: string) => void;
   play: () => void;
 }) {
-  const options = Array.from(new Set([...level.items.map((i) => i.object), initial])).flatMap(
-    (id) => {
-      const def = game.objects[id];
-      return def ? [def] : [];
-    },
-  );
-  const player = options.find(isPlayer);
-
-  const target =
-    options.find((d) => d.id === initial) ??
-    options.find(hasContact) ??
-    options.find((d) => !isPlayer(d)) ??
-    player;
+  const { target, options, player } = eventOwner(game, level, initial);
   if (!target)
     return (
-      <p>Place a player and another object in this level. Their touch events will appear here.</p>
+      <div className="events">
+        <p>
+          Choose an object in Objects, or add a key, timer or tap event to the whole game or level.
+        </p>
+        <button className="wide soft" type="button" onClick={() => code(game.id)}>
+          Game events
+        </button>
+        <button className="wide soft" type="button" onClick={() => code(level.id)}>
+          Level events
+        </button>
+      </div>
     );
   const current = target.contact ?? "Auto";
   const hero = isPlayer(target);
   const touch =
     level.items.some((i) => i.object === target.id && !i.screen) ||
-    !level.items.some((i) => i.object === target.id);
+    (!level.items.some((i) => i.object === target.id) &&
+      !["Button", "Label"].includes(target.behavior));
   const parts = effectsOf(target);
   const count = game.levels.reduce(
     (n, l) => n + l.items.filter((i) => i.object === target.id).length,
@@ -219,7 +235,20 @@ export function Events({
           Test events
         </button>
       )}
-      {!player && <p>Add a Player or Explorer to try this rule.</p>}
+      {!player && touch && (
+        <p>
+          Use a Player or Explorer for player touch rules. Tap and key events work on their own.
+        </p>
+      )}
+      <h4>More events</h4>
+      <div className="pair">
+        <button className="soft" type="button" onClick={() => code(game.id)}>
+          Game code
+        </button>
+        <button className="soft" type="button" onClick={() => code(level.id)}>
+          Level code
+        </button>
+      </div>
       {count > 1 && (
         <p>
           Shared by {count} {count === 1 ? "copy" : "copies"}. Use Make unique for just one.

@@ -41,7 +41,7 @@ import { Behaviors } from "./Behaviors";
 import { effectsOf } from "./behaviors";
 import { bound, Canvas, coords, type Tool } from "./Canvas";
 import { Counters } from "./Counters";
-import { Events, isPlayer } from "./Events";
+import { Events, eventOwner, isPlayer } from "./Events";
 import { Files } from "./Files";
 import { Guide } from "./Guide";
 import {
@@ -163,13 +163,7 @@ export function Editor() {
   function section(p: Panel) {
     collapse(false);
     setPanel(p);
-    setEventItem(
-      def?.id ??
-        (p === "Events"
-          ? level?.items.find((i) => game?.objects[i.object]?.code.includes("on_collision"))?.object
-          : "") ??
-        "",
-    );
+    setEventItem(def?.id ?? "");
     category("");
     search("");
     activate("Select");
@@ -315,7 +309,11 @@ export function Editor() {
           onClick={() =>
             code(
               def?.id ??
-                (panel === "Events" && eventItem ? eventItem : panel === "Levels" ? lid : game.id),
+                (panel === "Events"
+                  ? (eventOwner(game, level, eventItem).target?.id ?? game.id)
+                  : panel === "Levels"
+                    ? lid
+                    : game.id),
             )
           }
         >
@@ -339,6 +337,7 @@ export function Editor() {
       {coding && (
         <Suspense fallback="Opening Python…">
           <Code
+            key={coding + "-" + line}
             initial={coding}
             game={game}
             level={level}

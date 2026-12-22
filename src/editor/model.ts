@@ -12,9 +12,10 @@ export const behaviors = [
   "Checkpoint",
   "Button",
   "Label",
-  "Decoration",
   "Still",
 ] as const;
+export const effects = ["Hazard", "Stomp", "Bounce", "Collect", "Checkpoint", "Exit"] as const;
+export type Effect = (typeof effects)[number];
 export const themes = ["Meadow", "Sunset", "Twilight", "Sky"] as const;
 export const tiles = ["Grass", "Rock", "Wood", "Cloud"] as const;
 export const artNames = [
@@ -60,7 +61,8 @@ export type Contact = (typeof contactChoices)[number];
 const definition = scope.extend({
   contact: z.enum(contactChoices).optional(),
   reward: z.number().optional(),
-  behavior: z.enum(behaviors),
+  behavior: z.union([z.enum(behaviors), z.literal("Decoration").transform(() => "Still" as const)]),
+  effects: z.array(z.enum(effects)).max(effects.length).optional(),
   art: z.enum(artNames),
   pixels: picture.optional(),
   pixelWidth: z.int().min(1).max(128).optional(),
@@ -164,7 +166,7 @@ function addPack(objects: Game["objects"], taken = new Set<string>()) {
         id,
         art: id,
         name: id.replace(/([a-z])([A-Z])/g, "$1 $2"),
-        behavior: entry.behavior,
+        behavior: entry.behavior === "Decoration" ? "Still" : entry.behavior,
         code: "",
         props: { ...entry.props },
       };
@@ -176,7 +178,7 @@ export function fresh(starter: boolean): Game {
   const objects: Game["objects"] = {};
   for (const art of artNames) {
     if (catalogue[art]) continue;
-    const [behavior, props] = defaults[art] ?? ["Decoration", {}];
+    const [behavior, props] = defaults[art] ?? ["Still", {}];
     objects[art] = { id: art, name: art, art, behavior, props: { ...props }, code: "" };
   }
   addPack(objects);

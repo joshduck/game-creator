@@ -14,6 +14,7 @@ import {
   surface,
   woods,
 } from "../scene";
+import { effectsOf } from "./behaviors";
 import {
   type Art,
   cell,
@@ -191,7 +192,7 @@ export function paintItem(
     g.fillText(text, 0, -9, 100);
   } else {
     const bob =
-      def.behavior === "Collect" || def.art === "Butterfly"
+      effectsOf(def).includes("Collect") || def.art === "Butterfly"
         ? Math.round(2 * Math.sin(tick / 12))
         : 0;
     g.drawImage(image(def, tick), left, -h + bob);

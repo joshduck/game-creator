@@ -4,7 +4,7 @@ These are contracts for the editor and runtime. Track implementation separately 
 
 ## Game → Level → Object
 
-Game owns project-wide definitions, global properties, ordered levels and entry level. A Level owns its properties, local placements, terrain and cameras. A title screen is a level. World layers scroll, screen layers use anchors for controls, text, buttons and counters. Terrain is painted collision and tile data. Assets are passive pictures, animations or audio. An asset can become an object.
+Game owns project-wide definitions, global properties, ordered levels and entry level. A Level owns its properties, local placements, terrain and cameras. A title screen is a level. World layers scroll, screen layers use anchors for controls, text, buttons and counters. Terrain is painted collision and tile data. Every placeable sprite is an object, including scenery. An object can combine one movement role with multiple independent touch behaviors. Older Decoration entries become Still objects on load.
 
 Every new object creates a reusable definition with a stable ID, art reference, property defaults, behavior configuration and one Python script. A placement stores its own ID, definition ID, transform and explicit overrides. Renames and cross-level paste preserve identity of the definition. Duplicate shares it. Make unique forks the definition and rebinds only the selection. Reset removes an override. Display how many placements across how many levels will receive shared edits. Do not copy script text per placement.
 

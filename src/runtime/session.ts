@@ -1,5 +1,6 @@
 import wasm from "../../target/wasm32-unknown-unknown/release/studio_engine.wasm?url";
 import { dimensions, paintItem, scenery, terrain } from "../editor/art";
+import { effectsOf } from "../editor/behaviors";
 import { decodeCell, type Game, type Item, type Level, type Props } from "../editor/model";
 import type { Bridge } from "../python/bridge";
 import type { Soundtrack } from "./audio";
@@ -274,8 +275,7 @@ export class Session {
           num(item.props.range, 30),
           this.time,
         );
-      if (!p || item.screen || def.behavior === "Decoration" || Math.abs(p.x - item.x) > 80)
-        continue;
+      if (!p || item.screen || Math.abs(p.x - item.x) > 80) continue;
       const { w, h } = dimensions(def);
       if (Math.abs(p.x - item.x) > w / 2 + 7 || p.y < item.y - h || p.y > item.y + 18) continue;
       hits.add(item.id);
@@ -293,38 +293,39 @@ export class Session {
         this.sound.play("collect");
         continue;
       }
-      switch (action === "Bounce" ? "Bounce" : def.behavior) {
-        case "Collect":
-          this.hidden.add(item.id);
-          this.game.props.score = num(this.game.props.score, 0) + num(item.props.points, 0);
-          p.props.hearts = num(p.props.hearts, 3) + num(item.props.healing, 0);
-          this.scripts?.event(p, "collect", item);
-          this.scripts?.event(this.level, "collect", item);
-          this.scripts?.event(this.game, "collect", item);
-          this.sound.play("collect");
-          break;
-        case "Checkpoint":
-          this.checkpoint = { x: item.x, y: item.y };
-          this.sound.play("win");
-          break;
-        case "Patrol":
-          if (this.vy > 0 && p.y <= item.y - h + 10) {
-            this.hidden.add(item.id);
-            this.body.move_to(p.x, p.y, -240);
-            this.sound.play("jump");
-          } else this.damage();
-          break;
-        case "Hazard":
-          this.damage();
-          break;
-        case "Bounce":
-          this.body.move_to(p.x, p.y, -Math.min(750, num(item.props.power, 455)));
-          this.sound.play("jump");
-          break;
-        case "Exit":
-          this.reach(item);
-          break;
+      const parts = action === "Bounce" ? (["Bounce"] as const) : effectsOf(def);
+      if (parts.some((part) => part === "Stomp") && this.vy > 0 && p.y <= item.y - h + 10) {
+        this.hidden.add(item.id);
+        this.body.move_to(p.x, p.y, -240);
+        this.sound.play("jump");
+        continue;
       }
+      for (const part of parts)
+        switch (part) {
+          case "Collect":
+            this.hidden.add(item.id);
+            this.game.props.score = num(this.game.props.score, 0) + num(item.props.points, 0);
+            p.props.hearts = num(p.props.hearts, 3) + num(item.props.healing, 0);
+            this.scripts?.event(p, "collect", item);
+            this.scripts?.event(this.level, "collect", item);
+            this.scripts?.event(this.game, "collect", item);
+            this.sound.play("collect");
+            break;
+          case "Checkpoint":
+            this.checkpoint = { x: item.x, y: item.y };
+            this.sound.play("win");
+            break;
+          case "Hazard":
+            this.damage();
+            break;
+          case "Bounce":
+            this.body.move_to(p.x, p.y, -Math.min(750, num(item.props.power, 455)));
+            this.sound.play("jump");
+            break;
+          case "Exit":
+            this.reach(item);
+            break;
+        }
     }
     if (this.scripts) this.objectContacts(hits);
     this.lastHit = hits;
@@ -352,7 +353,7 @@ export class Session {
         )
           continue;
         const target = this.game.objects[other.object];
-        if (!target || ["Decoration", "Button", "Label"].includes(target.behavior)) continue;
+        if (!target || ["Button", "Label"].includes(target.behavior)) continue;
         const b = dimensions(target);
         if (
           Math.abs(item.x - other.x) * 2 >= a.w + b.w ||

@@ -1,4 +1,5 @@
 import { Check, CodeXml, Play } from "lucide-react";
+import { effectsOf } from "./behaviors";
 import type { Behavior, Game, Level } from "./model";
 
 export function Guide({
@@ -22,12 +23,15 @@ export function Guide({
     level.items.find((i) => game.objects[i.object]?.behavior === behavior);
   const hero = placed("Player") ?? placed("Explorer");
   const explorer = hero && game.objects[hero.object]?.behavior === "Explorer";
-  const collect = placed("Collect");
+  const collect = level.items.some((i) => {
+    const d = game.objects[i.object];
+    return d && effectsOf(d).includes("Collect");
+  });
   const hasFloor = Object.keys(level.ground).length > 0;
   const player = Object.values(game.objects).find(
     (d) => d.behavior === "Player" || d.behavior === "Explorer",
   );
-  const pickup = Object.values(game.objects).find((d) => d.behavior === "Collect");
+  const pickup = Object.values(game.objects).find((d) => effectsOf(d).includes("Collect"));
   function step(label: string, done: boolean) {
     return (
       <h4 className="step">
@@ -37,7 +41,7 @@ export function Guide({
     );
   }
   function tool(obj: typeof player) {
-    if (!obj) return <p>Pick an object in Objects and change its behavior under All.</p>;
+    if (!obj) return <p>Pick an object in Objects and choose Add behavior.</p>;
     return (
       <button
         className="wide soft"
@@ -89,7 +93,14 @@ export function Guide({
           </button>
         </>
       )}
-      {step("Link two levels", game.levels.length > 1 && Boolean(placed("Exit")))}
+      {step(
+        "Link two levels",
+        game.levels.length > 1 &&
+          level.items.some((i) => {
+            const d = game.objects[i.object];
+            return d && effectsOf(d).includes("Exit");
+          }),
+      )}
       <p>
         Make another level in Levels. Add a door to this one, then choose its destination in Go to.
       </p>

@@ -237,7 +237,7 @@ export function Player({
         {status && status.mode !== "screen" && (
           <div className="hud">
             {!game.controls?.hideHearts && <span>♥ {status.hearts}</span>}
-            {!game.controls?.hideScore && <span className="score">★ {status.score}</span>}
+            {!game.controls?.hideScore && <span className="hudScore">★ {status.score}</span>}
           </div>
         )}
         {(paused || status?.end || error) && (
@@ -275,7 +275,11 @@ export function Player({
       </div>
       <div className="keys" data-swap={game.controls?.moveRight} data-large={game.controls?.large}>
         {status?.mode === "screen" ? (
-          <span>Tap a button in your game</span>
+          <span>
+            {sim.current?.level.items.some((i) => game.objects[i.object]?.behavior === "Button")
+              ? "Tap a button in your game"
+              : "Stop and add a player or button in Objects"}
+          </span>
         ) : (
           <>
             <div className="keyGroup">

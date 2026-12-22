@@ -1,0 +1,68 @@
+import type { Behavior, Definition, Effect, Props } from "./model";
+
+export const info: Record<Behavior | Effect, string> = {
+  Player: "Run and jump with the controls",
+  Explorer: "Move freely in four directions",
+  Patrol: "Walk back and forth",
+  Collect: "Pick up and disappear",
+  Hazard: "Hurt the player on touch",
+  Stomp: "Defeat by jumping on top",
+  Exit: "Travel to another level",
+  Checkpoint: "Set the return spot",
+  Bounce: "Launch the player upwards",
+  Button: "Tap to change levels",
+  Label: "Show words on screen",
+  Still: "Stay in place",
+};
+export const roles = ["Still", "Patrol", "Player", "Explorer", "Button", "Label"] as const;
+export type Role = (typeof roles)[number];
+export const roleOf = (d: Definition): Role =>
+  roles.includes(d.behavior as Role) ? (d.behavior as Role) : "Still";
+export function effectsOf(d: Definition): readonly Effect[] {
+  if (d.effects) return d.effects;
+  // Older patrols combined back-and-forth movement with a stompable hazard.
+  switch (d.behavior) {
+    case "Patrol":
+      return ["Hazard", "Stomp"];
+    case "Bounce":
+    case "Collect":
+    case "Hazard":
+    case "Exit":
+    case "Checkpoint":
+      return [d.behavior];
+    default:
+      return [];
+  }
+}
+const defaults: Partial<Record<Behavior | Effect, Props>> = {
+  Player: { speed: 120, jump_strength: 330 },
+  Explorer: { speed: 120 },
+  Patrol: { speed: 28, range: 30 },
+  Bounce: { power: 455 },
+  Collect: { points: 1 },
+  Exit: { target: "Next" },
+  Button: { target: "Next", text: "Play" },
+  Label: { text: "Hello!" },
+};
+export function setParts(d: Definition, role: Role, effects: readonly Effect[]) {
+  d.behavior = role;
+  d.effects = [...effects];
+  for (const part of [role, ...effects]) {
+    if (part === "Collect" && d.props.healing !== undefined) continue;
+    d.props = { ...defaults[part], ...d.props };
+  }
+}
+export function togglePart(d: Definition, part: Role | Effect, enable: boolean) {
+  const role = roleOf(d),
+    effects = effectsOf(d);
+  if (roles.includes(part as Role)) {
+    const mode = enable ? (part as Role) : role === part ? "Still" : role;
+    setParts(d, mode, mode === "Still" || mode === "Patrol" ? effects : []);
+  } else {
+    setParts(
+      d,
+      role,
+      enable ? [...new Set([...effects, part as Effect])] : effects.filter((v) => v !== part),
+    );
+  }
+}

@@ -32,7 +32,7 @@ Read [Your first script](docs/python.md) for recipes, supported events and runti
 
 ## Make your own art
 
-Choose Draw new in Objects or Assets. Paint on the 24 × 24 grid or import a PNG, JPEG or WebP. Copy the current frame and edit the new one to animate. Save artwork, then tap the level to place it. Select a placement → All → Edit artwork to change all copies. Make unique first to keep a separate design.
+Choose Draw new in Objects. Paint on the 24 × 24 grid or import a PNG, JPEG or WebP. Copy the current frame and edit the new one to animate. Save artwork, then tap the level to place it. Select a placement → All → Edit artwork to change all copies. Make unique first to keep a separate design.
 
 Files → Garden Trail is a top-down starter using the same engine and object system. Explore with four directional buttons instead of gravity and jumping. Find the fish and reach the door.
 
@@ -48,8 +48,10 @@ For iPad backups, use Files → Save to Files and choose iCloud Drive. If Safari
 
 ## Cozy Cats library
 
-Use Category inside Objects or Assets to pick a family or search across the library by name or behavior. Built-in art uses whole pixels and transparent silhouettes at the exact size drawn in the level. Pixel Studio creates new art on a 24 × 24 grid and keeps the native size of existing sprites, including all animation frames. Older projects gain missing designs when opened, while existing definitions, placements and edits keep their IDs. The artwork in src/pack is original to Game Studio.
+Use Category inside Objects to pick a family or search across the library by name or behavior. Built-in art uses whole pixels and transparent silhouettes at the exact size drawn in the level. Pixel Studio creates new art on a 24 × 24 grid and keeps the native size of existing sprites, including all animation frames. Older projects gain missing designs when opened, while existing definitions, placements and edits keep their IDs. The artwork in src/pack is original to Game Studio.
 
 ## Scroll in every direction
 
 Open Levels and choose Wider +384 or Taller +216, or enter your own Width and Height. Use the hand tool, a two-finger drag at 100% or the scroll bars to travel around the map. The camera follows the player on both axes. The screen layer stays pinned to the viewport. Pause to see the player and camera coordinates. Try climbing Sunset Grove on springs or walking all four directions in Garden Trail.
+
+Tap an object in the library to see its behaviors before placing it. Add behavior → Patrol makes it walk back and forth. Add Hazard too to hurt the player on contact. Remove just Hazard to keep a friendly moving object. Settings at the top apply to every copy. Select a placed object and choose Make unique to change it independently. Objects also have Events and Code buttons, including pictures such as trees.

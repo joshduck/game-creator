@@ -318,7 +318,7 @@ function Playback({ tape, run }: { tape: Replay; run: Report }) {
     visit.tracks.get(visit.player ?? "") ??
     visit.tracks.get(tape.game.id);
   if (!active) return null;
-  const actions = actionsAt(active, tick);
+  const actions = actionsAt(active, tick, eventId);
   const following = follow && !!active.item && !active.item.screen && selected === active.id;
   return (
     <div className="replayLayout">
@@ -395,6 +395,7 @@ function Playback({ tape, run }: { tape: Replay; run: Report }) {
               disabled={!tape.tick}
               onClick={() => {
                 if (!playing && tick === tape.tick) seek(0);
+                highlight(undefined);
                 play(!playing);
               }}
             >

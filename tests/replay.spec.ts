@@ -23,7 +23,7 @@ test("a copy, its camera, properties and call animation share a pause point", as
   await tap("Python");
   await writeScript(
     page,
-    'def on_start():\n    self.after(0.6, "freeze")\n\ndef on_freeze():\n    self.speed = 7\n    self.pause_patrol()\n    game.show_message("Frozen")',
+    'def on_start():\n    self.after(0.6, "freeze")\n\ndef on_freeze():\n    self.speed = 7\n    self.pause_patrol()\n    for i in range(6):\n        log(i)\n    game.show_message("Frozen")',
   );
   await tap("Run");
   await expect(page.locator(".gameMessage")).toHaveText("Frozen", { timeout: 9000 });

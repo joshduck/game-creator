@@ -97,3 +97,24 @@ def on_walk():
   await expect(log).toContainText("Security Bot 1 resumed Patrol");
   await expect(log).toContainText("walking 38");
 });
+
+test("collision suggestions include owners and origins from Python and configured behaviours", async ({
+  page,
+}) => {
+  const { button, replace } = controls(page);
+  await page.goto("/?starter=outpost");
+  await button("Power Cell").click();
+  await button("Python").click();
+  await replace("def on_collision(other):\n    ");
+  await button("other.").click();
+  const list = page.locator(".cm-tooltip-autocomplete");
+  const range = list
+    .locator("li")
+    .filter({ hasText: "Security Bot only" })
+    .filter({ hasText: "range" })
+    .first();
+  await expect(range).toContainText("From Patrol");
+  const speed = list.locator("li").filter({ hasText: "speed" }).first();
+  await expect(speed).toContainText("From Player");
+  await expect(speed).toContainText("From Patrol");
+});

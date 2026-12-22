@@ -30,15 +30,19 @@ import {
   Trash2,
   Undo2,
   X,
+  Zap,
 } from "lucide-react";
 import { lazy, type PointerEvent, Suspense, useRef, useState } from "react";
 import { group } from "../pack";
 import { Player } from "../runtime/Player";
 import { blocks, image, scenery } from "./art";
 import { bound, Canvas, coords, type Tool } from "./Canvas";
+import { canTouch, Events, isPlayer } from "./Events";
 import { Files } from "./Files";
 import { Guide } from "./Guide";
 import {
+  type Art,
+  artNames,
   behaviors,
   createItem,
   type Definition,
@@ -61,6 +65,7 @@ const panels = {
   Terrain: Grid2X2,
   Assets: Images,
   Levels: Layers3,
+  Events: Zap,
   Game: Settings2,
   Guide: BookOpen,
 };
@@ -85,6 +90,7 @@ export function Editor() {
   const [zoom, setZoom] = useState(100);
   const [cam, pan] = useState(0);
   const [art, draw] = useState<Definition>();
+  const [eventItem, setEventItem] = useState("");
   const [coding, code] = useState("");
   const [playing, play] = useState("");
   const [files, showFiles] = useState(false);
@@ -142,6 +148,7 @@ export function Editor() {
   function section(p: Panel) {
     collapse(false);
     setPanel(p);
+    setEventItem(def?.id ?? "");
     category("");
     search("");
     activate("Select");
@@ -504,6 +511,17 @@ export function Editor() {
                 }
               />
             )}
+            {panel === "Events" && (
+              <Events
+                key={lid + eventItem}
+                game={game}
+                level={level}
+                initial={eventItem}
+                edit={edit}
+                code={code}
+                play={() => play(lid)}
+              />
+            )}
             {panel === "Game" && (
               <>
                 <Field
@@ -718,6 +736,12 @@ export function Editor() {
               setCam={(x) => pan(bound(x, level.width - 384))}
               setZoom={(z) => setZoom(Math.max(100, bound(z, 400)))}
               select={(v) => {
+                const target = level.items.find((i) => i.id === v);
+                const obj = target && game.objects[target.object];
+                if (panel === "Events" && !collapsed && obj && canTouch(obj) && !target?.screen) {
+                  setEventItem(obj.id);
+                  return;
+                }
                 select(v);
                 share(false);
               }}
@@ -795,6 +819,12 @@ export function Editor() {
             <div className="portrait">
               <Thumb img={image(def)} />
             </div>
+            {canTouch(def) && !item.screen && (
+              <button className="wide soft" type="button" onClick={() => section("Events")}>
+                <Zap size={16} />
+                Touch events
+              </button>
+            )}
             <div className="pair">
               <button
                 type="button"
@@ -855,6 +885,26 @@ export function Editor() {
               </>
             ) : (
               <>
+                {isPlayer(def) && !def.pixels && (
+                  <label className="field">
+                    Look (all)
+                    <select
+                      aria-label="Player look"
+                      value={def.art}
+                      onChange={(e) => redefine({ art: e.target.value as Art })}
+                    >
+                      {artNames
+                        .filter(
+                          (art) => ["Cats", "Friends"].includes(group(art)) || art === def.art,
+                        )
+                        .map((art) => (
+                          <option key={art} value={art}>
+                            {art}
+                          </option>
+                        ))}
+                    </select>
+                  </label>
+                )}
                 <Field
                   label="X"
                   value={item.x}

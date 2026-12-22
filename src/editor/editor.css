@@ -597,3 +597,29 @@
   width: 100%;
   margin: 8px 0 13px;
 }
+.events select {
+  display: block;
+  width: 100%;
+  margin: 6px 0 12px;
+}
+.events h4 {
+  margin: 12px 0 6px;
+}
+.events p {
+  margin: 8px 0;
+}
+@media (max-width: 710px) {
+  .events h4 {
+    display: block;
+  }
+  .editor nav button {
+    font-size: 11px;
+  }
+}
+.events .portrait {
+  height: 66px;
+}
+.events .portrait canvas.thumb,
+.inspector .portrait canvas.thumb {
+  max-height: 100%;
+}

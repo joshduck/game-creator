@@ -55,7 +55,11 @@ const picture = z
   .array(z.string().regex(/^(#[0-9a-fA-F]{6})?$/))
   .min(1)
   .max(128 * 128);
+export const contactChoices = ["Auto", "Reward", "Bounce", "Hurt", "Ignore", "Script"] as const;
+export type Contact = (typeof contactChoices)[number];
 const definition = scope.extend({
+  contact: z.enum(contactChoices).optional(),
+  reward: z.number().optional(),
   behavior: z.enum(behaviors),
   art: z.enum(artNames),
   pixels: picture.optional(),
@@ -198,6 +202,12 @@ export function fresh(starter: boolean): Game {
       level.items.push(createItem(obj, x, y));
 
     level.items.push(createItem("Star", 86, 171));
+    if (objects.Bunny) {
+      objects.Bunny.contact = "Script";
+      objects.Bunny.code =
+        'def on_collision(other):\n    if other is player:\n        game.score += 5\n        play_sound("win")\n        self.destroy()';
+      level.items.push(createItem("Bunny", 148, 176));
+    }
     const second = emptyLevel("Sunset Grove");
     const third = emptyLevel("Moonlit Pass");
     second.theme = "Sunset";
@@ -297,6 +307,12 @@ export function garden(): Game {
   if (!l) return game;
   l.name = "Find the fish";
   if (game.objects.Cat) game.objects.Cat.behavior = "Explorer";
+  if (game.objects.Turtle) {
+    game.objects.Turtle.contact = "Script";
+    game.objects.Turtle.code =
+      'def on_collision(other):\n    if other is player:\n        other.hearts += 1\n        play_sound("collect")\n        self.destroy()';
+    l.items.push(createItem("Turtle", 90, 64));
+  }
   for (let y = 0; y < 13; y++)
     for (let x = 0; x < 24; x++) {
       if (!x || x === 23 || !y || y === 12 || (x === 7 && y < 9) || (x === 15 && y > 3))

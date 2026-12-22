@@ -58,7 +58,11 @@ function Writer({
 }) {
   const el = useRef<HTMLDivElement>(null);
   const ref = useRef<EditorView | null>(null);
-  const [tip, setTip] = useState("Try a recipe. Then change one number and see what happens.");
+  const [tip, setTip] = useState(
+    scope.code.includes("on_collision")
+      ? "self is " + scope.name + ". other is what touched it. Try changing the number."
+      : "Try a recipe. Then change one number and see what happens.",
+  );
   const initial = useRef({ scope, game, level, save });
   useEffect(() => {
     const { scope, game, level, save } = initial.current;

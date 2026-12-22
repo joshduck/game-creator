@@ -7,7 +7,10 @@ type History = { game: Game; past: Game[]; future: Game[] };
 export type Edit = (change: (draft: Game) => void) => void;
 export function useProject() {
   const [history, set] = useState<History>();
-  const [status, setStatus] = useState("Opening…");
+  // Tie the badge to the exact revision, including undo and redo. A fresh
+  // render must never inherit Saved from the previous asynchronous write.
+  const [result, report] = useState<{ revision: History; status: string }>();
+  const status = !history ? "Opening…" : result?.revision === history ? result.status : "Saving…";
   const [failure, fail] = useState("");
   const expectedSaves = useRef(new Set<string>());
   const stamps = useRef(new Map<string, number>());
@@ -24,11 +27,10 @@ export function useProject() {
         fail("Unable to open local saves. Export a backup before leaving.");
       });
   }, [open]);
-  const game = history?.game;
   useEffect(() => {
-    if (!game) return;
+    if (!history) return;
+    const { game } = history;
     let active = true;
-    setStatus("Saving…");
     pending.current = pending.current.then(async () => {
       try {
         const expectedInitial = !expectedSaves.current.has(game.id);
@@ -37,12 +39,12 @@ export function useProject() {
         stamps.current.set(game.id, stamp);
         const warning = expectedInitial ? "" : await sync(game);
         if (active) {
-          setStatus("Saved");
+          report({ revision: history, status: "Saved" });
           fail(warning);
         }
       } catch (e) {
         if (active) {
-          setStatus("Unsaved");
+          report({ revision: history, status: "Unsaved" });
           fail(
             e instanceof Error && e.message.startsWith("Another tab")
               ? e.message
@@ -54,7 +56,7 @@ export function useProject() {
     return () => {
       active = false;
     };
-  }, [game]);
+  }, [history]);
   useEffect(() => {
     if (status === "Saved") return;
     function leaving(e: BeforeUnloadEvent) {

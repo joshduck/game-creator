@@ -1,6 +1,6 @@
 import { RotateCcw, X } from "lucide-react";
 import { type ReactNode, useEffect, useId, useRef } from "react";
-import type { Props } from "./model";
+import type { Level, Props } from "./model";
 
 export function Modal({
   title,
@@ -63,10 +63,12 @@ export function Field({
 }
 
 export function Properties({
+  levels,
   defaults,
   values,
   change,
 }: {
+  levels?: Level[];
   defaults: Props;
   values?: Props;
   change: (props: Props) => void;
@@ -75,11 +77,28 @@ export function Properties({
     <>
       {Object.entries(defaults).map(([name, value]) => (
         <div className="property" key={name}>
-          <Field
-            label={name}
-            value={values?.[name] ?? value}
-            change={(v) => change({ ...(values ?? defaults), [name]: v })}
-          />
+          {levels && name === "target" ? (
+            <label className="field">
+              Go to
+              <select
+                value={String(values?.target ?? value)}
+                onChange={(e) => change({ ...(values ?? defaults), target: e.target.value })}
+              >
+                <option value="Next">Next level</option>
+                {levels.map((l) => (
+                  <option key={l.id} value={l.id}>
+                    {l.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : (
+            <Field
+              label={name}
+              value={values?.[name] ?? value}
+              change={(v) => change({ ...(values ?? defaults), [name]: v })}
+            />
+          )}
           {values && name in values && (
             <button
               type="button"

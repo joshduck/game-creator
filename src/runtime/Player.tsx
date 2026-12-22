@@ -1,0 +1,261 @@
+import {
+  ArrowDown,
+  ArrowLeft,
+  ArrowRight,
+  ArrowUp,
+  Maximize2,
+  Minimize2,
+  Pause,
+  Play,
+  RotateCcw,
+  Square,
+  Volume2,
+  VolumeX,
+} from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import type { Game } from "../editor/model";
+import { Soundtrack } from "./audio";
+import { type Controls, physics, Session, type Status } from "./session";
+import "./player.css";
+
+export function Player({
+  game,
+  start,
+  close,
+  source,
+}: {
+  game: Game;
+  start: string;
+  close?: () => void;
+  source?: string;
+}) {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const sim = useRef<Session | null>(null);
+  const [paused, pause] = useState(false);
+  const [big, expand] = useState(false);
+  const [muted, mute] = useState(false);
+  const [status, report] = useState<Status>();
+  const [error, setError] = useState("");
+  const [restart, reboot] = useState(0);
+  const [sound] = useState(() => new Soundtrack());
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    dialog.current?.showModal();
+    canvas.current?.focus();
+    return () => sound.dispose();
+  }, [sound]);
+  useEffect(() => {
+    const generation = restart;
+    const g = canvas.current?.getContext("2d");
+    if (!g) return;
+    let active = true;
+    let animation = 0;
+    let last = 0,
+      remainder = 0;
+    let summary = String(generation);
+    const dt = 1000 / 60;
+    function draw(time: number) {
+      const run = sim.current;
+      if (!run) return;
+      remainder = Math.min(5 * dt, remainder + (last ? time - last : 0));
+      last = time;
+      if (!paused) {
+        while (remainder >= dt) {
+          run.tick();
+          remainder -= dt;
+        }
+      }
+      if (g) run.draw(g);
+      const status = run.status;
+      const key = JSON.stringify(status);
+      if (summary !== key) {
+        summary = key;
+        report(status);
+      }
+      if (!paused && !run.end) animation = requestAnimationFrame(draw);
+    }
+    if (sim.current) draw(0);
+    else
+      physics(source)
+        .then((body) => {
+          if (!active) return;
+          sim.current = new Session(game, start, body, sound);
+          draw(0);
+        })
+        .catch(() => setError("Game could not load. Reopen the project and try again."));
+    const keys: Record<string, Controls> = {
+      ArrowLeft: "left",
+      KeyA: "left",
+      ArrowRight: "right",
+      KeyD: "right",
+      Space: "jump",
+      ArrowUp: "up",
+      ArrowDown: "down",
+      KeyW: "up",
+      KeyS: "down",
+    };
+    function key(e: KeyboardEvent) {
+      if (!sim.current || paused) return;
+      const action = keys[e.code];
+      if (!action) return;
+      if (
+        e.code === "Space" &&
+        e.target instanceof HTMLButtonElement &&
+        e.target.matches(":focus-visible")
+      )
+        return;
+      e.preventDefault();
+      if (e.type === "keyup") sim.current.input.delete(action);
+      else {
+        sound.unlock();
+        sim.current.input.add(action);
+        if (!e.repeat && (action === "jump" || action === "up")) sim.current.jump = true;
+      }
+    }
+    function clear() {
+      sim.current?.input.clear();
+      last = 0;
+    }
+    window.addEventListener("keydown", key);
+    window.addEventListener("keyup", key);
+    window.addEventListener("blur", clear);
+    document.addEventListener("visibilitychange", clear);
+    return () => {
+      active = false;
+      cancelAnimationFrame(animation);
+      clear();
+      window.removeEventListener("keydown", key);
+      window.removeEventListener("keyup", key);
+      window.removeEventListener("blur", clear);
+      document.removeEventListener("visibilitychange", clear);
+    };
+  }, [paused, game, start, source, sound, restart]);
+  function pad(action: Controls, Icon: typeof ArrowLeft) {
+    return (
+      <button
+        type="button"
+        key={action}
+        aria-label={action}
+        className={"key " + action}
+        onPointerDown={(e) => {
+          e.preventDefault();
+          e.currentTarget.setPointerCapture(e.pointerId);
+          sim.current?.input.add(action);
+          if (action === "jump" && sim.current) sim.current.jump = true;
+        }}
+        onLostPointerCapture={() => sim.current?.input.delete(action)}
+        onContextMenu={(e) => e.preventDefault()}
+      >
+        <Icon />
+        {action === "jump" ? "Jump" : ""}
+      </button>
+    );
+  }
+  function reset() {
+    sim.current?.restart();
+    pause(false);
+    reboot(restart + 1);
+  }
+  return (
+    <dialog
+      ref={dialog}
+      className={big ? "player theatre" : "player"}
+      onCancel={(e) => {
+        e.preventDefault();
+        close?.();
+      }}
+      onPointerDown={() => sound.unlock()}
+    >
+      <div className="playerBar">
+        <strong>{status?.name ?? "Starting…"}</strong>
+        <button type="button" aria-label="Restart level" onClick={reset}>
+          <RotateCcw />
+        </button>
+        <button
+          type="button"
+          aria-label={muted ? "Turn on sound" : "Mute"}
+          onClick={() => {
+            sound.enabled = muted;
+            mute(!muted);
+          }}
+        >
+          {muted ? <VolumeX /> : <Volume2 />}
+        </button>
+        <button
+          type="button"
+          aria-label={big ? "Window" : "Full screen"}
+          onClick={() => expand(!big)}
+        >
+          {big ? <Minimize2 /> : <Maximize2 />}
+        </button>
+        <button
+          type="button"
+          aria-label={paused ? "Resume" : "Pause"}
+          onClick={() => pause(!paused)}
+        >
+          {paused ? <Play /> : <Pause />}
+        </button>
+        {close && (
+          <button type="button" className="stop" onClick={close}>
+            <Square fill="currentColor" size={16} />
+            Stop
+          </button>
+        )}
+      </div>
+      <div className="view">
+        <canvas
+          ref={canvas}
+          width="384"
+          height="216"
+          tabIndex={-1}
+          aria-label="Game preview"
+          onClick={(e) => {
+            const r = e.currentTarget.getBoundingClientRect();
+            if (!paused)
+              sim.current?.tap(
+                ((e.clientX - r.left) * 384) / r.width,
+                ((e.clientY - r.top) * 216) / r.height,
+              );
+          }}
+        />
+        {status && status.mode !== "screen" && (
+          <div className="hud">
+            <span>♥ {status.hearts}</span>
+            <span>★ {status.score}</span>
+          </div>
+        )}
+        {(paused || status?.end || error) && (
+          <div className="overlay">
+            <div>
+              <h2>{error || status?.end || "Paused"}</h2>
+              {!error && (
+                <button type="button" onClick={() => (status?.end ? reset() : pause(false))}>
+                  {status?.end ? "Restart" : "Continue"}
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+      </div>
+      <div className="keys">
+        {status?.mode === "screen" ? (
+          <span>Tap a button in your game</span>
+        ) : (
+          <>
+            {pad("left", ArrowLeft)}
+            {pad("right", ArrowRight)}
+            <div className="grow" />
+            {status?.mode === "explore" ? (
+              <>
+                {pad("up", ArrowUp)}
+                {pad("down", ArrowDown)}
+              </>
+            ) : (
+              pad("jump", ArrowUp)
+            )}
+          </>
+        )}
+      </div>
+    </dialog>
+  );
+}

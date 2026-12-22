@@ -1,0 +1,170 @@
+.player {
+  width: min(94vw, 1050px, calc((96svh - 160px) * 16 / 9));
+  max-height: 100svh;
+  padding: 0 14px;
+  border: 0;
+  background: white;
+  color: #302544;
+}
+.player::backdrop {
+  background: #181032a8;
+}
+.playerBar,
+.keys,
+.hud {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.playerBar {
+  height: 62px;
+}
+.playerBar strong {
+  flex: 1;
+  padding: 0 6px;
+  font-size: 18px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.playerBar button {
+  width: 44px;
+  padding: 0;
+  min-height: 44px;
+  color: #51456a;
+  background: #f3effb;
+}
+.playerBar button.stop {
+  width: auto;
+  padding: 0 15px;
+  background: #fce6ea;
+  color: #b32a44;
+}
+.view {
+  border-radius: 14px;
+  overflow: hidden;
+  position: relative;
+}
+.view canvas {
+  touch-action: none;
+  cursor: pointer;
+}
+.hud {
+  position: absolute;
+  top: 5%;
+  left: 3%;
+  pointer-events: none;
+}
+.hud span {
+  color: #a93245;
+  background: #fffaf0;
+  border: 2px solid #57394a;
+  border-radius: 12px;
+  font-weight: 850;
+  padding: 5px 12px;
+}
+.hud span + span {
+  color: #98571e;
+}
+.keys {
+  padding: 12px 0 17px;
+  min-height: 80px;
+  justify-content: center;
+  color: #746593;
+}
+.keys .key {
+  font-weight: 800;
+  width: 90px;
+  min-height: 56px;
+  background: #ebe7ff;
+  color: #5632b6;
+  box-shadow: 0 4px #c0adee;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.keys .key.jump {
+  width: 132px;
+  color: white;
+  background: var(--purple);
+  box-shadow: 0 4px #402485;
+}
+.keys button:active {
+  transform: translateY(3px);
+  box-shadow: none;
+}
+.player .overlay {
+  text-align: center;
+}
+.player .overlay h2 {
+  margin-bottom: 12px;
+}
+.player.theatre {
+  width: min(100vw, 177.777svh);
+  max-width: 100vw;
+  border-radius: 0;
+  padding: 0;
+}
+.theatre::backdrop {
+  background: #1a142d;
+}
+.theatre .hud {
+  top: 65px;
+}
+.theatre .playerBar,
+.theatre .keys {
+  position: absolute;
+  z-index: 1;
+  left: 10px;
+  right: 10px;
+  opacity: 0.9;
+}
+.theatre .playerBar {
+  top: 0;
+}
+.theatre .keys {
+  bottom: 0;
+  pointer-events: none;
+}
+.theatre .keys button {
+  pointer-events: auto;
+}
+.theatre .playerBar strong,
+.theatre .keys span {
+  visibility: hidden;
+}
+@media (max-width: 640px) {
+  .playerBar strong {
+    display: none;
+  }
+  .playerBar {
+    gap: 4px;
+    justify-content: center;
+  }
+  .player {
+    padding: 0 4px;
+  }
+  .keys .key {
+    width: 60px;
+  }
+  .hud span {
+    font-size: 12px;
+    padding: 2px 8px;
+  }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .player:not(.theatre) {
+    width: min(100vw, calc((100svh - 116px) * 16 / 9));
+  }
+  .playerBar {
+    height: 48px;
+  }
+  .keys {
+    min-height: 50px;
+    padding: 4px 0 8px;
+  }
+  .keys .key {
+    min-height: 44px;
+  }
+}

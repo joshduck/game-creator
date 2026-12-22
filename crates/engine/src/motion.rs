@@ -1,0 +1,155 @@
+//! Character motion for authored levels. Feet are the origin. Velocities are
+//! pixels per second. Substeps keep fast objects from crossing a tile in a tick.
+use std::collections::BTreeMap;
+#[derive(Default)]
+pub struct Motion {
+    pub x: f64,
+    pub y: f64,
+    pub vy: f64,
+    pub face: i32,
+    pub width: i32,
+    pub airborne: bool,
+    grace: u8,
+    buffer: u8,
+    tiles: BTreeMap<i32, bool>,
+}
+impl Motion {
+    pub fn spawn(x: f64, y: f64, width: i32) -> Self {
+        Self {
+            x,
+            y,
+            width,
+            face: 1,
+            ..Default::default()
+        }
+    }
+    pub fn tile(&mut self, key: i32, solid: bool) {
+        self.tiles.insert(key, solid);
+    }
+    fn solid(&self, x: f64, y: f64) -> bool {
+        if x < 0. || !(0.0..216.).contains(&y) {
+            return false;
+        }
+        self.tiles.get(&(x as i32 / 16 * 16 + y as i32 / 16)) == Some(&true)
+    }
+    fn blocked(&self, x: f64, y: f64) -> bool {
+        [-7., 7.].iter().any(|dx| {
+            [-18., -9., -0.01]
+                .iter()
+                .any(|dy| self.solid(x + dx, y + dy))
+        })
+    }
+    pub fn step(
+        &mut self,
+        dx: i32,
+        dy: i32,
+        pressed: bool,
+        speed: f64,
+        jump: f64,
+        flying: bool,
+    ) -> bool {
+        self.grace = self.grace.saturating_sub(1);
+        self.buffer = if pressed {
+            6
+        } else {
+            self.buffer.saturating_sub(1)
+        };
+        let leaps = self.buffer > 0 && self.grace > 0 && !flying;
+        if leaps {
+            self.vy = -jump.clamp(0., 800.);
+            self.grace = 0;
+            self.buffer = 0;
+        }
+        let speed = speed.clamp(0., 600.);
+        self.vy = if flying {
+            dy.clamp(-1, 1) as f64 * speed
+        } else {
+            (self.vy + 15.).min(480.)
+        };
+        if dx != 0 {
+            self.face = dx.signum()
+        }
+        let vx = dx.clamp(-1, 1) as f64 * speed;
+        self.airborne = true;
+        let steps = (vx.abs().max(self.vy.abs()) / 60.).ceil().max(1.) as i32;
+        for _ in 0..steps {
+            let x = (self.x + vx / 60. / steps as f64).clamp(9., (self.width - 9) as f64);
+            if !self.blocked(x, self.y) {
+                self.x = x
+            }
+            let mut y = self.y + self.vy / 60. / steps as f64;
+            if y < 18. {
+                y = 18.;
+                self.vy = 0.;
+            }
+            if flying {
+                y = y.min(216.)
+            }
+            if !flying && self.vy >= 0. && y < 224. {
+                let row = y as i32 / 16;
+                let top = (row * 16) as f64;
+                let floor = [-7., 7.].iter().any(|dx| {
+                    self.tiles
+                        .contains_key(&((self.x + dx) as i32 / 16 * 16 + row))
+                });
+                if floor && self.y <= top {
+                    self.vy = 0.;
+                    self.grace = 6;
+                    self.airborne = false;
+                    y = top;
+                }
+            }
+            if !self.blocked(self.x, y) {
+                self.y = y
+            } else {
+                self.vy = 0.
+            }
+        }
+        leaps
+    }
+}
+
+pub fn patrol(origin: f64, speed: f64, radius: f64, tick: u32) -> f64 {
+    let r = radius.clamp(0., 4096.);
+    if r == 0. {
+        return origin;
+    }
+    let offset = (tick as f64 * speed.clamp(-600., 600.) / 60. + r).rem_euclid(4. * r);
+    origin + r - (offset - 2. * r).abs()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn lands_jumps_and_runs_off() {
+        let mut m = Motion::spawn(40., 96., 384);
+        m.tile(2 * 16 + 10, false);
+        for _ in 0..60 {
+            m.step(0, 0, false, 100., 300., false);
+        }
+        assert_eq!(m.y, 160.);
+        assert!(m.step(0, 0, true, 100., 300., false));
+        assert!(!m.step(0, 0, true, 100., 300., false));
+        for _ in 0..70 {
+            m.step(1, 0, false, 100., 300., false);
+        }
+        assert!(m.y > 216.);
+    }
+    #[test]
+    fn wall_blocks_fast_actors_in_top_down_mode() {
+        let mut m = Motion::spawn(40., 100., 384);
+        m.tile(4 * 16 + 6, true);
+        for _ in 0..10 {
+            m.step(1, 0, false, 600., 0., true);
+        }
+        assert!(m.x < 58.);
+        assert_eq!(m.y, 100.);
+    }
+    #[test]
+    fn patrol_stays_in_range() {
+        for tick in 0..10000 {
+            assert!((60.0..=80.0).contains(&patrol(70., -112., 10., tick)))
+        }
+    }
+}

@@ -3,6 +3,7 @@ import {
   Check,
   ChevronDown,
   ChevronLeft,
+  Clapperboard,
   Clipboard,
   Copy,
   CopyPlus,
@@ -16,6 +17,7 @@ import {
   Layers3,
   Minus,
   MousePointer2,
+  Play,
   Plus,
   Redo2,
   Scan,
@@ -27,6 +29,7 @@ import {
   X,
 } from "lucide-react";
 import { type PointerEvent, useRef, useState } from "react";
+import { Player } from "../runtime/Player";
 import { blocks, image, scenery } from "./art";
 import { bound, Canvas, coords, type Tool } from "./Canvas";
 import { Files } from "./Files";
@@ -73,6 +76,7 @@ export function Editor() {
   const [grid, setGrid] = useState(false);
   const [zoom, setZoom] = useState(100);
   const [cam, pan] = useState(0);
+  const [playing, play] = useState("");
   const [files, showFiles] = useState(false);
   const [query, search] = useState("");
   const [clipboard, copy] = useState<Item>();
@@ -252,7 +256,21 @@ export function Editor() {
           <FolderOpen size={18} />
           Files
         </button>
+        <button
+          className="soft square"
+          type="button"
+          title="Play from start"
+          aria-label="Play from start"
+          onClick={() => play(game.entry)}
+        >
+          <Clapperboard size={19} />
+        </button>
+        <button className="playNow" type="button" onClick={() => play(lid)}>
+          <Play size={17} fill="currentColor" />
+          Play
+        </button>
       </div>
+      {playing && <Player start={playing} game={game} close={() => play("")} />}
       {failure && (
         <div className="error" role="alert">
           {failure}
@@ -440,7 +458,7 @@ export function Editor() {
                       l.width = Math.max(
                         384,
                         bound(Number(v), 10000000),
-                        ...l.items.map((i) => i.x),
+                        l.items.reduce((x, i) => Math.max(x, i.x), 0),
                       );
                     })
                   }
@@ -684,7 +702,11 @@ export function Editor() {
                       </select>
                     </label>
                     <h4>Default properties</h4>
-                    <Properties defaults={def.props} change={(props) => redefine({ props })} />
+                    <Properties
+                      levels={game.levels}
+                      defaults={def.props}
+                      change={(props) => redefine({ props })}
+                    />
                   </>
                 )}
               </>
@@ -715,6 +737,7 @@ export function Editor() {
                     <h4>{def.behavior}</h4>
                     <Properties
                       values={item.props}
+                      levels={game.levels}
                       defaults={def.props}
                       change={(props) => patch({ props })}
                     />

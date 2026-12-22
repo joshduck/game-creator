@@ -112,7 +112,10 @@ export class Session {
   life = 0;
   input = new Set<string>();
   private changed = new Map<string, Definition>();
-  private drifters = new Map<string, { item: Item; w: number; h: number; rule: number }>();
+  private drifters = new Map<
+    string,
+    { item: Item; w: number; h: number; rule: number; waitForStart: boolean }
+  >();
   private timers: { at: number; interval: number; target: Game | Level | Item; event: string }[] =
     [];
   private moving = new Map<string, { item: Item; vx: number; vy: number; expires: number }>();
@@ -423,7 +426,7 @@ export class Session {
   add(item: Item) {
     item.number = (this.numbers.get(item.object) ?? 0) + 1;
     this.numbers.set(item.object, item.number);
-    this.trackDrift(item, this.definition(item));
+    this.trackDrift(item, this.definition(item), true);
     this.replay?.add(item);
     this.log(
       this.name(item) + " appeared",
@@ -647,14 +650,28 @@ export class Session {
     const flags = (this.face < 0 ? 1 : 0) | (hop ? 2 : 0) | (this.immunity % 8 >= 5 ? 4 : 0);
     this.replay.camera(this.cam, this.top, this.player, flags);
   }
-  private trackDrift(item: Item, def?: Definition) {
+  private trackDrift(item: Item, def?: Definition, spawned = false) {
     if (def?.behavior !== "Drift" || item.screen) return;
     const { w, h } = dimensions(def, item);
-    this.drifters.set(item.id, { item, w, h, rule: edgeRules.indexOf(def.edgeRule ?? "Bounce") });
+    // A new copy receives on_start in the next Python batch. Let that
+    // batch choose its initial speed before testing the level edges.
+    const waitForStart = spawned && def.code.includes("on_start");
+    this.drifters.set(item.id, {
+      item,
+      w,
+      h,
+      waitForStart,
+      rule: edgeRules.indexOf(def.edgeRule ?? "Bounce"),
+    });
   }
   // Move independently of the camera so a distant object can arrive on screen.
   private advanceDrift() {
-    for (const { item, w, h, rule } of this.drifters.values()) {
+    for (const drifter of this.drifters.values()) {
+      if (drifter.waitForStart) {
+        drifter.waitForStart = false;
+        continue;
+      }
+      const { item, w, h, rule } = drifter;
       if (this.moving.has(item.id)) continue;
       const props = item.props;
       const ptr = this.body.drift(

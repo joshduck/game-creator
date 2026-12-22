@@ -108,3 +108,40 @@ def on_done():
   await b("Run").click();
   await expect(page.locator(".player")).toContainText("Add def on_pulse()");
 });
+
+test("a copy spawned on the right edge can choose its speed in on_start before it disappears", async ({
+  page,
+}) => {
+  const b = (name: string) => page.getByRole("button", { name, exact: true });
+  await page.goto("/?starter=sweep");
+  await b("Spark").click();
+  const field = page.getByLabel("Right (vx)", { exact: true });
+  await field.fill("60");
+  await field.press("Enter");
+  await b("Python").click();
+  await writeScript(
+    page,
+    `import random
+
+def on_start():
+    self.set_velocity(-random.randint(90, 110), 0)
+
+def on_update():
+    if self.x < 330:
+        game.show_message("Moving left")
+        self.destroy()`,
+  );
+  await b("Levels").click();
+  await writeScript(
+    page,
+    `def on_start():
+    self.every(0.5, "drop")
+
+def on_drop():
+    level.spawn("Spark", 384, 180)`,
+  );
+  await b("Run").click();
+  await expect(page.locator(".gameMessage")).toHaveText("Moving left", { timeout: 10000 });
+  await b("What happened?").click();
+  await expect(page.locator(".historyPanel ol")).not.toContainText("disappeared at the right edge");
+});

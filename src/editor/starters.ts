@@ -168,6 +168,10 @@ export function signals() {
   game.props = { step: 0 };
   game.code = `sequence = ["Z", "X", "X", "Z", "X"]
 
+def on_show():
+    level.broadcast("pattern", "     ".join(sequence))
+    level.broadcast("status", "Tap " + sequence[0] + " to start")
+
 def on_key_press(key):
     if key == "action":
         self.send("answer", "Z")
@@ -184,10 +188,23 @@ def on_answer(letter):
     else:
         game.step = 0
         play_sound("hurt")
-        level.broadcast("status", "Try again from Z")`;
+        level.broadcast("status", "Try again from " + sequence[0])`;
   label("Heading", "SIGNAL SHIFT", 192, 38, 218, 17);
   label("Prompt", "Send the code from left to right", 192, 63, 273, 12);
-  label("Sequence", "Z     X     X     Z     X", 192, 102, 220, 18, "#222c51");
+  label(
+    "Sequence",
+    "Z     X     X     Z     X",
+    192,
+    102,
+    220,
+    18,
+    "#222c51",
+    `def on_start():
+    game.send("show")
+
+def on_pattern(letters):
+    self.text = letters`,
+  );
   actor(
     "Text",
     "Label",
@@ -245,7 +262,7 @@ def on_collision(other):
     "Still",
     {},
     `def on_start():
-    self.add_behavior("Patrol", speed=26, range=32)
+    self.add_behavior("Patrol", speed=26, range=23)
     self.add_behavior("Hazard")
     self.add_behavior("Stomp")`,
   );
@@ -284,7 +301,7 @@ def on_collision(other):
     put("PowerCell", base + 196, 102);
     put("BouncingPad", base + 125, 176);
     put("SecurityBot", base + 284, 176);
-    put("PowerCell", base + 333, 170);
+    if (base < 768) put("PowerCell", base + 344, 170);
   }
   put("RuneGate", 1125, 176);
   label("Goal", "Move right to the gate  ·  Z fires", 247, 31, 237, 11, "#242549");

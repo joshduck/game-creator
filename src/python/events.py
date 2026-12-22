@@ -187,9 +187,12 @@ def advance(raw):
         scope = {"self": node, "game": game, "level": level, "player": player,
                  "play_sound": node.play_sound, "is_pressed": is_pressed, "log": log}
         spaces[key] = scope
-        if node._source not in compiled:
-            compiled[node._source] = compile(node._source, node.name, "exec")
-        exec(compiled[node._source], scope)
+        source_key = (node.name, node._source)
+        if source_key not in compiled:
+            compiled[source_key] = compile(node._source, node.name, "exec")
+        current = node
+        exec(compiled[source_key], scope)
+        current = None
         if "on_update" in scope:
             updates.append(node)
         if node._kind not in ("Game", "Level"):

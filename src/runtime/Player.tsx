@@ -40,9 +40,15 @@ export function Player({
   const [status, report] = useState<Status>();
   const [error, setError] = useState("");
   const [fault, setFault] = useState<{ id: string; line: number }>();
-  const actions = [game, ...game.levels, ...Object.values(game.objects)].some((o) =>
-    /on_key_|is_pressed/.test(o.code),
+  const [inputs] = useState(() =>
+    [game, ...game.levels, ...Object.values(game.objects)]
+      .map((o) => o.code)
+      .filter((c) => /on_key_|is_pressed/.test(c))
+      .join("\n"),
   );
+  const actions = inputs.length > 0;
+  const useExtra = /["']extra["']/.test(inputs);
+  const useAction = /["']action["']/.test(inputs);
   const [restart, reboot] = useState(0);
   const [sound] = useState(() => new Soundtrack());
   const dialog = useRef<HTMLDialogElement>(null);
@@ -102,7 +108,8 @@ export function Player({
               const target = entries.find((o) => o.name === frame?.[1]);
               if (target && frame) setFault({ id: target.id, line: Number(frame[2]) });
               session.log("Python paused · " + msg.split("\n").filter(Boolean).at(-1));
-              setError(explain(msg));
+              const source = target && frame ? target.name + " · line " + frame[2] + " · " : "";
+              setError(source + explain(msg));
             });
           }
           draw(0);
@@ -122,7 +129,7 @@ export function Player({
       KeyX: "extra",
     };
     function key(e: KeyboardEvent) {
-      if (!sim.current || paused) return;
+      if (!sim.current || paused || sim.current.end) return;
       if (e.ctrlKey || e.altKey || e.metaKey) return;
       const action =
         keys[e.code] ?? (e.key.length === 1 || e.key === "Enter" ? e.key.toLowerCase() : "");
@@ -165,9 +172,11 @@ export function Player({
         type="button"
         key={action}
         aria-label={action}
+        disabled={paused || !!status?.end || !!error || !status}
         className={"key " + action}
         onPointerDown={(e) => {
           e.preventDefault();
+          if (!sim.current || sim.current.end || paused) return;
           e.currentTarget.setPointerCapture(e.pointerId);
           sim.current?.key(action, true);
           if (action === "jump" && sim.current) sim.current.jump = true;
@@ -224,6 +233,7 @@ export function Player({
         </button>
         <button
           type="button"
+          disabled={!!error || !!status?.end}
           aria-label={paused ? "Resume" : "Pause"}
           onClick={() => pause(!paused)}
         >
@@ -248,7 +258,7 @@ export function Player({
           aria-label="Game preview"
           onClick={(e) => {
             const r = e.currentTarget.getBoundingClientRect();
-            if (!paused)
+            if (!paused && !sim.current?.end)
               sim.current?.tap(
                 ((e.clientX - r.left) * 384) / r.width,
                 ((e.clientY - r.top) * 216) / r.height,
@@ -319,8 +329,8 @@ export function Player({
       <div className="keys" data-swap={game.controls?.moveRight} data-large={game.controls?.large}>
         {actions && (
           <div className="keyGroup">
-            {pad("action")}
-            {pad("extra")}
+            {(useAction || !useExtra) && pad("action")}
+            {(useExtra || !useAction) && pad("extra")}
           </div>
         )}
         {status?.mode === "screen" ? (
@@ -356,7 +366,7 @@ export function Player({
 }
 
 function explain(message: string) {
-  const detail = message.split("\n").filter(Boolean).slice(-2).join(" ");
+  const detail = message.split("\n").filter(Boolean).at(-1) ?? "Check the script.";
   const hint = message.includes("SyntaxError")
     ? "Check the punctuation, especially the colon after def or if."
     : message.includes("IndentationError")

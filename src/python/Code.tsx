@@ -48,7 +48,8 @@ const recipes = [
   },
   {
     name: "Build a collectible",
-    text: 'def on_collision(other):\n    if other.name == "Cat":\n        game.score += 1\n        self.destroy()',
+    needs: "still",
+    text: "def on_collision(other):\n    if other is player:\n        game.score += 1\n        self.destroy()",
     hint: "Give a Still object these rules to make your own collectible.",
   },
   {
@@ -58,16 +59,19 @@ const recipes = [
   },
   {
     name: "A safe moving object",
+    needs: "mobile",
     text: 'def on_start():\n    self.add_behavior("Patrol", speed=28, range=40)',
     hint: "Try on a Still object. Change range to move farther.",
   },
   {
     name: "Press Z to fire",
+    needs: "player",
     text: 'def on_key_press(key):\n    if key == "action":\n        level.spawn("Rocket", self.x + 18, self.y)',
     hint: "Put this on a player. Give Rocket the Flying object recipe.",
   },
   {
     name: "Flying object",
+    needs: "mobile",
     text: "def on_start():\n    self.fly(150, 0, 3)",
     hint: "Use on a Rocket. It travels right for 3 seconds.",
   },
@@ -95,7 +99,11 @@ function Writer({
   line: number;
 }) {
   const object = game.objects[scope.id];
-  const events = available(object);
+  const screenOnly =
+    object &&
+    level.items.some((i) => i.object === object.id && i.screen) &&
+    !level.items.some((i) => i.object === object.id && !i.screen);
+  const events = available(object).filter((name) => !(screenOnly && name === "collision"));
   const scripts = [game, ...game.levels, ...Object.values(game.objects)].filter((o) =>
     o.code.trim(),
   );
@@ -111,7 +119,10 @@ function Writer({
   );
   const initial = useRef({ scope, game, level, save });
   useEffect(() => {
-    const { scope, game, level, save } = initial.current;
+    initial.current = { scope, game, level, save };
+  }, [scope, game, level, save]);
+  useEffect(() => {
+    const { scope, save } = initial.current;
     if (!el.current) return;
     const completion = autocompletion({
       override: [
@@ -120,6 +131,7 @@ function Writer({
           if (!word && !ctx.explicit) return null;
           const [root, part] = word?.text.split(".") ?? [];
           const before = ctx.state.doc.sliceString(0, ctx.pos);
+          const { game, level, scope } = initial.current;
           return {
             from: part === undefined ? (word?.from ?? ctx.pos) : ctx.pos - part.length,
             options: suggestions(
@@ -190,6 +202,34 @@ function Writer({
     }
     view.focus();
   }
+  function insertTool(text: string, method: boolean) {
+    const view = ref.current;
+    if (!view) return;
+    const cursor = view.state.selection.main;
+    const doc = view.state.doc;
+    const before = doc.sliceString(0, cursor.from);
+    const statement = method && !/^(is_pressed|\w+\.(has_behavior|touching))\(/.test(text);
+    const code = statement ? text : "log(" + text + ")";
+    if (text.startsWith("other.") && !/def on_(collect|collision)\(other\)/.test(before)) {
+      add("def on_collision(other):\n    " + code);
+      return;
+    }
+    if (!doc.toString().trim()) {
+      add("def on_start():\n    " + code);
+      return;
+    }
+    const line = doc.lineAt(cursor.from);
+    if (
+      cursor.empty &&
+      cursor.from === line.to &&
+      line.text.trim() &&
+      /^\s+/.test(line.text) &&
+      !/[=(,+*/.-]$/.test(line.text.trim())
+    ) {
+      const spaces = line.text.match(/^\s*/)?.[0] ?? "    ";
+      insert("\n" + spaces + (line.text.endsWith(":") ? "    " : "") + code);
+    } else insert(text);
+  }
   function addEvent(name: Trigger) {
     setTip(triggers[name][1]);
     add(name === "collision" && object ? contactCode(object, game) : eventCode(name));
@@ -217,24 +257,38 @@ function Writer({
           aria-label="Try a recipe"
           value=""
           onChange={(e) => {
+            if (!e.target.value) return;
             const recipe = recipes[Number(e.target.value)];
             if (recipe) {
-              if (recipe.text.includes("game.score") && game.props.score === undefined)
+              const reward = game.rules.reward?.property ?? "score";
+              const text = recipe.text.replaceAll("game.score", "game." + reward);
+              if (text.includes("game." + reward) && game.props[reward] === undefined)
                 edit((g) => {
-                  g.props.score = 0;
+                  g.props[reward] = 0;
                   if (!g.rules.reward) g.rules.reward = { property: "score", icon: "★" };
                 });
               setTip(recipe.hint);
-              add(recipe.text);
+              add(text);
             }
           }}
         >
           <option value="">＋ Recipe</option>
-          {recipes.map((r, i) => (
-            <option key={r.name} value={i}>
-              {r.name}
-            </option>
-          ))}
+          {recipes.map((r, i) => {
+            const trigger = r.text.match(/^def on_(\w+)/)?.[1] as Trigger;
+            const compatible =
+              events.includes(trigger) &&
+              (r.needs !== "mobile" ||
+                (!!object && !screenOnly && ["Still", "Patrol"].includes(roleOf(object)))) &&
+              (r.needs !== "player" ||
+                object?.behavior === "Player" ||
+                object?.behavior === "Explorer") &&
+              (r.needs !== "still" || object?.behavior === "Still");
+            return compatible ? (
+              <option key={r.name} value={i}>
+                {r.name}
+              </option>
+            ) : null;
+          })}
         </select>
         <span>
           <Lightbulb size={18} />
@@ -346,7 +400,7 @@ function Writer({
                       className="lesson"
                       key={text}
                       onClick={() => {
-                        insert(text);
+                        insertTool(text, m.type === "function");
                         setTip(m.detail ?? "");
                       }}
                     >

@@ -24,11 +24,13 @@ export function Player({
   start,
   close,
   source,
+  fix,
 }: {
   game: Game;
   start: string;
   close?: () => void;
   source?: string;
+  fix?: (id: string, line: number) => void;
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const sim = useRef<Session | null>(null);
@@ -37,6 +39,10 @@ export function Player({
   const [muted, mute] = useState(false);
   const [status, report] = useState<Status>();
   const [error, setError] = useState("");
+  const [fault, setFault] = useState<{ id: string; line: number }>();
+  const actions = [game, ...game.levels, ...Object.values(game.objects)].some((o) =>
+    /on_key_|is_pressed/.test(o.code),
+  );
   const [restart, reboot] = useState(0);
   const [sound] = useState(() => new Soundtrack());
   const dialog = useRef<HTMLDialogElement>(null);
@@ -89,13 +95,20 @@ export function Player({
             session.scripts = new Bridge(session, (msg) => {
               session.scripts?.stop();
               session.end = "Python paused";
+              const entries = [game, ...game.levels, ...Object.values(game.objects)];
+              const frame = Array.from(msg.matchAll(/File "([^"]+)", line (\d+)/g))
+                .reverse()
+                .find((m) => entries.some((o) => o.name === m[1]));
+              const target = entries.find((o) => o.name === frame?.[1]);
+              if (target && frame) setFault({ id: target.id, line: Number(frame[2]) });
+              session.log("Python paused · " + msg.split("\n").filter(Boolean).at(-1));
               setError(explain(msg));
             });
           }
           draw(0);
         })
         .catch(() => setError("Game could not load. Reopen the project and try again."));
-    const keys: Record<string, Controls> = {
+    const keys: Record<string, string> = {
       ArrowLeft: "left",
       KeyA: "left",
       ArrowRight: "right",
@@ -105,10 +118,14 @@ export function Player({
       ArrowDown: "down",
       KeyW: "up",
       KeyS: "down",
+      KeyZ: "action",
+      KeyX: "extra",
     };
     function key(e: KeyboardEvent) {
       if (!sim.current || paused) return;
-      const action = keys[e.code];
+      if (e.ctrlKey || e.altKey || e.metaKey) return;
+      const action =
+        keys[e.code] ?? (e.key.length === 1 || e.key === "Enter" ? e.key.toLowerCase() : "");
       if (!action) return;
       if (
         e.code === "Space" &&
@@ -117,15 +134,15 @@ export function Player({
       )
         return;
       e.preventDefault();
-      if (e.type === "keyup") sim.current.input.delete(action);
+      if (e.type === "keyup") sim.current.key(action, false);
       else {
         sound.unlock();
-        sim.current.input.add(action);
+        sim.current.key(action, true);
         if (!e.repeat && (action === "jump" || action === "up")) sim.current.jump = true;
       }
     }
     function clear() {
-      sim.current?.input.clear();
+      if (sim.current) for (const held of sim.current.input) sim.current.key(held, false);
       last = 0;
     }
     window.addEventListener("keydown", key);
@@ -142,7 +159,7 @@ export function Player({
       document.removeEventListener("visibilitychange", clear);
     };
   }, [paused, game, start, source, sound, restart]);
-  function pad(action: Controls, Icon: typeof ArrowLeft) {
+  function pad(action: Controls | "action" | "extra", Icon?: typeof ArrowLeft) {
     return (
       <button
         type="button"
@@ -152,13 +169,13 @@ export function Player({
         onPointerDown={(e) => {
           e.preventDefault();
           e.currentTarget.setPointerCapture(e.pointerId);
-          sim.current?.input.add(action);
+          sim.current?.key(action, true);
           if (action === "jump" && sim.current) sim.current.jump = true;
         }}
-        onLostPointerCapture={() => sim.current?.input.delete(action)}
+        onLostPointerCapture={() => sim.current?.key(action, false)}
         onContextMenu={(e) => e.preventDefault()}
       >
-        <Icon />
+        {Icon ? <Icon /> : action === "action" ? "Z" : "X"}
         {action === "jump" ? "Jump" : ""}
       </button>
     );
@@ -166,6 +183,7 @@ export function Player({
   function reset() {
     if (error) {
       setError("");
+      setFault(undefined);
       sim.current = null;
     }
     sim.current?.restart();
@@ -211,6 +229,9 @@ export function Player({
         >
           {paused ? <Play /> : <Pause />}
         </button>
+        <button type="button" className="historyButton" onClick={() => pause(true)}>
+          What happened?
+        </button>
         {close && (
           <button type="button" className="stop" onClick={close}>
             <Square fill="currentColor" size={16} />
@@ -234,35 +255,57 @@ export function Player({
               );
           }}
         />
-        {status && status.mode !== "screen" && (
+        {status && (status.mode !== "screen" || status.counters.length > 0) && (
           <div className="hud">
-            {!game.controls?.hideHearts && <span>♥ {status.hearts}</span>}
-            {!game.controls?.hideScore && <span className="hudScore">★ {status.score}</span>}
+            {status.counters.map((value, i) => (
+              <span className={i ? "hudScore" : ""} key={value + "-" + i}>
+                {value}
+              </span>
+            ))}
           </div>
         )}
         {(paused || status?.end || error) && (
           <div className="overlay">
             <div>
               <h2>{error || status?.end || "Paused"}</h2>
-              {paused && sim.current && (
-                <pre>
-                  {JSON.stringify(
-                    {
-                      game: sim.current.game.props,
-                      level: sim.current.level.props,
-                      player: sim.current.player?.props,
-                      position: sim.current.player && {
-                        x: Math.round(sim.current.player.x),
-                        y: Math.round(sim.current.player.y),
-                      },
-                      camera: { x: sim.current.cam, y: sim.current.top },
-                    },
-                    null,
-                    2,
-                  )}
-                  {"\n"}
-                  {sim.current.trace.join("\n")}
-                </pre>
+              {fault && error && fix && (
+                <button type="button" onClick={() => fix(fault.id, fault.line)}>
+                  Fix line {fault.line}
+                </button>
+              )}
+              {(paused || error || status?.end) && sim.current && (
+                <div className="historyPanel">
+                  <strong>What happened? · newest first</strong>
+                  <ol>
+                    {[...sim.current.trace]
+                      .reverse()
+                      .slice(0, 20)
+                      .map((t, n) => (
+                        <li key={n + "-" + t}>{t}</li>
+                      ))}
+                  </ol>
+                  <details>
+                    <summary>See values and full log</summary>
+                    <pre>
+                      {JSON.stringify(
+                        {
+                          game: sim.current.game.props,
+                          level: sim.current.level.props,
+                          player: sim.current.player?.props,
+                          position: sim.current.player && {
+                            x: Math.round(sim.current.player.x),
+                            y: Math.round(sim.current.player.y),
+                          },
+                          camera: { x: sim.current.cam, y: sim.current.top },
+                        },
+                        null,
+                        2,
+                      )}
+                      {"\n"}
+                      {sim.current.trace.join("\n")}
+                    </pre>
+                  </details>
+                </div>
               )}
               {!error && (
                 <button type="button" onClick={() => (status?.end ? reset() : pause(false))}>
@@ -274,11 +317,19 @@ export function Player({
         )}
       </div>
       <div className="keys" data-swap={game.controls?.moveRight} data-large={game.controls?.large}>
+        {actions && (
+          <div className="keyGroup">
+            {pad("action")}
+            {pad("extra")}
+          </div>
+        )}
         {status?.mode === "screen" ? (
           <span>
             {sim.current?.level.items.some((i) => game.objects[i.object]?.behavior === "Button")
               ? "Tap a button in your game"
-              : "Stop and add a player or button in Objects"}
+              : sim.current?.level.items.length
+                ? "Tap the scene to play"
+                : "Stop and add a player or button in Objects"}
           </span>
         ) : (
           <>

@@ -50,11 +50,13 @@ function Writer({
   game,
   level,
   save,
+  line,
 }: {
   scope: Scope;
   game: Game;
   level: Level;
   save: (v: string) => void;
+  line: number;
 }) {
   const el = useRef<HTMLDivElement>(null);
   const ref = useRef<EditorView | null>(null);
@@ -136,6 +138,13 @@ function Writer({
     ref.current = view;
     return () => view.destroy();
   }, []);
+  useEffect(() => {
+    const view = ref.current;
+    if (!view || !line) return;
+    const target = view.state.doc.line(Math.min(line, view.state.doc.lines));
+    view.dispatch({ selection: { anchor: target.from, head: target.to }, scrollIntoView: true });
+    setTip("Python stopped at line " + line + ". Check the highlighted code.");
+  }, [line]);
   function insert(text: string) {
     const view = ref.current;
     if (!view) return;
@@ -239,6 +248,7 @@ export function Code({
   game,
   level,
   initial,
+  line,
   edit,
   close,
   play,
@@ -246,6 +256,7 @@ export function Code({
   game: Game;
   level: Level;
   initial: string;
+  line: number;
   edit: Edit;
   close: () => void;
   play: () => void;
@@ -255,7 +266,10 @@ export function Code({
   useEffect(() => {
     modal.current?.showModal();
   }, []);
-  const scope = target === level.id ? level : (game.objects[target] ?? game);
+  useEffect(() => {
+    setTarget(initial);
+  }, [initial, line]);
+  const scope = game.levels.find((l) => l.id === target) ?? game.objects[target] ?? game;
   const count = game.levels.reduce(
     (n, l) => n + l.items.filter((i) => i.object === scope.id).length,
     0,
@@ -289,6 +303,7 @@ export function Code({
       </div>
       <Writer
         key={scope.id}
+        line={target === initial ? line : 0}
         game={game}
         level={level}
         scope={scope}

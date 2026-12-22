@@ -204,14 +204,20 @@ export function Events({
           )}
         </>
       )}
-      <button className="wide" type="button" onClick={play}>
-        <Play size={16} />
-        Test events
-      </button>
+      {!level.items.some((i) => i.object === target.id) ? (
+        <p>Place {target.name} in this level to test it.</p>
+      ) : (
+        <button className="wide" type="button" onClick={play}>
+          <Play size={16} />
+          Test events
+        </button>
+      )}
       {!player && <p>Add a Player or Explorer to try this rule.</p>}
-      <p>
-        Shared by {count} {count === 1 ? "copy" : "copies"}. Use Make unique for just one.
-      </p>
+      {count > 1 && (
+        <p>
+          Shared by {count} {count === 1 ? "copy" : "copies"}. Use Make unique for just one.
+        </p>
+      )}
     </div>
   );
 }

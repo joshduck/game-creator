@@ -1,7 +1,16 @@
 import wasm from "../../target/wasm32-unknown-unknown/release/studio_engine.wasm?url";
 import { dimensions, paintItem, scenery, terrain } from "../editor/art";
-import { effectsOf } from "../editor/behaviors";
-import { decodeCell, type Game, type Item, type Level, type Props } from "../editor/model";
+import { effectsOf, roleOf, togglePart } from "../editor/behaviors";
+import {
+  type Definition,
+  decodeCell,
+  type Effect,
+  effects,
+  type Game,
+  type Item,
+  type Level,
+  type Props,
+} from "../editor/model";
 import type { Bridge } from "../python/bridge";
 import type { Soundtrack } from "./audio";
 
@@ -29,8 +38,7 @@ export async function physics(url = wasm) {
 export type Controls = "left" | "right" | "up" | "down" | "jump";
 export type Status = {
   name: string;
-  hearts: number;
-  score: number;
+  counters: string[];
   mode: "explore" | "jump" | "screen";
   end: string;
 };
@@ -49,7 +57,67 @@ export class Session {
   face = 1;
   vy = 0;
   life = 0;
-  input = new Set<Controls>();
+  input = new Set<string>();
+  private changed = new Map<string, Definition>();
+  private timers: { at: number; target: Game | Level | Item; event: string }[] = [];
+  private moving = new Map<string, { item: Item; vx: number; vy: number; expires: number }>();
+  private keys: [string, boolean][] = [];
+  log(message: string) {
+    this.trace.push((this.time / 60).toFixed(1) + "s  " + message.slice(0, 150));
+    if (this.trace.length > 60) this.trace.shift();
+  }
+  definition(item: Item) {
+    return this.changed.get(item.id) ?? this.game.objects[item.object];
+  }
+  touchingNames(item: Item) {
+    if (item === this.player)
+      return this.nearby.flatMap((o) => {
+        const name = this.definition(o)?.name;
+        return name && this.lastHit.has(o.id) && !this.hidden.has(o.id) ? [name] : [];
+      });
+    const player = this.player && this.definition(this.player);
+    return player && this.lastHit.has(item.id) ? [player.name] : [];
+  }
+  key(name: string, down: boolean) {
+    if (this.input.has(name) === down) return;
+    if (down) this.input.add(name);
+    else this.input.delete(name);
+    if (this.scripts && this.keys.length < 128) this.keys.push([name, down]);
+  }
+  after(target: Game | Level | Item, seconds: number, event: string) {
+    if (this.timers.length >= 512 || !Number.isFinite(seconds) || seconds < 0)
+      throw Error("Use a short delay in seconds.");
+    this.timers.push({ at: this.time + Math.max(1, Math.round(seconds * 60)), target, event });
+  }
+  move(item: Item, vx: number, vy: number, seconds: number) {
+    if (![vx, vy, seconds].every(Number.isFinite) || seconds < 0 || item === this.player)
+      throw Error("Use fly on a non-player with a speed and a lifetime.");
+    this.moving.set(item.id, { item, vx, vy, expires: this.time + Math.round(60 * seconds) });
+  }
+  configure(item: Item, part: string, enabled: boolean, props: Props) {
+    const current = this.definition(item);
+    if (!current || item === this.player || !(part === "Patrol" || effects.some((x) => x === part)))
+      throw Error(
+        "Choose Patrol, Hazard, Bounce, Stomp, Collect, Exit or Checkpoint on a non-player.",
+      );
+    if (!["Still", "Patrol"].includes(roleOf(current)))
+      throw Error("Use a world object for movement and contact.");
+    const def = { ...current, props: { ...item.props } };
+    togglePart(def, part as Effect | "Patrol", enabled);
+    for (const [k, v] of Object.entries(props)) {
+      if (
+        !Object.hasOwn(def.props, k) ||
+        !["number", "boolean", "string"].includes(typeof v) ||
+        typeof v !== typeof def.props[k]
+      )
+        throw Error("Check the setting " + k + " for " + part);
+      def.props[k] = v;
+    }
+    item.props = def.props;
+    this.changed.set(item.id, def);
+    this.log(def.name + (enabled ? " added " : " removed ") + part);
+  }
+
   jump = false;
   immunity = 0;
   checkpoint?: { x: number; y: number };
@@ -62,7 +130,7 @@ export class Session {
   private far: Item[] = [];
   private lastHit = new Set<string>();
   private carried = new Map<string, Props>();
-  private scoreAtEntry = 0;
+  private propsAtEntry: Props = {};
   private next = "";
   private flying = false;
   private levelNumber = 0;
@@ -78,8 +146,12 @@ export class Session {
   get status(): Status {
     return {
       name: this.level.name,
-      hearts: this.player ? num(this.player.props.hearts, 3) : 0,
-      score: num(this.game.props.score, 0),
+      counters: (["damage", "reward"] as const).flatMap((k) => {
+        const b = this.game.rules[k];
+        if (!b || b.hidden) return [];
+        const value = (k === "damage" ? this.player : this.game)?.props[b.property];
+        return typeof value === "number" ? [b.icon + " " + value] : [];
+      }),
       mode: !this.player ? "screen" : this.flying ? "explore" : "jump",
       end: this.end,
     };
@@ -92,7 +164,13 @@ export class Session {
       return;
     }
     this.level = structuredClone(original);
-    this.scoreAtEntry = num(this.game.props.score, 0);
+    this.propsAtEntry = { ...this.game.props };
+    this.time = 0;
+    this.log("Opened " + this.level.name);
+    this.changed.clear();
+    this.timers = [];
+    this.keys = [];
+    this.moving.clear();
     this.startPos.clear();
     this.hidden.clear();
     this.regions.clear();
@@ -111,12 +189,23 @@ export class Session {
     this.checkpoint = undefined;
     this.jump = false;
     this.input.clear();
+    const controlled = this.level.items.find(
+      (i) =>
+        i.id === this.level.controller &&
+        !i.screen &&
+        ["Player", "Explorer"].includes(this.game.objects[i.object]?.behavior ?? ""),
+    );
     for (const actor of this.level.items) {
       const def = this.game.objects[actor.object];
       if (!def) continue;
       actor.props = { ...def.props, ...actor.props, ...this.carried.get(actor.object) };
       this.index(actor);
-      if (!this.player && ["Player", "Explorer"].includes(def.behavior)) {
+      if (
+        !this.player &&
+        !actor.screen &&
+        (!controlled || actor === controlled) &&
+        ["Player", "Explorer"].includes(def.behavior)
+      ) {
         this.player = actor;
         this.flying = def.behavior === "Explorer";
         this.body.spawn(actor.x, actor.y, this.level.width);
@@ -185,14 +274,15 @@ export class Session {
     this.load(target);
   }
   restart() {
-    this.game.props.score = this.scoreAtEntry;
+    this.game.props = { ...this.propsAtEntry };
     if (this.player) this.carried.delete(this.player.object);
     this.load(this.level.id);
   }
   tap(x: number, screenY: number) {
+    this.scripts?.signal("screen_tap", Math.round(x), Math.round(screenY));
     for (const item of [...this.nearby].reverse()) {
       const y = screenY + (item.screen ? 0 : this.top);
-      const def = this.game.objects[item.object];
+      const def = this.definition(item);
       if (!def || this.hidden.has(item.id)) continue;
       const { w, h } = dimensions(def);
       if (
@@ -200,6 +290,7 @@ export class Session {
         y <= item.y + 3 &&
         y >= item.y - h - 3
       ) {
+        this.log("Tapped " + def.name);
         this.scripts?.event(item, "tap");
         if (def.behavior === "Button") this.reach(item);
         this.transition();
@@ -207,13 +298,21 @@ export class Session {
       }
     }
   }
-  private damage(reset = false) {
+  changeCounter(kind: "reward" | "damage", delta: number) {
+    const key = this.game.rules[kind]?.property;
+    const obj = kind === "damage" ? this.player : this.game;
+    if (!key || !obj || typeof obj.props[key] !== "number") return;
+    obj.props[key] += delta;
+    if (delta) this.log(key + " → " + obj.props[key]);
+    return obj.props[key];
+  }
+  damage(reset = false) {
     const p = this.player;
     if (!p || (!reset && this.immunity > 0)) return;
     this.scripts?.event(p, "hurt");
     this.sound.play("hurt");
-    p.props.hearts = num(p.props.hearts, 3) - 1;
-    if (p.props.hearts <= 0) {
+    const remaining = this.changeCounter("damage", -1);
+    if (remaining !== undefined && remaining <= 0) {
       this.end = "Try again!";
       return;
     }
@@ -237,6 +336,23 @@ export class Session {
     }
     this.frame++;
     this.time++;
+    for (const [name, down] of this.keys.splice(0))
+      this.scripts?.signal(down ? "key_press" : "key_release", name);
+    if (this.time % 60 === 0) this.scripts?.signal("second");
+    if (this.timers.length)
+      this.timers = this.timers.filter((t) => {
+        if (t.at > this.time) return true;
+        if (!this.hidden.has(t.target.id)) this.scripts?.event(t.target, t.event);
+        return false;
+      });
+    for (const [id, m] of this.moving) {
+      if (this.time >= m.expires || this.hidden.has(id)) {
+        this.moving.delete(id);
+        this.hidden.add(id);
+        continue;
+      }
+      this.relocate(m.item, m.item.x + m.vx / 60, m.item.y + m.vy / 60);
+    }
     if (this.time % 24 === 0 && this.level.music) this.sound.play("music", this.time);
     if (this.immunity > 0) this.immunity--;
     const p = this.player;
@@ -266,7 +382,7 @@ export class Session {
     this.focus();
     const hits = new Set<string>();
     for (const item of this.nearby) {
-      const def = this.game.objects[item.object];
+      const def = this.definition(item);
       if (!def || item === p || this.hidden.has(item.id)) continue;
       if (def.behavior === "Patrol")
         item.x = this.body.patrol_x(
@@ -280,6 +396,7 @@ export class Session {
       if (Math.abs(p.x - item.x) > w / 2 + 7 || p.y < item.y - h || p.y > item.y + 18) continue;
       hits.add(item.id);
       if (this.lastHit.has(item.id)) continue;
+      this.log((this.definition(p)?.name ?? "Player") + " touched " + def.name);
       this.scripts?.event(p, "collision", item);
       const action = def.contact ?? "Auto";
       if (action === "Auto" || action === "Script") this.scripts?.event(item, "collision", p);
@@ -289,54 +406,77 @@ export class Session {
         continue;
       }
       if (action === "Reward") {
-        this.game.props.score = num(this.game.props.score, 0) + (def.reward ?? 5);
+        this.changeCounter("reward", def.reward ?? 5);
         this.sound.play("collect");
         continue;
       }
       const parts = action === "Bounce" ? (["Bounce"] as const) : effectsOf(def);
-      if (parts.some((part) => part === "Stomp") && this.vy > 0 && p.y <= item.y - h + 10) {
-        this.hidden.add(item.id);
-        this.body.move_to(p.x, p.y, -240);
-        this.sound.play("jump");
-        continue;
-      }
-      for (const part of parts)
-        switch (part) {
-          case "Collect":
-            this.hidden.add(item.id);
-            this.game.props.score = num(this.game.props.score, 0) + num(item.props.points, 0);
-            p.props.hearts = num(p.props.hearts, 3) + num(item.props.healing, 0);
-            this.scripts?.event(p, "collect", item);
-            this.scripts?.event(this.level, "collect", item);
-            this.scripts?.event(this.game, "collect", item);
-            this.sound.play("collect");
-            break;
-          case "Checkpoint":
-            this.checkpoint = { x: item.x, y: item.y };
-            this.sound.play("win");
-            break;
-          case "Hazard":
-            this.damage();
-            break;
-          case "Bounce":
-            this.body.move_to(p.x, p.y, -Math.min(750, num(item.props.power, 455)));
-            this.sound.play("jump");
-            break;
-          case "Exit":
-            this.reach(item);
-            break;
-        }
+      this.react(item, parts);
     }
     if (this.scripts) this.objectContacts(hits);
     this.lastHit = hits;
     this.scripts?.flush(false, Boolean(this.next));
     if (!this.end) this.transition();
   }
+  relocate(item: Item, x: number, y: number) {
+    const bucket = (x: number, y: number) => Math.floor(x / 384) + Math.floor(y / 216) * 100000;
+    const prev = bucket(item.x, item.y);
+    item.x = Math.max(0, Math.min(this.level.width, x));
+    item.y = Math.max(0, Math.min(this.level.height, y));
+    if (prev !== bucket(item.x, item.y) && !this.far.includes(item)) {
+      this.regions.set(
+        prev,
+        (this.regions.get(prev) ?? []).filter((i) => i !== item),
+      );
+      this.index(item);
+      this.activeRegion = -1;
+    }
+    if (item === this.player) this.body.move_to(item.x, item.y, this.vy);
+  }
+  react(item: Item, parts: readonly Effect[]) {
+    const p = this.player,
+      def = this.definition(item);
+    if (!p || !def || item === p) return;
+    if (parts.length) this.log(def.name + " → " + parts.join(" + "));
+    const { h } = dimensions(def);
+    if (parts.some((part) => part === "Stomp") && this.vy > 0 && p.y <= item.y - h + 10) {
+      this.hidden.add(item.id);
+      this.body.move_to(p.x, p.y, -240);
+      this.sound.play("jump");
+      return;
+    }
+    for (const part of parts)
+      switch (part) {
+        case "Collect":
+          this.hidden.add(item.id);
+          this.changeCounter("reward", num(item.props.points, 0));
+          this.changeCounter("damage", num(item.props.healing, 0));
+          this.scripts?.event(p, "collect", item);
+          this.scripts?.event(this.level, "collect", item);
+          this.scripts?.event(this.game, "collect", item);
+          this.sound.play("collect");
+          break;
+        case "Checkpoint":
+          this.checkpoint = { x: item.x, y: item.y };
+          this.sound.play("win");
+          break;
+        case "Hazard":
+          this.damage();
+          break;
+        case "Bounce":
+          this.body.move_to(p.x, p.y, -Math.min(750, num(item.props.power, 455)));
+          this.sound.play("jump");
+          break;
+        case "Exit":
+          this.reach(item);
+          break;
+      }
+  }
   // Only scripted non-player objects need additional actor-pair tests.
   private objectContacts(hits: Set<string>) {
     for (const item of this.nearby) {
       if (item === this.player || item.screen || this.hidden.has(item.id)) continue;
-      const def = this.game.objects[item.object];
+      const def = this.definition(item);
       if (
         !def?.code.includes("on_collision") ||
         !["Auto", "Script"].includes(def.contact ?? "Auto")
@@ -352,7 +492,7 @@ export class Session {
           Math.abs(item.x - other.x) > 128
         )
           continue;
-        const target = this.game.objects[other.object];
+        const target = this.definition(other);
         if (!target || ["Button", "Label"].includes(target.behavior)) continue;
         const b = dimensions(target);
         if (
@@ -373,7 +513,7 @@ export class Session {
     terrain(g, this.level, this.cam, this.top);
     for (const screen of [false, true]) {
       for (const item of this.nearby) {
-        const def = this.game.objects[item.object];
+        const def = this.definition(item);
         if (!def || item === this.player || item.screen !== screen || this.hidden.has(item.id))
           continue;
         paintItem(g, item, def, this.cam, false, this.time, false, this.top);

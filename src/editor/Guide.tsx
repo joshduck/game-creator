@@ -10,6 +10,7 @@ export function Guide({
   code,
   play,
   brush,
+  counters,
 }: {
   game: Game;
   level: Level;
@@ -18,6 +19,7 @@ export function Guide({
   code: (id: string) => void;
   play: () => void;
   brush: string;
+  counters: () => void;
 }) {
   const placed = (behavior: Behavior) =>
     level.items.find((i) => game.objects[i.object]?.behavior === behavior);
@@ -72,7 +74,12 @@ export function Guide({
         </>
       )}
       {step("Add a player", Boolean(hero))}
-      {hero ? <p>Tap your player to change speed or hearts.</p> : tool(player)}
+      {hero ? <p>Tap your player to change speed.</p> : tool(player)}
+      {!game.rules.reward && (
+        <button type="button" className="wide soft" onClick={counters}>
+          Add hearts and score
+        </button>
+      )}
       {step("Add a prize", Boolean(collect))}
       {collect ? <p>Can you reach it?</p> : tool(pickup)}
       <button type="button" className="wide" onClick={play}>

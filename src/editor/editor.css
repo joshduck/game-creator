@@ -714,3 +714,15 @@
   width: 100%;
   height: auto;
 }
+.counter {
+  background: #f6f5fa;
+  border-radius: 10px;
+  padding: 10px;
+  margin-bottom: 10px;
+  font-size: 14px;
+}
+.counter select {
+  display: block;
+  width: 100%;
+  margin: 6px 0;
+}

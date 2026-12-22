@@ -27,6 +27,19 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium webkit
       - run: npm run check
+      - name: Link and exercise the C interface
+        run: npm run native
+      - name: Build iOS device and simulator libraries
+        run: npm run ios
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ios-motion
+          path: |
+            native/include
+            target/aarch64-apple-ios/release/libstudio_engine.a
+            target/aarch64-apple-ios-sim/release/libstudio_engine.a
+          if-no-files-found: error
+          retention-days: 3
       - name: Save browser screenshots
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

@@ -16,7 +16,9 @@
     "queue": "node scripts/queue.mjs",
     "engine": "cargo build --locked --release --target wasm32-unknown-unknown",
     "rust": "cargo fmt --check && cargo clippy --locked --all-targets -- -D warnings && cargo test --locked",
-    "pack": "node scripts/pack.mjs"
+    "pack": "node scripts/pack.mjs",
+    "native": "bash native/build.sh check",
+    "ios": "bash native/build.sh ios"
   },
   "dependencies": {
     "@codemirror/autocomplete": "6.20.4",

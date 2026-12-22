@@ -1,0 +1,21 @@
+#include "GameStudio.h"
+#include <math.h>
+#include <stddef.h>
+#include <assert.h>
+
+int main(void) {
+    studio_spawn(40, 80, 384);
+    studio_tile(2 * 16 + 10, false);
+    const double *state = NULL;
+    for (int i = 0; i < 60; i++) {
+        state = studio_advance(0, 0, false, 120, 300, false);
+    }
+    assert(state[0] == 40 && state[1] == 160);
+    state = studio_advance(1, 0, true, 120, 300, false);
+    assert(fabs(state[0]-42.0)<1e-9 && state[1] < 160 && state[4] == 1);
+    studio_move_to(200, 100, 0);
+    state = studio_advance(-1, 1, false, 120, 300, true);
+    assert(state[0] == 198 && state[1] == 102 && state[2] == -1);
+    assert(studio_patrol_x(100, 30, 10, 20) == 110);
+    return 0;
+}

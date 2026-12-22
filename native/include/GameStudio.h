@@ -1,0 +1,23 @@
+#ifndef GAME_STUDIO_H
+#define GAME_STUDIO_H
+#include <stdbool.h>
+#include <stdint.h>
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+// Call from one simulation thread. Spawn resets its motion and tile map.
+void studio_spawn(double x, double y, int32_t width);
+void studio_tile(int32_t key, bool solid);
+void studio_move_to(double x, double y, double vertical_velocity);
+// The five doubles are x, y, facing, vertical velocity and jumped (0 or 1).
+// Copy them before the next call. Rust owns the returned memory.
+const double *studio_advance(int32_t dx, int32_t dy, bool jump,
+                             double speed, double power, bool flying);
+double studio_patrol_x(double x, double speed, double radius, uint32_t time);
+
+#ifdef __cplusplus
+}
+#endif
+#endif

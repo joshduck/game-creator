@@ -629,6 +629,10 @@
 .backdrops .pair button {
   padding: 0 6px;
 }
+.backdrops .catalog:empty::after {
+  content: "No scenes found. Try a shorter name.";
+  font-size: 14px;
+}
 .backdrops .catalog {
   grid-template-columns: 1fr;
 }

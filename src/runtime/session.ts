@@ -14,6 +14,7 @@ import {
   numberItems,
   type Props,
   type Scope,
+  tileSettings,
 } from "../editor/model";
 import type { Bridge } from "../python/bridge";
 import type { Soundtrack } from "./audio";
@@ -295,7 +296,9 @@ export class Session {
         this.body.world_height(this.level.height);
         for (const [key, tile] of Object.entries(this.level.ground)) {
           const { col, row } = decodeCell(Number(key));
-          this.body.tile_at(col, row, tile === "Rock" || this.flying);
+          const { collision } = tileSettings(this.game, tile);
+          if (collision !== "scenery")
+            this.body.tile_at(col, row, collision === "wall" || this.flying);
         }
       }
     }
@@ -623,7 +626,7 @@ export class Session {
   draw(g: CanvasRenderingContext2D) {
     g.imageSmoothingEnabled = false;
     scenery(g, this.level.theme, this.cam, this.level.backdrop, this.game.objects);
-    terrain(g, this.level, this.cam, this.top);
+    terrain(g, this.game, this.level, this.cam, this.top);
     for (const screen of [false, true]) {
       for (const item of this.nearby) {
         const def = this.definition(item);

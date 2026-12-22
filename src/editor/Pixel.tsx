@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 import { type PointerEvent, useEffect, useRef, useState } from "react";
 import { artwork, image } from "./art";
-import type { Definition } from "./model";
+import type { Definition, Tile, TileType } from "./model";
 
 import "./pixel.css";
 
@@ -30,7 +30,7 @@ const colors = [
   "#87462f",
 ];
 const blank = (size: number) => Array<string>(size).fill("");
-function read(source: HTMLCanvasElement | ImageBitmap, width: number, height: number) {
+export function readPixels(source: HTMLCanvasElement | ImageBitmap, width: number, height: number) {
   const c = document.createElement("canvas");
   c.width = width;
   c.height = height;
@@ -63,26 +63,36 @@ function draw(c: HTMLCanvasElement | null, pixels: string[]) {
   });
 }
 type Snapshot = { frames: string[][]; index: number };
+export type Drawing = Definition | (TileType & { tile: true; id: Tile; pixels: string[] });
 export function Pixel({
   object,
   save,
   active,
   mark,
 }: {
-  object: Definition;
-  save: (definition: Definition) => void;
+  object: Drawing;
+  save: (data: {
+    name: string;
+    pixels: string[];
+    pixelWidth: number;
+    pixelHeight: number;
+    frames: string[][];
+  }) => void;
   active: boolean;
   mark: (dirty: boolean) => void;
 }) {
-  const { width, height } = image(object);
+  const tile = "tile" in object;
+  const { width, height } = tile ? { width: 16, height: 16 } : image(object);
   const size = width * height;
-  const native = artwork(object.art);
+  const native = tile ? undefined : artwork(object.art);
   const [current, set] = useState<Snapshot>(() => ({
-    frames: object.pixels
-      ? [object.pixels, ...(object.frames ?? [])]
-      : Array.from({ length: native?.frames ?? 1 }, (_, i) =>
-          read(image(object, i * (native?.speed ?? 1)), width, height),
-        ),
+    frames: tile
+      ? [object.pixels]
+      : object.pixels
+        ? [object.pixels, ...(object.frames ?? [])]
+        : Array.from({ length: native?.frames ?? 1 }, (_, i) =>
+            readPixels(image(object, i * (native?.speed ?? 1)), width, height),
+          ),
     index: 0,
   }));
   const [name, rename] = useState(object.name);
@@ -197,7 +207,7 @@ export function Pixel({
       </div>
       <div className="palette">
         <input
-          aria-label="Artwork name"
+          aria-label={tile ? "Tile name" : "Artwork name"}
           value={name}
           maxLength={64}
           onChange={(e) => rename(e.target.value)}
@@ -289,7 +299,7 @@ export function Pixel({
             <Upload size={16} />
             Image
             <input
-              aria-label="Import sprite"
+              aria-label={tile ? "Import tile" : "Import sprite"}
               type="file"
               accept="image/png,image/jpeg,image/webp"
               onChange={async (e) => {
@@ -302,7 +312,7 @@ export function Pixel({
                   )
                     throw Error();
                   const bmp = await createImageBitmap(file);
-                  replace(read(bmp, width, height));
+                  replace(readPixels(bmp, width, height));
                   bmp.close();
                 } catch {
                   alert("Choose a PNG, JPEG or WebP under 6 MB.");
@@ -311,55 +321,63 @@ export function Pixel({
             />
           </label>
         </div>
-        <div className="row">
-          <canvas ref={preview} width={width} height={height} className="flipbook" />
-          <span>
-            Frame {index + 1} / {frames.length}
-          </span>
-          <button
-            type="button"
-            aria-label="Copy frame"
-            className="square soft"
-            onClick={() => apply({ frames: [...frames, page], index: frames.length })}
-          >
-            <Plus />
-          </button>
-          <button
-            type="button"
-            className="square plain"
-            disabled={frames.length === 1}
-            aria-label="Remove frame"
-            onClick={() =>
-              apply({
-                frames: frames.filter((_, i) => i !== index),
-                index: Math.max(0, index - 1),
-              })
-            }
-          >
-            <Trash2 size={18} />
-          </button>
-        </div>
-        <div className="frameStrip">
-          {Array.from({ length: frames.length }, (_, i) => i).map((n) => (
-            <button
-              key={n}
-              type="button"
-              className="plain square"
-              aria-pressed={index === n}
-              onClick={() => set({ frames, index: n })}
-            >
-              {n + 1}
-            </button>
-          ))}
-        </div>
+        {tile ? (
+          <div className="tilePreview">
+            <canvas ref={preview} width={width} height={height} className="flipbook" />
+            <span>16 × 16 pixels</span>
+          </div>
+        ) : (
+          <>
+            <div className="row">
+              <canvas ref={preview} width={width} height={height} className="flipbook" />
+              <span>
+                Frame {index + 1} / {frames.length}
+              </span>
+              <button
+                type="button"
+                aria-label="Copy frame"
+                className="square soft"
+                onClick={() => apply({ frames: [...frames, page], index: frames.length })}
+              >
+                <Plus />
+              </button>
+              <button
+                type="button"
+                className="square plain"
+                disabled={frames.length === 1}
+                aria-label="Remove frame"
+                onClick={() =>
+                  apply({
+                    frames: frames.filter((_, i) => i !== index),
+                    index: Math.max(0, index - 1),
+                  })
+                }
+              >
+                <Trash2 size={18} />
+              </button>
+            </div>
+            <div className="frameStrip">
+              {Array.from({ length: frames.length }, (_, i) => i).map((n) => (
+                <button
+                  key={n}
+                  type="button"
+                  className="plain square"
+                  aria-pressed={index === n}
+                  onClick={() => set({ frames, index: n })}
+                >
+                  {n + 1}
+                </button>
+              ))}
+            </div>
+          </>
+        )}
         <button
           type="button"
           data-save-art
           onClick={() =>
             save({
-              ...object,
               name: name.trim() || object.name,
-              pixels: frames[0],
+              pixels: frames[0] ?? blank(size),
               pixelWidth: width,
               pixelHeight: height,
               frames: frames.slice(1),
@@ -367,7 +385,7 @@ export function Pixel({
           }
         >
           <Check />
-          Save artwork
+          {tile ? "Save tile" : "Save artwork"}
         </button>
       </div>
     </div>

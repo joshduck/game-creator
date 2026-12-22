@@ -52,13 +52,19 @@ For iPad backups, use Files → Save to Files and choose iCloud Drive. If Safari
 
 Use Category in Objects → Add from library to pick a family or search across the library by name or behavior. Built-in art uses whole pixels and transparent silhouettes at the exact size drawn in the level. Pixel Studio creates new art on a 24 × 24 grid and keeps the native size of existing sprites, including all animation frames. Older projects gain missing designs when opened, while existing definitions, placements and edits keep their IDs. The artwork in src/pack is original to Game Studio.
 
+## Draw map tiles
+
+Choose **Map → Create new**. Name the tile and draw on the 16 × 16 grid. Choose **Save tile**, then tap or drag across the canvas to paint. Select a tile in the palette or use Select to pick a painted tile. Each tile has its own settings. **Solid** blocks every side, **Platform** lets you jump through from below, and **Scenery** lets you walk through it. In a top-down level, platforms are solid.
+
+**Edit artwork** changes every use of that tile across levels. **Copy tile** starts a separate design with the same pixels and settings. You can reset a built-in tile or delete a custom one. Undo restores erased tiles and their artwork.
+
 ## Scroll in every direction
 
 Choose Levels and select a level on the left. In Level settings on the right, enter Width and Height. A faint grid shows each 16 × 16 tile while editing. Enable Snap to grid to align objects with it. The grid disappears during play. Use the hand tool, a two-finger drag at 100% or the scroll bars to travel around the map. The camera follows the player on both axes. The screen layer stays pinned to the viewport. Pause to see the player and camera coordinates. Try climbing Sunset Grove on springs or walking all four directions in Garden Trail.
 
 Tap an object in the library to see its behaviors before placing it. Add behaviour → Patrol makes it walk back and forth. Add Hazard too to hurt the player on contact. Remove just Hazard to keep a friendly moving object. Select a numbered copy in the sidebar or tap it on the map to set its position and override default properties. Reset an override to follow the type again. Open **Edit Type** for artwork, behaviors, code and default values shared across levels. Choose **Back to** to return to that copy. Select a placed object and choose Make unique to change it independently. Choose Python to see the selected object's events and code. Use `on_collision(other)` to react to a touch in Python. Remove any built-in touch behaviours you no longer want.
 
-Open Backdrops to choose a scene. Mix layers lets each level combine a sky, a far scene, a near scene and a repeating picture. Choose anything you drew in Objects. Change its size, height, spacing and scroll speed. Background pictures are visual only. Paint platforms in Map.
+Open Backdrops to choose a scene. Search by scene or layer name. Try Village with the windmill and cottage, Ruins with the rune gate, Wilds with a waterfall, Space with the rover, Foundry with Security Bot, Crystal cave with amethyst, Volcano with lava vents or Lagoon with the canoe. The eight scenes and their 24 original layers are drawn in `src/pack/scenes.ts`. Mix layers lets each level combine a sky, a far scene, a near scene and a repeating picture. Choose anything you drew in Objects. Change its size, height, spacing and scroll speed. Background pictures are visual only. Paint platforms in Map.
 
 Use Add property on a game, level or object to give it a number, text or a yes/no value. You can show a property during play, give it a label and choose which numbers change on pickup or damage. Try Python events with the keyboard or screen controls. During play choose What happened? to read recent activity, or add a log call in Python. Script errors link to their source line when available.
 
@@ -86,8 +92,8 @@ Stop a playtest and open Log to search the latest 200 events and inspect final v
 
 Each placed copy has a number in its level, such as Cat 1 and Cat 2. Its object type is Cat. Python still uses the shared name in `self.name`, collision checks and spawn calls. The play log shows the copy's picture, name, action and, where available, the event or settings that explain it.
 
-Objects → In game shows types used anywhere in this project, including scripted objects that appear during play. Choose a type to list numbered copies in this level. Select a copy to view its own position and settings. All changes the shared type. The Library contains the full collection. Add to game keeps a type available without placing it.
+Objects shows types used anywhere in this project, including scripted objects that appear during play. Choose a type to list numbered copies in this level. Select a copy to view its own position and settings. Edit Type changes the shared type. Add from library opens the full collection and lets you keep a type available without placing it.
 
 ## Keyboard shortcuts
 
-Use 1–4 for Canvas, Python, Pixels and Log. Use Ctrl or Command with Enter to run, or Shift as well to start from the opening level. Escape stops play. In Canvas, V selects, H pans, E erases and G switches grid snapping. Arrow keys nudge the selected copy and Shift moves ten pixels. Use Ctrl or Command with C, X, V or D to copy, cut, paste or duplicate. Delete removes the selected copy. Ctrl or Command with Z undoes, Shift Z redoes and S saves a pixel draft. Project edits save automatically. Text fields and Python retain their own editing shortcuts.
+Use 1–4 for Canvas, Python, Pixels and Log. Use Ctrl or Command with Enter to run, or Shift as well to start from the opening level. Escape stops play. In Canvas, V selects, H pans, E erases and G switches grid snapping. Arrow keys nudge the selected copy and Shift moves ten pixels. Use Ctrl or Command with C, X, V or D to copy, cut, paste or duplicate. Delete removes the selected copy. Ctrl or Command with Z undoes, Shift Z redoes and S saves a pixel draft. Project edits save automatically. In Python press Tab or Shift+Tab to indent or outdent. Use Ctrl or Command with Shift and F to search methods. Press Escape before Tab to leave the script with the keyboard.

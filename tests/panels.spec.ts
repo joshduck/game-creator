@@ -66,7 +66,7 @@ test("game and level panels edit independent properties and jump to their own Py
   await expect(field("stars")).toHaveValue("3");
   await tap("Map");
   await expect(button("Grass")).toBeVisible();
-  await expect(panel).toHaveCount(0);
+  await expect(panel).toHaveAccessibleName("Tile settings");
 });
 
 test("a map tap and the sidebar select the same copy and Edit Type preserves that selection", async ({

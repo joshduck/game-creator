@@ -1,0 +1,143 @@
+import { Copy, Footprints, Pencil, Plus, RotateCcw, Trash2 } from "lucide-react";
+import { tileImage } from "./art";
+import { Inspector, Section } from "./Inspector";
+import {
+  builtinTile,
+  type Game,
+  type Tile,
+  type TileType,
+  tileSettings,
+  tiles,
+  uid,
+} from "./model";
+import { readPixels } from "./Pixel";
+import { Field, Thumb } from "./ui";
+import type { Edit } from "./useProject";
+
+export function tileDrawing(game: Game, source?: Tile, copy = false) {
+  const id: Tile = source && !copy ? source : `tile-${uid()}`;
+  const name = source ? tileSettings(game, source).name : "My tile";
+  return {
+    tile: true as const,
+    id,
+    name: copy ? name.slice(0, 59) + " copy" : name,
+    pixels: source ? readPixels(tileImage(game, source), 16, 16) : Array<string>(256).fill(""),
+    collision: source ? tileSettings(game, source).collision : ("wall" as const),
+  };
+}
+
+type Props = {
+  game: Game;
+  select: (id: Tile) => void;
+  draw: (source?: Tile, copy?: boolean) => void;
+};
+export function TilePalette({ game, select, draw, selected }: Props & { selected?: Tile }) {
+  const custom = (Object.keys(game.tileTypes ?? {}) as Tile[]).filter((id) => !builtinTile(id));
+  return (
+    <>
+      <button type="button" className="wide" onClick={() => draw()}>
+        <Plus size={18} />
+        Create new
+      </button>
+      <p>Pick a tile, then tap or drag to paint.</p>
+      <div className="catalog tilePalette">
+        {[...custom, ...tiles].map((id) => (
+          <button type="button" key={id} aria-pressed={selected === id} onClick={() => select(id)}>
+            <span>
+              <Thumb img={tileImage(game, id)} />
+            </span>
+            {tileSettings(game, id).name}
+          </button>
+        ))}
+      </div>
+    </>
+  );
+}
+
+const options = [
+  ["wall", "Solid", "Block movement from every side."],
+  ["platform", "Platform", "Jump up through it and land on top."],
+  ["scenery", "Scenery", "Walk or fall right through it."],
+] as const;
+export function TileSettings({ game, select, draw, id, edit }: Props & { id: Tile; edit: Edit }) {
+  const settings = tileSettings(game, id);
+  const original = builtinTile(id);
+  function update(values: Partial<TileType>) {
+    edit((g) => {
+      g.tileTypes ??= {};
+      g.tileTypes[id] = { ...settings, ...values };
+    });
+  }
+  function remove() {
+    if (!original && !confirm("Delete this tile and erase it from every level? You can undo this."))
+      return;
+    edit((g) => {
+      if (g.tileTypes) delete g.tileTypes[id];
+      if (!original)
+        for (const level of g.levels) {
+          for (const [key, tile] of Object.entries(level.ground))
+            if (tile === id) delete level.ground[key];
+        }
+    });
+    if (!original) select("Grass");
+  }
+  return (
+    <Inspector
+      title={settings.name}
+      kind="Tile"
+      picture={<Thumb img={tileImage(game, id)} />}
+      actions={
+        <>
+          <button type="button" className="soft full" onClick={() => draw(id)}>
+            <Pencil size={16} />
+            Edit artwork
+          </button>
+          <button type="button" className="soft" onClick={() => draw(id, true)}>
+            <Copy size={16} />
+            Copy tile
+          </button>
+          <button
+            type="button"
+            className={original ? "soft" : "danger soft"}
+            disabled={!game.tileTypes?.[id]}
+            onClick={remove}
+          >
+            {original ? <RotateCcw size={16} /> : <Trash2 size={16} />}
+            {original ? "Reset tile" : "Delete tile"}
+          </button>
+        </>
+      }
+    >
+      <div className="settingGroup identityFields">
+        <Field
+          label="Name"
+          value={settings.name}
+          change={(v) => update({ name: String(v).trim().slice(0, 64) || settings.name })}
+        />
+        <p>
+          16 × 16 pixels. Changes apply everywhere this tile appears. Use Copy tile to make a new
+          version.
+        </p>
+      </div>
+      <Section title="How it works" icon={Footprints} tone="teal">
+        <div className="tileOptions">
+          {options.map(([collision, label, tip]) => (
+            <button
+              type="button"
+              className="plain"
+              key={collision}
+              aria-pressed={settings.collision === collision}
+              onClick={() => update({ collision })}
+            >
+              <strong>{label}</strong>
+              <span>{tip}</span>
+            </button>
+          ))}
+        </div>
+        {settings.collision === "platform" && (
+          <p>In a top-down game, platforms act like solid walls.</p>
+        )}
+      </Section>
+    </Inspector>
+  );
+}

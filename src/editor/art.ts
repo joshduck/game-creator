@@ -5,12 +5,15 @@ import { effectsOf } from "./behaviors";
 import { type Layers, landscape, presets } from "./landscape";
 import {
   type Art,
+  builtinTile,
   cell,
   type Definition,
+  type Game,
   type Item,
   type Level,
   type Theme,
   type Tile,
+  type tiles,
 } from "./model";
 
 const palette = {
@@ -70,10 +73,12 @@ export function image(def: Definition, tick = 0) {
   }
   const frame = Math.floor(tick / 9) % ((def.frames?.length ?? 0) + 1);
   const pixels = def.frames?.[frame - 1] ?? def.pixels;
+  return pixelImage(pixels, def.pixelWidth ?? 24, def.pixelHeight ?? 24);
+}
+function pixelImage(pixels: string[], width: number, height: number) {
   const existing = custom.get(pixels);
   if (existing) return existing;
-  const width = def.pixelWidth ?? 24;
-  const result = surface(width, def.pixelHeight ?? 24, (g) => {
+  const result = surface(width, height, (g) => {
     pixels.forEach((color, i) => {
       if (color) rect(g, color, i % width, Math.floor(i / width), 1, 1);
     });
@@ -81,7 +86,7 @@ export function image(def: Definition, tick = 0) {
   custom.set(pixels, result);
   return result;
 }
-export const blocks: Record<Tile, HTMLCanvasElement> = {
+const blocks: Record<(typeof tiles)[number], HTMLCanvasElement> = {
   Grass: surface(16, 16, (g) => grass(g, 0, 0, 16, 16)),
   Rock: surface(16, 16, (g) => {
     rect(g, "#4b425b", 0, 0, 16, 16);
@@ -105,6 +110,10 @@ export const blocks: Record<Tile, HTMLCanvasElement> = {
     rect(g, "#fffbf6", 3, 0, 9, 4);
   }),
 };
+export function tileImage(game: Game, tile: Tile) {
+  const pixels = game.tileTypes?.[tile]?.pixels;
+  return pixels ? pixelImage(pixels, 16, 16) : blocks[builtinTile(tile) ? tile : "Grass"];
+}
 type G = CanvasRenderingContext2D;
 export function scenery(
   g: G,
@@ -116,15 +125,20 @@ export function scenery(
   const def = objects?.[config?.stamp ?? ""];
   landscape(g, config ?? presets[theme], cam, def ? image(def) : undefined);
 }
-export function terrain(g: G, level: Level, cam: number, top = 0) {
+export function terrain(g: G, game: Game, level: Level, cam: number, top = 0) {
   g.save();
   g.translate(0, -top);
   for (let x = Math.floor(cam / 16) * 16; x < cam + 384; x += 16)
     for (let y = Math.floor(top / 16) * 16; y < top + 216; y += 16) {
       const tile = level.ground[cell(x, y)];
       if (!tile) continue;
-      g.drawImage(blocks[tile], x - cam, y);
-      if (tile === "Grass" && y > 0 && level.ground[cell(x, y - 16)] === "Grass") {
+      g.drawImage(tileImage(game, tile), x - cam, y);
+      if (
+        tile === "Grass" &&
+        !game.tileTypes?.Grass?.pixels &&
+        y > 0 &&
+        level.ground[cell(x, y - 16)] === "Grass"
+      ) {
         rect(g, "#a65248", x - cam, y, 16, 16);
         rect(g, "#b9614e", x - cam + 4, y + 3, 6, 4);
         rect(g, "#864251", x - cam + 11, y + 10, 3, 4);

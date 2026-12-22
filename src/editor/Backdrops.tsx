@@ -26,6 +26,7 @@ export function Backdrops({
   change: (fn: (l: Level) => void) => void;
 }) {
   const config: Layers = level.backdrop ?? presets[level.theme];
+  const [query, search] = useState("");
   const [mix, show] = useState(!!level.backdrop);
   function update(patch: Partial<Layers>) {
     change((l) => {
@@ -45,28 +46,43 @@ export function Backdrops({
       </div>
       {!mix ? (
         <>
-          <p>Pick a scene, then mix layers to make it yours.</p>
+          <label className="search">
+            <input
+              type="search"
+              value={query}
+              aria-label="Search scenes"
+              placeholder="Search scenes"
+              onChange={(e) => search(e.target.value)}
+            />
+          </label>
           <div className="catalog">
-            {themes.map((t) => (
-              <button
-                type="button"
-                key={t}
-                aria-pressed={!level.backdrop && level.theme === t}
-                onClick={() =>
-                  change((l) => {
-                    l.theme = t;
-                    delete l.backdrop;
-                  })
-                }
-              >
-                <span>
-                  <Thumb img={sample(t)} />
-                </span>
-                {t}
-              </button>
-            ))}
+            {themes
+              .filter((t) =>
+                [t, ...Object.values(presets[t])]
+                  .join(" ")
+                  .toLowerCase()
+                  .includes(query.toLowerCase().trim()),
+              )
+              .map((t) => (
+                <button
+                  type="button"
+                  key={t}
+                  aria-pressed={!level.backdrop && level.theme === t}
+                  onClick={() =>
+                    change((l) => {
+                      l.theme = t;
+                      delete l.backdrop;
+                    })
+                  }
+                >
+                  <span>
+                    <Thumb img={sample(t)} />
+                  </span>
+                  {t}
+                </button>
+              ))}
           </div>
-          <p>Paint a floor in Map. Backdrops are pictures.</p>
+          <p>Try Space, Village or Ruins. Use Mix layers to change the sky and scenery.</p>
         </>
       ) : (
         <>

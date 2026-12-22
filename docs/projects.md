@@ -4,6 +4,8 @@ A .gamestudio project is a stored ZIP containing game.json and optional scripts/
 
 Coordinates are logical pixels measured from the upper left. Object positions refer to the center of their feet. The viewport is 384 × 216. Levels can extend along both axes. Older saves without height open at 216. Screen placements stay relative to the viewport. Tiles are 16 pixels square. Rows below index 16 in numeric order keep the original column × 16 + row key. For row indices 16 and above use 16777216 + (row − 16) × 625000 + column. Use cell and decodeCell for conversions.
 
+Map cells refer to a built-in tile name or a stable custom tile ID. Optional game-wide `tileTypes` entries hold a display name, a collision choice and custom artwork. A custom tile needs exactly 256 pixels in row order. An empty string is transparent. The collision choice applies to the full cell. Unmodified built-ins keep their existing appearance and physics.
+
 The editor draws the tile grid in world coordinates. Grid lines and the Snap to grid preference stay out of saved levels and exported games. Earlier projects may have a top-level `music` flag on each level. The editor ignores it on load and omits it when saving again. A custom property named `music` inside `props` still works. Keep the original backup if you need to open the project in an older build that required the flag.
 
 The studio-projects database commits the current snapshot and a recent-project pointer atomically. It keeps up to ten prior snapshots at roughly minute intervals while editing. Recovering a snapshot creates a copy. The current revision timestamp guards against concurrent overwrites. A failed transaction should leave the project open for export. Keep snapshots before migrating. Browser storage can be evicted.

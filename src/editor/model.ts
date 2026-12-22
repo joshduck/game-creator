@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { catalogue, packIds } from "../pack";
+import { scenePack } from "../pack/scenes";
 import { distant, nearby, skies } from "./landscape";
 
 export const behaviors = [
@@ -26,6 +27,7 @@ export const themes = [
   "Tundra",
   "Badlands",
   "Harbour",
+  ...(Object.keys(scenePack) as (keyof typeof scenePack)[]),
 ] as const;
 export const tiles = ["Grass", "Rock", "Wood", "Cloud"] as const;
 export const artNames = [
@@ -76,6 +78,12 @@ const picture = z
   .array(z.string().regex(/^(#[0-9a-fA-F]{6})?$/))
   .min(1)
   .max(128 * 128);
+const tileId = z.union([z.enum(tiles), z.templateLiteral(["tile-", z.uuid()])]);
+const tileType = z.object({
+  name: z.string().min(1).max(64),
+  collision: z.enum(["wall", "platform", "scenery"]),
+  pixels: picture.length(256).optional(),
+});
 const contactChoices = ["Auto", "Reward", "Bounce", "Hurt", "Ignore", "Script"] as const;
 const definition = scope.extend({
   inGame: z.boolean().optional(),
@@ -116,7 +124,7 @@ const level = scope.extend({
   width: z.int().min(384).max(10000000),
   height: z.int().min(216).max(10000000).default(216),
   items: z.array(placement),
-  ground: z.record(z.string().regex(/^\d+$/), z.enum(tiles)),
+  ground: z.record(z.string().regex(/^\d+$/), tileId),
 });
 const legacyCounter = z.object({
   property: id,
@@ -131,6 +139,7 @@ export const manifest = scope.extend({
   version: z.literal(1),
   scriptVersion: z.union([z.literal(2), z.literal(3), z.literal(4)]).optional(),
   objects: z.record(id, definition),
+  tileTypes: z.partialRecord(tileId, tileType).optional(),
   levels: z.array(level).min(1),
   entry: id,
   controls: z
@@ -149,7 +158,14 @@ export type Definition = z.infer<typeof definition>;
 export type Art = Definition["art"];
 export type Props = Item["props"];
 export type Behavior = Definition["behavior"];
-export type Tile = (typeof tiles)[number];
+export type Tile = z.infer<typeof tileId>;
+export type TileType = z.infer<typeof tileType>;
+export function builtinTile(id: Tile): id is (typeof tiles)[number] {
+  return !id.startsWith("tile-");
+}
+export function tileSettings(game: Game, id: Tile): TileType {
+  return game.tileTypes?.[id] ?? { name: id, collision: id === "Rock" ? "wall" : "platform" };
+}
 export type Theme = Level["theme"];
 export type Scope = Pick<Game, "name" | "code" | "props" | "id" | "propertySettings">;
 export type PropertyOptions = z.infer<typeof propertyOptions>;
@@ -452,8 +468,14 @@ export function parseProject(input: unknown, script?: (id: string) => string | u
   const first = game.levels.find((l) => l.id === game.entry);
   if (!first) throw Error("Missing first level");
   if (first !== game.levels[0]) game.levels = [first, ...game.levels.filter((l) => l !== first)];
+  for (const id of Object.keys(game.tileTypes ?? {}) as Tile[]) {
+    if (!builtinTile(id) && !game.tileTypes?.[id]?.pixels) throw Error("Missing tile artwork");
+  }
   for (const l of game.levels) {
     register(l.id);
+    for (const tile of Object.values(l.ground)) {
+      if (!builtinTile(tile) && !game.tileTypes?.[tile]) throw Error("Unknown map tile");
+    }
     numberItems(l);
     for (const item of l.items) {
       register(item.id);

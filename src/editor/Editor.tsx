@@ -40,7 +40,7 @@ import { Player, type Report } from "../runtime/Player";
 import { blocks, image } from "./art";
 import { Backdrops } from "./Backdrops";
 import { Behaviors } from "./Behaviors";
-import { effectsOf } from "./behaviors";
+import { effectsOf, partsOf, settingsOf } from "./behaviors";
 import { bound, Canvas, coords, type Tool } from "./Canvas";
 import { Files } from "./Files";
 import { Inspector, Section, TypeSummary } from "./Inspector";
@@ -793,6 +793,10 @@ export function Editor() {
             <Suspense fallback="Opening Python…">
               <Code
                 target={owner.id}
+                settings={() => {
+                  editType(!!selected);
+                  switchTo("Canvas");
+                }}
                 navigate={({ id, copy, level: levelKey, line }) => {
                   const target = game.objects[id];
                   if (target) {
@@ -1072,7 +1076,7 @@ export function Editor() {
                   <div className="typeLink">
                     <strong>{def.name}</strong>
                     <TypeSummary uses={uses} />
-                    <p>Artwork, behaviours and code</p>
+                    <p>{partsOf(def).join(" · ") || (def.code.trim() ? "Python" : "Still")}</p>
                     <button type="button" className="wide editType" onClick={() => editType(true)}>
                       <Pencil size={16} />
                       Edit Type
@@ -1237,6 +1241,7 @@ export function Editor() {
                   <Properties
                     levels={game.levels}
                     defaults={def.props}
+                    omit={partsOf(def).flatMap((part) => settingsOf(def, part))}
                     change={(props) => redefine({ props })}
                   />
                 </Section>

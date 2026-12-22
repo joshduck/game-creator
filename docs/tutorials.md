@@ -36,7 +36,7 @@ The starters use ordinary project objects and Python scripts. Each is editable. 
 - **Mini Sudoku** verifies a fixed clue, a duplicate digit, cycling a square back to blank, correcting the digit and a complete solve. The game checks rows, columns and 2 × 2 boxes.
 - **Signal Shift** accepts large touch targets or Z and X. A wrong first signal resets the sequence. One test uses a mix of taps, physical-key simulation and the on-screen controls to finish.
 - **Relay Hunt** uses four-way movement, a one-second clock, touch-triggered relocation and a timer reset. The test checks the first collection and reset. Garden Trail exercises walls and a scrolling camera.
-- **Outpost Dash** combines a projectile, a scripted spring, a player, patrols and multiple independent contact behaviors. The test fires, collects a cell and reaches the gate. Try removing Hazard in Security Bot’s start function, then inspect the play history.
+- **Outpost Dash** combines a projectile, a spring configured in the inspector, a player, patrols and multiple independent contact behaviors. The test fires, collects a cell and reaches the gate. Try removing Hazard from the Security Bot’s Behaviours section. It should still patrol. Compare the two play logs.
 - **Cozy Cats** shows contact rules in plain Python. Switch between a reward and Python to see that the player earns a single reward. The controls tests cover press, release, a timer, a recorded message and the return from an intentional Python error.
 
 See tests/starters.spec.ts, tests/components.spec.ts and tests/workshop.spec.ts. These are bounded checks. They do not establish that every Microsoft lesson has an equivalent or that real-device play has been tested.

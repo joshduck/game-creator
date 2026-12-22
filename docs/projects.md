@@ -8,6 +8,8 @@ The editor draws the tile grid in world coordinates. Grid lines and the Snap to 
 
 The studio-projects database commits the current snapshot and a recent-project pointer atomically. It keeps up to ten prior snapshots at roughly minute intervals while editing. Recovering a snapshot creates a copy. The current revision timestamp guards against concurrent overwrites. A failed transaction should leave the project open for export. Keep snapshots before migrating. Browser storage can be evicted.
 
+The project format has a separate optional `scriptVersion`. New projects use version 3. Projects from before version 2 can still end a game with the former single-call result API. Projects from before version 3 can still run their original Python behavior calls. The editor upgrades the exact unchanged example scripts for Security Bot and Bouncing Pad to visual settings. It leaves custom scripts intact.
+
 ## File sync and standalone games
 
 Use Files → Export project for a portable backup, including on iPad. Import always creates a copy. On browsers with the File System Access API, Link new file saves subsequent edits to a chosen file as well. Open & sync reads a local file as a new working copy and links edits back to it. Handles stay in IndexedDB. The last working project reopens automatically. Devices may require renewed permission.

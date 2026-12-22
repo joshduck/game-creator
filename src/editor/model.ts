@@ -118,7 +118,7 @@ const rules = z.object({ damage: counter.optional(), reward: counter.optional() 
 export const manifest = scope.extend({
   rules: rules.default({}),
   version: z.literal(1),
-  scriptVersion: z.literal(2).optional(),
+  scriptVersion: z.union([z.literal(2), z.literal(3)]).optional(),
   objects: z.record(id, definition),
   levels: z.array(level).min(1),
   entry: id,
@@ -247,7 +247,7 @@ export function fresh(starter: boolean): Game {
   addPack(objects);
   const game: Game = {
     version: 1,
-    scriptVersion: 2,
+    scriptVersion: 3,
     id: uid(),
     name: starter ? "Cozy Cats" : "My game",
     props: {},
@@ -419,6 +419,32 @@ export function parseProject(input: unknown) {
         item.y > (item.screen ? 216 : l.height)
       )
         throw Error("Invalid placement");
+    }
+  }
+  // Only upgrade the earlier sample's exact scripts. Leave all user-authored Python alone.
+  if (game.scriptVersion !== 3) {
+    const bot = game.objects.SecurityBot;
+    if (
+      bot?.behavior === "Still" &&
+      !bot.effects &&
+      !Object.keys(bot.props).length &&
+      bot.code ===
+        'def on_start():\n    self.add_behavior("Patrol", speed=26, range=23)\n    self.add_behavior("Hazard")\n    self.add_behavior("Stomp")'
+    ) {
+      bot.behavior = "Patrol";
+      bot.effects = ["Hazard", "Stomp"];
+      bot.props = { speed: 26, range: 23 };
+      bot.code = "";
+    }
+    const pad = game.objects.BouncingPad;
+    if (
+      pad?.behavior === "Bounce" &&
+      pad.contact === "Script" &&
+      pad.code ===
+        'def on_collision(other):\n    if other is player:\n        self.run_behavior("Bounce")'
+    ) {
+      pad.contact = "Auto";
+      pad.code = "";
     }
   }
   addPack(game.objects, ids);

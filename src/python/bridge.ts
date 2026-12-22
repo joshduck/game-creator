@@ -140,7 +140,7 @@ export class Bridge {
     this.sandbox.send(
       {
         init,
-        behaviorDefaults: init ? behaviorDefaults : undefined,
+        behaviorDefaults: init && game.scriptVersion !== 3 ? behaviorDefaults : undefined,
         tick: !init && !draining,
         game: game.id,
         scriptVersion: game.scriptVersion,

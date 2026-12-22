@@ -22,15 +22,21 @@ test("inspect all scripts, infer the touching player and insert a real method ca
   await b("Show tools").click();
   await expect(page.locator(".reference")).toContainText("Remove this copy");
 });
-test("edit a built-in reaction without substituting a different action", async ({ page }) => {
+test("adding a collision event leaves configured reactions enabled", async ({ page }) => {
   const b = (name: string) => page.getByRole("button", { name, exact: true });
   await page.goto("/");
   await b("Slime").click();
   await b("Python").click();
-  await b("Edit touch in Python").click();
-  await expect(page.locator(".cm-content")).toContainText('self.run_behavior("Hazard", "Stomp")');
-  await b("Canvas").click();
-  await expect(page.getByLabel("On contact")).toHaveValue("Script");
+  await page.getByLabel("Add event").selectOption("collision");
+  await expect(page.locator(".cm-content")).toContainText("on_collision(other)");
+  await expect(page.locator(".cm-content")).not.toContainText("run_behavior");
+  await b("Edit behaviours").click();
+  await expect(page.getByLabel("On contact")).toHaveValue("Auto");
+  await expect(page.getByLabel("On contact").locator("option:checked")).toHaveText(
+    "Behaviours + Python",
+  );
+  await expect(b("Remove Hazard")).toBeVisible();
+  await expect(b("Remove Stomp")).toBeVisible();
   await b("Python").click();
   await page.getByLabel("Add event").selectOption("key_press");
   await expect(page.locator(".cm-content")).toContainText("def on_key_press(key)");

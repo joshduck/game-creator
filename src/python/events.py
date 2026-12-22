@@ -31,6 +31,8 @@ class Receiver:
         self._parts = list(record[5]) if len(record) > 5 else []
 
     def __getattr__(self, key):
+        if key in ("add_behavior", "remove_behavior", "has_behavior", "run_behavior"):
+            raise AttributeError("Choose Edit behaviours to set up this object.")
         if key in self._props:
             return self._props[key]
         raise AttributeError(self.name + " has no property " + key)
@@ -49,33 +51,13 @@ class Receiver:
     def touching(self, name):
         return name in self._touches
 
-    def has_behavior(self, name):
-        return name in self._parts
-
-    def add_behavior(self, name, **settings):
-        if name not in self._parts:
-            self._parts.append(name)
-        for key, value in behavior_defaults.get(name, {}).items():
-            if key not in self._props and not (name == "Collect" and "healing" in self._props):
-                self._props[key] = value
-        self._props.update(settings)
-        emit("part", self._id, name, True, settings)
-
-    def remove_behavior(self, name):
-        if name in self._parts:
-            self._parts.remove(name)
-        emit("part", self._id, name, False, {})
-
-    def run_behavior(self, *names):
-        emit("react", self._id, names)
-
     def pause_patrol(self):
-        if not self.has_behavior("Patrol"):
+        if "Patrol" not in self._parts:
             raise ValueError("Add Patrol before calling pause_patrol()")
         emit("pause_patrol", self._id, True)
 
     def resume_patrol(self):
-        if not self.has_behavior("Patrol"):
+        if "Patrol" not in self._parts:
             raise ValueError("Add Patrol before calling resume_patrol()")
         emit("pause_patrol", self._id, False)
 
@@ -129,7 +111,29 @@ class Receiver:
 
 
 # Existing saves can still run the original call without rewriting their Python.
-class LegacyReceiver(Receiver):
+class LegacyBehaviorReceiver(Receiver):
+    def has_behavior(self, name):
+        return name in self._parts
+
+    def add_behavior(self, name, **settings):
+        if name not in self._parts:
+            self._parts.append(name)
+        for key, value in behavior_defaults.get(name, {}).items():
+            if key not in self._props and not (name == "Collect" and "healing" in self._props):
+                self._props[key] = value
+        self._props.update(settings)
+        emit("part", self._id, name, True, settings)
+
+    def remove_behavior(self, name):
+        if name in self._parts:
+            self._parts.remove(name)
+        emit("part", self._id, name, False, {})
+
+    def run_behavior(self, *names):
+        emit("react", self._id, names)
+
+
+class LegacyReceiver(LegacyBehaviorReceiver):
     def finish(self, message=None):
         if message:
             self.show_message(message)
@@ -204,7 +208,8 @@ def advance(raw):
                 listeners = subscriptions.get(name[3:])
                 if listeners and removed in listeners:
                     listeners.remove(removed)
-    receiver_type = Receiver if packet.get("scriptVersion", 1) >= 2 else LegacyReceiver
+    version = packet.get("scriptVersion", 1)
+    receiver_type = Receiver if version >= 3 else LegacyBehaviorReceiver if version == 2 else LegacyReceiver
     created = []
     for record in packet["records"]:
         key = record[0]

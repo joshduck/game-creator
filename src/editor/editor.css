@@ -612,15 +612,26 @@
   color: var(--purple);
   font-weight: 700;
 }
+.behaviorCard {
+  border-left: 3px solid #7961dd;
+  background: #f4f2fc;
+  margin-bottom: 8px;
+  border-radius: 9px;
+  padding: 4px 0;
+}
+.behaviorCard .field {
+  padding: 3px 8px;
+}
+.behaviorCard .field input {
+  padding: 0 6px;
+  background: white;
+  width: 43%;
+}
 .part {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 6px 0 6px 10px;
-  border-left: 3px solid #7961dd;
-  background: #f4f2fc;
-  margin-bottom: 6px;
-  border-radius: 6px;
+  padding: 4px 0 4px 9px;
 }
 .part small {
   display: block;

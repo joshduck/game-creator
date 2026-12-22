@@ -83,7 +83,7 @@ test("a map tap and the sidebar select the same copy and Edit Type preserves tha
   await tap("Edit Type");
   await expect(panel.locator("h2")).toHaveText("Security Bot");
   await expect(field("X")).toHaveCount(0);
-  await expect(panel.locator(".scriptParts")).toContainText("Adds Patrol");
+  await expect(panel.locator(".parts")).toContainText("Patrol");
   await page.keyboard.press("Delete");
   await tap("Back to Security Bot 2");
   await expect(field("X")).toHaveValue("683");

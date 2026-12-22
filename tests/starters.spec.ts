@@ -91,7 +91,7 @@ test("top-down crystal changes position and resets the clock", async ({ page, is
   await expect(page.locator(".historyPanel pre")).toContainText(/found → 1[\s\S]*seconds → 20/);
 });
 
-test("outpost uses project counters, a script-driven bounce and a flying shot", async ({
+test("outpost uses project counters, a configured bounce and a flying shot", async ({
   page,
   isMobile,
 }) => {

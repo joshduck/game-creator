@@ -1,4 +1,6 @@
+import { readFile } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
+import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
 
 test("press and release controls, set a timer, inspect the log and fix a failing line", async ({
   page,
@@ -30,20 +32,75 @@ test("press and release controls, set a timer, inspect the log and fix a failing
   await expect(script).toContainText("missing_name");
 });
 
-test("code configures a single patrol and its touch reaction", async ({ page }) => {
+test("visual setup supplies per-copy values to Python without inserting setup code", async ({
+  page,
+}) => {
   await page.goto("/");
   const b = (name: string) => page.getByRole("button", { name, exact: true });
   await b("Mushroom").click();
+  const add = page.getByLabel("Add behavior");
+  await add.selectOption("Patrol");
+  await add.selectOption("Hazard");
+  const range = page.getByLabel("range", { exact: true });
+  await range.fill("12");
+  await range.press("Enter");
+  await b("Remove Hazard").click();
   await b("Python").click();
-  await page.locator(".cm-content").click();
-  await page.keyboard.insertText(
-    'def on_start():\n    self.add_behavior("Patrol", speed=10, range=12)\n    self.add_behavior("Hazard")\n    if self.has_behavior("Hazard"):\n        self.remove_behavior("Hazard")\n        game.score += self.range',
-  );
+  const script = page.locator(".cm-content");
+  await expect(script).not.toContainText("_behavior");
+  await script.click();
+  await page.keyboard.insertText("def on_start():\n    game.score += self.range");
   await b("Run").click();
   await expect(page.locator(".hud")).toContainText("★ 12");
-  await b("Pause").click();
-  await expect(page.locator(".historyPanel ol")).toContainText("removed behaviour Hazard");
   await b("Stop").click();
-  await b("Canvas").click();
-  await expect(b("Remove Patrol")).toHaveCount(0);
+  await b("Edit behaviours").click();
+  await expect(b("Remove Patrol")).toBeVisible();
+  await expect(b("Remove Hazard")).toHaveCount(0);
+});
+
+test("old sample behaviours move to the inspector while custom Python still runs", async ({
+  page,
+}) => {
+  const b = (name: string) => page.getByRole("button", { name, exact: true });
+  await page.goto("/?starter=outpost");
+  await b("Files").click();
+  const pending = page.waitForEvent("download");
+  await b("Export project").click();
+  const files = unzipSync(await readFile(await (await pending).path()));
+  const game = JSON.parse(strFromU8(files["game.json"]!));
+  delete game.scriptVersion;
+  const bot = game.objects.SecurityBot;
+  bot.behavior = "Still";
+  bot.props = {};
+  delete bot.effects;
+  game.objects.BouncingPad.contact = "Script";
+  files["game.json"] = strToU8(JSON.stringify(game));
+  files["scripts/SecurityBot.py"] = strToU8(
+    'def on_start():\n    self.add_behavior("Patrol", speed=26, range=23)\n    self.add_behavior("Hazard")\n    self.add_behavior("Stomp")',
+  );
+  files["scripts/BouncingPad.py"] = strToU8(
+    'def on_collision(other):\n    if other is player:\n        self.run_behavior("Bounce")',
+  );
+  const custom =
+    'def on_start():\n    self.add_behavior("Patrol", speed=10, range=12)\n    log("kept patrol", self.range)\n    game.cells = self.range';
+  files["scripts/PowerCell.py"] = strToU8(custom);
+  await page.getByLabel("Import project").setInputFiles({
+    name: "old.gamestudio",
+    mimeType: "application/zip",
+    buffer: Buffer.from(zipSync(files, { level: 0 })),
+  });
+  await expect(page.locator(".projectName")).toContainText("Outpost Dash copy");
+  await b("Security Bot").click();
+  await expect(b("Remove Patrol")).toBeVisible();
+  await expect(page.getByLabel("speed", { exact: true })).toHaveValue("26");
+  await b("Bouncing Pad").click();
+  await expect(page.getByLabel("On contact")).toHaveValue("Auto");
+  await b("Power Cell").click();
+  await b("Open Python").click();
+  await expect(page.locator(".cm-content")).toContainText("self.add_behavior");
+  await b("Run").click();
+  await expect(page.locator(".hud")).toContainText("⚡ 12", { timeout: 10000 });
+  await b("What happened?").click();
+  await b("Stop & open log").click();
+  await expect(page.locator(".runLog")).toContainText("kept patrol 12");
 });

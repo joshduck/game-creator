@@ -1,10 +1,15 @@
-import { autocompletion, startCompletion } from "@codemirror/autocomplete";
+import {
+  autocompletion,
+  type Completion,
+  closeCompletion,
+  startCompletion,
+} from "@codemirror/autocomplete";
 import { python } from "@codemirror/lang-python";
-import { indentUnit } from "@codemirror/language";
+import { indentUnit, syntaxTree } from "@codemirror/language";
 import { placeholder } from "@codemirror/view";
 import { basicSetup, EditorView } from "codemirror";
-import { Lightbulb } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { Check, ChevronRight, CircleAlert, Lightbulb, Plus } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { effectsOf, roleOf } from "../editor/behaviors";
 import type { Game, Level, Scope } from "../editor/model";
 import type { Edit } from "../editor/useProject";
@@ -18,7 +23,44 @@ import {
   toolbox,
   triggers,
 } from "./help";
+import { check, inspect } from "./inspect";
+import { quoted, type Slot, slot } from "./strings";
 import "./code.css";
+
+function choose(view: EditorView, target: Slot, value: string) {
+  const insert = quoted(value, target.quote) + target.suffix;
+  // Leave a finished call ready for the next tool. Stay inside an unfinished argument list.
+  const doc = view.state.doc;
+  const tail = doc.sliceString(target.to, doc.lineAt(target.to).to);
+  const skip = /^\)+[ \t]*$/.test(tail) ? tail.length : 0;
+  closeCompletion(view);
+  view.dispatch({
+    changes: { from: target.from, to: target.to, insert },
+    selection: { anchor: target.from + insert.length + skip },
+    scrollIntoView: true,
+  });
+  view.focus();
+}
+
+// Put the caret inside the example name so touch users can swap it immediately.
+function withPicker(option: Completion): Completion {
+  const insert = option.apply;
+  if (
+    typeof insert !== "string" ||
+    !/^(play_sound|load_level|spawn|touching|is_pressed|\w+_behavior)\("/.test(insert)
+  )
+    return option;
+  return {
+    ...option,
+    apply(view, _option, from, to) {
+      view.dispatch({
+        changes: { from, to, insert },
+        selection: { anchor: from + insert.indexOf('"') + 1 },
+        scrollIntoView: true,
+      });
+    },
+  };
+}
 
 const recipes = [
   {
@@ -93,7 +135,7 @@ function Writer({
   scope: Scope;
   game: Game;
   level: Level;
-  save: (v: string) => void;
+  save: (v: string, convert: boolean) => void;
   selectOwner: (v: string) => void;
   edit: Edit;
   line: number;
@@ -101,12 +143,16 @@ function Writer({
   const object = game.objects[scope.id];
   const screenOnly =
     object &&
-    level.items.some((i) => i.object === object.id && i.screen) &&
-    !level.items.some((i) => i.object === object.id && !i.screen);
+    !level.items.some((i) => i.object === object.id && !i.screen) &&
+    (level.items.some((i) => i.object === object.id && i.screen) ||
+      ["Label", "Button"].includes(object.behavior));
   const events = available(object).filter((name) => !(screenOnly && name === "collision"));
   const scripts = [game, ...game.levels, ...Object.values(game.objects)].filter((o) =>
     o.code.trim(),
   );
+  const scan = useMemo(() => inspect(scope.code), [scope.code]);
+  const warnings = useMemo(() => check(scan, game, object), [scan, game, object]);
+  const [place, prompt] = useState<Slot>();
   const [tools, show] = useState("Events");
   const [root, setRoot] = useState("self");
   const [query, search] = useState("");
@@ -117,6 +163,7 @@ function Writer({
       ? "self is " + scope.name + ". other is what touched it. Try changing the number."
       : "Pick an event or recipe to add real Python. Tap Run to test.",
   );
+  const converting = useRef(false);
   const initial = useRef({ scope, game, level, save });
   useEffect(() => {
     initial.current = { scope, game, level, save };
@@ -127,11 +174,24 @@ function Writer({
     const completion = autocompletion({
       override: [
         (ctx) => {
+          const { game, level, scope } = initial.current;
+          const tree = syntaxTree(ctx.state);
+          const target = slot(tree, ctx.state.doc.toString(), ctx.pos, game, level, scope);
+          if (target)
+            return {
+              from: target.prefix,
+              options: target.menu.options.map(({ name, hint }) => ({
+                label: name,
+                type: "constant",
+                detail: hint,
+                apply: (view) => choose(view, target, name),
+              })),
+            };
+          if (["String", "Comment"].includes(tree.resolveInner(ctx.pos, -1).name)) return null;
           const word = ctx.matchBefore(/[A-Za-z_0-9.]+/);
           if (!word && !ctx.explicit) return null;
           const [root, part] = word?.text.split(".") ?? [];
           const before = ctx.state.doc.sliceString(0, ctx.pos);
-          const { game, level, scope } = initial.current;
           return {
             from: part === undefined ? (word?.from ?? ctx.pos) : ctx.pos - part.length,
             options: suggestions(
@@ -140,7 +200,7 @@ function Writer({
               scope,
               part !== undefined ? (root ?? "") : "",
               before,
-            ),
+            ).map(withPicker),
           };
         },
       ],
@@ -162,7 +222,21 @@ function Writer({
           spellcheck: "false",
         }),
         EditorView.updateListener.of((update) => {
-          if (update.docChanged) initial.current.save(update.state.doc.toString());
+          if (update.docChanged || update.selectionSet) {
+            const source = update.state.doc.toString();
+            if (update.docChanged && source !== initial.current.scope.code)
+              initial.current.save(source, converting.current);
+            prompt(
+              slot(
+                syntaxTree(update.state),
+                source,
+                update.state.selection.main.head,
+                initial.current.game,
+                initial.current.level,
+                initial.current.scope,
+              ),
+            );
+          }
         }),
       ],
     });
@@ -171,16 +245,37 @@ function Writer({
   }, []);
   useEffect(() => {
     const view = ref.current;
-    if (view && view.state.doc.toString() !== scope.code)
-      view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: scope.code } });
+    if (view && view.state.doc.toString() !== scope.code) {
+      const anchor = Math.min(view.state.selection.main.head, scope.code.length);
+      view.dispatch({
+        changes: { from: 0, to: view.state.doc.length, insert: scope.code },
+        selection: { anchor },
+      });
+    }
   }, [scope.code]);
   useEffect(() => {
     const view = ref.current;
     if (!view || !line) return;
+    show("Events");
     const target = view.state.doc.line(Math.min(line, view.state.doc.lines));
-    view.dispatch({ selection: { anchor: target.from, head: target.to }, scrollIntoView: true });
-    setTip("Python stopped at line " + line + ". Check the highlighted code.");
+    // Highlight the active line without selecting text that the next tap could overwrite.
+    view.dispatch({
+      selection: { anchor: target.to },
+      effects: EditorView.scrollIntoView(target.from, { y: "center" }),
+    });
+    setTip("Go to line " + line + ". Check the highlighted code.");
   }, [line]);
+  function reveal(from: number, message: string, exact = false) {
+    const view = ref.current;
+    if (!view) return;
+    const line = view.state.doc.lineAt(Math.min(from, view.state.doc.length));
+    view.dispatch({
+      selection: { anchor: exact ? from : line.to },
+      effects: EditorView.scrollIntoView(line.from, { y: "center" }),
+    });
+    setTip(message);
+    view.focus();
+  }
   function insert(text: string) {
     const view = ref.current;
     if (!view) return;
@@ -193,7 +288,7 @@ function Writer({
     if (!view) return;
     const body = view.state.doc.toString();
     const name = text.split("(")[0] ?? text;
-    const index = body.indexOf(name + "(");
+    const index = scan.handlers.find((h) => "def on_" + h.name === name)?.from ?? -1;
     if (index >= 0) {
       view.dispatch({ selection: { anchor: index }, scrollIntoView: true });
       setTip("That event is already here. Add your new lines inside it.");
@@ -224,6 +319,11 @@ function Writer({
       return;
     }
     const line = doc.lineAt(cursor.from);
+    if (cursor.empty && /^def\s+on_\w+\(.*\):\s*$/.test(line.text)) {
+      view.dispatch({ selection: { anchor: line.to } });
+      insert("\n    " + code);
+      return;
+    }
     if (
       cursor.empty &&
       cursor.from === line.to &&
@@ -236,9 +336,18 @@ function Writer({
     } else insert(text);
   }
   function addEvent(name: Trigger) {
+    const existing = scan.handlers.find((h) => h.name === name);
+    if (existing) {
+      reveal(existing.from, triggers[name][1]);
+      return;
+    }
     setTip(triggers[name][1]);
+    converting.current =
+      name === "collision" && !!object && !["Player", "Explorer"].includes(object.behavior);
     add(name === "collision" && object ? contactCode(object, game) : eventCode(name));
+    converting.current = false;
   }
+  const defined = new Set(scan.handlers.map((h) => h.name));
   const parts = object ? [roleOf(object), ...effectsOf(object)].filter((x) => x !== "Still") : [];
   const methods = [...suggestions(game, level, scope, root, scope.code), ...toolbox];
   return (
@@ -254,6 +363,7 @@ function Writer({
           <option value="">＋ Event</option>
           {events.map((name) => (
             <option key={name} value={name}>
+              {defined.has(name) ? "✓ " : ""}
               {triggers[name][0]} · on_{name}
             </option>
           ))}
@@ -304,13 +414,44 @@ function Writer({
         <div className="notebook">
           <div className="ownerTitle">
             <strong>{scope.name}</strong> {parts.length > 0 && <span> · {parts.join(" + ")}</span>}
-            {object && effectsOf(object).length > 0 && !/def\s+on_collision/.test(scope.code) && (
+            {scan.rules.slice(0, 4).map((rule) => (
+              <button
+                className="ruleChip"
+                type="button"
+                key={rule.key}
+                onClick={() => reveal(rule.from, "Python · " + rule.event + " · line " + rule.line)}
+              >
+                {rule.part ?? "Behavior"} · line {rule.line}
+              </button>
+            ))}
+            {object && effectsOf(object).length > 0 && !defined.has("collision") && (
               <button type="button" className="soft" onClick={() => addEvent("collision")}>
                 Edit touch in Python
               </button>
             )}
           </div>
           <div className="source" ref={el} />
+          {place && (
+            <div className="choiceBar">
+              <label>
+                Choose {place.menu.kind}
+                <select
+                  aria-label={"Choose " + place.menu.kind}
+                  value=""
+                  onChange={(e) => {
+                    if (ref.current && e.target.value) choose(ref.current, place, e.target.value);
+                  }}
+                >
+                  <option value="">Pick a name…</option>
+                  {place.menu.options.map(({ name, hint, id }) => (
+                    <option key={id ?? name} value={name}>
+                      {name} · {hint}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+          )}
           <div className="allScripts">
             <strong>All scripts · {scripts.length}</strong>
             {scripts.length === 0 && <span> Add an event to start your first script.</span>}
@@ -342,19 +483,104 @@ function Writer({
                 onClick={() => show(name)}
               >
                 {name}
+                {name === "Events" && warnings.length > 0 && (
+                  <span title="Check your script">!</span>
+                )}
               </button>
             ))}
           </div>
           {tools === "Events" ? (
             <>
-              <p>Tap a card to add or find its code.</p>
-              {events.map((name) => (
-                <button type="button" key={name} className="lesson" onClick={() => addEvent(name)}>
-                  <strong>{triggers[name][0]}</strong>
-                  <code>
-                    on_{name}({triggers[name][2]})
-                  </code>
-                  <small>{triggers[name][1]}</small>
+              {warnings.map((w) => (
+                <button
+                  className="lesson note"
+                  type="button"
+                  key={w.from + w.message}
+                  onClick={() => reveal(w.from, w.message, true)}
+                >
+                  <strong>
+                    <CircleAlert size={16} /> Check line {w.line}
+                  </strong>
+                  <small>{w.message}</small>
+                </button>
+              ))}
+              {object && warnings.some((w) => w.touch) && (
+                <button
+                  type="button"
+                  className="wide"
+                  onClick={() =>
+                    edit((g) => {
+                      const d = g.objects[object.id];
+                      if (d) d.contact = "Script";
+                    })
+                  }
+                >
+                  Use Python only
+                </button>
+              )}
+              <h4>My events · {scan.handlers.length}</h4>
+              {!scan.handlers.length && <p>Choose an event below to write your first rule.</p>}
+              {scan.handlers.map((h) => {
+                const hint = Object.hasOwn(triggers, h.name)
+                  ? triggers[h.name as Trigger]
+                  : undefined;
+                const title = hint?.[0] ?? "Message or timer";
+                const tip = hint?.[1] ?? "Runs when this script receives “" + h.name + "”.";
+                return (
+                  <button
+                    type="button"
+                    key={h.from}
+                    className="lesson written"
+                    onClick={() => reveal(h.from, tip)}
+                  >
+                    <strong>
+                      <Check size={16} />
+                      {title}
+                      <span>Line {h.line}</span>
+                    </strong>
+                    <code>
+                      on_{h.name}
+                      {h.params}
+                    </code>
+                    <small>{tip}</small>
+                  </button>
+                );
+              })}
+              <h4>Add an event</h4>
+              {events
+                .filter((name) => !defined.has(name))
+                .map((name) => (
+                  <button
+                    type="button"
+                    key={name}
+                    className="lesson"
+                    onClick={() => addEvent(name)}
+                  >
+                    <strong>
+                      <Plus size={16} />
+                      {triggers[name][0]}
+                    </strong>
+                    <code>
+                      on_{name}({triggers[name][2]})
+                    </code>
+                    <small>{triggers[name][1]}</small>
+                  </button>
+                ))}
+              {scan.rules.length > 0 && <h4>Behavior calls</h4>}
+              {scan.rules.map((r) => (
+                <button
+                  key={r.key}
+                  className="lesson"
+                  type="button"
+                  onClick={() => reveal(r.from, "Called from " + r.event)}
+                >
+                  <strong>
+                    {r.verb} {r.part ?? "a behavior"}
+                    <ChevronRight size={14} />
+                  </strong>
+                  <small>
+                    {r.event} · line {r.line}
+                  </small>
                 </button>
               ))}
               <p>{controls}</p>
@@ -406,6 +632,16 @@ function Writer({
                       key={text}
                       onClick={() => {
                         insertTool(text, m.type === "function");
+                        const view = ref.current;
+                        if (view && text.includes('"')) {
+                          const end = view.state.selection.main.head;
+                          const start = view.state.doc.sliceString(0, end).lastIndexOf(text);
+                          const anchor = start + text.indexOf('"') + 1;
+                          if (start >= 0 && end - start <= text.length + 1) {
+                            view.dispatch({ selection: { anchor }, scrollIntoView: true });
+                            startCompletion(view);
+                          }
+                        }
                         setTip(m.detail ?? "");
                       }}
                     >
@@ -513,17 +749,11 @@ export function Code({
         scope={scope}
         selectOwner={setTarget}
         edit={edit}
-        save={(value) =>
+        save={(value, convert) =>
           edit((g) => {
             const s = g.objects[scope.id] ?? g.levels.find((l) => l.id === scope.id) ?? g;
             const d = g.objects[scope.id];
-            if (
-              d &&
-              !d.code.includes("def on_collision") &&
-              value.includes("def on_collision") &&
-              value.includes("self.run_behavior(")
-            )
-              d.contact = "Script";
+            if (convert && d) d.contact = "Script";
             s.code = value.slice(0, 100000);
           })
         }

@@ -34,7 +34,7 @@ import {
   X,
   Zap,
 } from "lucide-react";
-import { lazy, type PointerEvent, Suspense, useRef, useState } from "react";
+import { lazy, type PointerEvent, Suspense, useEffect, useRef, useState } from "react";
 import { group } from "../pack";
 import { Player, type Report } from "../runtime/Player";
 import { blocks, image } from "./art";
@@ -119,6 +119,23 @@ export function Editor() {
   const [collapsed, collapse] = useState(false);
   const drag = useRef<{ x: number; y: number } | null>(null);
   const board = useRef<HTMLDivElement>(null);
+  // On iPad the keyboard shrinks the visual viewport but not the layout viewport.
+  const editor = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const surface = editor.current,
+      viewport = window.visualViewport;
+    if (view !== "Python" || !surface || !viewport) return;
+    function resize() {
+      if (!surface || !viewport) return;
+      surface.style.height = viewport.scale === 1 ? viewport.height + "px" : "";
+    }
+    resize();
+    viewport.addEventListener("resize", resize);
+    return () => {
+      surface.style.height = "";
+      viewport.removeEventListener("resize", resize);
+    };
+  }, [view]);
   if (!history) return <div className="loading">Opening Game Studio…</div>;
   const { game } = history;
   const level = game.levels.find((l) => l.id === levelId) ?? game.levels[0];
@@ -344,7 +361,7 @@ export function Editor() {
     });
   }
   return (
-    <div className="editor">
+    <div ref={editor} className="editor">
       <div className="top">
         <div className="brand">
           <span>
@@ -430,7 +447,7 @@ export function Editor() {
               game={game}
               level={level}
               edit={edit}
-              line={line}
+              line={view === "Python" ? line : 0}
             />
           </Suspense>
         </div>
@@ -1100,7 +1117,7 @@ export function Editor() {
               uses={uses}
               edit={edit}
               screen={item?.screen ?? false}
-              code={() => code(def.id)}
+              code={(n) => code(def.id, n)}
               events={() => section("Events")}
             />
             {item && (

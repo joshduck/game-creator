@@ -218,7 +218,7 @@
     max-height: 25%;
   }
 }
-@media (max-height: 540px) {
+@container python (max-height: 485px) {
   .codeSheet .codeTools span,
   .codeBar strong {
     display: none;
@@ -256,5 +256,170 @@
   }
   .source .cm-content {
     padding: 6px 0;
+  }
+}
+.reference h4 {
+  margin: 15px 0 5px;
+  font-size: 14px;
+}
+.reference .lesson strong {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  width: 100%;
+}
+.reference .lesson strong svg {
+  flex-shrink: 0;
+  color: var(--purple);
+}
+.reference .lesson strong span {
+  margin-left: auto;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.reference .lesson.written {
+  background: #eefaf6;
+  border-color: #a1dcc6;
+}
+.lesson.written strong,
+.reference .lesson.written svg {
+  color: #17634f;
+}
+.reference .lesson.note {
+  border-color: #f4d18e;
+  background: #fff6e6;
+  color: #813d1e;
+}
+.reference .lesson.note small {
+  color: #724d20;
+}
+.reference .lesson.note svg {
+  color: #ab5909;
+}
+.editor .ownerTitle button.ruleChip {
+  margin: 0;
+  padding: 4px 9px;
+  background: #ece7fd;
+  color: #5031a1;
+  white-space: nowrap;
+}
+.ownerTitle {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  flex-shrink: 0;
+  padding: 3px 12px;
+}
+.ownerTitle > strong,
+.ownerTitle > span {
+  white-space: nowrap;
+}
+.choiceBar {
+  padding: 5px 12px;
+  background: #eeebfd;
+}
+.choiceBar label {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  color: #40219a;
+  font-size: 14px;
+}
+.choiceBar select {
+  flex: 1;
+  background: white;
+  max-width: 370px;
+}
+.codeSheet .codeBar,
+.codeSheet .codeTools,
+.codeSheet .codeKeys {
+  padding: 7px 12px;
+}
+.codeSheet .codeBar select {
+  max-width: 56%;
+}
+.reference .pair {
+  z-index: 2;
+}
+@container python (max-height: 485px) {
+  .codeSheet .codeBar,
+  .codeSheet .codeTools,
+  .codeSheet .codeKeys {
+    padding: 3px;
+  }
+  .codeBar span {
+    display: none;
+  }
+  .codeSheet .codeBar select {
+    max-width: 100%;
+  }
+  .codeSheet .notebook:has(.choiceBar) .allScripts {
+    display: none;
+  }
+  .source .cm-content {
+    line-height: 1.4;
+  }
+  .codeSheet .cm-tooltip-autocomplete ul {
+    max-height: 128px;
+  }
+}
+@media (max-width: 740px) {
+  .codeSheet .codeBar select {
+    max-width: 100%;
+  }
+  .codeSheet .codeTools {
+    gap: 4px;
+  }
+  .codeSheet .codeTools select {
+    flex: 1;
+    max-width: 49%;
+  }
+  .codeSheet .codeTools span {
+    width: 100%;
+  }
+  .reference .lesson strong {
+    flex-wrap: wrap;
+  }
+  .choiceBar label {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
+.mode:has(.codeSheet) {
+  container: python / size;
+}
+.codeSheet .cm-tooltip.cm-tooltip-autocomplete {
+  overflow: hidden;
+  border-radius: 12px;
+  border: 1px solid #d7d0ed;
+  background: #fff;
+  box-shadow: 0 5px 18px #2b254629;
+}
+.codeSheet .cm-tooltip-autocomplete > ul > li[aria-selected] {
+  background: #5c35c5;
+  color: white;
+}
+.codeSheet .cm-tooltip-autocomplete .cm-completionIcon {
+  display: none;
+}
+.codeSheet .cm-tooltip-autocomplete li .cm-completionDetail {
+  opacity: 1;
+}
+.codeSheet .cm-tooltip-autocomplete .cm-completionLabel {
+  font-weight: 700;
+}
+.codeSheet .cm-tooltip-autocomplete > ul[role="listbox"] > li[role="option"] {
+  min-height: 48px;
+  padding: 6px 12px;
+}
+@container python (max-height: 320px) {
+  .codeSheet .ownerTitle {
+    display: none;
+  }
+  .codeSheet .allScripts {
+    max-height: 15%;
+  }
+  .codeSheet .notebook {
+    overflow: auto;
   }
 }

@@ -1,0 +1,126 @@
+import type { SyntaxNode, Tree } from "@lezer/common";
+import type { Game, Level, Scope } from "../editor/model";
+import { choices, type Menu } from "./choices";
+import { activePlayer, triggers } from "./help";
+import { inspect } from "./inspect";
+
+function messages(
+  method: string,
+  root: string,
+  game: Game,
+  level: Level,
+  scope: Scope,
+  doc: string,
+): Menu | undefined {
+  const player = activePlayer(game, level);
+  const owners: Scope[] = [];
+  if (method === "broadcast" || root === "other") {
+    const ids = new Set(level.items.map((item) => item.object));
+    for (const id of ids) {
+      const obj = game.objects[id];
+      if (obj && (obj.code || id === scope.id)) owners.push(obj);
+    }
+  } else {
+    const owner =
+      root === "self" ? scope : root === "game" ? game : root === "level" ? level : player;
+    if (owner) owners.push(owner);
+  }
+  const names = new Map<string, string>();
+  for (const owner of owners) {
+    for (const h of inspect(owner.id === scope.id ? doc : owner.code).handlers) {
+      if (!h.name || (Object.hasOwn(triggers, h.name) && h.name !== "bonus")) continue;
+      if (method === "after" && !/^\(\s*\)$/.test(h.params)) continue;
+      names.set(h.name, owner.name + " · on_" + h.name + h.params);
+    }
+  }
+  if (!names.size) return;
+  return {
+    kind: method === "after" ? "timer" : "message",
+    strict: false,
+    options: Array.from(names, ([name, hint]) => ({ name, hint })),
+  };
+}
+
+export type Slot = {
+  suffix: string;
+  from: number;
+  to: number;
+  quote: string;
+  menu: Menu;
+  prefix: number;
+};
+export function slot(
+  tree: Tree,
+  doc: string,
+  pos: number,
+  game: Game,
+  level: Level,
+  scope: Scope,
+): Slot | undefined {
+  let node: SyntaxNode | null = tree.resolveInner(pos, -1);
+  while (node && node.name !== "ArgList") {
+    if (node.name === "Comment") return;
+    if (
+      node.name === "String" &&
+      node.parent?.name === "BinaryExpression" &&
+      node.prevSibling?.name === "CompareOp"
+    ) {
+      const subject = doc.slice(node.parent.from, node.prevSibling.from).trim();
+      const method = subject === "key" ? "is_pressed" : subject === "other.name" ? "touching" : "";
+      const menu = choices(method, 0, game);
+      const quote = doc[node.from];
+      if (menu && (quote === "'" || quote === '"'))
+        return { menu, from: node.from, to: node.to, quote, prefix: node.from + 1, suffix: "" };
+    }
+    node = node.parent;
+  }
+  if (!node || node.parent?.name !== "CallExpression") return;
+  const fn = node.parent.firstChild;
+  if (!fn) return;
+  const callee = doc.slice(fn.from, fn.to).replace(/\s/g, "");
+  if (!/^(?:(?:self|level|game|player|other)\.\w+|play_sound|is_pressed)$/.test(callee)) return;
+  let start = node.from + 1,
+    end = node.to,
+    index = 0;
+  for (let child = node.firstChild; child; child = child.nextSibling) {
+    if (child.name === ")" && child.to <= pos) return;
+    if (child.name !== "," && child.name !== ")") continue;
+    if (child.from >= pos) {
+      end = child.from;
+      break;
+    }
+    index++;
+    start = child.to;
+  }
+  if (start > pos) return;
+  const method = callee.split(".").at(-1) ?? "";
+  const menu =
+    ((method === "send" || method === "broadcast") && index === 0) ||
+    (method === "after" && index === 1)
+      ? messages(method, callee.split(".")[0] ?? "", game, level, scope, doc)
+      : choices(method, index, game);
+  if (!menu) return;
+  const arg = doc.slice(start, end),
+    value = arg.trim();
+  const from = value ? start + arg.indexOf(value) : pos;
+  const quote = value.match(/^['"]/)?.[0];
+  if (quote) {
+    if (!/^(['"])(?:\\.|(?!\1)[^\\\n])*\1?$/.test(value)) return;
+  } else if (!/^\w*$/.test(value)) return;
+  const last = node.lastChild;
+  const more = end < node.to && doc[end] === ",";
+  const close = !more && last?.name !== ")" && !doc.slice(end).trimStart().startsWith(")");
+  return {
+    suffix: (method === "spawn" && !more ? ", 120, 80" : "") + (close ? ")" : ""),
+    from,
+    to: from + value.length,
+    quote: quote ?? '"',
+    menu,
+    prefix: Math.min(pos, from + (quote ? 1 : 0)),
+  };
+}
+
+export function quoted(name: string, quote: string) {
+  const content = JSON.stringify(name).slice(1, -1);
+  return quote + (quote === "'" ? content.replaceAll("'", "\\'") : content) + quote;
+}

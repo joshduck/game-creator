@@ -3,7 +3,7 @@ import { parser } from "@lezer/python";
 import { effectsOf, roleOf } from "../editor/behaviors";
 import type { Definition, Game } from "../editor/model";
 import { choices } from "./choices";
-import { type Trigger, triggers } from "./help";
+import { type Trigger, triggers } from "./triggers";
 
 type Origin = { from: number; line: number };
 type Handler = Origin & { name: string; params: string; to: number };
@@ -28,6 +28,8 @@ const behaviorCalls = new Map<string, Rule["verb"]>([
 export function inspect(source: string) {
   const tree = parser.parse(source);
   const handlers: Handler[] = [];
+  const functions: Handler[] = [];
+  const messageNames = new Set<string>();
   const seen = new Set<string>();
   const rules: Rule[] = [];
   const notes: Note[] = [];
@@ -53,8 +55,24 @@ export function inspect(source: string) {
           });
         return;
       }
+      if (
+        n.name === "BinaryExpression" &&
+        read(n.firstChild) === "message" &&
+        read(n.getChild("CompareOp")) === "=="
+      ) {
+        const value = read(n.lastChild).match(/^(['"])([^'"\\\n]+)\1$/)?.[2];
+        if (value) messageNames.add(value);
+      }
       if (n.name === "FunctionDefinition" && n.parent?.name === "Script") {
         const label = read(n.getChild("VariableName"));
+        if (label)
+          functions.push({
+            name: label,
+            params: read(n.getChild("ParamList")),
+            line: number(n.from),
+            from: n.from,
+            to: n.to,
+          });
         if (!label.startsWith("on_")) return;
         const name = label.slice(3),
           params = read(n.getChild("ParamList"));
@@ -138,7 +156,7 @@ export function inspect(source: string) {
         });
     },
   });
-  return { handlers, rules, notes, literals };
+  return { handlers, functions, messageNames, rules, notes, literals };
 }
 export type Scan = ReturnType<typeof inspect>;
 

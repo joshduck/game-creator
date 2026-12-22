@@ -126,6 +126,20 @@ export class Session {
       throw Error("Use fly on a non-player with a speed and a lifetime.");
     this.moving.set(item.id, { item, vx, vy, expires: this.time + Math.round(60 * seconds) });
   }
+  private patrolClocks = new Map<string, { pausedAt?: number; delay: number }>();
+  pausePatrol(item: Item, pause: boolean) {
+    if (this.definition(item)?.behavior !== "Patrol")
+      throw Error("Add Patrol to this object first.");
+    const clock = this.patrolClocks.get(item.id) ?? { delay: 0 };
+    if (pause === (clock.pausedAt !== undefined)) return;
+    if (pause) clock.pausedAt = this.time;
+    else {
+      clock.delay += this.time - (clock.pausedAt ?? this.time);
+      clock.pausedAt = undefined;
+    }
+    this.patrolClocks.set(item.id, clock);
+    this.log(this.name(item) + (pause ? " paused Patrol" : " resumed Patrol"), item);
+  }
   configure(item: Item, part: string, enabled: boolean, props: Props) {
     const current = this.definition(item);
     if (!current || item === this.player || !(part === "Patrol" || effects.some((x) => x === part)))
@@ -147,6 +161,7 @@ export class Session {
     }
     item.props = def.props;
     this.changed.set(item.id, def);
+    if (part === "Patrol" && !enabled) this.patrolClocks.delete(item.id);
     const settings = Object.entries(props)
       .map(([key, value]) => key + " " + value)
       .join(", ");
@@ -210,6 +225,7 @@ export class Session {
     this.time = 0;
     this.log("Opened " + this.level.name);
     this.changed.clear();
+    this.patrolClocks.clear();
     this.timers = [];
     this.keys = [];
     this.taps = [];
@@ -446,13 +462,16 @@ export class Session {
     for (const item of this.nearby) {
       const def = this.definition(item);
       if (!def || item === p || this.hidden.has(item.id)) continue;
-      if (def.behavior === "Patrol")
-        item.x = this.body.patrol_x(
-          this.startPos.get(item.id) ?? item.x,
-          num(item.props.speed, 28),
-          num(item.props.range, 30),
-          this.time,
-        );
+      if (def.behavior === "Patrol") {
+        const clock = this.patrolClocks.get(item.id);
+        if (clock?.pausedAt === undefined)
+          item.x = this.body.patrol_x(
+            this.startPos.get(item.id) ?? item.x,
+            num(item.props.speed, 28),
+            num(item.props.range, 30),
+            this.time - (clock?.delay ?? 0),
+          );
+      }
       if (!p || item.screen || Math.abs(p.x - item.x) > 80) continue;
       const { w, h } = dimensions(def, item);
       if (Math.abs(p.x - item.x) > w / 2 + 7 || p.y < item.y - h || p.y > item.y + 18) continue;

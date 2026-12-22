@@ -1,4 +1,4 @@
-import { effectsOf, roleOf } from "../editor/behaviors";
+import { behaviorDefaults, effectsOf, roleOf } from "../editor/behaviors";
 import {
   createItem,
   type Effect,
@@ -140,6 +140,7 @@ export class Bridge {
     this.sandbox.send(
       {
         init,
+        behaviorDefaults: init ? behaviorDefaults : undefined,
         tick: !init && !draining,
         game: game.id,
         level: level.id,
@@ -221,6 +222,7 @@ export class Bridge {
     if (op === "finish" && typeof key === "string") this.run.end = key.slice(0, 120) || "Finished";
     if (op === "log") this.run.log(this.run.name(obj) + " logged “" + String(key) + "”", obj);
     if ("object" in obj) {
+      if (op === "pause_patrol" && typeof key === "boolean") this.run.pausePatrol(obj, key);
       if (op === "fly") this.run.move(obj, Number(key), Number(value), Number(extra));
       if (
         op === "part" &&

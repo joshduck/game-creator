@@ -34,7 +34,7 @@ export function effectsOf(d: Definition): readonly Effect[] {
       return [];
   }
 }
-const defaults: Partial<Record<Behavior | Effect, Props>> = {
+export const behaviorDefaults: Partial<Record<Behavior | Effect, Props>> = {
   Player: { speed: 120, jump_strength: 330 },
   Explorer: { speed: 120 },
   Patrol: { speed: 28, range: 30 },
@@ -49,7 +49,7 @@ export function setParts(d: Definition, role: Role, effects: readonly Effect[]) 
   d.effects = [...effects];
   for (const part of [role, ...effects]) {
     if (part === "Collect" && d.props.healing !== undefined) continue;
-    d.props = { ...defaults[part], ...d.props };
+    d.props = { ...behaviorDefaults[part], ...d.props };
   }
 }
 export function togglePart(d: Definition, part: Role | Effect, enable: boolean) {

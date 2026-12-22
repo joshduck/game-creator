@@ -399,6 +399,11 @@ export function Editor() {
     const key = event.key.toLowerCase();
     const mod = event.metaKey || event.ctrlKey;
     const target = event.target instanceof HTMLElement ? event.target : null;
+    if (mod && event.shiftKey && key === "f" && view === "Python") {
+      event.preventDefault();
+      editor.current?.querySelector<HTMLInputElement>(".referenceHead input")?.select();
+      return;
+    }
     if (key === "f5" || (mod && key === "enter")) {
       event.preventDefault();
       if (!event.repeat) play(event.shiftKey ? game.entry : lid);
@@ -939,6 +944,25 @@ export function Editor() {
             <Suspense fallback="Opening Python…">
               <Code
                 target={owner.id}
+                navigate={({ id, copy, level: levelKey, line }) => {
+                  const target = game.objects[id];
+                  if (target) {
+                    section("Objects");
+                    browseAll(!inGame(target));
+                    const scene = game.levels.find((l) => l.id === levelKey);
+                    if (copy && scene) {
+                      choose(scene.id);
+                      select(copy.id);
+                      pan(copy.screen ? 0 : bound(copy.x - 192, scene.width - 384));
+                      raise(copy.screen ? 0 : bound(copy.y - 122, scene.height - 216));
+                    } else setBrush(id);
+                  } else if (id === game.id) section("Game");
+                  else {
+                    section("Levels");
+                    go(id);
+                  }
+                  jumpTo(line ?? 0);
+                }}
                 instance={def && item ? copyName(item, def) : undefined}
                 game={game}
                 level={level}

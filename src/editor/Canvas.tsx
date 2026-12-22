@@ -1,6 +1,6 @@
 import { type PointerEvent, useEffect, useRef, useState } from "react";
 import { dimensions, paintItem, scenery, terrain } from "./art";
-import { cell, type Game, type Item, type Level, type Tile } from "./model";
+import { cell, decodeCell, type Game, type Item, type Level, type Tile } from "./model";
 
 export type Tool = "Select" | "Hand" | "Erase" | Tile;
 export const bound = (n: number, max: number) => Math.min(max, Math.max(0, Math.round(n)));
@@ -20,6 +20,8 @@ type Props = {
   grid: boolean;
   zoom: number;
   cam: number;
+  top: number;
+  setTop: (v: number) => void;
   setCam: (x: number) => void;
   setZoom: (z: number) => void;
   select: (id: string) => void;
@@ -36,6 +38,8 @@ export function Canvas({
   grid,
   zoom,
   cam,
+  top,
+  setTop,
   setCam,
   setZoom,
   select,
@@ -44,9 +48,14 @@ export function Canvas({
 }: Props) {
   const ref = useRef<HTMLCanvasElement>(null);
   const touches = useRef(new Map<number, { x: number; y: number }>());
-  const pan = useRef<{ x: number; y: number; cam: number; dist: number; zoom: number } | null>(
-    null,
-  );
+  const pan = useRef<{
+    x: number;
+    y: number;
+    cam: number;
+    top: number;
+    dist: number;
+    zoom: number;
+  } | null>(null);
   const [move, setMove] = useState<Move>();
   const [stroke, setStroke] = useState<Record<number, Tile | null>>({});
   const [offset, setOffset] = useState({ x: 0, y: 0 });
@@ -55,7 +64,7 @@ export function Canvas({
   const drag = (item: Item, x: number, y: number) => ({
     ...item,
     x: bound(x, item.screen ? 384 : level.width),
-    y: bound(y, 216),
+    y: bound(y, item.screen ? 216 : level.height),
   });
   useEffect(() => {
     const g = ref.current?.getContext("2d");
@@ -67,7 +76,7 @@ export function Canvas({
       if (tile) ground[key] = tile;
       else delete ground[key];
     }
-    terrain(g, { ...level, ground }, cam);
+    terrain(g, { ...level, ground }, cam, top);
     for (const item of level.items) {
       const def = game.objects[item.object];
       if (def)
@@ -77,14 +86,17 @@ export function Canvas({
           def,
           cam,
           item.id === selected,
+          0,
+          false,
+          top,
         );
     }
     if (grid) {
       g.fillStyle = "#40255235";
-      for (let y = 0; y < 216; y += 16) g.fillRect(0, y, 384, 0.6);
+      for (let y = -(top % 16); y < 216; y += 16) g.fillRect(0, y, 384, 0.6);
       for (let x = -(cam % 16); x < 384; x += 16) g.fillRect(x, 0, 0.6, 216);
     }
-  }, [level, move, game, selected, grid, cam, stroke]);
+  }, [level, move, game, selected, grid, cam, top, stroke]);
   function hit(x: number, y: number) {
     return level.items.findLast((item) => {
       const def = game.objects[item.object];
@@ -92,8 +104,8 @@ export function Canvas({
       const { w, h } = dimensions(def);
       return (
         Math.abs(x + (item.screen ? 0 : cam) - item.x) < Math.max(10, w / 2 + 2) &&
-        y >= item.y - h - 3 &&
-        y <= item.y + 4
+        y + (item.screen ? 0 : top) >= item.y - h - 3 &&
+        y + (item.screen ? 0 : top) <= item.y + 4
       );
     });
   }
@@ -108,18 +120,22 @@ export function Canvas({
   function paint(x: number, y: number) {
     if (tool === "Hand" || tool === "Select") return;
     x += cam;
-    if (x < 0 || y < 0 || x >= level.width || y >= 216) return;
+    y += top;
+    if (x < 0 || y < 0 || x >= level.width || y >= level.height) return;
     const key = cell(x, y);
     const from = last.current ?? key;
     last.current = key;
     setStroke((prev) => {
       const next = { ...prev };
-      const dx = Math.floor(key / 16) - Math.floor(from / 16),
-        dy = (key % 16) - (from % 16),
+      const a = decodeCell(from),
+        b = decodeCell(key);
+      const dx = b.col - a.col,
+        dy = b.row - a.row,
         n = Math.max(1, Math.abs(dx), Math.abs(dy));
       for (let i = 0; i <= n; i++)
-        next[from + Math.round((dx * i) / n) * 16 + Math.round((dy * i) / n)] =
-          tool === "Erase" ? null : tool;
+        next[
+          cell((a.col + Math.round((dx * i) / n)) * 16, (a.row + Math.round((dy * i) / n)) * 16)
+        ] = tool === "Erase" ? null : tool;
       return next;
     });
   }
@@ -130,14 +146,14 @@ export function Canvas({
     if (touches.current.size > 1 || tool === "Hand") {
       setStroke({});
       setMove(undefined);
-      pan.current = { ...gesture(), zoom, cam };
-      scroll.current = offset;
+      pan.current = { ...gesture(), zoom, cam, top };
+      scroll.current = zoom === 100 ? { x: 0, y: 0 } : offset;
       return;
     }
     if (brush) return;
     const item = hit(x, y);
     if (tool === "Select") {
-      select(item?.id ?? "");
+      if (!item) select("");
       if (item) setMove({ id: item.id, dx: item.x - x, dy: item.y - y, x: item.x, y: item.y });
     } else if (tool === "Erase" && item)
       setMove({ id: item.id, dx: 0, dy: 0, x: item.x, y: item.y });
@@ -159,7 +175,10 @@ export function Canvas({
         x: limit(scroll.current.x + point.x - p.x, w),
         y: limit(scroll.current.y + point.y - p.y, h),
       });
-      if (zoom <= 100) setCam(p.cam + ((p.x - point.x) * 384) / w);
+      if (zoom <= 100) {
+        setCam(p.cam + ((p.x - point.x) * 384) / w);
+        setTop(p.top + ((p.y - point.y) * 216) / h);
+      }
     } else if (move && tool === "Select") {
       const item = level.items.find((i) => i.id === move.id);
       if (!item) return;
@@ -175,7 +194,8 @@ export function Canvas({
       if (brush) {
         const { x, y } = coords(e.currentTarget, e.clientX, e.clientY);
         place(brush, x, y);
-      } else if (move)
+      } else if (move) {
+        if (tool === "Select") select(move.id);
         update((l) => {
           const item = l.items.find((i) => i.id === move.id);
           if (tool === "Erase") l.items = l.items.filter((i) => i.id !== move.id);
@@ -184,7 +204,7 @@ export function Canvas({
             item.y = move.y;
           }
         });
-      else if (Object.keys(stroke).length)
+      } else if (Object.keys(stroke).length)
         update((l) => {
           for (const [key, tile] of Object.entries(stroke)) {
             if (tile) l.ground[key] = tile;

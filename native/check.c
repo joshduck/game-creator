@@ -17,5 +17,11 @@ int main(void) {
     state = studio_advance(-1, 1, false, 120, 300, true);
     assert(state[0] == 198 && state[1] == 102 && state[2] == -1);
     assert(studio_patrol_x(100, 30, 10, 20) == 110);
+    studio_spawn(40, 270, 768);
+    studio_world_height(432);
+    studio_tile_at(2, 24, false);
+    for (int i = 0; i < 60; i++)
+        state = studio_advance(0, 0, false, 120, 300, false);
+    assert(state[1] == 384);
     return 0;
 }

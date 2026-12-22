@@ -131,9 +131,11 @@ export function scenery(g: G, theme: Theme, cam: number) {
     for (let i = 0; i < 22; i++) rect(g, "#fffbbf", (i * 71) % 384, (i * 29) % 81, 1, 1);
   }
 }
-export function terrain(g: G, level: Level, cam: number) {
+export function terrain(g: G, level: Level, cam: number, top = 0) {
+  g.save();
+  g.translate(0, -top);
   for (let x = Math.floor(cam / 16) * 16; x < cam + 384; x += 16)
-    for (let y = 0; y < 216; y += 16) {
+    for (let y = Math.floor(top / 16) * 16; y < top + 216; y += 16) {
       const tile = level.ground[cell(x, y)];
       if (!tile) continue;
       g.drawImage(blocks[tile], x - cam, y);
@@ -143,6 +145,7 @@ export function terrain(g: G, level: Level, cam: number) {
         rect(g, "#864251", x - cam + 11, y + 10, 3, 4);
       }
     }
+  g.restore();
 }
 export function dimensions(def: Definition) {
   const img = image(def);
@@ -159,10 +162,12 @@ export function paintItem(
   selected = false,
   tick = 0,
   flip = false,
+  top = 0,
 ) {
   const { w, h } = dimensions(def);
   const x = Math.round(item.x - (item.screen ? 0 : cam));
-  const y = Math.round(item.y);
+  const y = Math.round(item.y - (item.screen ? 0 : top));
+  if (y < 0 || y > 216 + h) return;
   if (x < -w || x > 384 + w) return;
   g.save();
   g.translate(x, y);

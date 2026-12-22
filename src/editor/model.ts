@@ -71,13 +71,14 @@ const placement = z.object({
   id,
   object: id,
   x: z.int().min(0).max(10000000),
-  y: z.int().min(0).max(216),
+  y: z.int().min(0).max(10000000),
   props,
   screen: z.boolean(),
 });
 const level = scope.extend({
   theme: z.enum(themes),
   width: z.int().min(384).max(10000000),
+  height: z.int().min(216).max(10000000).default(216),
   items: z.array(placement),
   ground: z.record(z.string().regex(/^\d+$/), z.enum(tiles)),
   music: z.boolean(),
@@ -107,7 +108,20 @@ export type Tile = (typeof tiles)[number];
 export type Theme = Level["theme"];
 export type Scope = Pick<Game, "name" | "code" | "props" | "id">;
 export const uid = () => crypto.randomUUID();
-export const cell = (x: number, y: number) => Math.floor(x / 16) * 16 + Math.floor(y / 16);
+// Preserve every old tile key. Reserve a disjoint range above the
+// maximum legacy column for rows that need more than four bits.
+const extended = 16777216,
+  columns = 625000;
+export function cell(x: number, y: number) {
+  const col = Math.floor(x / 16),
+    row = Math.floor(y / 16);
+  return row < 16 ? col * 16 + row : extended + (row - 16) * columns + col;
+}
+export function decodeCell(key: number) {
+  return key < extended
+    ? { col: Math.floor(key / 16), row: key % 16 }
+    : { col: (key - extended) % columns, row: 16 + Math.floor((key - extended) / columns) };
+}
 export function emptyLevel(name: string): Level {
   return {
     id: uid(),
@@ -116,6 +130,7 @@ export function emptyLevel(name: string): Level {
     code: "",
     theme: "Meadow",
     width: 384,
+    height: 216,
     items: [],
     ground: {},
     music: false,
@@ -212,17 +227,41 @@ export function fresh(starter: boolean): Game {
     const third = emptyLevel("Moonlit Pass");
     second.theme = "Sunset";
     third.theme = "Twilight";
-    for (const l of [second, third]) {
+    second.height = 432;
+    second.width = 768;
+    second.music = true;
+    second.items.push(createItem("Cat", 40, 384), createItem("Door", 737, 144));
+    // Six terraces. Springs carry the player up even with just Right held.
+    for (let n = 0; n < 6; n++) {
+      const x = n * 128,
+        y = 384 - n * 48;
+      for (let col = x; col < x + 128; col += 16) {
+        for (let row = y; row < second.height; row += 16) second.ground[cell(col, row)] = "Grass";
+      }
+      second.items.push(
+        createItem(n % 2 ? "Flowers" : "Pine", x + 17, y),
+        createItem("Fish", x + (n === 0 ? 66 : 50), y - (n === 0 ? 14 : 7)),
+      );
+      if (n === 3) second.items.push(createItem("Flag", x + 44, y));
+      if (n === 5) continue;
+      const spring = createItem("Spring", x + 85, y);
+      spring.props.power = 380;
+      second.items.push(
+        spring,
+        createItem("Gem", x + 120, y - 65),
+        createItem("Butterfly", x + 72, y - 91),
+      );
+    }
+    {
+      const l = third;
       l.music = true;
-      l.width = l === second ? 768 : 1152;
+      l.width = 1152;
       for (let i = 0; i < l.width / 16; i++) {
-        if (l === third && i % 24 === 17) continue;
-        for (let row = 11; row < 14; row++)
-          l.ground[16 * i + row] = l === second ? "Grass" : "Wood";
+        if (i % 24 === 17) continue;
+        for (let row = 11; row < 14; row++) l.ground[16 * i + row] = "Wood";
       }
       for (let offset = 0; offset < l.width; offset += 384) {
-        for (let i = 0; i < 4; i++)
-          l.ground[(offset / 16 + 8 + i) * 16 + 8] = l === second ? "Wood" : "Cloud";
+        for (let i = 0; i < 4; i++) l.ground[(offset / 16 + 8 + i) * 16 + 8] = "Cloud";
         for (const [art, x, y] of [
           ["Pine", 14, 176],
           ["Flowers", 70, 176],
@@ -291,7 +330,11 @@ export function parseProject(input: unknown) {
     register(l.id);
     for (const item of l.items) {
       register(item.id);
-      if (!game.objects[item.object] || item.x > (item.screen ? 384 : l.width))
+      if (
+        !game.objects[item.object] ||
+        item.x > (item.screen ? 384 : l.width) ||
+        item.y > (item.screen ? 216 : l.height)
+      )
         throw Error("Invalid placement");
     }
   }
@@ -313,11 +356,31 @@ export function garden(): Game {
       'def on_collision(other):\n    if other is player:\n        other.hearts += 1\n        play_sound("collect")\n        self.destroy()';
     l.items.push(createItem("Turtle", 90, 64));
   }
-  for (let y = 0; y < 13; y++)
-    for (let x = 0; x < 24; x++) {
-      if (!x || x === 23 || !y || y === 12 || (x === 7 && y < 9) || (x === 15 && y > 3))
-        l.ground[x * 16 + y] = "Rock";
+  l.width = 768;
+  l.height = 432;
+  for (let y = 0; y < 27; y++)
+    for (let x = 0; x < 48; x++) {
+      if (
+        x === 0 ||
+        x === 47 ||
+        y === 0 ||
+        y === 26 ||
+        (x === 7 && y < 9) ||
+        (x === 15 && y > 3 && y < 18) ||
+        (x === 24 && y > 12 && y < 19) ||
+        (x === 36 && y < 17) ||
+        (y === 14 && x > 25 && x < 33)
+      )
+        l.ground[cell(x * 16, y * 16)] = "Rock";
     }
+  for (let i = 0; i < 6; i++) {
+    l.items.push(
+      createItem("Bush", 30 + 128 * i, 393),
+      createItem("Butterfly", 53 + i * 120, 264),
+      createItem("Flowers", 91 + 128 * i, 221),
+      createItem("Fish", 122 + i * 106, 336),
+    );
+  }
   for (const [name, x, y] of [
     ["Cat", 56, 64],
     ["Fish", 76, 157],
@@ -326,7 +389,12 @@ export function garden(): Game {
     ["Star", 280, 50],
     ["Slime", 311, 108],
     ["Flowers", 220, 158],
-    ["Door", 340, 176],
+    ["Gem", 56, 336],
+    ["Flag", 410, 350],
+    ["Bee", 501, 280],
+    ["Fox", 595, 88],
+    ["Slime", 602, 350],
+    ["Door", 705, 328],
   ] as const)
     l.items.push(createItem(name, x, y));
   return game;

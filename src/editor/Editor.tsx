@@ -1028,7 +1028,9 @@ export function Editor() {
                               ? "Tap a tile to select it"
                               : "Choose an object, then tap the map"
                     : tool === "Hand"
-                      ? "Drag to pan"
+                      ? level.width > 384 || level.height > 216 || zoom > 100
+                        ? "Drag or tap the mini-map"
+                        : "Drag to pan"
                       : tool === "Erase"
                         ? "Tap to remove"
                         : "Tap or drag to paint " + (tile && tileSettings(game, tile).name)}

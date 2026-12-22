@@ -1,8 +1,8 @@
-import { CodeXml, X, Zap } from "lucide-react";
+import { X } from "lucide-react";
 import { useMemo } from "react";
 import { inspect } from "../python/inspect";
 import { effectsOf, info, type Role, roleOf, roles, togglePart } from "./behaviors";
-import { type Definition, type Effect, effects } from "./model";
+import { type Contact, type Definition, type Effect, effects, type Game } from "./model";
 import { Field } from "./ui";
 import type { Edit } from "./useProject";
 
@@ -10,14 +10,14 @@ export function Behaviors({
   def,
   edit,
   uses,
-  events,
+  game,
   code,
   screen,
 }: {
   def: Definition;
   edit: Edit;
   uses: number;
-  events: () => void;
+  game: Game;
   code: (line?: number) => void;
   screen: boolean;
 }) {
@@ -57,12 +57,6 @@ export function Behaviors({
           </button>
         </div>
       ))}
-      {def.contact && def.contact !== "Auto" && (
-        <p>
-          Touch rule · {def.contact === "Script" ? "Python" : def.contact}. This replaces touch
-          behaviors.
-        </p>
-      )}
       <select
         aria-label="Add behavior"
         value=""
@@ -92,21 +86,49 @@ export function Behaviors({
           </optgroup>
         )}
       </select>
-      {screen && <p>On the screen layer, use tap events. Turn it off for collisions.</p>}
-      <div className="pair">
-        <button className="soft" type="button" aria-label="Object events" onClick={events}>
-          <Zap size={15} />
-          Events
-        </button>
-        <button className="soft" type="button" onClick={() => code()}>
-          <CodeXml size={15} />
-          Code
-        </button>
-      </div>
+      {playable && !screen && (
+        <div className="contact">
+          <label>
+            On contact
+            <select
+              aria-label="On contact"
+              value={def.contact ?? "Auto"}
+              onChange={(e) => {
+                const contact = e.target.value as Contact;
+                edit((g) => {
+                  const d = g.objects[def.id];
+                  if (d) d.contact = contact;
+                });
+              }}
+            >
+              <option value="Auto">Use behaviours</option>
+              <option value="Script">Python only</option>
+              <option value="Ignore">Do nothing</option>
+              {def.contact === "Hurt" && <option value="Hurt">Hazard</option>}
+              <option value="Bounce">Bounce up</option>
+              {(game.rules.reward || def.contact === "Reward") && (
+                <option value="Reward">Add {game.rules.reward?.property ?? "points"}</option>
+              )}
+            </select>
+          </label>
+          {def.contact === "Reward" && (
+            <Field
+              label="Points"
+              value={def.reward ?? 5}
+              change={(value) =>
+                edit((g) => {
+                  const d = g.objects[def.id];
+                  if (d) d.reward = Number(value);
+                })
+              }
+            />
+          )}
+        </div>
+      )}
       {scan.rules.length > 0 && (
         <div className="scriptParts">
           <h4>From Python</h4>
-          <p>Tap a rule to see its code. Changing a number edits the script.</p>
+          <p>These numbers edit the script.</p>
           {scan.rules.map((rule) => (
             <div className="scriptPart" key={rule.key}>
               <button type="button" className="plain" onClick={() => code(rule.line)}>

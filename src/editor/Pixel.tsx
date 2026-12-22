@@ -225,6 +225,7 @@ export function Pixel({
           <button
             type="button"
             className="plain square"
+            data-undo-art
             aria-label="Undo stroke"
             disabled={!past.length}
             onClick={() => {
@@ -241,6 +242,7 @@ export function Pixel({
           <button
             type="button"
             className="plain square"
+            data-redo-art
             aria-label="Redo stroke"
             disabled={!future.length}
             onClick={() => {
@@ -352,6 +354,7 @@ export function Pixel({
         </div>
         <button
           type="button"
+          data-save-art
           onClick={() =>
             save({
               ...object,

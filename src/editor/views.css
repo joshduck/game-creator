@@ -1,9 +1,10 @@
-.editor > [hidden] {
+.layout > [hidden] {
   display: none;
 }
 .mode {
   flex: 1;
   min-height: 0;
+  min-width: 0;
 }
 .viewTabs {
   border: 0;
@@ -110,6 +111,7 @@
   }
 }
 .pixelMode {
+  container: pixels / inline-size;
   overflow: auto;
   background: radial-gradient(#dedbe9 1px, transparent 1px) 0 0 / 20px 20px;
 }
@@ -149,7 +151,7 @@
   padding: 0;
   min-width: 44px;
 }
-@media (max-width: 680px) {
+@container pixels (max-width: 625px) {
   .pixelMode .pixelStudio {
     grid-template-columns: minmax(0, 1fr);
     padding: 10px;
@@ -173,6 +175,8 @@
   padding: 24px;
   overflow: auto;
   width: min(100%, 1190px);
+  min-width: 0;
+  flex: 1;
   margin: 0 auto;
   overflow-wrap: anywhere;
 }
@@ -301,4 +305,197 @@
 .scopeLabel {
   color: #65598c;
   font-weight: 700;
+}
+.sources {
+  padding: 4px;
+  gap: 2px;
+  background: #f3f0fa;
+  border-radius: 14px;
+  margin: 10px 0;
+}
+.editor .sources button {
+  flex: 1;
+  padding: 0 3px;
+  font-size: 14px;
+  background: transparent;
+  color: #625c75;
+}
+.editor .sources button[aria-pressed="true"] {
+  background: white;
+  color: #5832bb;
+  box-shadow: 0 1px 4px #3c30722e;
+}
+.groupLabel {
+  font-size: 13px;
+  font-weight: 700;
+  color: #6e6681;
+  margin: 12px 0 8px;
+}
+.typeList {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 5px;
+}
+.editor .typeList button {
+  display: grid;
+  grid-template-columns: 44px 1fr;
+  grid-template-rows: auto auto;
+  gap: 1px 10px;
+  padding: 6px 7px;
+  text-align: left;
+  align-items: end;
+}
+.editor .typeList button span {
+  grid-row: 1 / 3;
+  width: 44px;
+  height: 44px;
+}
+.editor .typeList button b {
+  font-size: 14px;
+  color: #362f4b;
+}
+.editor .typeList button:has(small:empty) b {
+  grid-row: 1 / 3;
+  align-self: center;
+}
+.editor .typeList button small {
+  color: #68569a;
+  font-size: 12px;
+  align-self: start;
+}
+.editor .typeList button[aria-pressed="true"] {
+  background: #f1edff;
+}
+.typeList canvas.thumb {
+  max-width: 40px;
+  max-height: 40px;
+}
+.copies {
+  border-top: 1px solid #e3dff0;
+  margin-top: 12px;
+}
+.editor .copies button {
+  width: 100%;
+  text-align: left;
+  justify-content: space-between;
+  padding: 0 8px;
+  overflow-wrap: anywhere;
+}
+.copies small {
+  white-space: nowrap;
+  font-size: 12px;
+  color: #625e76;
+}
+.library details {
+  margin-top: 10px;
+}
+.library summary {
+  padding: 12px 0;
+  cursor: pointer;
+  min-height: 44px;
+  font-weight: 700;
+  border-top: 1px solid #e6e3ee;
+}
+.contact label {
+  display: block;
+  font-weight: 600;
+  font-size: 14px;
+  margin: 8px 0 5px;
+}
+.contact select {
+  width: 100%;
+  margin-top: 5px;
+}
+.inspector .row > div {
+  min-width: 0;
+}
+.runLog {
+  container: log / inline-size;
+}
+@container log (max-width: 620px) {
+  .logColumns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (min-width: 711px) and (max-width: 990px) {
+  .editor nav {
+    width: 66px;
+    padding: 5px 2px;
+  }
+  .editor nav button {
+    font-size: 11px;
+  }
+  .library {
+    width: 174px;
+    padding: 10px 8px;
+  }
+  .inspector {
+    width: 196px;
+    padding: 10px 8px;
+  }
+  .editor .sources button {
+    font-size: 13px;
+  }
+  .editor .tools {
+    padding: 4px;
+    flex-wrap: wrap;
+  }
+  .editor .foot span {
+    display: none;
+  }
+  .editor .foot {
+    justify-content: center;
+  }
+  .editor .typeList button {
+    gap: 2px 6px;
+  }
+  .layout .workspace {
+    min-width: 0;
+  }
+}
+@media (max-width: 710px) {
+  .layout > .mode,
+  .layout > .runLog {
+    width: 100%;
+  }
+  .layout .library {
+    height: 22svh;
+    min-height: 100px;
+  }
+  .layout .inspector {
+    height: 22svh;
+  }
+  .layout .library .search,
+  .layout .library h4 {
+    display: flex;
+  }
+  .layout .library h2 {
+    font-size: 17px;
+  }
+  .layout .library .typeList {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.typeList .copies {
+  margin: 0 0 6px 18px;
+  padding-left: 6px;
+  border-top: none;
+  border-left: 2px solid #e1dcfa;
+}
+.typeList .copies .groupLabel {
+  margin: 4px;
+}
+.editor .typeList .copies button {
+  display: flex;
+  align-items: center;
+  flex-direction: row;
+  justify-content: space-between;
+  padding: 0 6px;
+  font-size: 13px;
+}
+.typeList .copies button small {
+  align-self: center;
+}
+.editor .inspector .pair button {
+  padding: 0 5px;
 }

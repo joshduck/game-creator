@@ -75,13 +75,18 @@ class Receiver:
         emit("finish", self._id, message)
 
     def send(self, event, *values):
-        if "on_" + event in spaces.get(self._id, {}):
+        scope = spaces.get(self._id, {})
+        if "on_message" in scope or "on_" + event in scope:
             enqueue((self,), event, values)
 
     def broadcast(self, event, *values):
-        listeners = subscriptions.get(event)
-        if listeners:
-            enqueue(tuple(listeners), event, values)
+        listeners = subscriptions.get("message", ())
+        named = subscriptions.get(event, ())
+        # An object that implements both styles receives a message once.
+        receivers = tuple(listeners) + tuple(obj for obj in named
+                                             if "on_message" not in spaces.get(obj._id, {}))
+        if receivers:
+            enqueue(receivers, event, values)
 
     def play_sound(self, sound):
         emit("sound", self._id, sound)
@@ -128,10 +133,10 @@ def enqueue(receivers, event, values):
 
 
 def describe(entry):
-    receiver, event, args, sender = entry
+    receiver, event, args, sender, message = entry
     other = args[0]._id if args and type(args[0]) == Receiver else None
     values = "" if other else ", ".join(str(v)[:30] for v in args)
-    return [receiver, event, other, values, sender]
+    return [receiver, event, other, values, sender, message]
 
 
 def handle(obj, event, args, sender=None, hops=0):
@@ -139,12 +144,17 @@ def handle(obj, event, args, sender=None, hops=0):
     space = spaces.get(obj._id)
     if not space:
         return
-    handler = space.get("on_" + event)
+    message = sender is not None and "on_message" in space
+    handler = space.get("on_message" if message else "on_" + event)
     if handler:
         current, depth = obj, hops
         if sender is not None or event != "update":
-            trace.append((obj._id, event, args, sender))
-        handler(*args)
+            trace.append((obj._id, event, args, sender, message))
+        if message:
+            value = args if len(args) > 1 else (args[0] if args else None)
+            handler(event, value)
+        else:
+            handler(*args)
         current, depth = None, 0
 
 

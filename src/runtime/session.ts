@@ -26,6 +26,7 @@ import {
 } from "../editor/model";
 import type { Bridge } from "../python/bridge";
 import type { Soundtrack } from "./audio";
+import type { Replay } from "./replay";
 
 type Physics = {
   memory: WebAssembly.Memory;
@@ -69,6 +70,9 @@ export type Status = {
 export const num = (v: Props[string] | undefined, d: number) =>
   typeof v === "number" && Number.isFinite(v) ? v : d;
 export type LogEntry = {
+  tick: number;
+  target?: string;
+  action?: string;
   id: number;
   text: string;
   time: string;
@@ -103,14 +107,20 @@ export class Session {
     const def = this.definition(target);
     return def ? copyName(target, def) : "Object";
   }
-  log(message: string, target?: Game | Level | Item, detail?: string) {
-    this.trace.push({
+  log(message: string, target?: Game | Level | Item, detail?: string, action?: string) {
+    const tick = this.replay?.tick ?? this.time;
+    const entry = {
+      tick,
+      target: target?.id,
+      action,
       id: ++this.serial,
-      time: (this.time / 60).toFixed(1) + "s",
+      time: (tick / 60).toFixed(1) + "s",
       text: message.slice(0, 240),
       object: target && "object" in target ? target.object : undefined,
       detail: detail?.slice(0, 160),
-    });
+    };
+    this.replay?.event(entry);
+    this.trace.push(entry);
     if (this.trace.length > 200) this.trace.shift();
   }
   definition(item: Item) {
@@ -153,7 +163,12 @@ export class Session {
       clock.pausedAt = undefined;
     }
     this.patrolClocks.set(item.id, clock);
-    this.log(this.name(item) + (pause ? " paused Patrol" : " resumed Patrol"), item);
+    this.log(
+      this.name(item) + (pause ? " paused Patrol" : " resumed Patrol"),
+      item,
+      undefined,
+      pause ? "pause_patrol()" : "resume_patrol()",
+    );
   }
   configure(item: Item, part: string, enabled: boolean, props: Props) {
     const current = this.definition(item);
@@ -175,6 +190,8 @@ export class Session {
       def.props[k] = v;
     }
     item.props = def.props;
+    if (this.replay)
+      for (const [k, v] of Object.entries(item.props)) this.replay.set(item.id, k, v);
     this.changed.set(item.id, def);
     if (part === "Patrol" && !enabled) this.patrolClocks.delete(item.id);
     const settings = Object.entries(props)
@@ -197,6 +214,7 @@ export class Session {
   private notice?: { text: string; at: number };
   showMessage(text: string) {
     this.notice = { text: text.slice(0, 120), at: this.time };
+    this.replay?.message(this.notice.text);
   }
   hidden = new Set<string>();
   private falling = new Map<string, number>();
@@ -218,6 +236,7 @@ export class Session {
     first: string,
     public body: Physics,
     public sound: Soundtrack,
+    public replay?: Replay,
   ) {
     this.game = structuredClone(source);
     this.load(first);
@@ -256,7 +275,8 @@ export class Session {
     this.numbers = numberItems(this.level);
     this.propsAtEntry = { ...this.game.props };
     this.time = 0;
-    this.log("Opened " + this.level.name);
+    this.replay?.begin(original, this.game.props);
+    this.log("Opened " + this.level.name, this.level);
     this.changed.clear();
     this.patrolClocks.clear();
     this.timers = [];
@@ -295,6 +315,7 @@ export class Session {
       const def = this.game.objects[actor.object];
       if (!def) continue;
       actor.props = { ...def.props, ...actor.props, ...this.carried.get(actor.object) };
+      this.replay?.add(actor);
       this.index(actor);
       if (setupEntries < setupLogLimit) {
         for (const part of partsOf(def)) {
@@ -303,6 +324,7 @@ export class Session {
             this.name(actor) + " added behaviour " + part,
             actor,
             [info[part], values.join(", ")].filter(Boolean).join(" · "),
+            part,
           );
           if (++setupEntries === setupLogLimit) break;
         }
@@ -332,6 +354,7 @@ export class Session {
     this.linkDisplay(this.level, this.level);
     this.life++;
     this.focus();
+    this.recordView();
   }
   private index(actor: Item) {
     this.startPos.set(actor.id, actor.x);
@@ -367,10 +390,12 @@ export class Session {
   add(item: Item) {
     item.number = (this.numbers.get(item.object) ?? 0) + 1;
     this.numbers.set(item.object, item.number);
+    this.replay?.add(item);
     this.log(
       this.name(item) + " appeared",
       item,
       "At x " + Math.round(item.x) + ", y " + Math.round(item.y),
+      "spawn()",
     );
     this.level.items.push(item);
     this.index(item);
@@ -418,7 +443,7 @@ export class Session {
         y <= item.y + (item.screen ? 0 : 3) &&
         y >= item.y - h - (item.screen ? 0 : 3)
       ) {
-        this.log("Tapped " + this.name(item), item);
+        this.log("Tapped " + this.name(item), item, undefined, "Tapped");
         this.scripts?.event(item, "tap");
         if (def.behavior === "Button") this.reach(item);
         this.transition();
@@ -432,7 +457,14 @@ export class Session {
     const obj = kind === "damage" ? this.player : this.game;
     if (!key || !obj || typeof obj.props[key] !== "number") return;
     obj.props[key] += delta;
-    if (delta) this.log(this.name(obj) + " changed " + key + " → " + obj.props[key], obj);
+    this.replay?.set(obj.id, key, obj.props[key]);
+    if (delta)
+      this.log(
+        this.name(obj) + " changed " + key + " → " + obj.props[key],
+        obj,
+        undefined,
+        key + " → " + obj.props[key],
+      );
     return obj.props[key];
   }
   damage(reset = false) {
@@ -469,6 +501,7 @@ export class Session {
       return;
     }
     this.frame++;
+    if (this.replay) this.replay.tick++;
     this.time++;
     for (const [name, down] of this.keys.splice(0))
       this.scripts?.signal(down ? "key_press" : "key_release", name);
@@ -482,7 +515,7 @@ export class Session {
     for (const [id, m] of this.moving) {
       if (this.time >= m.expires || this.hidden.has(id)) {
         this.moving.delete(id);
-        this.hidden.add(id);
+        this.hide(id);
         continue;
       }
       this.relocate(m.item, m.item.x + m.vx / 60, m.item.y + m.vy / 60);
@@ -506,6 +539,7 @@ export class Session {
       this.face = state[2] ?? 1;
       this.vy = state[3] ?? 0;
       if (state[4]) {
+        this.log(this.name(p) + " jumped", p, undefined, "Jump");
         this.sound.play("jump");
         this.scripts?.event(p, "jump");
       }
@@ -529,13 +563,19 @@ export class Session {
             num(item.props.range, 30),
             this.time - (clock?.delay ?? 0),
           );
+        this.replay?.move(item);
       }
       if (!p || item.screen || Math.abs(p.x - item.x) > 80) continue;
       const { w, h } = dimensions(def, item);
       if (Math.abs(p.x - item.x) > w / 2 + 7 || p.y < item.y - h || p.y > item.y + 18) continue;
       hits.add(item.id);
       if (this.lastHit.has(item.id)) continue;
-      this.log(this.name(p) + " touched " + this.name(item), item, "Collision");
+      this.log(
+        this.name(p) + " touched " + this.name(item),
+        item,
+        "Collision",
+        "Touched " + this.name(p),
+      );
       this.scripts?.event(p, "collision", item);
       const action = def.contact ?? "Auto";
       if (action === "Auto" || action === "Script") this.scripts?.event(item, "collision", p);
@@ -554,8 +594,20 @@ export class Session {
     }
     if (this.scripts) this.objectContacts(hits);
     this.lastHit = hits;
+    this.recordView();
     this.scripts?.flush(false, Boolean(this.next));
     if (!this.end) this.transition();
+  }
+  hide(id: string) {
+    this.hidden.add(id);
+    this.replay?.remove(id);
+  }
+  private recordView() {
+    if (!this.replay) return;
+    const hop =
+      (this.input.has("left") || this.input.has("right")) && Math.floor(this.time / 6) % 2;
+    const flags = (this.face < 0 ? 1 : 0) | (hop ? 2 : 0) | (this.immunity % 8 >= 5 ? 4 : 0);
+    this.replay.camera(this.cam, this.top, this.player, flags);
   }
   private pursue(item: Item, def: Definition) {
     const { w, h } = dimensions(def, item);
@@ -584,6 +636,7 @@ export class Session {
           this.name(item) + (obstacle === 1 ? " stopped at a wall" : " stopped at an edge"),
           item,
           "Walk towards player stays on the ground. Try Fly towards player to go across.",
+          obstacle === 1 ? "Wall" : "Edge",
         );
       } else this.blockedBy.delete(item.id);
     }
@@ -591,7 +644,7 @@ export class Session {
     if (vy) this.falling.set(item.id, vy);
     else this.falling.delete(item.id);
     if ((state[1] ?? 0) > this.level.height) {
-      this.hidden.add(item.id);
+      this.hide(item.id);
       this.falling.delete(item.id);
       return;
     }
@@ -602,6 +655,7 @@ export class Session {
     const prev = bucket(item.x, item.y);
     item.x = Math.max(0, Math.min(this.level.width, x));
     item.y = Math.max(0, Math.min(this.level.height, y));
+    this.replay?.move(item);
     if (prev !== bucket(item.x, item.y) && !this.far.includes(item)) {
       this.regions.set(
         prev,
@@ -616,10 +670,16 @@ export class Session {
     const p = this.player,
       def = this.definition(item);
     if (!p || !def || item === p) return;
-    if (parts.length) this.log(this.name(item) + " used behaviour " + parts.join(" + "), item);
+    if (parts.length)
+      this.log(
+        this.name(item) + " used behaviour " + parts.join(" + "),
+        item,
+        undefined,
+        parts.join(" + "),
+      );
     const { h } = dimensions(def, item);
     if (parts.some((part) => part === "Stomp") && this.vy > 0 && p.y <= item.y - h + 10) {
-      this.hidden.add(item.id);
+      this.hide(item.id);
       this.body.move_to(p.x, p.y, -240);
       this.sound.play("jump");
       return;
@@ -627,7 +687,7 @@ export class Session {
     for (const part of parts)
       switch (part) {
         case "Collect":
-          this.hidden.add(item.id);
+          this.hide(item.id);
           this.changeProperty("reward", num(item.props.points, 0));
           this.changeProperty("damage", num(item.props.healing, 0));
           // Keep old project events working. New games use on_collision on either object.

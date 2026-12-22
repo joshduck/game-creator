@@ -57,3 +57,5 @@ Open Levels and choose Wider +384 or Taller +216, or enter your own Width and He
 Tap an object in the library to see its behaviors before placing it. Add behavior → Patrol makes it walk back and forth. Add Hazard too to hurt the player on contact. Remove just Hazard to keep a friendly moving object. Settings at the top apply to every copy. Select a placed object and choose Make unique to change it independently. Objects also have Events and Code buttons, including pictures such as trees.
 
 Open Backdrops to choose a scene. Mix layers lets each level combine a sky, a far scene, a near scene and a repeating picture. Choose anything you drew in Objects. Change its size, height, spacing and scroll speed. Background pictures are visual only. Paint platforms in Terrain.
+
+Blank games have no built-in counters. Game → Add hearts and score sets up example properties. You can bind rewards and damage to different numbers, change the symbols or turn the rules off. Try Python events with the keyboard or screen controls. During play choose What happened? to read recent activity, or add a log call in Python. Script errors link to their source line when available.

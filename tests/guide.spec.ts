@@ -27,6 +27,7 @@ test("a blank game becomes playable through Guide and earns a Python jump bonus"
     if (isMobile) await canvas.tap({ position });
     else await canvas.click({ position });
   }
+  await press("Add hearts and score");
   await press("Player script");
   await expect(page.getByLabel("Script owner")).toHaveValue("Cat");
   await page.getByLabel("Try a recipe").selectOption({ label: "A jump bonus" });

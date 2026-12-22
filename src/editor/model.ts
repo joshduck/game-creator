@@ -88,6 +88,7 @@ const placement = z.object({
   screen: z.boolean(),
 });
 const level = scope.extend({
+  controller: id.optional(),
   theme: z.enum(themes),
   backdrop: z
     .object({
@@ -107,7 +108,14 @@ const level = scope.extend({
   ground: z.record(z.string().regex(/^\d+$/), z.enum(tiles)),
   music: z.boolean(),
 });
+const counter = z.object({
+  property: id,
+  icon: z.string().max(12),
+  hidden: z.boolean().optional(),
+});
+const rules = z.object({ damage: counter.optional(), reward: counter.optional() });
 export const manifest = scope.extend({
+  rules: rules.default({}),
   version: z.literal(1),
   objects: z.record(id, definition),
   levels: z.array(level).min(1),
@@ -165,7 +173,7 @@ export function createItem(object: string, x: number, y: number, screen = false)
 }
 
 const defaults: Partial<Record<Art, [Behavior, Props]>> = {
-  Cat: ["Player", { speed: 120, jump_strength: 330, hearts: 3, persistent: false }],
+  Cat: ["Player", { speed: 120, jump_strength: 330, persistent: false }],
   Star: ["Collect", { points: 1 }],
   Slime: ["Patrol", { speed: 28, range: 30 }],
   Door: ["Exit", { target: "Next" }],
@@ -208,13 +216,15 @@ export function fresh(starter: boolean): Game {
     version: 1,
     id: uid(),
     name: starter ? "Cozy Cats" : "My game",
-    props: { score: 0 },
+    props: {},
+    rules: {},
     code: "",
     objects,
     levels: [level],
     entry: level.id,
   };
   if (starter) {
+    addCounters(game);
     for (let i = 0; i < 24; i++) for (let j = 11; j <= 13; j++) level.ground[i * 16 + j] = "Grass";
     for (const [x, y] of [
       [6, 9],
@@ -335,8 +345,24 @@ export function fresh(starter: boolean): Game {
   return game;
 }
 
+export function addCounters(game: Game) {
+  if (!game.rules.reward) {
+    game.props.score ??= 0;
+    game.rules.reward = { property: "score", icon: "★" };
+  }
+  if (!game.rules.damage) {
+    for (const obj of Object.values(game.objects))
+      if (obj.behavior === "Player" || obj.behavior === "Explorer") obj.props.hearts ??= 3;
+    game.rules.damage = { property: "hearts", icon: "♥" };
+  }
+}
 export function parseProject(input: unknown) {
   const game = manifest.parse(input);
+  if (input && typeof input === "object" && !("rules" in input)) {
+    addCounters(game);
+    if (game.rules.damage) game.rules.damage.hidden = game.controls?.hideHearts;
+    if (game.rules.reward) game.rules.reward.hidden = game.controls?.hideScore;
+  }
   const ids = new Set<string>([game.id]);
   function register(key: string) {
     if (ids.has(key)) throw Error("Repeated ID");
@@ -369,6 +395,7 @@ export function parseProject(input: unknown) {
 // The same object library also works without gravity.
 export function garden(): Game {
   const game = fresh(false);
+  addCounters(game);
   game.name = "Garden Trail";
   const l = game.levels[0];
   if (!l) return game;

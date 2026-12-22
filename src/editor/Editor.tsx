@@ -40,11 +40,13 @@ import { Backdrops } from "./Backdrops";
 import { Behaviors } from "./Behaviors";
 import { effectsOf } from "./behaviors";
 import { bound, Canvas, coords, type Tool } from "./Canvas";
+import { Counters } from "./Counters";
 import { Events, isPlayer } from "./Events";
 import { Files } from "./Files";
 import { Guide } from "./Guide";
 import {
   type Art,
+  addCounters,
   artNames,
   cell,
   createItem,
@@ -88,6 +90,7 @@ export function Editor() {
   const [art, draw] = useState<Definition>();
   const [eventItem, setEventItem] = useState("");
   const [coding, code] = useState("");
+  const [line, jumpTo] = useState(0);
   const [playing, play] = useState("");
   const [files, showFiles] = useState(false);
   const [filter, category] = useState("");
@@ -104,6 +107,11 @@ export function Editor() {
   const { width: worldWidth, height: worldHeight } = level;
   const item = level.items.find((i) => i.id === selection);
   const def = game.objects[item?.object ?? (panel === "Objects" ? brush : "")];
+  const drivers = level.items.filter((i) => {
+    const o = game.objects[i.object];
+    return !i.screen && o && isPlayer(o);
+  });
+  const driving = drivers.find((i) => i.id === level.controller) ?? drivers[0];
   const top = bound(vertical, level.height - 216);
   const camera = bound(cam, level.width - 384);
   const uses = def
@@ -155,7 +163,13 @@ export function Editor() {
   function section(p: Panel) {
     collapse(false);
     setPanel(p);
-    setEventItem(def?.id ?? "");
+    setEventItem(
+      def?.id ??
+        (p === "Events"
+          ? level?.items.find((i) => game?.objects[i.object]?.code.includes("on_collision"))?.object
+          : "") ??
+        "",
+    );
     category("");
     search("");
     activate("Select");
@@ -321,7 +335,11 @@ export function Editor() {
             game={game}
             level={level}
             edit={edit}
-            close={() => code("")}
+            line={line}
+            close={() => {
+              code("");
+              jumpTo(0);
+            }}
             play={() => play(lid)}
           />
         </Suspense>
@@ -344,7 +362,18 @@ export function Editor() {
           }}
         />
       )}
-      {playing && <Player start={playing} game={game} close={() => play("")} />}
+      {playing && (
+        <Player
+          start={playing}
+          game={game}
+          close={() => play("")}
+          fix={(id, n) => {
+            play("");
+            code(id);
+            jumpTo(n);
+          }}
+        />
+      )}
       {failure && (
         <div className="error" role="alert">
           {failure}
@@ -359,7 +388,9 @@ export function Editor() {
                 type="button"
                 key={name}
                 aria-pressed={!collapsed && panel === name}
-                onClick={() => (panel === name && !collapsed ? collapse(true) : section(name))}
+                onClick={() =>
+                  panel === name && !collapsed && !def ? collapse(true) : section(name)
+                }
               >
                 <Icon />
                 {name}
@@ -495,6 +526,7 @@ export function Editor() {
             )}
             {panel === "Guide" && (
               <Guide
+                counters={() => edit(addCounters)}
                 game={game}
                 level={level}
                 brush={brush}
@@ -556,8 +588,6 @@ export function Editor() {
                   [
                     ["moveRight", "Move on right"],
                     ["large", "Bigger buttons"],
-                    ["hideHearts", "Hide hearts"],
-                    ["hideScore", "Hide score"],
                   ] as const
                 ).map(([key, label]) => (
                   <Field
@@ -574,6 +604,7 @@ export function Editor() {
                 <button className="wide soft" type="button" onClick={() => play(game.entry)}>
                   <Clapperboard size={18} /> Start game
                 </button>
+                <Counters game={game} level={level} edit={edit} />
                 <h4>Game properties</h4>
                 <Properties defaults={game.props} change={scopeProps} />
                 <a href="?lab">Performance lab</a>
@@ -899,7 +930,8 @@ export function Editor() {
                   onClick={() =>
                     change((l) => {
                       for (let x = camera; x < camera + 384; x += 16)
-                        l.ground[cell(x, top + 192)] = "Grass";
+                        for (let row = 11; row <= 13; row++)
+                          l.ground[cell(x, top + row * 16)] ??= "Grass";
                     })
                   }
                 >
@@ -908,6 +940,26 @@ export function Editor() {
               </>
             )}
             {!item && <p className="placeHint">Tap the level to place {def.name}.</p>}
+            {drivers.length > 1 && driving && isPlayer(def) && (
+              <div className="placeHint">
+                <p>
+                  Controls move {game.objects[driving.object]?.name} at X {driving.x}.
+                </p>
+                {item && item.id !== driving.id && (
+                  <button
+                    className="wide soft"
+                    type="button"
+                    onClick={() =>
+                      change((l) => {
+                        l.controller = item.id;
+                      })
+                    }
+                  >
+                    Control this one
+                  </button>
+                )}
+              </div>
+            )}
             <Behaviors
               def={def}
               uses={uses}

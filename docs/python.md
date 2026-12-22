@@ -73,6 +73,31 @@ def on_collision(other):
 
 Here `self` is Bunny. The other object may be the player, a slime or another object. Try changing 5 to 8 and running right. With the first star your score should reach 9. In Garden Trail the turtle changes `other.hearts` instead.
 
-Events also works with no code. Tap a level object and choose Add points, Lose a heart, Bounce up or Do nothing. These replace that object's usual collision response and pause its collision function. Python only keeps the object's motion and runs just its contact script. The first option restores the built-in behavior alongside any collision function. Each side of a collision gets its own response. A new event needs separation and contact again. Scenery and fixed screen items do not collide.
+Events also works with no code. Tap a level object and choose Add points, Lose a heart, Bounce up or Do nothing. These replace that object's usual collision response and pause its collision function. Python only keeps the object's motion and runs just its contact script. The first option restores the built-in behavior alongside any collision function. Each side of a collision gets its own response. A new event needs separation and contact again. All world objects can receive contact events. Fixed screen items receive taps.
 
 Event settings and code apply to every copy. Use Make unique on a single placement to change just that one. The player’s Look setting changes the shared artwork while keeping the player’s name, behavior and properties.
+
+## Controls, timers and behaviors
+
+Use `on_key_press(key)` and `on_key_release(key)` for a single press and release. Test `is_pressed("right")` inside `on_update()` to keep moving while held. Arrow keys and WASD give left, right, up and down. Space gives jump. Z and X give action and extra. Other letters arrive in lowercase. Key handlers also enable Z and X on touch screens. Use `on_screen_tap(x, y)` for screen coordinates, or `on_tap()` on one object.
+
+Use `on_second()` for a repeating game clock. Use `self.after(2, "alarm")` with `def on_alarm():` for a one-off callback. The timer belongs to the current level. Use `game.finish("Solved!")` for a result. A non-player object can call `self.fly(120, 0, 3)` to travel right for three seconds and disappear. Check `player.touching("Door")` for current player contact.
+
+Each copy has its own set of behaviors. For example, try this on a Still object.
+
+```python
+def on_start():
+    self.add_behavior("Patrol", speed=28, range=40)
+    self.add_behavior("Hazard")
+
+def on_tap():
+    if self.has_behavior("Hazard"):
+        self.remove_behavior("Hazard")
+        log("Safe to touch")
+```
+
+Use `self.run_behavior("Bounce")` to run an existing contact action in a collision function with the same power setting as the inspector. Choose Python only to avoid applying a contact action twice. Player, Explorer and screen roles are set before play. Runtime edits affect only the playtest.
+
+Open What happened? for a recent history of collisions, events, messages, behaviors, changes and your own `log("ready")` calls. The most recent event appears first. See values and full log shows property values and coordinates. Fix line jumps back to the script when Python reports a source location.
+
+The Python notebook lists every non-empty project script below the active editor. Tap an event card to add working code. Choose Tools to browse methods, example arguments and hints. A dot opens suggestions for the current object. Inside a guard such as `if other is player:`, suggestions use the player’s properties. Inside `if other.name == "Star":`, they use Star’s properties. Outside a guard, hints identify possible owners. This is contextual assistance for the studio API, not a general Python type checker.

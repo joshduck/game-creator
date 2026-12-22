@@ -204,3 +204,49 @@
     width: min(164px, 36vw);
   }
 }
+.playerBar .historyButton {
+  width: auto;
+  padding: 0 12px;
+  font-size: 14px;
+}
+.historyPanel {
+  text-align: left;
+  margin: 12px auto;
+  max-width: min(540px, 76vw);
+  font-size: 14px;
+}
+.historyPanel ol {
+  list-style: none;
+  padding: 0 8px;
+  max-height: 135px;
+  overflow: auto;
+  margin: 6px 0;
+  background: #eeeffa;
+  border-radius: 8px;
+  color: #292244;
+}
+.historyPanel li {
+  padding: 6px;
+  border-bottom: 1px solid #d4d1e3;
+  overflow-wrap: anywhere;
+}
+.historyPanel summary {
+  padding: 12px 0;
+  cursor: pointer;
+}
+.keys .key.action,
+.keys .key.extra {
+  width: 52px;
+  background: #25475c;
+  color: white;
+  box-shadow: 0 4px #192741;
+}
+@media (max-width: 710px) {
+  .playerBar .historyButton {
+    font-size: 12px;
+    padding: 0 6px;
+  }
+  .keys .key {
+    width: 48px;
+  }
+}

@@ -34,6 +34,9 @@ test("a custom level uses edited player properties", async ({ page }) => {
   const b = (name: string) => page.getByRole("button", { name, exact: true });
   await b("Files").click();
   await b("Blank game").click();
+  await b("Game").click();
+  await b("Add hearts and score").click();
+  await b("Objects").click();
   await b("Cat").click();
   await page.locator("[data-stage]").click({ position: { x: 50, y: 60 } });
   await page.getByLabel("hearts", { exact: true }).fill("8");

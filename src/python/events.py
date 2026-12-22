@@ -14,6 +14,7 @@ depth = 0
 commands = []
 trace = []
 compiled = {}
+held = ()
 
 
 def emit(*parts):
@@ -24,7 +25,9 @@ def emit(*parts):
 
 class Receiver:
     def __init__(self, record):
-        self._id, self.name, self._props, self._source, self._kind = record
+        self._id, self.name, self._props, self._source, self._kind = record[:5]
+        self._touches = record[6] if len(record) > 6 else []
+        self._parts = list(record[5]) if len(record) > 5 else []
 
     def __getattr__(self, key):
         if key in self._props:
@@ -32,7 +35,7 @@ class Receiver:
         raise AttributeError(self.name + " has no property " + key)
 
     def __setattr__(self, key, value):
-        if key in ("_id", "name", "_props", "_source", "_kind"):
+        if key in ("_id", "name", "_props", "_source", "_kind", "_parts", "_touches"):
             object.__setattr__(self, key, value)
             return
         if key not in self._props:
@@ -41,6 +44,35 @@ class Receiver:
             raise ValueError("Use a number, text or True or False")
         self._props[key] = value
         emit("set", self._id, key, value)
+
+    def touching(self, name):
+        return name in self._touches
+
+    def has_behavior(self, name):
+        return name in self._parts
+
+    def add_behavior(self, name, **settings):
+        if name not in self._parts:
+            self._parts.append(name)
+        self._props.update(settings)
+        emit("part", self._id, name, True, settings)
+
+    def remove_behavior(self, name):
+        if name in self._parts:
+            self._parts.remove(name)
+        emit("part", self._id, name, False, {})
+
+    def run_behavior(self, *names):
+        emit("react", self._id, names)
+
+    def fly(self, vx, vy, seconds=3):
+        emit("fly", self._id, vx, vy, seconds)
+
+    def after(self, seconds, event):
+        emit("after", self._id, seconds, event)
+
+    def finish(self, message):
+        emit("finish", self._id, message)
 
     def send(self, event, *values):
         if "on_" + event in spaces.get(self._id, {}):
@@ -72,6 +104,14 @@ class Receiver:
         emit("spawn", self._id, name, x, y)
 
 
+def is_pressed(key):
+    return key in held
+
+
+def log(*values):
+    emit("log", current._id, " ".join(str(v) for v in values)[:150])
+
+
 def enqueue(receivers, event, values):
     global queued
     queued += len(receivers)
@@ -90,7 +130,7 @@ def enqueue(receivers, event, values):
 def describe(entry):
     name, event, args, sender = entry
     if sender is None:
-        return name + " → " + event
+        return name + " → " + event + (" (" + ", ".join(v.name if type(v) == Receiver else str(v) for v in args) + ")" if args else "")
     values = ", ".join(str(v)[:30] for v in args)
     return sender + " → " + name + "." + event + "(" + values + ")"
 
@@ -111,9 +151,10 @@ def handle(obj, event, args, sender=None, hops=0):
 
 def advance(raw):
     global pending, queued, commands, trace, spaces, nodes, updates, compiled
-    global subscriptions, current, depth
+    global subscriptions, current, depth, held
     commands, trace = [], []
     packet = json.loads(raw)
+    held = packet.get("held", ())
     if packet.get("init"):
         pending, spaces, nodes, updates, compiled = [], {}, {}, [], {}
         subscriptions, current, depth = {}, None, 0
@@ -131,6 +172,9 @@ def advance(raw):
         key = record[0]
         if key in nodes:
             nodes[key]._props.update(record[2])
+            if len(record) > 5:
+                nodes[key]._parts = list(record[5])
+                nodes[key]._touches = record[6]
         else:
             nodes[key] = Receiver(record)
             if record[3]:
@@ -141,7 +185,7 @@ def advance(raw):
     for node in created:
         key = node._id
         scope = {"self": node, "game": game, "level": level, "player": player,
-                 "play_sound": node.play_sound}
+                 "play_sound": node.play_sound, "is_pressed": is_pressed, "log": log}
         spaces[key] = scope
         if node._source not in compiled:
             compiled[node._source] = compile(node._source, node.name, "exec")
@@ -158,9 +202,9 @@ def advance(raw):
             if obj._id in nodes:
                 handle(obj, event, values, sender, hops)
     for event in packet["events"]:
-        key, name, other = event
+        key, name, other = event[:3]
         if key in nodes:
-            handle(nodes[key], name, (nodes[other],) if other in nodes else ())
+            handle(nodes[key], name, (nodes[other],) if other in nodes else tuple(event[3:]))
     if packet.get("tick"):
         for obj in updates:
             handle(obj, "update", ())

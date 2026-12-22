@@ -1,9 +1,18 @@
-import { createItem, type Game, type Item, type Level, type Props } from "../editor/model";
+import { effectsOf, roleOf } from "../editor/behaviors";
+import {
+  createItem,
+  type Effect,
+  effects,
+  type Game,
+  type Item,
+  type Level,
+  type Props,
+} from "../editor/model";
 import { num, type Session } from "../runtime/session";
 import { type assets, Sandbox } from "./sandbox";
 
 type Receiver = Game | Level | Item;
-type Event = [string, string, string];
+type Event = [string, string, string, ...(string | number)[]];
 export class Bridge {
   private sandbox: Sandbox;
   private receiving = false;
@@ -34,15 +43,25 @@ export class Bridge {
   event(target: Receiver, name: string, other?: Item) {
     if (this.listeners.has(target.id)) this.frameEvents.push([target.id, name, other?.id ?? ""]);
   }
+  signal(name: string, ...values: (string | number)[]) {
+    for (const id of this.listeners) {
+      const obj = this.map.get(id);
+      if (!obj || this.run.hidden.has(id)) continue;
+      const code = "object" in obj ? this.run.definition(obj)?.code : obj.code;
+      if (code?.includes("on_" + name)) this.frameEvents.push([id, name, "", ...values]);
+    }
+  }
   private describe(target: Receiver) {
     if ("object" in target) {
-      const def = this.run.game.objects[target.object];
+      const def = this.run.definition(target);
       return [
         target.id,
         def?.name,
         { ...target.props, x: target.x, y: target.y },
         def?.code ?? "",
-        def?.behavior,
+        def ? roleOf(def) : "Still",
+        def ? [roleOf(def), ...effectsOf(def)] : [],
+        this.run.touchingNames(target),
       ];
     }
     return [
@@ -127,6 +146,7 @@ export class Bridge {
         player: player?.id ?? "",
         events,
         gone,
+        held: Array.from(this.run.input),
         records: Array.from(targets, (x) => this.describe(x)),
       },
       (text) => {
@@ -138,8 +158,7 @@ export class Bridge {
           const [commands, trace, count, updates] = payload;
           if (!Array.isArray(commands) || commands.length > 1024 || !Array.isArray(trace))
             throw Error("Too many actions");
-          this.run.trace.push(...trace.slice(-10).map((s) => String(s).slice(0, 80)));
-          this.run.trace = this.run.trace.slice(-12);
+          for (const s of trace.slice(-10)) this.run.log(String(s));
           this.scheduled = Boolean(count);
           this.receiving = Boolean(updates);
           for (const command of commands) {
@@ -158,6 +177,25 @@ export class Bridge {
   private apply([op, id, key, value, extra]: unknown[]) {
     const obj = typeof id === "string" ? this.map.get(id) : undefined;
     if (!obj) return;
+    if (op === "after" && typeof value === "string") this.run.after(obj, Number(key), value);
+    if (op === "finish" && typeof key === "string") this.run.end = key.slice(0, 120) || "Finished";
+    if (op === "log") this.run.log(String(key));
+    if ("object" in obj) {
+      if (op === "fly") this.run.move(obj, Number(key), Number(value), Number(extra));
+      if (
+        op === "part" &&
+        typeof key === "string" &&
+        typeof value === "boolean" &&
+        extra &&
+        typeof extra === "object"
+      )
+        this.run.configure(obj, key, value, extra as Props);
+      if (op === "react") {
+        if (!Array.isArray(key) || !key.length || !key.every((v) => effects.includes(v)))
+          throw Error("Choose a touch behavior like Bounce.");
+        this.run.react(obj, key as Effect[]);
+      }
+    }
     if (op === "sound" && typeof key === "string") this.run.sound.play(key);
     if (op === "jump" && obj === this.run.player && "x" in obj)
       this.run.body.move_to(obj.x, obj.y, -Math.max(0, Math.min(800, Number(key) || 0)));
@@ -184,12 +222,22 @@ export class Bridge {
         throw Error("Keep text under 500 characters.");
       if (typeof value === "number" && !Number.isFinite(value)) throw Error("Check your number.");
       if ((key === "x" || key === "y") && "object" in obj) {
-        obj[key] = Math.min(
-          key === "x" ? this.run.level.width : this.run.level.height,
-          Math.max(0, num(value, 0)),
+        this.run.relocate(
+          obj,
+          key === "x" ? num(value, 0) : obj.x,
+          key === "y" ? num(value, 0) : obj.y,
         );
-        if (obj === this.run.player) this.run.body.move_to(obj.x, obj.y, this.run.vy);
-      } else if (Object.hasOwn(obj.props, key)) obj.props[key] = value as Props[string];
+      } else if (Object.hasOwn(obj.props, key)) {
+        if (obj.props[key] !== value)
+          this.run.log(
+            ("object" in obj ? this.run.definition(obj)?.name : obj.name) +
+              "." +
+              key +
+              " → " +
+              String(value),
+          );
+        obj.props[key] = value as Props[string];
+      }
     }
   }
 }

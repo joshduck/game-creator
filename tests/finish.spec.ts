@@ -45,13 +45,11 @@ test("old projects with finish(text) keep playing without rewriting source", asy
   delete game.scriptVersion;
   files["game.json"] = strToU8(JSON.stringify(game));
   files["scripts/" + game.id + ".py"] = strToU8('def on_start():\n    game.finish("Old result")');
-  await page
-    .getByLabel("Import project")
-    .setInputFiles({
-      name: "old.gamestudio",
-      mimeType: "application/zip",
-      buffer: Buffer.from(zipSync(files, { level: 0 })),
-    });
+  await page.getByLabel("Import project").setInputFiles({
+    name: "old.gamestudio",
+    mimeType: "application/zip",
+    buffer: Buffer.from(zipSync(files, { level: 0 })),
+  });
   await expect(page.locator(".projectName")).toContainText("Cozy Cats copy");
   await b("Game").click();
   await b("Open Python").click();

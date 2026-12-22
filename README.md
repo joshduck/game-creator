@@ -109,7 +109,7 @@ In Canvas, select Game or Levels. The right panel shows the selected name, Code 
 
 Use Canvas, Python, Pixels and Log at the top. Tap an object before switching to Python or Pixels to work on it. Each view has one tab. The Python tab keeps the editor open while you check the level. In Pixels, the dot means there is an unfinished drawing. Switching tabs keeps it in memory. Choose Save artwork to include it in playtests and backups.
 
-After playing, choose **Stop → Log** or **What happened? → Stop & open log**. Drag the time slider, tap a frame arrow or replay at a slower speed. Tap an event to pause at that moment. Tap a copy in the picture or the list to follow it. Its values and recent actions move with the slider. Use **Hide properties** for a clear view or **Game camera** to see what the player saw. Select the game or level to check its values.
+After playing, choose **Stop → Log** or **What happened? → Stop & open log**. Press Play or Pause, or drag the time slider. Tap an event to pause there. A touch, its behaviour and the resulting property changes appear together. Tap the contact to inspect both objects. Tap either name to follow just that copy. Tap the game picture to clear the selection and restore the recorded camera.
 
 The replay keeps your latest playtest in this tab. Starting another run replaces it. Changing projects or reloading clears it. An error with a line number can take you back to Python.
 

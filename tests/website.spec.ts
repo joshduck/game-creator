@@ -52,6 +52,10 @@ test("website ZIP plays from the root or a nested folder with no editor or exter
     await game.keyboard.down("ArrowRight");
     await expect(game.locator(".hud")).toContainText("⚡ 43");
     await game.keyboard.up("ArrowRight");
+    await expect(game.getByText("What happened?")).toHaveCount(0);
+    await game.getByRole("button", { name: "Pause" }).click();
+    await expect(game.locator(".historyPanel")).toHaveCount(0);
+    await game.getByRole("button", { name: "Resume", exact: true }).first().click();
   }
   expect(requests).toEqual(urls);
   await page.getByLabel("Import project").setInputFiles({

@@ -260,8 +260,7 @@
   box-shadow: none;
 }
 
-.runLog li.traceRow,
-.historyPanel li.traceRow {
+.historyPanel .traceRow {
   display: grid;
   grid-template-columns: 48px 40px minmax(0, 1fr);
   gap: 10px;

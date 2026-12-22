@@ -29,10 +29,12 @@ test("a copy, its camera, properties and call animation share a pause point", as
   await expect(page.locator(".gameMessage")).toHaveText("Frozen", { timeout: 9000 });
   await tap("Stop");
   await tap("Log");
-  await tap("Security Bot 2");
-  await expect(stage).not.toHaveAttribute("data-camera-x", "0");
+  await expect(props).toHaveCount(0);
+  await expect(page.locator(".replayTransport button")).toHaveCount(1);
+  await expect(page.getByLabel("Find an event")).toHaveCount(0);
   const row = event("Security Bot 2 paused Patrol");
   await row.click();
+  await expect(stage).not.toHaveAttribute("data-camera-x", "0");
   await expect(row).toHaveAttribute("aria-current", "time");
   await expect(props.locator("h3")).toHaveText("Security Bot 2");
   await expect(props.locator(".justChanged")).toHaveText("speed7");
@@ -42,35 +44,30 @@ test("a copy, its camera, properties and call animation share a pause point", as
   const style = await pulse.getAttribute("style");
   await page.waitForTimeout(160);
   expect(await pulse.getAttribute("style")).toEqual(style);
-  await tap("Previous frame");
+  await time.press("ArrowLeft");
   await expect(time).toHaveValue(String(frame - 1));
   await expect(props).toContainText("speed26");
-  await tap("Next frame");
+  await time.press("ArrowRight");
   await expect(props).toContainText("speed7");
-  await tap("Hide properties");
-  await expect(props).toHaveCount(0);
-  await tap("Show properties");
-  await tap("Go to start");
-  await expect(time).toHaveValue("0");
-  await page.getByLabel("Replay speed").selectOption("0.25");
-  await tap("Replay");
-  await expect(time).not.toHaveValue("0");
-  await tap("Pause");
-  await tap("Game camera");
-  await expect(stage).toHaveAttribute("data-camera-x", "0");
   const canvas = page.getByLabel("Replay screen");
-  const box = await canvas.boundingBox();
-  if (!box) throw Error("Missing replay");
-  const position = { x: (box.width * 32) / 384, y: (box.height * 164) / 216 };
-  if (isMobile) await canvas.tap({ position });
-  else await canvas.click({ position });
-  await expect(props.locator("h3")).toHaveText("Vanguard 1");
+  if (isMobile) await canvas.tap();
+  else await canvas.click();
+  await expect(props).toHaveCount(0);
+  await expect(stage).toHaveAttribute("data-camera-x", "0");
+  await time.press("Home");
+  await expect(time).toHaveValue("0");
+  const control = page.locator(".replayTransport button");
+  await control.click();
+  await expect(time).not.toHaveValue("0");
+  await expect(control).toHaveText("Pause");
+  await control.click();
+  await expect(control).toHaveText("Play");
 });
 
 test("rewind a pickup, inspect the game and see the copy before it disappeared", async ({
   page,
 }) => {
-  const { button, props, event } = controls(page);
+  const { button, props, event, time } = controls(page);
   await page.goto("/?starter=outpost");
   await button("Play").click();
   await expect(page.locator(".hud")).toContainText("⚡ 0");
@@ -79,13 +76,22 @@ test("rewind a pickup, inspect the game and see the copy before it disappeared",
   await page.keyboard.up("ArrowRight");
   await button("Stop").click();
   await button("Log").click();
+  const group = page.locator(".eventGroup").filter({ hasText: "changed cells → 1" });
+  await expect(group).toContainText("Power Cell 1 disappeared");
+  await expect(group).toContainText("Power Cell 1 ran its collision code with Vanguard 1");
+  await expect(group.locator(".participant")).toHaveCount(2);
+  await group.locator(".eventRow").filter({ hasText: "touched" }).click();
+  await expect(props).toHaveCount(2);
+  await expect(props.locator("h3")).toContainText(["Power Cell 1", "Vanguard 1"]);
+  await group.locator(".participant").filter({ hasText: "Power Cell 1" }).click();
+  await expect(props).toHaveCount(1);
   await event("Power Cell 1 disappeared").click();
   await expect(props).toContainText("Removed at");
-  await button("Before removal").click();
+  await time.press("ArrowLeft");
   await expect(props).not.toContainText("Removed at");
   await event("changed cells → 1").click();
   await expect(props).toContainText("cells1");
-  await button("Go to start").click();
+  await time.press("Home");
   await expect(props).toContainText("cells0");
   await button("Canvas").click();
   await button("Game").click();
@@ -115,4 +121,37 @@ test("one timeline can rewind across level changes without running the game agai
   await expect(page.locator(".replayTitle h2")).toHaveText("Title screen");
   await time.press("End");
   await expect(page.locator(".replayTitle h2")).toHaveText("Sunny Meadow");
+});
+
+test("two pickups in the same tick each keep their own touch, Collect and score", async ({
+  page,
+}) => {
+  const { button } = controls(page);
+  await page.goto("/");
+  await button("Star").click();
+  for (const n of [1, 2]) {
+    await button("Star " + n).click();
+    for (const [axis, value] of [
+      ["X", "48"],
+      ["Y", "176"],
+    ] as const) {
+      const field = page.getByLabel(axis, { exact: true });
+      await field.fill(value);
+      await field.press("Enter");
+    }
+  }
+  await button("Play").click();
+  await expect(page.locator(".hud")).toContainText("★ 2");
+  await button("Stop").click();
+  await button("Log").click();
+  for (const n of [1, 2]) {
+    const group = page.locator(".eventGroup").filter({ hasText: "Cat 1 touched Star " + n });
+    await expect(group.locator(".eventRow")).toContainText([
+      "Cat 1 touched Star " + n,
+      "Star " + n + " used behaviour Collect",
+      "Cozy Cats changed score → " + n,
+    ]);
+    await expect(group.locator(".eventRow")).toHaveCount(3);
+    await expect(group.locator("time")).toHaveText("0.0s");
+  }
 });

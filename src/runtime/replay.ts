@@ -82,6 +82,28 @@ export function visible(track: Track, tick: number) {
   return track.from <= tick && (track.removed === undefined || tick < track.removed);
 }
 
+// Python can report later than the synchronous effects of another contact.
+// Regroup by cause within a tick, keeping the steps of each chain in order.
+export function groupsOf(events: readonly LogEntry[]) {
+  const groups: LogEntry[][] = [];
+  const chains = new Map<number, LogEntry[]>();
+  let tick = -1;
+  for (const entry of events) {
+    if (tick !== entry.tick) {
+      chains.clear();
+      tick = entry.tick;
+    }
+    const group = entry.chain !== undefined ? chains.get(entry.chain) : undefined;
+    if (group) group.push(entry);
+    else {
+      const start = [entry];
+      groups.push(start);
+      if (entry.chain !== undefined) chains.set(entry.chain, start);
+    }
+  }
+  return groups.reverse();
+}
+
 export class Replay {
   tick = 0;
   visits: Visit[] = [];

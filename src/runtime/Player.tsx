@@ -16,7 +16,7 @@ import { useEffect, useRef, useState } from "react";
 import type { Game } from "../editor/model";
 import { Bridge } from "../python/bridge";
 import { Soundtrack } from "./audio";
-import { Replay } from "./replay";
+import { groupsOf, Replay } from "./replay";
 import { type Controls, physics, Session, type Status } from "./session";
 import { TraceRow } from "./TraceRow";
 import "./player.css";
@@ -269,9 +269,11 @@ export function Player({
         >
           {paused ? <Play /> : <Pause />}
         </button>
-        <button type="button" className="historyButton" onClick={() => pause(true)}>
-          What happened?
-        </button>
+        {record && (
+          <button type="button" className="historyButton" onClick={() => pause(true)}>
+            What happened?
+          </button>
+        )}
         {close && (
           <button type="button" className="stop" onClick={() => stop()}>
             <Square fill="currentColor" size={16} />
@@ -324,15 +326,18 @@ export function Player({
                   Fix line {fault.line}
                 </button>
               )}
-              {(paused || error || status?.end) && sim.current && (
+              {record && sim.current && (
                 <div className="historyPanel">
                   <strong>What happened? · newest first</strong>
                   <ol>
-                    {[...sim.current.trace]
-                      .reverse()
+                    {groupsOf(sim.current.trace)
                       .slice(0, 20)
-                      .map((t) => (
-                        <TraceRow key={t.id} entry={t} game={game} />
+                      .map((entries) => (
+                        <li key={entries[0]?.id}>
+                          {entries.map((t, i) => (
+                            <TraceRow key={t.id} entry={t} game={game} first={i === 0} />
+                          ))}
+                        </li>
                       ))}
                   </ol>
                   <details>

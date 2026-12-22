@@ -35,9 +35,9 @@ test("four workspaces preserve the object, drawing and script across switches", 
   await choose("What happened?");
   await choose("Stop & open log");
   await expect(page.locator(".runLog")).toContainText("cells → 10");
-  await page.getByLabel("Find an event").fill("collision");
-  await expect(page.locator(".runLog ol")).toContainText("Power Cell");
-  await expect(page.locator(".runLog ol")).not.toContainText("key_press");
+  const group = page.locator(".eventGroup").filter({ hasText: "cells → 10" });
+  await expect(group).toContainText("Power Cell 1");
+  await expect(group.locator(".participant")).toHaveCount(2);
   await choose("Canvas");
   await expect(page.locator(".viewTabs button")).toHaveCount(4);
 });

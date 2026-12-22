@@ -12,45 +12,44 @@ import { dimensions, paintItem, scenery, terrain } from "./art";
 import { followsPlayer } from "./behaviors";
 import type { Game } from "./model";
 
-type Hit = { id: string; x: number; y: number; w: number; h: number };
 export function ReplayScreen({
   game,
   visit,
   tick,
   active,
-  follow,
-  pick,
+  other,
+  clear,
   children,
   eventId,
 }: {
   game: Game;
   visit: Visit;
   tick: number;
-  active: Track;
-  follow: boolean;
+  active?: Track;
+  other?: Track;
   children: React.ReactNode;
   eventId?: number;
-  pick: (id: string) => void;
+  clear: () => void;
 }) {
-  const selected = active.id;
-  const { x, y } = positionAt(active, tick);
+  const selected = active?.id;
+  const { x, y } = active ? positionAt(active, tick) : { x: 0, y: 0 };
   const camera = cameraAt(visit, tick);
-  const focus = follow && active.item && tick >= active.from && !active.item.screen;
+  const focus = active?.item && tick >= active.from && !active.item.screen;
   const cam = focus
     ? Math.round(Math.max(0, Math.min(x - 192, visit.level.width - 384)))
     : camera.x;
   const top = focus
     ? Math.round(Math.max(0, Math.min(y - 120, visit.level.height - 216)))
     : camera.y;
-  const px = x - (active.item?.screen ? 0 : cam);
-  const py = y - (active.item?.screen ? 0 : top);
-  const actions = actionsAt(active, tick, eventId);
+  const px = x - (active?.item?.screen ? 0 : cam);
+  const py = y - (active?.item?.screen ? 0 : top);
+  const actions = active ? actionsAt(active, tick, eventId) : [];
   const event = actions.find((a) => a.id === eventId) ?? actions.at(-1);
   const progress = event ? (tick - event.tick) / 60 : 0;
-  const def = active.item && game.objects[active.item.object];
-  const h = def && active.item ? dimensions(def, active.item).h : 0;
+  const def = active?.item && game.objects[active.item.object];
+  const h = def && active?.item ? dimensions(def, active.item).h : 0;
   const ref = useRef<HTMLCanvasElement>(null);
-  const hits = useRef<Hit[]>([]);
+
   useLayoutEffect(() => {
     const g = ref.current?.getContext("2d");
     if (!g) return;
@@ -59,7 +58,7 @@ export function ReplayScreen({
     g.imageSmoothingEnabled = false;
     scenery(g, level.theme, cam, level.backdrop, game.objects);
     terrain(g, game, level, cam, top);
-    hits.current = [];
+
     const hero = visit.player ? tracks.get(visit.player) : undefined;
     const playerX = hero && positionAt(hero, tick).x;
     function paint(track: Track) {
@@ -74,53 +73,37 @@ export function ReplayScreen({
       if (x < -192 || x > 576 || y < 0 || y > 432) return;
       const item = { ...base, ...pos, props: valuesAt(track, tick) };
       if (player && flags & 2) item.y--;
-      const { w, h } = dimensions(def, item);
-      hits.current.push({ id: track.id, x, y, w, h });
-      if (player && flags & 4 && track.id !== selected) return;
+      const chosen = track.id === selected || track.id === other?.id;
+      if (player && flags & 4 && !chosen) return;
       const flip = player
         ? !!(flags & 1)
         : followsPlayer(def.behavior) && playerX !== undefined && pos.x > playerX;
-      paintItem(g, item, def, cam, track.id === selected, tick - visit.from, flip, top);
+      paintItem(g, item, def, cam, chosen, tick - visit.from, flip, top);
     }
     for (const track of tracks.values())
       if (track !== hero && track.item && !track.item.screen) paint(track);
     if (hero) paint(hero);
     for (const track of tracks.values()) if (track.item?.screen) paint(track);
-  }, [game, visit, tick, selected, cam, top]);
+  }, [game, visit, tick, selected, other, cam, top]);
   const message = visit.messages.findLast((m) => m.at <= tick && tick - m.at < 180);
   return (
     <div
       className="replayStage"
       data-camera-x={cam}
       data-camera-y={top}
-      data-low={!!active.item && py < 98}
+      data-low={!!active?.item && py < 98}
     >
-      <canvas
-        width="384"
-        height="216"
-        ref={ref}
-        aria-label="Replay screen"
-        onClick={(e) => {
-          const box = e.currentTarget.getBoundingClientRect();
-          const x = ((e.clientX - box.left) * 384) / box.width,
-            y = ((e.clientY - box.top) * 216) / box.height;
-          const pad = (22 * 384) / box.width;
-          // Prefer a direct hit to the expanded touch target of a nearby sprite.
-          for (const extra of [0, pad]) {
-            const hit = hits.current.findLast(
-              (h) =>
-                Math.abs(x - h.x) <= Math.max(h.w / 2, extra) &&
-                Math.abs(y - h.y + h.h / 2) <= Math.max(h.h / 2, extra),
-            );
-            if (hit) {
-              pick(hit.id);
-              break;
-            }
-          }
-        }}
-      />
+      <button
+        type="button"
+        className="screenClear"
+        aria-label="Clear selection"
+        onClick={clear}
+        disabled={!active}
+      >
+        <canvas width="384" height="216" ref={ref} aria-label="Replay screen" />
+      </button>
       {message?.text && <span className="replayMessage">{message.text}</span>}
-      {event && active.item && px >= 0 && px <= 384 && py >= 0 && py <= 216 && (
+      {event && active?.item && px >= 0 && px <= 384 && py >= 0 && py <= 216 && (
         <>
           <div
             className="eventPulse"

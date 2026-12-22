@@ -1,28 +1,17 @@
-import {
-  Gamepad2,
-  Layers3,
-  Pause,
-  Play,
-  RotateCcw,
-  ScrollText,
-  Search,
-  StepBack,
-  StepForward,
-} from "lucide-react";
+import { CornerDownRight, Gamepad2, Layers3, Pause, Play, ScrollText } from "lucide-react";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Report } from "../runtime/Player";
 import {
-  actionsAt,
   changedAt,
+  groupsOf,
   positionAt,
   type Replay,
   type Track,
-  type Visit,
   valuesAt,
   visitAt,
 } from "../runtime/replay";
 import type { LogEntry } from "../runtime/session";
-import { TraceRow } from "../runtime/TraceRow";
+
 import { image } from "./art";
 import type { Game } from "./model";
 import { ReplayScreen } from "./ReplayScreen";
@@ -37,7 +26,7 @@ function Picture({ game, track }: { game: Game; track: Track }) {
   return (
     <span className="replayIcon">
       {def ? (
-        <Thumb img={image(def)} />
+        <Thumb img={image(def, 0, track.item)} />
       ) : track.id === game.id ? (
         <Gamepad2 size={20} />
       ) : (
@@ -46,87 +35,7 @@ function Picture({ game, track }: { game: Game; track: Track }) {
     </span>
   );
 }
-const Objects = memo(function Objects({
-  game,
-  visit,
-  selected,
-  pick,
-}: {
-  game: Game;
-  visit: Visit;
-  selected: string;
-  pick: (id: string) => void;
-}) {
-  const [query, search] = useState("");
-  const list = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    list.current
-      ?.querySelector('[data-track="' + CSS.escape(selected) + '"]')
-      ?.scrollIntoView({ block: "nearest", inline: "nearest" });
-  }, [selected]);
-  const [count, more] = useState(48);
-  const entries = useMemo(
-    () =>
-      [...visit.tracks.values()].filter((t) =>
-        t.name.toLowerCase().includes(query.trim().toLowerCase()),
-      ),
-    [query, visit],
-  );
-  return (
-    <section className="replayObjects" aria-label="Recorded objects">
-      <h3>Inspect</h3>
-      <label className="search">
-        <Search size={17} />
-        <input
-          type="search"
-          value={query}
-          aria-label="Find a copy"
-          placeholder="Find a copy"
-          onChange={(e) => {
-            search(e.target.value);
-            more(48);
-          }}
-        />
-      </label>
-      <div className="replayList" ref={list}>
-        {entries.slice(0, count).map((t) => (
-          <button
-            type="button"
-            className="plain"
-            key={t.id}
-            data-track={t.id}
-            onClick={() => pick(t.id)}
-            aria-pressed={selected === t.id}
-          >
-            <Picture track={t} game={game} />
-            <span>
-              {!t.item && <small>{t.id === game.id ? "Game" : "Level"}</small>}
-              {t.name}
-            </span>
-          </button>
-        ))}
-        {entries.length > count && (
-          <button type="button" className="soft" onClick={() => more(count + 48)}>
-            Show more
-          </button>
-        )}
-        {!entries.length && <p>No matches in this level.</p>}
-      </div>
-    </section>
-  );
-});
-
-function Inspector({
-  game,
-  track,
-  tick,
-  seek,
-}: {
-  game: Game;
-  track: Track;
-  tick: number;
-  seek: (n: number) => void;
-}) {
+function Inspector({ game, track, tick }: { game: Game; track: Track; tick: number }) {
   const props = valuesAt(track, tick);
   const future = tick < track.from;
   const gone = track.removed !== undefined && tick >= track.removed;
@@ -149,17 +58,6 @@ function Inspector({
                     : "Level properties"}
           </small>
         </div>
-        {(future || gone) && (
-          <button
-            type="button"
-            className="soft"
-            onClick={() =>
-              seek(future ? track.from : Math.max(track.from, (track.removed ?? 1) - 1))
-            }
-          >
-            {future ? "See it appear" : "Before removal"}
-          </button>
-        )}
       </div>
       {!future && (
         <>
@@ -193,6 +91,67 @@ function Inspector({
   );
 }
 
+const EventGroup = memo(function EventGroup({
+  tape,
+  entries,
+  activeId,
+  choose,
+}: {
+  tape: Replay;
+  entries: LogEntry[];
+  activeId?: number;
+  choose: (entry: LogEntry, target?: string) => void;
+}) {
+  const first = entries[0];
+  if (!first) return null;
+  const visit = visitAt(tape, first.tick);
+  const pair = entries.find((e) => e.other && e.target && e.other !== e.target);
+  const a = pair?.target && visit?.tracks.get(pair.target);
+  const b = pair?.other && visit?.tracks.get(pair.other);
+  const together = !!(a && b);
+  const participant = (t: Track) => (
+    <button type="button" className="plain participant" onClick={() => choose(pair ?? first, t.id)}>
+      <Picture game={tape.game} track={t} />
+      {t.name}
+    </button>
+  );
+  return (
+    <li className="eventGroup" data-active={activeId !== undefined}>
+      {a && b && (
+        <div className="interaction">
+          {participant(a)}
+          <span aria-hidden="true">+</span>
+          {participant(b)}
+        </div>
+      )}
+      {entries.map((e, i) => {
+        const track = e.target && visit?.tracks.get(e.target);
+        return (
+          <button
+            key={e.id}
+            className="plain eventRow"
+            type="button"
+            onClick={() => choose(e)}
+            data-event={e.id}
+            aria-current={activeId === e.id ? "time" : undefined}
+          >
+            <span className="stepTime">
+              {i === 0 ? <time>{e.time}</time> : <CornerDownRight aria-hidden="true" size={16} />}
+            </span>
+            {track && (!together || (track.id !== pair?.target && track.id !== pair?.other)) && (
+              <Picture game={tape.game} track={track} />
+            )}
+            <span className="eventText">
+              {e.text}
+              {e.detail && e.detail !== "Collision" && <small>{e.detail}</small>}
+            </span>
+          </button>
+        );
+      })}
+    </li>
+  );
+});
+
 function Events({
   tape,
   tick,
@@ -202,82 +161,56 @@ function Events({
   tape: Replay;
   tick: number;
   eventId?: number;
-  choose: (e: LogEntry) => void;
+  choose: (entry: LogEntry, target?: string) => void;
 }) {
-  const [query, search] = useState("");
-  const [limit, more] = useState(120);
   const list = useRef<HTMLOListElement>(null);
-  const matches = useMemo(
-    () =>
-      tape.events
-        .filter((e) =>
-          [e.text, e.detail, e.time].join(" ").toLowerCase().includes(query.trim().toLowerCase()),
-        )
-        .reverse(),
-    [tape, query],
+  const groups = useMemo(() => groupsOf(tape.events), [tape]);
+  const [limit, more] = useState(100);
+  const index = groups.findIndex((group) =>
+    eventId === undefined ? (group[0]?.tick ?? 0) <= tick : group.some((e) => e.id === eventId),
   );
-  const picked =
-    eventId === undefined ? -1 : matches.findIndex((e) => e.id === eventId && e.tick === tick);
-  const index = picked >= 0 ? picked : matches.findIndex((e) => e.tick <= tick);
-  const current = matches[index];
-  const count = Math.max(index + 10, limit);
+  const current = eventId ?? groups[index]?.[0]?.id;
+  const count = Math.max(limit, index + 10);
   useEffect(() => {
     const el = list.current;
-    if (!current) return;
-    const row = el?.querySelector<HTMLButtonElement>('[data-event="' + current.id + '"]');
+    const row = el?.querySelector<HTMLButtonElement>('[data-event="' + current + '"]');
     if (!el || !row) return;
-    const top = row.offsetTop;
-    if (top < el.scrollTop || top + row.offsetHeight > el.scrollTop + el.clientHeight)
-      el.scrollTop = Math.max(0, top - 16);
+    const group = row.closest("li");
+    const target = group && group.offsetHeight <= el.clientHeight ? group : row;
+    const top = target.getBoundingClientRect().top - el.getBoundingClientRect().top;
+    if (top < 0 || top + target.offsetHeight > el.clientHeight) el.scrollTop += top - 8;
   }, [current]);
   return (
     <section className="replayEvents">
       <h3>What happened?</h3>
-      <label className="search">
-        <Search size={17} />
-        <input
-          type="search"
-          aria-label="Find an event"
-          placeholder="Find an event"
-          value={query}
-          onChange={(e) => {
-            search(e.target.value);
-            more(120);
-          }}
-        />
-      </label>
-      <p>Newest first. Tap an event to go there.</p>
-      <ol ref={list}>
-        {matches.slice(0, count).map((e) => (
-          <TraceRow entry={e} game={tape.game} key={e.id} current={current === e} choose={choose} />
+      <p>Tap an event to pause. Tap the game to clear the selection.</p>
+      <ol
+        ref={list}
+        onScroll={(e) => {
+          const el = e.currentTarget;
+          if (count < groups.length && el.scrollTop + el.clientHeight > el.scrollHeight - 160)
+            more(count + 100);
+        }}
+      >
+        {groups.slice(0, count).map((group, i) => (
+          <EventGroup
+            key={group[0]?.id}
+            tape={tape}
+            entries={group}
+            activeId={i === index ? current : undefined}
+            choose={choose}
+          />
         ))}
-        {matches.length > count && (
-          <li>
-            <button type="button" className="soft" onClick={() => more(count + 120)}>
-              Earlier events
-            </button>
-          </li>
-        )}
       </ol>
-      {!matches.length && <p>No matches. Try an object name.</p>}
     </section>
   );
 }
 
 function Playback({ tape, run }: { tape: Replay; run: Report }) {
   const [tick, setTick] = useState(tape.tick);
-  const [selected, select] = useState("");
-  const [show, showProperties] = useState(true);
-  const [follow, track] = useState(false);
+  const [selected, select] = useState<string[]>([]);
   const [eventId, highlight] = useState<number>();
-  const pick = useCallback((id: string) => {
-    select(id);
-    showProperties(true);
-    track(true);
-    highlight(undefined);
-  }, []);
   const [playing, play] = useState(false);
-  const [speed, rate] = useState(1);
   const frame = useRef(tick);
   const seek = useCallback(
     (t: number) => {
@@ -289,12 +222,16 @@ function Playback({ tape, run }: { tape: Replay; run: Report }) {
     [tape],
   );
   const choose = useCallback(
-    (event: LogEntry) => {
+    (event: LogEntry, target?: string) => {
       seek(event.tick);
-      if (event.target) pick(event.target);
+      select(
+        target
+          ? [target]
+          : [...new Set([event.target, event.other].filter((id): id is string => !!id))],
+      );
       highlight(event.id);
     },
-    [seek, pick],
+    [seek],
   );
   useEffect(() => {
     if (!playing) return;
@@ -302,7 +239,7 @@ function Playback({ tape, run }: { tape: Replay; run: Report }) {
     const time = performance.now();
     let request = 0;
     function update(now: number) {
-      const next = Math.min(tape.tick, start + Math.floor(Math.max(0, now - time) * speed * 0.06));
+      const next = Math.min(tape.tick, start + Math.floor(Math.max(0, now - time) * 0.06));
       frame.current = next;
       setTick(next);
       if (next < tape.tick) request = requestAnimationFrame(update);
@@ -310,19 +247,12 @@ function Playback({ tape, run }: { tape: Replay; run: Report }) {
     }
     request = requestAnimationFrame(update);
     return () => cancelAnimationFrame(request);
-  }, [playing, tape, speed]);
+  }, [playing, tape]);
   const visit = visitAt(tape, tick);
   if (!visit) return null;
-  const active =
-    visit.tracks.get(selected) ??
-    visit.tracks.get(visit.player ?? "") ??
-    visit.tracks.get(tape.game.id);
-  if (!active) return null;
-  const actions = actionsAt(active, tick, eventId);
-  const following = follow && !!active.item && !active.item.screen && selected === active.id;
+  const tracks = selected.map((id) => visit.tracks.get(id)).filter((t): t is Track => !!t);
   return (
     <div className="replayLayout">
-      <Objects key={visit.from} game={tape.game} visit={visit} selected={active.id} pick={pick} />
       <section className="replayMain">
         <div className="replayTitle">
           <div>
@@ -342,127 +272,56 @@ function Playback({ tape, run }: { tape: Replay; run: Report }) {
         <ReplayScreen
           game={tape.game}
           visit={visit}
-          active={active}
-          follow={following}
+          active={tracks[0]}
+          other={tracks[1]}
           tick={tick}
-          pick={pick}
+          clear={() => {
+            select([]);
+            highlight(undefined);
+          }}
           eventId={eventId}
         >
-          {show && (
-            <Inspector key={active.id} track={active} game={tape.game} tick={tick} seek={seek} />
+          {tracks.length > 0 && (
+            <div className="replayOverlays">
+              {tracks.map((track) => (
+                <Inspector key={track.id} track={track} game={tape.game} tick={tick} />
+              ))}
+            </div>
           )}
         </ReplayScreen>
         <div className="replayTransport">
-          <div className="timeReadout">
-            <strong>{clock(tick)}</strong>
-            <span>Drag to move through time</span>
-            <span>{clock(tape.tick)}</span>
-          </div>
-          <input
-            type="range"
-            aria-label="Replay time"
-            min="0"
-            max={tape.tick}
-            step="1"
-            value={tick}
-            aria-valuetext={clock(tick)}
+          <button
+            type="button"
             disabled={!tape.tick}
-            onChange={(e) => seek(e.target.valueAsNumber)}
-          />
-          <div className="replayButtons">
-            <button
-              className="soft"
-              type="button"
-              title="Go to start"
-              aria-label="Go to start"
-              disabled={!tick}
-              onClick={() => seek(0)}
-            >
-              <RotateCcw size={17} />
-            </button>
-            <button
-              className="soft"
-              type="button"
-              title="Previous frame"
-              aria-label="Previous frame"
-              disabled={!tick}
-              onClick={() => seek(tick - 1)}
-            >
-              <StepBack size={17} />
-            </button>
-            <button
-              type="button"
+            onClick={() => {
+              if (!playing && tick === tape.tick) seek(0);
+              highlight(undefined);
+              play(!playing);
+            }}
+          >
+            {playing ? <Pause size={16} /> : <Play size={16} fill="currentColor" />}
+            {playing ? "Pause" : "Play"}
+          </button>
+          <div>
+            <div className="timeReadout">
+              <strong>{clock(tick)}</strong>
+              <span>{clock(tape.tick)}</span>
+            </div>
+            <input
+              type="range"
+              aria-label="Replay time"
+              min="0"
+              max={tape.tick}
+              step="1"
+              value={tick}
+              aria-valuetext={clock(tick)}
               disabled={!tape.tick}
-              onClick={() => {
-                if (!playing && tick === tape.tick) seek(0);
-                highlight(undefined);
-                play(!playing);
-              }}
-            >
-              {playing ? <Pause size={16} /> : <Play size={16} fill="currentColor" />}
-              {playing ? "Pause" : "Replay"}
-            </button>
-            <button
-              className="soft"
-              type="button"
-              title="Next frame"
-              aria-label="Next frame"
-              disabled={tick === tape.tick}
-              onClick={() => seek(tick + 1)}
-            >
-              <StepForward size={17} />
-            </button>
-            <select
-              aria-label="Replay speed"
-              value={speed}
-              onChange={(e) => rate(Number(e.target.value))}
-            >
-              {[0.25, 0.5, 1, 2].map((value) => (
-                <option key={value} value={value}>
-                  {value}×
-                </option>
-              ))}
-            </select>
+              onChange={(e) => seek(e.target.valueAsNumber)}
+            />
           </div>
         </div>
-        <div className="cameraControl">
-          <button type="button" className="soft" onClick={() => showProperties(!show)}>
-            {show ? "Hide properties" : "Show properties"}
-          </button>
-          {active.item && !active.item.screen && (
-            <button
-              type="button"
-              className="soft"
-              onClick={() => (following ? track(false) : pick(active.id))}
-            >
-              {following ? "Game camera" : "Follow this copy"}
-            </button>
-          )}
-        </div>
-        <strong className="actionTitle">
-          {following ? "Following " + active.name : active.name}
-        </strong>
-        <section className="replayCalls" aria-label="Recent actions">
-          {actions.length > 0 ? (
-            actions.map((e) => (
-              <button
-                type="button"
-                key={e.id}
-                onClick={() => choose(e)}
-                style={{
-                  backgroundColor:
-                    "rgba(111,70,225," + (0.08 + 0.16 * (1 - (tick - e.tick) / 60)) + ")",
-                }}
-              >
-                {e.action}
-              </button>
-            ))
-          ) : (
-            <p>Tap a copy to follow it and see its actions here.</p>
-          )}
-        </section>
       </section>
-      <Events eventId={eventId} tape={tape} tick={tick} choose={choose} />
+      <Events tape={tape} tick={tick} eventId={eventId} choose={choose} />
     </div>
   );
 }

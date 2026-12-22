@@ -86,6 +86,8 @@ export const num = (v: Props[string] | undefined, d: number) =>
 export type LogEntry = {
   tick: number;
   target?: string;
+  other?: string;
+  chain?: number;
   action?: string;
   id: number;
   text: string;
@@ -100,6 +102,22 @@ export class Session {
   trace: LogEntry[] = [];
   private numbers = new Map<string, number>();
   private serial = 0;
+  private cause = 0;
+  private chain?: number;
+  // Reuse the cause across synchronous behaviour effects and the async Python
+  // reply. Two things happening during one frame need not be related.
+  eventCause() {
+    return this.chain ?? ++this.cause;
+  }
+  inChain(fn: () => void, cause?: number) {
+    const previous = this.chain;
+    this.chain = cause ?? this.eventCause();
+    try {
+      fn();
+    } finally {
+      this.chain = previous;
+    }
+  }
   game: Game;
   level!: Level;
   player?: Item;
@@ -126,11 +144,19 @@ export class Session {
     const def = this.definition(target);
     return def ? copyName(target, def) : "Object";
   }
-  log(message: string, target?: Game | Level | Item, detail?: string, action?: string) {
+  log(
+    message: string,
+    target?: Game | Level | Item,
+    detail?: string,
+    action?: string,
+    other?: Game | Level | Item,
+  ) {
     const tick = this.replay?.tick ?? this.time;
     const entry = {
       tick,
       target: target?.id,
+      other: other?.id,
+      chain: this.chain,
       action,
       id: ++this.serial,
       time: (tick / 60).toFixed(1) + "s",
@@ -466,7 +492,7 @@ export class Session {
       if (this.taps.length < 64) this.taps.push([x, screenY]);
       return;
     }
-    this.handleTap(x, screenY);
+    this.inChain(() => this.handleTap(x, screenY));
   }
   private handleTap(x: number, screenY: number) {
     this.scripts?.signal("screen_tap", Math.round(x), Math.round(screenY));
@@ -527,7 +553,7 @@ export class Session {
     if (this.end || (this.scripts && !this.scripts.before())) return;
     const life = this.life;
     for (const [x, y] of this.taps.splice(0)) {
-      this.handleTap(x, y);
+      this.inChain(() => this.handleTap(x, y));
       if (this.life !== life) return;
     }
     // Taps can arrive while on_start is still running. Finish its message
@@ -579,9 +605,11 @@ export class Session {
       this.face = state[2] ?? 1;
       this.vy = state[3] ?? 0;
       if (state[4]) {
-        this.log(this.name(p) + " jumped", p, undefined, "Jump");
-        this.sound.play("jump");
-        this.scripts?.event(p, "jump");
+        this.inChain(() => {
+          this.log(this.name(p) + " jumped", p, undefined, "Jump");
+          this.sound.play("jump");
+          this.scripts?.event(p, "jump");
+        });
       }
       if (p.y > this.level.height + 26) this.damage(true);
     }
@@ -610,27 +638,30 @@ export class Session {
       if (Math.abs(p.x - item.x) > w / 2 + 7 || p.y < item.y - h || p.y > item.y + 18) continue;
       hits.add(item.id);
       if (this.lastHit.has(item.id)) continue;
-      this.log(
-        this.name(p) + " touched " + this.name(item),
-        item,
-        "Collision",
-        "Touched " + this.name(p),
-      );
-      this.scripts?.event(p, "collision", item);
-      const action = def.contact ?? "Auto";
-      if (action === "Auto" || action === "Script") this.scripts?.event(item, "collision", p);
-      if (action === "Ignore" || action === "Script") continue;
-      if (action === "Hurt") {
-        this.damage();
-        continue;
-      }
-      if (action === "Reward") {
-        this.changeProperty("reward", def.reward ?? 5);
-        this.sound.play("collect");
-        continue;
-      }
-      const parts = action === "Bounce" ? (["Bounce"] as const) : effectsOf(def);
-      this.react(item, parts);
+      this.inChain(() => {
+        this.log(
+          this.name(p) + " touched " + this.name(item),
+          item,
+          "Collision",
+          "Touched " + this.name(p),
+          p,
+        );
+        this.scripts?.event(p, "collision", item);
+        const action = def.contact ?? "Auto";
+        if (action === "Auto" || action === "Script") this.scripts?.event(item, "collision", p);
+        if (action === "Ignore" || action === "Script") return;
+        if (action === "Hurt") {
+          this.damage();
+          return;
+        }
+        if (action === "Reward") {
+          this.changeProperty("reward", def.reward ?? 5);
+          this.sound.play("collect");
+          return;
+        }
+        const parts = action === "Bounce" ? (["Bounce"] as const) : effectsOf(def);
+        this.react(item, parts);
+      });
     }
     if (this.scripts) this.objectContacts(hits);
     this.lastHit = hits;
@@ -697,16 +728,18 @@ export class Session {
       props.vy = vy;
       this.relocate(item, state[0] ?? item.x, state[1] ?? item.y);
       if (!hits) continue;
-      const action = ["bounced", "wrapped around", "disappeared", "stopped"][rule];
-      const sides = ["left", "right", "top", "bottom"].filter((_, i) => hits & (1 << i));
-      this.log(
-        this.name(item) + " " + action + " at the " + sides.join(" and ") + " edge",
-        item,
-        "Drift",
-        edgeRules[rule],
-      );
-      for (const side of sides) this.scripts?.event(item, "edge", undefined, side);
-      if (edgeRules[rule] === "Disappear") this.hide(item.id);
+      this.inChain(() => {
+        const action = ["bounced", "wrapped around", "disappeared", "stopped"][rule];
+        const sides = ["left", "right", "top", "bottom"].filter((_, i) => hits & (1 << i));
+        this.log(
+          this.name(item) + " " + action + " at the " + sides.join(" and ") + " edge",
+          item,
+          "Drift",
+          edgeRules[rule],
+        );
+        for (const side of sides) this.scripts?.event(item, "edge", undefined, side);
+        if (edgeRules[rule] === "Disappear") this.hide(item.id);
+      });
     }
   }
   private pursue(item: Item, def: Definition) {
@@ -812,6 +845,7 @@ export class Session {
   }
   // Only scripted non-player objects need additional actor-pair tests.
   private objectContacts(hits: Set<string>) {
+    const pairs = new Map<string, number>();
     for (const item of this.nearby) {
       if (item === this.player || item.screen || this.hidden.has(item.id)) continue;
       const def = this.definition(item);
@@ -841,7 +875,12 @@ export class Session {
           continue;
         const key = item.id + ":" + other.id;
         hits.add(key);
-        if (!this.lastHit.has(key)) this.scripts?.event(item, "collision", other);
+        if (!this.lastHit.has(key)) {
+          const pair = item.id < other.id ? key : other.id + ":" + item.id;
+          const cause = pairs.get(pair) ?? this.eventCause();
+          pairs.set(pair, cause);
+          this.inChain(() => this.scripts?.event(item, "collision", other), cause);
+        }
       }
     }
   }

@@ -217,8 +217,9 @@ export class Session {
     if (this.end || (this.scripts && !this.scripts.before())) return;
     // Taps can arrive while on_start is still running. Finish its message
     // batch before changing the level generation or the replies would be stale.
-    if (this.next && this.scripts?.settled) {
-      this.transition();
+    if (this.next && this.scripts) {
+      if (this.scripts.settled) this.transition();
+      else this.scripts.flush(false, true);
       return;
     }
     this.frame++;
@@ -303,7 +304,7 @@ export class Session {
       }
     }
     this.lastHit = hits;
-    this.scripts?.flush();
+    this.scripts?.flush(false, Boolean(this.next));
     if (!this.end) this.transition();
   }
   draw(g: CanvasRenderingContext2D) {

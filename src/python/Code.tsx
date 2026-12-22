@@ -64,9 +64,9 @@ function Writer({
     const { scope, game, level, save } = initial.current;
     if (!el.current) return;
     const self = game.objects[scope.id];
-    const player = Object.values(game.objects).find(
-      (d) => d.behavior === "Player" || d.behavior === "Explorer",
-    );
+    const player = level.items
+      .map((i) => game.objects[i.object])
+      .find((d) => d?.behavior === "Player" || d?.behavior === "Explorer");
     const options: Record<string, string[]> = {
       self: [
         ...Object.keys(scope.props),
@@ -77,7 +77,15 @@ function Writer({
       ],
       game: [...Object.keys(game.props), "send", "load_level", "broadcast"],
       level: [...Object.keys(level.props), "send", "restart", "spawn", "broadcast"],
-      player: [...Object.keys(player?.props ?? {}), "send", "x", "y", "jump"],
+      player: player
+        ? [
+            ...Object.keys(player.props),
+            "send",
+            "x",
+            "y",
+            ...(player.behavior === "Player" ? ["jump"] : []),
+          ]
+        : [],
     };
     const completion = autocompletion({
       override: [

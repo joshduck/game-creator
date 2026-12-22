@@ -14,7 +14,6 @@ export class Bridge {
   private map = new Map<string, Receiver>();
   private forgotten = new Set<string>();
   private listeners = new Set<string>();
-  private streak = 0;
   private first = true;
   private live = false;
   constructor(
@@ -89,7 +88,7 @@ export class Bridge {
     this.flush(true);
     return false;
   }
-  flush(init = false) {
+  flush(init = false, draining = false) {
     if (this.busy || (!init && !this.frameEvents.length && !this.scheduled && !this.receiving))
       return;
     const { game, level, player } = this.run;
@@ -122,7 +121,7 @@ export class Bridge {
     this.sandbox.send(
       {
         init,
-        tick: !init,
+        tick: !init && !draining,
         game: game.id,
         level: level.id,
         player: player?.id ?? "",
@@ -143,9 +142,6 @@ export class Bridge {
           this.run.trace = this.run.trace.slice(-12);
           this.scheduled = Boolean(count);
           this.receiving = Boolean(updates);
-          this.streak = this.scheduled ? this.streak + 1 : 0;
-          if (this.streak > 120)
-            throw Error("A message keeps triggering itself. Check your send calls.");
           for (const command of commands) {
             if (!Array.isArray(command)) throw Error("Invalid action");
             this.apply(command);

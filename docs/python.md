@@ -32,7 +32,26 @@ def on_bonus(amount):
     self.score += amount
 ```
 
-Pause to inspect properties and recent events. Stop returns to your design. Changes made while playing never change saved starting values.
+In a new Cozy Cats game, try putting this script on Game.
+
+```python
+def on_start():
+    level.broadcast("party", 8)
+
+def on_bonus(amount):
+    self.score += amount
+```
+
+Now choose Object · Cat and add a reply.
+
+```python
+def on_party(points):
+    game.send("bonus", points + 1)
+```
+
+Run Sunny Meadow. Game starts the party, Cat adds one and Game receives nine. Change the eight and predict the new score. Try attaching the reply to another object too.
+
+Pause to inspect properties and recent events. Message entries show the sender, recipient, event and values. A send accepts simple values like numbers, text and booleans. Each reply runs on a later simulation step. The runtime stops a chain after 120 replies or more than 512 queued deliveries in a step. An independent send on every update starts a new chain. Stop returns to your design. Changes made while playing never change saved starting values.
 
 ## Runtime notes
 

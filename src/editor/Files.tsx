@@ -6,6 +6,7 @@ import {
   LibraryBig,
   Link,
   Play,
+  Share,
   Unlink,
   Upload,
 } from "lucide-react";
@@ -14,6 +15,7 @@ import { fresh, type Game, garden, parseProject } from "./model";
 import {
   bundle,
   canLink,
+  canSaveToFiles,
   copy,
   disconnect,
   download,
@@ -23,16 +25,19 @@ import {
   listProjects,
   type Revision,
   readBundle,
+  saveToFiles,
   standalone,
   versions,
 } from "./storage";
 import { Modal } from "./ui";
 export function Files({
   game,
+  unsaved,
   open,
   close,
 }: {
   game: Game;
+  unsaved: boolean;
   open: (r: Revision) => void;
   close: () => void;
 }) {
@@ -41,7 +46,35 @@ export function Files({
   const [handle, setHandle] = useState("");
   const [offline, ready] = useState(false);
   const [error, setError] = useState("");
+  const [sharing] = useState(canSaveToFiles);
+  const [persistence, setPersistence] = useState<"ask" | "protected" | "backup">();
+  const [busy, setBusy] = useState(false);
+  async function backup(useShare: boolean) {
+    setError("");
+    try {
+      const data = bundle(game);
+      if (useShare) await saveToFiles(data, game.name);
+      else download(data, game.name + ".gamestudio");
+    } catch (e) {
+      if (e instanceof Error && e.name === "AbortError") return;
+      setError(
+        e instanceof RangeError
+          ? "This backup exceeds 32 MiB. Keep the original and split a copy into smaller projects."
+          : useShare
+            ? "Save to Files is unavailable. Choose Export project to download a backup."
+            : "Unable to export this project. Keep it open and save a copy.",
+      );
+    }
+  }
   useEffect(() => {
+    if (
+      typeof navigator.storage?.persist === "function" &&
+      typeof navigator.storage.persisted === "function"
+    )
+      navigator.storage
+        .persisted()
+        .then((ok) => setPersistence(ok ? "protected" : "ask"))
+        .catch(() => {});
     if (navigator.serviceWorker) navigator.serviceWorker.ready.then(() => ready(true));
     linked(game.id)
       .then((link) => setHandle(link?.handle.name ?? ""))
@@ -53,7 +86,15 @@ export function Files({
       })
       .catch(() => setError("Local projects are unavailable."));
   }, [game.id]);
-  function load(game: Game, stamp = 0) {
+  function load(game: Game, stamp = 0, preserve = false) {
+    if (
+      unsaved &&
+      !preserve &&
+      !confirm(
+        "Your latest edits are unsaved. Leave this project anyway? Cancel to export a backup first.",
+      )
+    )
+      return;
     try {
       open({ game: parseProject(game), stamp });
       close();
@@ -76,15 +117,11 @@ export function Files({
           <LibraryBig />
           Garden Trail
         </button>
-        <button type="button" className="soft" onClick={() => load(copy(game))}>
+        <button type="button" className="soft" onClick={() => load(copy(game), 0, true)}>
           <Copy />
           Save a copy
         </button>
-        <button
-          type="button"
-          className="soft"
-          onClick={() => download(bundle(game), game.name + ".gamestudio")}
-        >
+        <button type="button" className="soft" onClick={() => backup(false)}>
           <Download />
           Export project
         </button>
@@ -98,6 +135,11 @@ export function Files({
           <Play />
           Export game
         </button>
+        {sharing && (
+          <button type="button" className="soft" onClick={() => backup(true)}>
+            <Share /> Save to Files
+          </button>
+        )}
         <label className="file">
           <Upload />
           Import project
@@ -107,6 +149,7 @@ export function Files({
             onChange={async (e) => {
               const file = e.target.files?.[0];
               if (!file) return;
+              e.currentTarget.value = "";
               try {
                 load(copy(await readBundle(file)));
               } catch {
@@ -116,10 +159,16 @@ export function Files({
           />
         </label>
       </div>
-      <p>
-        Saved in this browser. Export a backup to Files before switching devices or clearing browser
-        data.
-      </p>
+      <div className="backupHelp">
+        <strong>Keep a backup</strong>
+        <p>
+          {sharing
+            ? "Tap Save to Files. In the share sheet choose Save to Files, then iCloud Drive or another folder. Import the ZIP here to edit a copy."
+            : "Export project downloads an editable copy. On iPad, move it from Downloads to iCloud Drive in Files. Use Import project to open it again."}
+        </p>
+      </div>
+      {unsaved && <p role="alert">Local edits are unsaved. Export a backup before leaving.</p>}
+      {error && <p role="alert">{error}</p>}
       <p>
         {offline ? "Available offline on this device." : "Open online to finish offline setup."}{" "}
         Export game creates a self-contained HTML file.
@@ -176,7 +225,31 @@ export function Files({
           </div>
         </>
       )}
-      {error && <p role="alert">{error}</p>}
+      <h3>On this device</h3>
+      <p>Projects live in this browser. Clearing browser data deletes local projects.</p>
+      {persistence === "ask" && (
+        <button
+          type="button"
+          className="soft wide"
+          disabled={busy}
+          onClick={async () => {
+            setBusy(true);
+            try {
+              setPersistence((await navigator.storage.persist()) ? "protected" : "backup");
+            } catch {
+              setPersistence("backup");
+            } finally {
+              setBusy(false);
+            }
+          }}
+        >
+          Ask browser to keep saves
+        </button>
+      )}
+      {persistence === "protected" && <p>Persistent storage is on. Keep a separate backup too.</p>}
+      {persistence === "backup" && (
+        <p>This browser may remove data to free up space. Export backups often.</p>
+      )}
       <h3>Saved games</h3>
       {saved.map((r) => (
         <button

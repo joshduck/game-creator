@@ -581,3 +581,15 @@
     display: flex;
   }
 }
+
+.backupHelp {
+  margin: 18px 0 10px;
+  background: #ecf8f3;
+  border-radius: 14px;
+  padding: 14px 16px;
+  color: #205747;
+}
+.backupHelp p {
+  margin: 4px 0 0;
+  color: inherit;
+}

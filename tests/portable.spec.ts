@@ -81,3 +81,67 @@ test("local file sync preserves a conflicting external edit", async ({ page, bro
   await expect(page.getByRole("alert")).toContainText("changed outside");
   expect(await size()).toBe(8);
 });
+
+test("Files shares an editable ZIP on request and imports its Python into a new project", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "canShare", {
+      value: ({ files }: ShareData) => files?.[0]?.type === "application/zip",
+    });
+    Object.defineProperty(navigator, "share", {
+      value: async ({ files }: ShareData) => {
+        const file = files?.[0];
+        if (file) Object.assign(window, { sharedBackup: file });
+      },
+    });
+  });
+  await page.goto("/");
+  const b = (name: string) => page.getByRole("button", { name, exact: true });
+  await b("Python").click();
+  await page.getByLabel("Try a recipe").selectOption("3");
+  await b("Close code").click();
+  await b("Files").click();
+  await expect(page.locator(".backupHelp")).toContainText("iCloud Drive");
+  expect(await page.evaluate(() => "sharedBackup" in window)).toBe(false);
+  await b("Save to Files").click();
+  const name = await page.getByLabel("Import project").evaluate((input: HTMLInputElement) => {
+    const data = new DataTransfer();
+    const file = (window as Window & { sharedBackup?: File }).sharedBackup;
+    if (!file) throw Error("No backup");
+    data.items.add(file);
+    input.files = data.files;
+    input.dispatchEvent(new Event("change", { bubbles: true }));
+    return file.name;
+  });
+  expect(name).toBe("Cozy Cats.gamestudio.zip");
+  await expect(page.locator(".projectName")).toContainText("Cozy Cats copy");
+  await expect(page.locator(".player")).toHaveCount(0);
+  await b("Play").click();
+  await expect(page.locator(".hud")).toContainText("★ 4", { timeout: 10000 });
+});
+
+test("a failed local save can be backed up before switching projects", async ({ page }) => {
+  await page.addInitScript(() => {
+    const open = IDBFactory.prototype.open;
+    IDBFactory.prototype.open = function (name, version) {
+      if (name === "studio-projects")
+        throw new DOMException("Storage unavailable", "QuotaExceededError");
+      return open.call(this, name, version);
+    };
+  });
+  await page.goto("/");
+  const b = (name: string) => page.getByRole("button", { name, exact: true });
+  await expect(page.locator(".saved")).toHaveText("Unsaved");
+  await b("Files").click();
+  const prompt = page.waitForEvent("dialog");
+  const switching = b("Cozy Cats").click();
+  const confirm = await prompt;
+  expect(confirm.message()).toContain("unsaved");
+  await confirm.dismiss();
+  await switching;
+  await expect(page.getByRole("dialog")).toBeVisible();
+  const pending = page.waitForEvent("download");
+  await b("Export project").click();
+  expect((await pending).suggestedFilename()).toBe("My game.gamestudio");
+});

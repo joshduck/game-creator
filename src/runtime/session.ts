@@ -42,7 +42,8 @@ export type Status = {
   name: string;
   counters: { name: string; value: string }[];
   mode: "explore" | "jump" | "screen";
-  end: string;
+  end: string | true;
+  message: string;
 };
 export const num = (v: Props[string] | undefined, d: number) =>
   typeof v === "number" && Number.isFinite(v) ? v : d;
@@ -177,7 +178,12 @@ export class Session {
   jump = false;
   immunity = 0;
   checkpoint?: { x: number; y: number };
-  end = "";
+  // A script can stop the simulation silently. Built-in endings may supply a title.
+  end: Status["end"] = "";
+  private notice?: { text: string; at: number };
+  showMessage(text: string) {
+    this.notice = { text: text.slice(0, 120), at: this.time };
+  }
   hidden = new Set<string>();
   private startPos = new Map<string, number>();
   private regions = new Map<number, Item[]>();
@@ -210,6 +216,11 @@ export class Session {
       }),
       mode: !this.player ? "screen" : this.flying ? "explore" : "jump",
       end: this.end,
+      // A recent gameplay tip should never be mistaken for the result.
+      message:
+        this.notice && (this.end ? this.notice.at === this.time : this.time - this.notice.at < 180)
+          ? this.notice.text
+          : "",
     };
   }
   private load(id: string) {
@@ -243,6 +254,7 @@ export class Session {
     this.vy = 0;
     this.next = "";
     this.end = "";
+    this.notice = undefined;
     this.activeRegion = -1;
     this.player = undefined;
     this.checkpoint = undefined;

@@ -76,7 +76,8 @@ const common: Method[] = [
   ["spawn", 'spawn("Star", 120, 80)', "Place an object by name at x, y."],
   ["load_level", 'load_level("Next")', "Open the next level or use its name."],
   ["restart", "restart()", "Start this level again."],
-  ["finish", 'finish("You did it!")', "End the game with a message."],
+  ["finish", "finish()", "Stop the game. Use show_message first to show a result."],
+  ["show_message", 'show_message("Ready!")', "Show text for 3 seconds while play continues."],
 ];
 const actor: Method[] = [
   ["has_behavior", 'has_behavior("Hazard")', "True if this copy has that behavior."],

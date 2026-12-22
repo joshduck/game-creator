@@ -289,3 +289,26 @@
   font-size: 13px;
   color: #645e7f;
 }
+
+.gameMessage {
+  position: absolute;
+  bottom: 6%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 85%;
+  background: #211937ec;
+  border: 1px solid #ffffff54;
+  color: white;
+  font-weight: 700;
+  font-size: clamp(14px, 2.1vw, 20px);
+  line-height: 1.35;
+  padding: 8px 16px;
+  text-align: center;
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+}
+.theatre .gameMessage {
+  bottom: max(18%, 82px);
+}

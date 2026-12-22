@@ -138,6 +138,7 @@ export function Properties({
                 "resume_patrol",
                 "touching",
                 "finish",
+                "show_message",
                 "jump",
                 "destroy",
                 "name",

@@ -118,6 +118,7 @@ const rules = z.object({ damage: counter.optional(), reward: counter.optional() 
 export const manifest = scope.extend({
   rules: rules.default({}),
   version: z.literal(1),
+  scriptVersion: z.literal(2).optional(),
   objects: z.record(id, definition),
   levels: z.array(level).min(1),
   entry: id,
@@ -246,6 +247,7 @@ export function fresh(starter: boolean): Game {
   addPack(objects);
   const game: Game = {
     version: 1,
+    scriptVersion: 2,
     id: uid(),
     name: starter ? "Cozy Cats" : "My game",
     props: {},

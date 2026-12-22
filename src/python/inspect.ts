@@ -102,6 +102,12 @@ export function inspect(source: string) {
       const args = n.getChild("ArgList");
       if (!args) return;
       const origin = { from: n.from, line: number(n.from) };
+      if (method === "finish" && args.lastChild?.name === ")" && read(args).slice(1, -1).trim()) {
+        notes.push({
+          ...origin,
+          message: 'Use game.show_message("You did it!") for text, then game.finish() to stop.',
+        });
+      }
       const verb = callee.startsWith("self.") ? behaviorCalls.get(method) : undefined;
       const settings: Setting[] = [];
       const parts: (string | undefined)[] = [];

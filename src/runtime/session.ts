@@ -1,6 +1,7 @@
 import wasm from "../../target/wasm32-unknown-unknown/release/studio_engine.wasm?url";
 import { dimensions, paintItem, scenery, terrain } from "../editor/art";
 import type { Game, Item, Level, Props } from "../editor/model";
+import type { Bridge } from "../python/bridge";
 import type { Soundtrack } from "./audio";
 
 type Physics = {
@@ -34,6 +35,8 @@ export type Status = {
 export const num = (v: Props[string] | undefined, d: number) =>
   typeof v === "number" && Number.isFinite(v) ? v : d;
 export class Session {
+  scripts?: Bridge;
+  trace: string[] = [];
   game: Game;
   level!: Level;
   player?: Item;
@@ -142,6 +145,16 @@ export class Session {
     for (let i = region - 1; i <= region + 2; i++) this.nearby.push(...(this.regions.get(i) ?? []));
     this.nearby.push(...this.far);
   }
+  go(name: string) {
+    this.next = name;
+    this.transition();
+  }
+  add(item: Item) {
+    this.level.items.push(item);
+    this.index(item);
+    this.activeRegion = -1;
+    this.focus();
+  }
   private reach(actor: Item) {
     this.next = String(actor.props.target ?? "Next");
   }
@@ -174,6 +187,7 @@ export class Session {
         y <= item.y + 3 &&
         y >= item.y - h - 3
       ) {
+        this.scripts?.event(item, "tap");
         if (def.behavior === "Button") this.reach(item);
         this.transition();
         return;
@@ -183,6 +197,7 @@ export class Session {
   private damage(reset = false) {
     const p = this.player;
     if (!p || (!reset && this.immunity > 0)) return;
+    this.scripts?.event(p, "hurt");
     this.sound.play("hurt");
     p.props.hearts = num(p.props.hearts, 3) - 1;
     if (p.props.hearts <= 0) {
@@ -199,7 +214,7 @@ export class Session {
     this.body.move_to(p.x, p.y, -170);
   }
   tick() {
-    if (this.end) return;
+    if (this.end || (this.scripts && !this.scripts.before())) return;
     this.frame++;
     this.time++;
     if (this.time % 24 === 0 && this.level.music) this.sound.play("music", this.time);
@@ -221,7 +236,10 @@ export class Session {
       p.y = state[1] ?? 0;
       this.face = state[2] ?? 1;
       this.vy = state[3] ?? 0;
-      if (state[4]) this.sound.play("jump");
+      if (state[4]) {
+        this.sound.play("jump");
+        this.scripts?.event(p, "jump");
+      }
       if (p.y > 242) this.damage(true);
     }
     this.jump = false;
@@ -243,11 +261,16 @@ export class Session {
       if (Math.abs(p.x - item.x) > w / 2 + 7 || p.y < item.y - h || p.y > item.y + 18) continue;
       hits.add(item.id);
       if (this.lastHit.has(item.id)) continue;
+      this.scripts?.event(p, "collision", item);
+      this.scripts?.event(item, "collision", p);
       switch (def.behavior) {
         case "Collect":
           this.hidden.add(item.id);
           this.game.props.score = num(this.game.props.score, 0) + num(item.props.points, 0);
           p.props.hearts = num(p.props.hearts, 3) + num(item.props.healing, 0);
+          this.scripts?.event(p, "collect", item);
+          this.scripts?.event(this.level, "collect", item);
+          this.scripts?.event(this.game, "collect", item);
           this.sound.play("collect");
           break;
         case "Checkpoint":
@@ -274,6 +297,7 @@ export class Session {
       }
     }
     this.lastHit = hits;
+    this.scripts?.flush();
     if (!this.end) this.transition();
   }
   draw(g: CanvasRenderingContext2D) {

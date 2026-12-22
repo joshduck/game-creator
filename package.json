@@ -18,8 +18,14 @@
     "rust": "cargo fmt --check && cargo clippy --locked --all-targets -- -D warnings && cargo test --locked"
   },
   "dependencies": {
+    "@codemirror/autocomplete": "6.20.4",
+    "@codemirror/lang-python": "6.2.1",
+    "@codemirror/state": "6.7.6",
+    "@codemirror/view": "6.44.3",
     "@fontsource-variable/dm-sans": "5.3.1",
     "@fontsource-variable/nunito": "5.3.1",
+    "@micropython/micropython-webassembly-pyscript": "1.29.0-6",
+    "codemirror": "6.0.2",
     "fflate": "0.8.4",
     "idb": "8.0.4",
     "immer": "11.2.16",

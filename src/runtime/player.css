@@ -168,3 +168,22 @@
     min-height: 44px;
   }
 }
+.player .overlay > div {
+  max-height: 100%;
+  max-width: 92%;
+  padding: 16px;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+.player .overlay pre {
+  font-size: 14px;
+  max-height: 25vh;
+  overflow: auto;
+  text-align: left;
+  background: #241c3dd9;
+  padding: 12px;
+  border-radius: 12px;
+}
+.player .overlay h2 {
+  font-size: clamp(14px, 2vw, 24px);
+}

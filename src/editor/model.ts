@@ -76,6 +76,14 @@ export const manifest = scope.extend({
   objects: z.record(id, definition),
   levels: z.array(level).min(1),
   entry: id,
+  controls: z
+    .object({
+      moveRight: z.boolean().optional(),
+      large: z.boolean().optional(),
+      hideHearts: z.boolean().optional(),
+      hideScore: z.boolean().optional(),
+    })
+    .optional(),
 });
 export type Game = z.infer<typeof manifest>;
 export type Item = z.infer<typeof placement>;

@@ -63,7 +63,7 @@
   font-weight: 850;
   padding: 5px 12px;
 }
-.hud span + span {
+.hud .score {
   color: #98571e;
 }
 .keys {
@@ -186,4 +186,21 @@
 }
 .player .overlay h2 {
   font-size: clamp(14px, 2vw, 24px);
+}
+
+.keys[data-swap="true"] {
+  flex-direction: row-reverse;
+}
+.keyGroup {
+  display: flex;
+  gap: 8px;
+}
+@media (min-height: 540px) {
+  .keys[data-large="true"] .key {
+    min-height: 72px;
+    width: min(116px, 19vw, 23svh);
+  }
+  .keys[data-large="true"] .jump {
+    width: min(164px, 36vw);
+  }
 }

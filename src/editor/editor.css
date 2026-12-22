@@ -565,3 +565,19 @@
     padding: 0 12px;
   }
 }
+
+.library .step {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 18px 0 6px;
+  font-size: 16px;
+}
+.step svg {
+  color: #207363;
+}
+@media (max-width: 710px) {
+  .library h4.step {
+    display: flex;
+  }
+}

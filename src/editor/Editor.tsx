@@ -1,4 +1,5 @@
 import {
+  BookOpen,
   Box,
   Check,
   ChevronDown,
@@ -35,6 +36,7 @@ import { Player } from "../runtime/Player";
 import { blocks, image, scenery } from "./art";
 import { bound, Canvas, coords, type Tool } from "./Canvas";
 import { Files } from "./Files";
+import { Guide } from "./Guide";
 import {
   behaviors,
   createItem,
@@ -59,6 +61,7 @@ const panels = {
   Assets: Images,
   Levels: Layers3,
   Game: Settings2,
+  Guide: BookOpen,
 };
 type Panel = keyof typeof panels;
 function postcard(level: Level) {
@@ -163,7 +166,7 @@ export function Editor() {
       l.items.push(next);
     });
     activate("Select");
-    select(next.id);
+    if (panel !== "Guide") select(next.id);
   }
   function paste(obj: Item, duplicate = false) {
     const next = {
@@ -453,6 +456,23 @@ export function Editor() {
                 </div>
               </>
             )}
+            {panel === "Guide" && (
+              <Guide
+                game={game}
+                level={level}
+                brush={brush}
+                choose={pick}
+                play={() => play(lid)}
+                code={code}
+                floor={() =>
+                  change((l) => {
+                    const start = Math.floor(camera / 16);
+                    for (let col = start; col < Math.ceil((camera + 384) / 16); col++)
+                      for (let row = 11; row <= 13; row++) l.ground[col * 16 + row] ??= "Grass";
+                  })
+                }
+              />
+            )}
             {panel === "Game" && (
               <>
                 <Field
@@ -481,6 +501,29 @@ export function Editor() {
                     ))}
                   </select>
                 </label>
+                <h4>Touch controls</h4>
+                {(
+                  [
+                    ["moveRight", "Move on right"],
+                    ["large", "Bigger buttons"],
+                    ["hideHearts", "Hide hearts"],
+                    ["hideScore", "Hide score"],
+                  ] as const
+                ).map(([key, label]) => (
+                  <Field
+                    key={key}
+                    label={label}
+                    value={game.controls?.[key] ?? false}
+                    change={(value) =>
+                      edit((g) => {
+                        g.controls = { ...g.controls, [key]: Boolean(value) };
+                      })
+                    }
+                  />
+                ))}
+                <button className="wide soft" type="button" onClick={() => play(game.entry)}>
+                  <Clapperboard size={18} /> Start game
+                </button>
                 <h4>Game properties</h4>
                 <Properties defaults={game.props} change={scopeProps} />
                 <a href="?lab">Performance lab</a>

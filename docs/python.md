@@ -101,3 +101,15 @@ Use `self.run_behavior("Bounce")` to run an existing contact action in a collisi
 Open What happened? for a recent history of collisions, events, messages, behaviors, changes and your own `log("ready")` calls. The most recent event appears first. See values and full log shows property values and coordinates. Fix line jumps back to the script when Python reports a source location.
 
 The Python notebook lists every non-empty project script below the active editor. Tap an event card to add working code. Choose Tools to browse methods, example arguments and hints. A dot opens suggestions for the current object. Inside a guard such as `if other is player:`, suggestions use the player’s properties. Inside `if other.name == "Star":`, they use Star’s properties. Outside a guard, hints identify possible owners. This is contextual assistance for the studio API, not a general Python type checker.
+
+## Find a rule without running the game
+
+In Canvas, choose an object. The inspector lists configured behaviors, then **From Python** for direct calls to `self.add_behavior`, `self.remove_behavior` and `self.run_behavior`. Try Security Bot in Outpost Dash. Its start event adds Patrol, Hazard and Stomp. Change speed from 26 to 50, then tap the Patrol rule. The editor jumps to the corresponding line. The number is part of the shared script, so all three bots use it. Undo reverses that edit.
+
+**My events** lists the active script’s top-level `on_...` functions, including custom messages and timers. Tap an entry to find it. **Add an event** offers unused events for this object. Select another owner at the top to see a different script. The other scripts are also visible below the editor.
+
+Try typing `play_sound("`, `level.spawn("` or `self.add_behavior("`. Choose from the suggestions or tap inside an existing name and use the picker below the code. It keeps the surrounding arguments. A new spawn call starts at x = 120, y = 80 when coordinates are missing. Use the same picker for level names, key names, `other.name`, touching and behavior checks. When suitable handlers exist, send, broadcast and timer calls offer their names. Check the handler’s inputs before sending a message.
+
+The Python parser reads source without executing it. It can spot duplicate events, familiar events with the wrong input count, unknown names and conflicting touch rules. A warning about a double bounce lets you choose **Use Python only**. This keeps your code and stops the automatic touch reaction. The original settings remain available in Events.
+
+The inspector only edits simple numeric keyword literals. An expression such as `speed=base+10` stays in Python. A conditional call can be skipped, a name may come from a variable, and functions can be called indirectly. The list describes what the script says. Play, then check Log to see what actually happened.

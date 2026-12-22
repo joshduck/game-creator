@@ -1,5 +1,6 @@
 import { CodeXml, Play } from "lucide-react";
 import { contactCode, eventCode } from "../python/help";
+import { inspect } from "../python/inspect";
 import { image } from "./art";
 import { effectsOf, info } from "./behaviors";
 import { type Contact, contactChoices, type Definition, type Game, type Level } from "./model";
@@ -14,7 +15,9 @@ const names: Record<Contact, string> = {
   Ignore: "Do nothing",
   Script: "Python only",
 };
-export const hasContact = (def: Definition) => /^\s*def\s+on_collision\s*\(/m.test(def.code);
+export const hasContact = (def: Definition) =>
+  def.code.includes("on_collision") &&
+  inspect(def.code).handlers.some((h) => h.name === "collision");
 export const isPlayer = (def: Definition) =>
   def.behavior === "Explorer" || def.behavior === "Player";
 export function eventOwner(game: Game, level: Level, initial: string) {
@@ -120,7 +123,7 @@ export function Events({
         className="wide soft"
         type="button"
         onClick={() => {
-          if (!target.code.includes("def on_key_press("))
+          if (!inspect(target.code).handlers.some((h) => h.name === "key_press"))
             patch({
               code: [target.code.trimEnd(), eventCode("key_press")].filter(Boolean).join("\n\n"),
             });
@@ -139,7 +142,7 @@ export function Events({
             className="wide soft"
             type="button"
             onClick={() => {
-              if (!/def\s+on_tap\s*\(/.test(target.code))
+              if (!inspect(target.code).handlers.some((h) => h.name === "tap"))
                 patch({
                   code: (target.code.trimEnd() + '\n\ndef on_tap():\n    play_sound("win")').trim(),
                 });

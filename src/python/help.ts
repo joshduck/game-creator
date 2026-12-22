@@ -89,11 +89,7 @@ const actor: Method[] = [
 ];
 const moving: Method[] = [
   ["destroy", "destroy()", "Remove this copy until the level restarts."],
-  [
-    "add_behavior",
-    'add_behavior("Patrol", speed=28, range=30)',
-    "Attach Patrol or a touch behavior to this copy.",
-  ],
+  ["add_behavior", 'add_behavior("Patrol")', "Attach Patrol or a touch behavior to this copy."],
   ["remove_behavior", 'remove_behavior("Hazard")', "Turn off one behavior on this copy."],
   [
     "run_behavior",

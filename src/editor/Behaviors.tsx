@@ -1,6 +1,9 @@
 import { CodeXml, X, Zap } from "lucide-react";
+import { useMemo } from "react";
+import { inspect } from "../python/inspect";
 import { effectsOf, info, type Role, roleOf, roles, togglePart } from "./behaviors";
 import { type Definition, type Effect, effects } from "./model";
+import { Field } from "./ui";
 import type { Edit } from "./useProject";
 
 export function Behaviors({
@@ -15,9 +18,10 @@ export function Behaviors({
   edit: Edit;
   uses: number;
   events: () => void;
-  code: () => void;
+  code: (line?: number) => void;
   screen: boolean;
 }) {
+  const scan = useMemo(() => inspect(def.code), [def.code]);
   const role = roleOf(def);
   const active = effectsOf(def);
   const playable = role === "Still" || role === "Patrol";
@@ -34,7 +38,9 @@ export function Behaviors({
     <div className="parts">
       <h4>Behaviors</h4>
       {uses > 1 && <p>Shared by all {uses} copies.</p>}
-      {!parts.length && <p>Stays still. Add a behavior or write code.</p>}
+      {!parts.length && !scan.rules.length && !scan.handlers.length && (
+        <p>Stays still. Add a behavior or write code.</p>
+      )}
       {parts.map((part) => (
         <div key={part} className="part">
           <div>
@@ -92,11 +98,56 @@ export function Behaviors({
           <Zap size={15} />
           Events
         </button>
-        <button className="soft" type="button" onClick={code}>
+        <button className="soft" type="button" onClick={() => code()}>
           <CodeXml size={15} />
           Code
         </button>
       </div>
+      {scan.rules.length > 0 && (
+        <div className="scriptParts">
+          <h4>From Python</h4>
+          <p>Tap a rule to see its code. Changing a number edits the script.</p>
+          {scan.rules.map((rule) => (
+            <div className="scriptPart" key={rule.key}>
+              <button type="button" className="plain" onClick={() => code(rule.line)}>
+                <strong>
+                  {rule.conditional ? "May " + rule.verb.toLowerCase() : rule.verb + "s"}{" "}
+                  {rule.part ?? "a behavior"}
+                </strong>
+                <small>
+                  {rule.event} · line {rule.line}
+                </small>
+              </button>
+              {rule.settings.map((setting) => (
+                <Field
+                  key={setting.from}
+                  label={setting.name}
+                  value={setting.value}
+                  change={(value) => {
+                    if (typeof value !== "number" || !Number.isFinite(value)) return;
+                    edit((g) => {
+                      const obj = g.objects[def.id];
+                      if (!obj || obj.code !== def.code) return;
+                      obj.code =
+                        obj.code.slice(0, setting.from) + value + obj.code.slice(setting.to);
+                    });
+                  }}
+                />
+              ))}
+            </div>
+          ))}
+        </div>
+      )}
+      {scan.handlers.length > 0 && (
+        <div className="handlerLinks">
+          <h4>Python events</h4>
+          {scan.handlers.map((h) => (
+            <button key={h.from} className="plain" type="button" onClick={() => code(h.line)}>
+              on_{h.name} · {h.line}
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

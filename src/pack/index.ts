@@ -1,4 +1,6 @@
 import { bee, butterflyWings, creature, friend, kitten, slime } from "./actors";
+import { expedition } from "./expedition";
+import { equipment } from "./gear";
 import {
   aqua,
   bark,
@@ -23,6 +25,10 @@ import {
   teal,
   white,
 } from "./ink";
+import { orbit } from "./orbit";
+import { pickups } from "./pickups";
+import { ruins } from "./ruins";
+import { wilds } from "./wilds";
 
 export const originals: Record<string, Drawing> = {
   Cat: kitten("Ginger"),
@@ -211,6 +217,12 @@ export const pack = {
   Hedgehog: critter("Hedgehog", true),
   Dragon: critter("Dragon", true),
   Mousebot: critter("Mousebot", true),
+  ...expedition,
+  ...wilds,
+  ...ruins,
+  ...orbit,
+  ...equipment,
+  ...pickups,
 } satisfies Record<string, Entry>;
 export type PackArt = keyof typeof pack;
 export const packIds = Object.keys(pack) as PackArt[];

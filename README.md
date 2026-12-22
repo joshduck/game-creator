@@ -46,6 +46,16 @@ Choose Cat in Objects, then Python → + Event → `on_jump()`. Replace the soun
 
 Open Game → Touch controls to move or enlarge the buttons. Choose Levels to reorder scenes with Move up and Move down. Play tests the selected level. Play from start and exported games begin at the top of the list.
 
+In **Files**, choose a download for what you want to do.
+
+| Goal | Choose | Use the file |
+| --- | --- | --- |
+| Keep editing | Export project | Open the .gamestudio backup with Import project. |
+| Play offline | Export game | Open the HTML in a browser that runs local files. |
+| Share a website | Export website | Upload the ZIP to a static website host. If it asks for a folder, unzip it and choose the folder with index.html. |
+
+Test with **Play from start** before sharing. All downloads include artwork and Python code. Check for private details first. Game Studio does not publish files for you.
+
 For iPad backups, use Files → Save to Files and choose iCloud Drive. If Safari only offers downloads, choose Export project and move the download in the Files app. See [backups and recovery](docs/projects.md) before changing devices.
 
 ## Cozy Cats library

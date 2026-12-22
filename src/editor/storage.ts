@@ -202,12 +202,23 @@ export async function sync(game: Game) {
     return "Saved locally. File sync paused. Check access in Files.";
   }
 }
-export async function standalone(game: Game) {
+export async function standalone(game: Game, format: "html" | "website") {
   const response = await fetch("/bin/player.txt");
   if (!response.ok) throw Error("Cannot load player");
   const base = await response.text();
   if (!base.includes("GAME_DATA")) throw Error("Missing player template");
   const json = JSON.stringify(game).replaceAll("<", "\\u003c");
   const page = base.replace("GAME_DATA", () => json);
-  download(new Blob([page], { type: "text/html" }), game.name + ".html");
+  const name = game.name.replace(/[\\/:*?"<>|]/g, "-").trim() || "Game";
+  if (format === "website") {
+    // A relative, single-file site also works when the host mounts it in a subdirectory.
+    const zip = zipSync({ "index.html": strToU8(page) }, { level: 6 });
+    const filename = name + "-website.zip";
+    download(new Blob([new Uint8Array(zip)], { type: "application/zip" }), filename);
+    return filename;
+  } else {
+    const filename = name + ".html";
+    download(new Blob([page], { type: "text/html" }), filename);
+    return filename;
+  }
 }

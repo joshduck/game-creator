@@ -1,0 +1,6 @@
+{
+  "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
+  "files": { "includes": ["**", "!!package-lock.json", "!!dist", "!!target"] },
+  "formatter": { "indentStyle": "space", "lineWidth": 100 },
+  "css": { "formatter": { "enabled": true } }
+}

@@ -36,10 +36,18 @@ export function activePlayer(game: Game, level: Level) {
 }
 type Method = [string, string, string];
 const common: Method[] = [
-  ["send", 'send("hello")', "Run my on_message event with a message and an optional value."],
+  [
+    "send",
+    'send("hello")',
+    "Send a message to this object, level or game. Its on_message event receives the name and value.",
+  ],
   ["broadcast", 'broadcast("party")', "Send a message to objects in this level."],
   ["play_sound", 'play_sound("win")', "Pick a sound and play it once."],
-  ["after", 'after(2, "alarm")', "Call my on_alarm() in 2 seconds."],
+  [
+    "after",
+    'after(2, "alarm")',
+    "Wait 2 seconds, then run on_alarm(). Change the name and time to match your event.",
+  ],
   ["spawn", 'spawn("Star", 120, 80)', "Add a copy at x, y in pixels from the left and top."],
   ["load_level", 'load_level("Next")', "Open the next level or use its name."],
   ["restart", "restart()", "Start this level again."],
@@ -59,7 +67,7 @@ const moving: Method[] = [
 ];
 const helpers: Method[] = [
   ["play_sound", 'play_sound("win")', "Pick a sound and play it once."],
-  ["log", 'log("Hello")', "Show a value in What happened?"],
+  ["log", 'log("Hello")', "Write a clue in the Log. Open What happened? during play to see it."],
   ["is_pressed", 'is_pressed("right")', "True while that control is held down."],
 ];
 const fieldTips: Record<string, string> = {
@@ -67,7 +75,7 @@ const fieldTips: Record<string, string> = {
   range: "How far I walk from my starting point before turning back.",
   jump_strength: "A bigger number makes me jump higher.",
   power: "A bigger number bounces the player higher.",
-  points: "How much to add to the game’s reward property when picked up.",
+  points: "How much to add when picked up. In Game, link a number to Collect.",
   healing: "How much the player gets back when picking this up.",
   persistent: "Keep my values when I enter another level.",
   target: "Which level to open. Next follows the list in Levels.",

@@ -66,7 +66,9 @@ export function PythonButton({ open }: { open: OpenScript }) {
 export function CodeSection({ scan, open }: { scan: ScriptInfo; open: OpenScript }) {
   return (
     <Section title="Code" icon={CodeXml} tone="teal">
-      {!scan.handlers.length && <p>In Python, choose + Event to add code.</p>}
+      {!scan.handlers.length && (
+        <p>In Python, choose + Event to tell your game when to run code.</p>
+      )}
       {scan.handlers.map(({ from, line, name, params }) => {
         const label = Object.hasOwn(triggers, name) ? triggers[name as Trigger][0] : "on_" + name;
         return (

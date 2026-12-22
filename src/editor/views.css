@@ -401,3 +401,124 @@
     width: 238px;
   }
 }
+
+/* Keep both ways of starting a game discoverable on touchscreens. */
+.top .playStart,
+.top .playNow {
+  white-space: nowrap;
+}
+.editor .top .playNow span {
+  margin-left: -3px;
+}
+@media (min-width: 991px) and (max-width: 1120px) {
+  .top button.projectName {
+    max-width: 20vw;
+  }
+  .editor .top .playStart {
+    padding: 0 10px;
+  }
+}
+@media (max-width: 910px) {
+  .top button.playStart svg {
+    display: none;
+  }
+}
+@media (max-width: 745px) {
+  .top .playNow span,
+  .top button.playStart span {
+    display: none;
+  }
+  .editor .top .playStart {
+    width: 44px;
+    padding: 0;
+  }
+  .editor .top .playStart svg {
+    display: block;
+  }
+}
+@media (max-width: 420px) {
+  .editor .top button.projectName {
+    max-width: 18vw;
+  }
+}
+
+.editor .library .search input {
+  padding-inline: 6px 0;
+}
+@media (min-width: 711px) and (max-width: 990px) {
+  .editor .library .search {
+    padding: 0 5px;
+  }
+  .editor .foot {
+    flex-direction: column;
+    gap: 5px;
+    padding: 6px 5px;
+  }
+  .editor .foot span {
+    display: block;
+    text-align: center;
+    font-size: 13px;
+  }
+}
+.editor .foot span {
+  overflow-wrap: anywhere;
+}
+.editor .pixelMode .artName {
+  display: grid;
+  gap: 5px;
+  font-size: 14px;
+  font-weight: 700;
+}
+.pixelMode .row.paintTools,
+.pixelMode .frameTools {
+  gap: 4px;
+}
+.editor .pixelMode .paintTools button,
+.editor .pixelMode .frameTools button {
+  display: flex;
+  flex-direction: column;
+  width: auto;
+  flex: 1;
+  font-size: 13px;
+  min-width: 44px;
+  gap: 3px;
+  padding: 6px 1px;
+}
+.pixelMode .frameTools span {
+  flex: 1.5;
+  text-align: center;
+  font-size: 14px;
+}
+.editor .pixelMode .frameStrip button {
+  min-width: 44px;
+}
+.editor .pixelMode .artHeader strong {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 710px) {
+  .editor .library:has(.objectActions) h2 {
+    display: none;
+  }
+  .editor .objectActions {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+    margin: 4px 0 6px;
+  }
+  .layout .library .search {
+    margin: 4px 0 6px;
+  }
+  .layout .library .typeList .copies {
+    grid-column: 1 / -1;
+  }
+  .layout .library .typeList .copies button {
+    font-size: 14px;
+  }
+}
+@media (max-width: 360px) {
+  .editor .top button.projectName {
+    display: none;
+  }
+  .editor .objectActions svg {
+    display: none;
+  }
+}

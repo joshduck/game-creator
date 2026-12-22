@@ -235,7 +235,7 @@ function PropertyDialog({
         }}
       >
         <p>
-          Save a value for <strong>{scope.name}</strong>. Use{" "}
+          Give <strong>{scope.name}</strong> a value to remember. Use{" "}
           <code>
             {root}.{name || demo}
           </code>{" "}
@@ -320,7 +320,7 @@ function PropertyDialog({
                 </label>
                 {linked && linked !== current && (
                   <small>
-                    Turning this on moves the rule from {linked} to {name || demo}.
+                    If you turn this on, {name || demo} will change instead of {linked}.
                   </small>
                 )}
               </>

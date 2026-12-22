@@ -90,6 +90,9 @@ function Writer({
     (level.items.some((i) => i.object === object.id && i.screen) ||
       ["Label", "Button"].includes(object.behavior));
   const events = available(object).filter((name) => !(screenOnly && name === "collision"));
+  const example = events.includes("collision")
+    ? "Choose + Event, then on_collision to run code when objects touch."
+    : "Choose + Event, then on_start to set things up.";
   const scan = useMemo(() => inspect(scope.code), [scope.code]);
   const warnings = useMemo(() => check(scan, game, object), [scan, game, object]);
   const [place, prompt] = useState<Slot>();
@@ -201,7 +204,7 @@ function Writer({
         basicSetup,
         indentUnit.of("    "),
         EditorView.lineWrapping,
-        placeholder("Choose + Event to start coding."),
+        placeholder(example),
         python(),
         completion,
         EditorView.contentAttributes.of({
@@ -233,7 +236,7 @@ function Writer({
     });
     ref.current = view;
     return () => view.destroy();
-  }, []);
+  }, [example]);
   useEffect(() => {
     const view = ref.current;
     if (view && view.state.doc.toString() !== scope.code) {

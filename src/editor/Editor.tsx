@@ -241,7 +241,7 @@ export function Editor() {
     if (
       dirty &&
       !confirm(
-        "Your drawing is still a draft. Save artwork in Pixels before exporting or changing games. Open Files anyway?",
+        "Your drawing won’t be in the download yet. Choose Cancel to save it in Pixels first. Open Files anyway?",
       )
     )
       return;
@@ -573,23 +573,28 @@ export function Editor() {
           <FolderOpen size={18} />
           Files
         </button>
-        <button
-          className="soft square"
-          type="button"
-          title="Play from start (Ctrl/⌘ Shift Enter)"
-          aria-label="Play from start"
-          onClick={() => play(game.entry)}
-        >
-          <Clapperboard size={19} />
-        </button>
+        {game.levels.length > 1 && (
+          <button
+            className="soft playStart"
+            type="button"
+            title="Play from start (Ctrl/⌘ Shift Enter)"
+            aria-label="Play from start"
+            onClick={() => play(game.entry)}
+          >
+            <Clapperboard size={19} /> <span>Play from start</span>
+          </button>
+        )}
         <button
           className="playNow"
+          aria-label={view === "Python" ? "Run" : "Play"}
+          aria-description={"Test the current level, " + level.name}
           title="Play level (Ctrl/⌘ Enter)"
           type="button"
           onClick={() => play(lid)}
         >
           <Play size={17} fill="currentColor" />
           {view === "Python" ? "Run" : "Play"}
+          {game.levels.length > 1 && <span>level</span>}
         </button>
       </div>
       {playing && (
@@ -645,7 +650,9 @@ export function Editor() {
                   <label className="search">
                     <Search size={18} />
                     <input
-                      placeholder={"Search " + panel.toLowerCase()}
+                      aria-label="Search objects"
+                      type="search"
+                      placeholder="Search objects"
                       value={query}
                       onChange={(e) => {
                         search(e.target.value);
@@ -723,7 +730,7 @@ export function Editor() {
                   <FilePlus2 size={18} />
                   New level
                 </button>
-                <p>The game starts with level 1.</p>
+                <p>Play from start opens level 1. Move levels up or down to change the order.</p>
                 {game.levels.map((l, index) => (
                   <button
                     type="button"
@@ -867,8 +874,8 @@ export function Editor() {
                 </button>
                 <span>
                   {dirty
-                    ? "Draft · Save to use in Play"
-                    : "Draw one pixel at a time or fill a shape."}
+                    ? "Save your drawing to use it in the game."
+                    : "Pick a colour, then tap or drag to draw."}
                 </span>
                 <button
                   type="button"
@@ -1010,7 +1017,7 @@ export function Editor() {
                   ? "Tap to place " + game.objects[brush]?.name
                   : activeTool === "Select"
                     ? item
-                      ? "Drag to move"
+                      ? "Drag to move or set X and Y"
                       : selected && editingType && def
                         ? "Editing the " + def.name + " type"
                         : panel === "Levels"
@@ -1018,13 +1025,13 @@ export function Editor() {
                           : panel === "Game"
                             ? game.levels.length + (game.levels.length === 1 ? " level" : " levels")
                             : panel === "Map"
-                              ? "Tap a painted tile to pick it up"
-                              : "Choose an object, then tap the level"
+                              ? "Tap a tile to select it"
+                              : "Choose an object, then tap the map"
                     : tool === "Hand"
                       ? "Drag to pan"
                       : tool === "Erase"
                         ? "Tap to remove"
-                        : "Drag to paint " + (tile && tileSettings(game, tile).name)}
+                        : "Tap or drag to paint " + (tile && tileSettings(game, tile).name)}
               </span>
               <div className="zoom">
                 <button
@@ -1172,7 +1179,14 @@ export function Editor() {
                   <div className="typeLink">
                     <strong>{def.name}</strong>
                     <TypeSummary uses={uses} />
-                    <p>{partsOf(def).join(" · ") || (def.code.trim() ? "Python" : "Still")}</p>
+                    <p>
+                      {[...partsOf(def), def.code.trim() && "Python"].filter(Boolean).join(" · ") ||
+                        "Still"}
+                    </p>
+                    <p>
+                      <b>Edit Type</b> changes all copies. <b>Make unique</b> lets{" "}
+                      {copyName(item, def)} have its own code and behaviours.
+                    </p>
                   </div>
                 </Section>
                 <Section title="Position" icon={Move} tone="blue">
@@ -1203,6 +1217,11 @@ export function Editor() {
                       })
                     }
                   />
+                  <p>
+                    {item.screen
+                      ? "Pinned to the screen as the map scrolls."
+                      : "Turn on to stay fixed as the map scrolls."}
+                  </p>
                   {def.behavior === "Player" && !Object.keys(level.ground).length && (
                     <button
                       type="button"
@@ -1242,7 +1261,10 @@ export function Editor() {
                 </Section>
                 {Object.keys(def.props).length > 0 && (
                   <Section title="Properties" icon={Braces} tone="teal">
-                    <p>Changes here only affect {copyName(item, def)}.</p>
+                    <p>
+                      Only {copyName(item, def)} changes.
+                      {Object.keys(item.props).length > 0 && " Reset uses the type’s value again."}
+                    </p>
                     <Properties
                       values={item.props}
                       levels={game.levels}
@@ -1271,6 +1293,10 @@ export function Editor() {
                 />
 
                 <Section title="Default properties" icon={Braces}>
+                  <p>
+                    Each copy starts with these values. Select a numbered copy to give it a
+                    different value.
+                  </p>
                   <Properties
                     levels={game.levels}
                     defaults={def.props}

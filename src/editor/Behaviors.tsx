@@ -49,11 +49,44 @@ export function Behaviors({
     <>
       <Section title="Behaviours" icon={Zap} tone="amber">
         <div className="parts">
+          <select
+            aria-label="Add behavior"
+            value=""
+            onChange={(e) => {
+              if (e.target.value) change(e.target.value as Role | Effect, true);
+            }}
+          >
+            <option value="">＋ Add behaviour</option>
+            <optgroup label="Movement or role · choose one">
+              {roles
+                .filter((x) => x !== role && !(screen && followsPlayer(x)))
+                .map((x) => (
+                  <option key={x} value={x}>
+                    {x} · {info[x]}
+                    {active.length && !acceptsTouch(x) ? " · Replaces " + active.join(" and ") : ""}
+                  </option>
+                ))}
+            </optgroup>
+            {playable && !screen && (
+              <optgroup label="On contact with player · combine effects">
+                {effects
+                  .filter((x) => !active.includes(x))
+                  .map((x) => (
+                    <option key={x} value={x}>
+                      {x} · {info[x]}
+                    </option>
+                  ))}
+              </optgroup>
+            )}
+          </select>
           {!parts.length && !scan.handlers.length && (
-            <p>Stays still. Add a behaviour or write code.</p>
+            <p>Starts still. Choose a behaviour or use Python.</p>
+          )}
+          {playable && !screen && parts.length > 0 && (
+            <p>Choose one movement. Combine effects like Hazard and Stomp.</p>
           )}
           {!screen && !hasPlayer && followsPlayer(role) && (
-            <p>Add a Player or Explorer to this level so I have someone to follow.</p>
+            <p>Place a Player or Explorer in this level for {def.name} to follow.</p>
           )}
           {screen && followsPlayer(role) && (
             <p>Turn off Screen layer on this copy to let it move.</p>
@@ -80,51 +113,24 @@ export function Behaviors({
                   Remove
                 </button>
               </div>
-              {settingsOf(def, part).map((key) => (
-                <Field
-                  key={key}
-                  label={key.replaceAll("_", " ")}
-                  value={def.props[key] as number}
-                  change={(value) =>
-                    edit((g) => {
-                      const d = g.objects[def.id];
-                      if (d && typeof value === "number" && Number.isFinite(value))
-                        d.props[key] = value;
-                    })
-                  }
-                />
-              ))}
+              <div className="partSettings">
+                {settingsOf(def, part).map((key) => (
+                  <Field
+                    key={key}
+                    label={key.replaceAll("_", " ")}
+                    value={def.props[key] as number}
+                    change={(value) =>
+                      edit((g) => {
+                        const d = g.objects[def.id];
+                        if (d && typeof value === "number" && Number.isFinite(value))
+                          d.props[key] = value;
+                      })
+                    }
+                  />
+                ))}
+              </div>
             </div>
           ))}
-          <select
-            aria-label="Add behavior"
-            value=""
-            onChange={(e) => {
-              if (e.target.value) change(e.target.value as Role | Effect, true);
-            }}
-          >
-            <option value="">＋ Add behaviour</option>
-            <optgroup label="Movement or role · pick one">
-              {roles
-                .filter((x) => x !== role && !(screen && followsPlayer(x)))
-                .map((x) => (
-                  <option key={x} value={x}>
-                    {x} · {info[x]}
-                  </option>
-                ))}
-            </optgroup>
-            {playable && !screen && (
-              <optgroup label="On touch · combine any">
-                {effects
-                  .filter((x) => !active.includes(x))
-                  .map((x) => (
-                    <option key={x} value={x}>
-                      {x} · {info[x]}
-                    </option>
-                  ))}
-              </optgroup>
-            )}
-          </select>
         </div>
       </Section>
       <CodeSection scan={scan} open={code} />

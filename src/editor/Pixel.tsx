@@ -206,13 +206,16 @@ export function Pixel({
         />
       </div>
       <div className="palette">
-        <input
-          aria-label={tile ? "Tile name" : "Artwork name"}
-          value={name}
-          maxLength={64}
-          onChange={(e) => rename(e.target.value)}
-        />
-        <div className="row">
+        <label className="artName">
+          {tile ? "Tile name" : "Artwork name"}
+          <input
+            aria-label={tile ? "Tile name" : "Artwork name"}
+            value={name}
+            maxLength={64}
+            onChange={(e) => rename(e.target.value)}
+          />
+        </label>
+        <div className="row paintTools">
           {(
             [
               ["Draw", Pencil],
@@ -229,7 +232,8 @@ export function Pixel({
               aria-label={t}
               onClick={() => choose(t)}
             >
-              <Icon size={19} />
+              <Icon size={18} />
+              {t}
             </button>
           ))}
           <button
@@ -247,7 +251,8 @@ export function Pixel({
               }
             }}
           >
-            <Undo2 size={19} />
+            <Undo2 size={18} />
+            Undo
           </button>
           <button
             type="button"
@@ -264,7 +269,8 @@ export function Pixel({
               }
             }}
           >
-            <Redo2 size={19} />
+            <Redo2 size={18} />
+            Redo
           </button>
         </div>
         <div className="swatches">
@@ -297,7 +303,7 @@ export function Pixel({
           </button>
           <label className="file">
             <Upload size={16} />
-            Image
+            Import image
             <input
               aria-label={tile ? "Import tile" : "Import sprite"}
               type="file"
@@ -328,7 +334,7 @@ export function Pixel({
           </div>
         ) : (
           <>
-            <div className="row">
+            <div className="row frameTools">
               <canvas ref={preview} width={width} height={height} className="flipbook" />
               <span>
                 Frame {index + 1} / {frames.length}
@@ -339,7 +345,8 @@ export function Pixel({
                 className="square soft"
                 onClick={() => apply({ frames: [...frames, page], index: frames.length })}
               >
-                <Plus />
+                <Plus size={16} />
+                Copy
               </button>
               <button
                 type="button"
@@ -353,7 +360,8 @@ export function Pixel({
                   })
                 }
               >
-                <Trash2 size={18} />
+                <Trash2 size={16} />
+                Remove
               </button>
             </div>
             <div className="frameStrip">

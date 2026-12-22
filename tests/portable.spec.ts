@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
-import { strFromU8, unzipSync } from "fflate";
+import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
 
 test("exported game starts offline with its own script and no editor", async ({
   page,
@@ -165,4 +165,30 @@ test("a failed local save can be backed up before switching projects", async ({ 
   const project = JSON.parse(strFromU8(manifest));
   expect(project.name).toBe("My game");
   expect(project.levels[0].items[0].object).toBe("Cat");
+});
+
+test("legacy level music is ignored and omitted on the next export", async ({ page }) => {
+  const b = (name: string) => page.getByRole("button", { name, exact: true });
+  await page.goto("/");
+  const backup = async () => {
+    await b("Files").click();
+    const pending = page.waitForEvent("download");
+    await b("Export project").click();
+    const files = unzipSync(await readFile(await (await pending).path()));
+    if (!files["game.json"]) throw Error("Missing game.json");
+    return { files, game: JSON.parse(strFromU8(files["game.json"])) };
+  };
+  const { files, game } = await backup();
+  game.levels[1].music = true;
+  game.levels[1].props.magic = 7;
+  files["game.json"] = strToU8(JSON.stringify(game));
+  await page.getByLabel("Import project").setInputFiles({
+    name: "legacy.gamestudio",
+    mimeType: "application/zip",
+    buffer: Buffer.from(zipSync(files, { level: 0 })),
+  });
+  await expect(page.locator(".projectName")).toContainText("Cozy Cats copy");
+  const saved = (await backup()).game.levels[1];
+  expect(saved.props.magic).toBe(7);
+  expect(saved).not.toHaveProperty("music");
 });

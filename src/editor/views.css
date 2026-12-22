@@ -437,7 +437,6 @@
   }
   .editor .tools {
     padding: 4px;
-    flex-wrap: wrap;
   }
   .editor .foot span {
     display: none;

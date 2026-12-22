@@ -24,7 +24,7 @@ Read [AGENTS.md](AGENTS.md), [the PR workflow](CONTRIBUTING.md), [product and de
 
 Play starts the selected level. The clapperboard starts the whole game at its configured entry screen. Each run gets a fresh copy of the design. Use the arrow keys or WASD, Space to jump, or hold two on-screen controls together. Stop to return to editing. Select the expand icon for a larger play area.
 
-Choose Files → Cozy Cats for the latest adventure. It includes title and victory screens, three worlds, enemies, pickups, springboards and checkpoints. The synthesized music and sound effects and the pixel art in src/editor/art.ts are original. Existing saves keep their own levels when an updated starter ships.
+Choose Files → Cozy Cats for the latest adventure. It includes title and victory screens, three worlds, enemies, pickups, springboards and checkpoints. The sound effects and pixel art are original. Existing saves keep their own levels when an updated starter ships.
 
 Use the shared behavior selector to switch a cat from Player (platformer) to Explorer (free movement). The first player in a level receives controls. Rock stops movement, while grass, wood and clouds support jumping from below. On a Door or Button choose a named destination or Next level. Use the screen layer for a fixed title or button. Mark the player persistent to carry property values between levels with the same player definition.
 
@@ -52,7 +52,7 @@ Use Category inside Objects to pick a family or search across the library by nam
 
 ## Scroll in every direction
 
-Open Levels and choose Wider +384 or Taller +216, or enter your own Width and Height. Use the hand tool, a two-finger drag at 100% or the scroll bars to travel around the map. The camera follows the player on both axes. The screen layer stays pinned to the viewport. Pause to see the player and camera coordinates. Try climbing Sunset Grove on springs or walking all four directions in Garden Trail.
+Open Levels and select a level on the left. In Level settings on the right, choose Wider +384 or Taller +216, or enter your own Width and Height. A faint grid shows each 16 × 16 tile while editing. Enable Snap to grid to align objects with it. The grid disappears during play. Use the hand tool, a two-finger drag at 100% or the scroll bars to travel around the map. The camera follows the player on both axes. The screen layer stays pinned to the viewport. Pause to see the player and camera coordinates. Try climbing Sunset Grove on springs or walking all four directions in Garden Trail.
 
 Tap an object in the library to see its behaviors before placing it. Add behavior → Patrol makes it walk back and forth. Add Hazard too to hurt the player on contact. Remove just Hazard to keep a friendly moving object. Settings at the top apply to every copy. Select a placed object and choose Make unique to change it independently. Choose Python to see the selected object's events and code. On contact in the type inspector controls collision responses.
 

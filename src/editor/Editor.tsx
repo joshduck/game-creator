@@ -824,118 +824,6 @@ export function Editor() {
                   {index + 1}. {l.name}
                 </button>
               ))}
-              <h4>Level settings</h4>
-              <Field
-                label="Name"
-                value={level.name}
-                change={(v) =>
-                  change((l) => {
-                    l.name = String(v) || "Level";
-                  })
-                }
-              />
-              <Field
-                label="Width"
-                value={level.width}
-                change={(v) =>
-                  change((l) => {
-                    l.width = Math.max(
-                      384,
-                      bound(Number(v), 10000000),
-                      l.items.reduce((x, i) => Math.max(x, i.x), 0),
-                    );
-                  })
-                }
-              />
-              <Field
-                label="Height"
-                value={level.height}
-                change={(v) =>
-                  change((l) => {
-                    l.height = Math.max(
-                      216,
-                      bound(Number(v), 10000000),
-                      l.items.reduce((n, i) => Math.max(n, i.y), 0),
-                    );
-                  })
-                }
-              />
-              <button
-                className="soft wide"
-                type="button"
-                onClick={() =>
-                  change((l) => {
-                    l.width = Math.min(10000000, l.width + 384);
-                  })
-                }
-              >
-                Wider +384
-              </button>
-              <button
-                className="soft wide"
-                type="button"
-                onClick={() =>
-                  change((l) => {
-                    l.height = Math.min(10000000, l.height + 216);
-                  })
-                }
-              >
-                Taller +216
-              </button>
-              <Field
-                label="Music"
-                value={level.music}
-                change={(v) =>
-                  change((l) => {
-                    l.music = Boolean(v);
-                  })
-                }
-              />
-              <Properties
-                defaults={level.props}
-                change={(props) =>
-                  change((l) => {
-                    l.props = props;
-                  })
-                }
-              />
-              <button
-                type="button"
-                className="plain"
-                onClick={() => {
-                  const items = level.items.map((i) => ({ ...i, id: uid() }));
-                  const next = {
-                    ...level,
-                    id: uid(),
-                    name: (level.name + " copy").slice(0, 80),
-                    items,
-                    controller: items[level.items.findIndex((i) => i.id === level.controller)]?.id,
-                  };
-                  edit((g) => {
-                    g.levels.push(next);
-                  });
-                  go(next.id);
-                }}
-              >
-                <Copy size={16} />
-                Copy level
-              </button>
-              <button
-                type="button"
-                className="plain danger"
-                disabled={game.levels.length === 1}
-                onClick={() => {
-                  if (!confirm("Remove this level? You can undo this.")) return;
-                  edit((g) => {
-                    g.levels = g.levels.filter((l) => l.id !== lid);
-                    if (g.entry === lid && g.levels[0]) g.entry = g.levels[0].id;
-                  });
-                  go("");
-                }}
-              >
-                <Trash2 size={16} />
-                Remove
-              </button>
             </>
           )}
         </aside>
@@ -1031,7 +919,7 @@ export function Editor() {
           <div className="tools">
             <button type="button" className="plain levelName" onClick={() => section("Levels")}>
               <Layers3 size={17} />
-              {level.name}
+              <span>{level.name}</span>
               <ChevronDown size={15} />
             </button>
             <div className="grow" />
@@ -1154,7 +1042,9 @@ export function Editor() {
                 : tool === "Select"
                   ? item
                     ? "Drag to move"
-                    : "Choose an object, then tap the level"
+                    : panel === "Levels"
+                      ? level.width + " × " + level.height + " pixels · 16 × 16 grid"
+                      : "Choose an object, then tap the level"
                   : tool === "Hand"
                     ? "Drag to pan"
                     : tool === "Erase"
@@ -1190,6 +1080,114 @@ export function Editor() {
             </div>
           </div>
         </main>
+        {view === "Canvas" && panel === "Levels" && !def && (
+          <aside className="inspector levelSettings" aria-label="Level settings" key={lid}>
+            <h2>Level settings</h2>
+            <Field
+              label="Name"
+              value={level.name}
+              change={(v) =>
+                change((l) => {
+                  l.name = String(v) || "Level";
+                })
+              }
+            />
+            <Field
+              label="Width"
+              value={level.width}
+              change={(v) =>
+                change((l) => {
+                  l.width = Math.max(
+                    384,
+                    bound(Number(v), 10000000),
+                    l.items.reduce((x, i) => Math.max(x, i.x), 0),
+                  );
+                })
+              }
+            />
+            <Field
+              label="Height"
+              value={level.height}
+              change={(v) =>
+                change((l) => {
+                  l.height = Math.max(
+                    216,
+                    bound(Number(v), 10000000),
+                    l.items.reduce((n, i) => Math.max(n, i.y), 0),
+                  );
+                })
+              }
+            />
+            <button
+              className="soft wide"
+              type="button"
+              onClick={() =>
+                change((l) => {
+                  l.width = Math.min(10000000, l.width + 384);
+                })
+              }
+            >
+              Wider +384
+            </button>
+            <button
+              className="soft wide"
+              type="button"
+              onClick={() =>
+                change((l) => {
+                  l.height = Math.min(10000000, l.height + 216);
+                })
+              }
+            >
+              Taller +216
+            </button>
+            <h4>Level properties</h4>
+            <Properties
+              defaults={level.props}
+              change={(props) =>
+                change((l) => {
+                  l.props = props;
+                })
+              }
+            />
+            <button
+              type="button"
+              className="plain wide"
+              onClick={() => {
+                const items = level.items.map((i) => ({ ...i, id: uid() }));
+                const next = {
+                  ...level,
+                  id: uid(),
+                  name: (level.name + " copy").slice(0, 80),
+                  items,
+                  controller: items[level.items.findIndex((i) => i.id === level.controller)]?.id,
+                };
+                edit((g) => {
+                  g.levels.push(next);
+                });
+                go(next.id);
+              }}
+            >
+              <Copy size={16} />
+              Copy level
+            </button>
+            <button
+              type="button"
+              className="plain danger wide"
+              disabled={game.levels.length === 1}
+              onClick={() => {
+                if (!confirm("Remove this level? You can undo this.")) return;
+                edit((g) => {
+                  g.levels = g.levels.filter((l) => l.id !== lid);
+                  if (g.entry === lid && g.levels[0]) g.entry = g.levels[0].id;
+                });
+                go("");
+              }}
+            >
+              <Trash2 size={16} />
+              Remove
+            </button>
+          </aside>
+        )}
         {view === "Canvas" && def && (
           <aside className="inspector" key={item?.id ?? def.id}>
             <div className="row">

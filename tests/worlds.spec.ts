@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Locator, test } from "@playwright/test";
 
 test("extend a blank map in both directions, paint below row 16 and save", async ({
   page,
@@ -86,4 +86,44 @@ test("Garden Trail scrolls down and returns to the start", async ({ page }) => {
     expect(paused).toMatch(/"camera":[^}]*"y": 0/);
   }).toPass({ timeout: 12000, intervals: [600] });
   await page.keyboard.up("ArrowUp");
+});
+
+test("level settings follow the level on the right, with an edit-only grid", async ({ page }) => {
+  const b = (name: string) => page.getByRole("button", { name, exact: true });
+  await page.goto("/");
+  await b("Levels").click();
+  const settings = page.getByRole("complementary", { name: "Level settings" });
+  await expect(page.locator(".library")).not.toContainText("Level settings");
+  await expect(settings).not.toContainText("Music");
+  await b("2. Sunset Grove").click();
+  const name = settings.getByLabel("Name", { exact: true });
+  await expect(name).toHaveValue("Sunset Grove");
+  await b("New level").click();
+  await name.fill("Deep space");
+  await name.press("Enter");
+  await expect(page.locator(".library .levelTab[aria-pressed=true]")).toContainText("Deep space");
+  const edit = page.locator("[data-stage]");
+  const positions = await Promise.all([edit.boundingBox(), settings.boundingBox()]);
+  const [canvas, panel] = positions;
+  if (!canvas || !panel) throw Error("Canvas or inspector missing");
+  expect(panel.x).toBeGreaterThanOrEqual(canvas.x + canvas.width);
+  // Sample two neighbouring tiles of clear sky, above the scenery.
+  const pixels = (locator: Locator) =>
+    locator.evaluate((c: HTMLCanvasElement) => {
+      const g = c.getContext("2d");
+      if (!g) throw Error("No canvas context");
+      const rgb = (x: number, y: number) => g.getImageData(x, y, 1, 1).data.slice(0, 3).join(",");
+      return [rgb(64, 5), rgb(65, 5), rgb(80, 5), rgb(65, 16), rgb(65, 17)];
+    });
+  await expect(b("Snap to grid")).toHaveAttribute("aria-pressed", "false");
+  const [edge, inside, nextEdge, row, nextRow] = await pixels(edit);
+  expect(edge).not.toEqual(inside);
+  expect(edge).toEqual(nextEdge);
+  expect(row).not.toEqual(nextRow);
+  await b("Snap to grid").click();
+  await expect.poll(async () => (await pixels(edit))[0]).not.toEqual(edge);
+  await b("Play").click();
+  await expect
+    .poll(() => pixels(page.getByLabel("Game preview")))
+    .toEqual([inside, inside, inside, nextRow, nextRow]);
 });

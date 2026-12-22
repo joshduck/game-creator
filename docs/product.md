@@ -28,7 +28,7 @@ Give Python its own roomy view above the software keyboard. Provide a symbol and
 | 3. Game building         | Configure terrain, cameras, enemies and collectibles without code                                       |
 | 4. Python                | Change the rules using properties, events, messages, examples and friendly errors                       |
 | 5. Complete games        | Link multiple levels, HUD, title and win screens with reusable objects                                  |
-| 6. Cozy Cats             | Ship an original cozy pixel-art adventure with three levels, backgrounds, animations, effects and music |
+| 6. Cozy Cats             | Ship an original cozy pixel-art adventure with three levels, backgrounds, animations and sound effects  |
 | 7. Resilience            | Verify offline install, backups, migrations, recovery and standalone export                             |
 | 8. Later                 | Pixel editor, other genres, optional cloud sync and potential native iOS host                           |
 

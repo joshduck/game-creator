@@ -131,7 +131,7 @@
   max-width: 26vw;
 }
 .projectName b,
-.levelName {
+.levelName span {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -283,6 +283,32 @@
 .portrait canvas.thumb {
   height: 62px;
 }
+.levelSettings h2 {
+  margin: 4px 0 14px;
+}
+.levelSettings .field:has(input[type="text"]) {
+  flex-wrap: wrap;
+  margin-bottom: 6px;
+}
+.levelSettings .field input[type="text"] {
+  width: 100%;
+}
+.levelSettings .newprop {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6px;
+}
+.levelSettings .newprop input {
+  grid-column: 1 / -1;
+  width: 100%;
+}
+.levelSettings .newprop select {
+  width: 100%;
+  padding: 0 8px;
+}
+.levelSettings button.soft.wide {
+  margin-top: 6px;
+}
 .editor .levelTab {
   background: white;
   justify-content: start;
@@ -337,6 +363,7 @@
   flex: 1;
 }
 .workspace {
+  container-type: inline-size;
   display: flex;
   flex-direction: column;
   min-width: 0;
@@ -355,7 +382,24 @@
   font-size: 15px;
   padding: 0 8px;
   max-width: 46%;
+  min-width: 0;
   flex-shrink: 1;
+}
+.levelName svg {
+  flex-shrink: 0;
+}
+@container (max-width: 415px) {
+  .editor .tools {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .editor .tools .grow {
+    display: none;
+  }
+  .editor .levelName {
+    max-width: 100%;
+    width: 100%;
+  }
 }
 .board {
   flex: 1;

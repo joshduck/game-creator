@@ -1,5 +1,6 @@
 import { type PointerEvent, useEffect, useRef, useState } from "react";
 import { dimensions, paintItem, scenery, terrain } from "./art";
+import { presets } from "./landscape";
 import { cell, decodeCell, type Game, type Item, type Level, type Tile } from "./model";
 
 export type Tool = "Select" | "Hand" | "Erase" | Tile;
@@ -77,6 +78,14 @@ export function Canvas({
       else delete ground[key];
     }
     terrain(g, { ...level, ground }, cam, top);
+    // Anchor the editing grid to the terrain. Paint objects last to keep their pixels clear.
+    g.save();
+    const sky = (level.backdrop ?? presets[level.theme]).sky;
+    g.fillStyle = ["Orbit", "Night", "Storm"].includes(sky) ? "#edeaff" : "#281747";
+    g.globalAlpha = grid ? 0.21 : 0.095;
+    for (let y = -(top % 16); y < 216; y += 16) g.fillRect(0, y, 384, 1);
+    for (let x = -(cam % 16); x < 384; x += 16) g.fillRect(x, 0, 1, 216);
+    g.restore();
     for (const item of level.items) {
       const def = game.objects[item.object];
       if (def)
@@ -90,11 +99,6 @@ export function Canvas({
           false,
           top,
         );
-    }
-    if (grid) {
-      g.fillStyle = "#40255235";
-      for (let y = -(top % 16); y < 216; y += 16) g.fillRect(0, y, 384, 0.6);
-      for (let x = -(cam % 16); x < 384; x += 16) g.fillRect(x, 0, 0.6, 216);
     }
   }, [level, move, game, selected, grid, cam, top, stroke]);
   function hit(x: number, y: number) {

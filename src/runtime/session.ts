@@ -431,7 +431,6 @@ export class Session {
       }
       this.relocate(m.item, m.item.x + m.vx / 60, m.item.y + m.vy / 60);
     }
-    if (this.time % 24 === 0 && this.level.music) this.sound.play("music", this.time);
     if (this.immunity > 0) this.immunity--;
     const p = this.player;
     const direction = (a: Controls, b: Controls) =>

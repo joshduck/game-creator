@@ -108,7 +108,6 @@ const level = scope.extend({
   height: z.int().min(216).max(10000000).default(216),
   items: z.array(placement),
   ground: z.record(z.string().regex(/^\d+$/), z.enum(tiles)),
-  music: z.boolean(),
 });
 const counter = z.object({
   property: id,
@@ -167,7 +166,6 @@ export function emptyLevel(name: string): Level {
     height: 216,
     items: [],
     ground: {},
-    music: false,
   };
 }
 // Display numbers are local to a level. Script names and permanent IDs never change.
@@ -297,7 +295,6 @@ export function fresh(starter: boolean): Game {
     third.theme = "Twilight";
     second.height = 432;
     second.width = 768;
-    second.music = true;
     second.items.push(createItem("Cat", 40, 384), createItem("Door", 737, 144));
     // Six terraces. Springs carry the player up even with just Right held.
     for (let n = 0; n < 6; n++) {
@@ -322,7 +319,6 @@ export function fresh(starter: boolean): Game {
     }
     {
       const l = third;
-      l.music = true;
       l.width = 1152;
       for (let i = 0; i < l.width / 16; i++) {
         if (i % 24 === 17) continue;

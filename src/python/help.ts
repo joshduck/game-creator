@@ -1,16 +1,6 @@
 import type { Completion } from "@codemirror/autocomplete";
 import { behaviorDefaults, effectsOf, roleOf } from "../editor/behaviors";
-import {
-  type Behavior,
-  type Definition,
-  type Effect,
-  effects,
-  type Game,
-  type Level,
-  type Props,
-  type Scope,
-} from "../editor/model";
-import { inspect } from "./inspect";
+import type { Behavior, Definition, Effect, Game, Level, Props, Scope } from "../editor/model";
 import { type Trigger, triggers } from "./triggers";
 
 export { type Trigger, triggers };
@@ -40,26 +30,6 @@ export function eventCode(name: Trigger) {
   };
   return "def on_" + name + "(" + args + "):\n    " + (examples[name] ?? "pass");
 }
-export function contactCode(d: Definition, game: Game) {
-  const action = d.contact ?? "Auto";
-  const parts =
-    action === "Hurt"
-      ? ["Hazard"]
-      : action === "Bounce"
-        ? ["Bounce"]
-        : action === "Ignore"
-          ? []
-          : effectsOf(d);
-  const reward = game.rules.reward?.property;
-  const effect =
-    action === "Reward" && reward
-      ? "game." + reward + " += " + (d.reward ?? 5) + '\n        play_sound("collect")'
-      : parts.length
-        ? "self.run_behavior(" + parts.map((p) => JSON.stringify(p)).join(", ") + ")"
-        : 'log("Touched", other.name)';
-  if (["Player", "Explorer"].includes(d.behavior)) return eventCode("collision");
-  return "def on_collision(other):\n    if other is player:\n        " + effect;
-}
 export function activePlayer(game: Game, level: Level) {
   const candidate = level.items.find((i) => i.id === level.controller && !i.screen);
   const hero = (d?: Definition) => d && (d.behavior === "Player" || d.behavior === "Explorer");
@@ -80,18 +50,10 @@ const common: Method[] = [
   ["show_message", 'show_message("Ready!")', "Show text for 3 seconds while play continues."],
 ];
 const actor: Method[] = [
-  ["has_behavior", 'has_behavior("Hazard")', "True if this copy has that behavior."],
   ["touching", 'touching("Door")', "Check contact between the player and this name."],
 ];
 const moving: Method[] = [
   ["destroy", "destroy()", "Remove this copy until the level restarts."],
-  ["add_behavior", 'add_behavior("Patrol")', "Attach Patrol or a touch behavior to this copy."],
-  ["remove_behavior", 'remove_behavior("Hazard")', "Turn off one behavior on this copy."],
-  [
-    "run_behavior",
-    'run_behavior("Bounce")',
-    "Run Bounce, Stomp, Hazard, Collect, Checkpoint or Exit now.",
-  ],
   ["fly", "fly(120, 0, 3)", "Move in pixels per second, then disappear after 3 seconds."],
 ];
 const helpers: Method[] = [
@@ -102,12 +64,9 @@ const helpers: Method[] = [
 export type Member = Completion & { origin?: string };
 type Part = Behavior | Effect;
 function membersOf(d: Definition) {
-  const parts = new Map<Part, boolean>();
   const props: Props = { ...d.props };
   const origins = new Map<string, string>();
-  const note = (part: Part, maybe = false) => (maybe ? "If " : "From ") + part;
-  function include(part: Part, maybe: boolean, settings: { name: string; value: number }[] = []) {
-    parts.set(part, maybe);
+  function include(part: Part) {
     const fields = behaviorDefaults[part] ?? {};
     const extra =
       part === "Collect"
@@ -119,28 +78,14 @@ function membersOf(d: Definition) {
             : [];
     for (const key of [...Object.keys(fields), ...extra]) {
       if (key === "points" && props.healing !== undefined) continue;
-      if (key in props || fields[key] !== undefined) origins.set(key, note(part, maybe));
+      if (key in props || fields[key] !== undefined) origins.set(key, "From " + part);
       const value = fields[key];
       if (value !== undefined) props[key] ??= value;
     }
-    for (const setting of settings)
-      if (Object.hasOwn(fields, setting.name)) props[setting.name] = setting.value;
   }
-  include(roleOf(d), false);
-  for (const part of effectsOf(d)) include(part, false);
-  if (d.code.includes("_behavior")) {
-    for (const r of inspect(d.code).rules) {
-      if (!r.part || (r.part !== "Patrol" && !effects.includes(r.part as Effect))) continue;
-      const part = r.part as Part;
-      const maybe = r.conditional || r.event !== "on_start";
-      if (r.verb === "Add") include(part, maybe && parts.get(part) !== false, r.settings);
-      if (r.verb === "Remove" && parts.has(part)) {
-        if (maybe) include(part, true);
-        else parts.delete(part);
-      }
-    }
-  }
-  return { props, origins, parts };
+  include(roleOf(d));
+  for (const part of effectsOf(d)) include(part);
+  return { props, origins };
 }
 function method([label, apply, detail]: Method, origin?: string): Member {
   return { label, apply, type: "function", detail, origin, info: apply + " — " + detail };
@@ -215,7 +160,7 @@ export function suggestions(
   }
   if (!targets.length) return [];
   const result = new Map<string, Member>();
-  // Parse each candidate once. A collision can involve settings added by startup code.
+  // A collision can involve several types that share a property name.
   const candidates = targets.map((obj) => {
     const d = game.objects[obj.id];
     return { obj, d, memberSet: d && membersOf(d) };
@@ -269,8 +214,8 @@ export function suggestions(
         "jump",
         method(["jump", "jump(400)", "Launch a platform player upwards."], "From Player"),
       );
-    if (memberSet?.parts.has("Patrol")) {
-      const origin = memberSet.parts.get("Patrol") ? "If Patrol" : "From Patrol";
+    if (d && roleOf(d) === "Patrol") {
+      const origin = "From Patrol";
       result.set(
         "pause_patrol",
         method(["pause_patrol", "pause_patrol()", "Stop walking until resume_patrol()."], origin),

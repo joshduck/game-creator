@@ -1,5 +1,5 @@
-import { info, roles } from "../editor/behaviors";
-import { effects, type Game } from "../editor/model";
+import { info } from "../editor/behaviors";
+import type { Game } from "../editor/model";
 
 type Option = { id?: string; name: string; hint: string };
 export type Menu = { kind: string; options: Option[]; strict: boolean };
@@ -11,7 +11,7 @@ const sounds = [
   ["music", "A soft note"],
 ] as const;
 export function choices(method: string, index: number, game: Game): Menu | undefined {
-  if (index !== 0 && method !== "run_behavior") return;
+  if (index !== 0) return;
   switch (method) {
     case "play_sound":
       return {
@@ -57,21 +57,5 @@ export function choices(method: string, index: number, game: Game): Menu | undef
           }),
         ),
       };
-    case "add_behavior":
-    case "remove_behavior":
-    case "run_behavior":
-    case "has_behavior": {
-      const allowed =
-        method === "has_behavior"
-          ? [...roles, ...effects]
-          : method === "run_behavior"
-            ? effects
-            : ["Patrol" as const, ...effects];
-      return {
-        kind: "behavior",
-        strict: true,
-        options: allowed.map((name) => ({ name, hint: info[name] })),
-      };
-    }
   }
 }

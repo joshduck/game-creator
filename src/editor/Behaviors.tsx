@@ -1,7 +1,16 @@
 import { X, Zap } from "lucide-react";
 import { useMemo } from "react";
 import { inspect } from "../python/inspect";
-import { effectsOf, info, type Role, roleOf, roles, togglePart } from "./behaviors";
+import {
+  effectsOf,
+  info,
+  partsOf,
+  type Role,
+  roleOf,
+  roles,
+  settingsOf,
+  togglePart,
+} from "./behaviors";
 import { CodeSection, Section } from "./Inspector";
 import { type Contact, type Definition, type Effect, effects, type Game } from "./model";
 import { Field } from "./ui";
@@ -24,7 +33,7 @@ export function Behaviors({
   const role = roleOf(def);
   const active = effectsOf(def);
   const playable = role === "Still" || role === "Patrol";
-  const parts = [...(role === "Still" ? [] : [role]), ...active];
+  const parts = partsOf(def);
   function change(part: Role | Effect, add: boolean) {
     edit((g) => {
       const d = g.objects[def.id];
@@ -37,23 +46,39 @@ export function Behaviors({
     <>
       <Section title="Behaviours" icon={Zap} tone="amber">
         <div className="parts">
-          {!parts.length && !scan.rules.length && !scan.handlers.length && (
-            <p>Stays still. Add a behavior or write code.</p>
+          {!parts.length && !scan.handlers.length && (
+            <p>Stays still. Add a behaviour or write code.</p>
           )}
           {parts.map((part) => (
-            <div key={part} className="part">
-              <div>
-                <strong>{part}</strong>
-                <small>{info[part]}</small>
+            <div key={part} className="behaviorCard">
+              <div className="part">
+                <div>
+                  <strong>{part}</strong>
+                  <small>{info[part]}</small>
+                </div>
+                <button
+                  type="button"
+                  className="plain square"
+                  aria-label={"Remove " + part}
+                  onClick={() => change(part, false)}
+                >
+                  <X size={16} />
+                </button>
               </div>
-              <button
-                type="button"
-                className="plain square"
-                aria-label={"Remove " + part}
-                onClick={() => change(part, false)}
-              >
-                <X size={16} />
-              </button>
+              {settingsOf(def, part).map((key) => (
+                <Field
+                  key={key}
+                  label={key.replaceAll("_", " ")}
+                  value={def.props[key] as number}
+                  change={(value) =>
+                    edit((g) => {
+                      const d = g.objects[def.id];
+                      if (d && typeof value === "number" && Number.isFinite(value))
+                        d.props[key] = value;
+                    })
+                  }
+                />
+              ))}
             </div>
           ))}
           <select
@@ -63,7 +88,7 @@ export function Behaviors({
               if (e.target.value) change(e.target.value as Role | Effect, true);
             }}
           >
-            <option value="">＋ Add behavior</option>
+            <option value="">＋ Add behaviour</option>
             <optgroup label="Movement or role · pick one">
               {roles
                 .filter((x) => x !== role)
@@ -100,7 +125,11 @@ export function Behaviors({
                     });
                   }}
                 >
-                  <option value="Auto">Use behaviours</option>
+                  <option value="Auto">
+                    {scan.handlers.some((h) => h.name === "collision")
+                      ? "Behaviours + Python"
+                      : "Use behaviours"}
+                  </option>
                   <option value="Script">Python only</option>
                   <option value="Ignore">Do nothing</option>
                   {def.contact === "Hurt" && <option value="Hurt">Hazard</option>}
@@ -122,41 +151,6 @@ export function Behaviors({
                   }
                 />
               )}
-            </div>
-          )}
-          {scan.rules.length > 0 && (
-            <div className="scriptParts">
-              <h4>From Python</h4>
-              <p>These numbers edit the script.</p>
-              {scan.rules.map((rule) => (
-                <div className="scriptPart" key={rule.key}>
-                  <button type="button" className="plain" onClick={() => code(rule.line)}>
-                    <strong>
-                      {rule.conditional ? "May " + rule.verb.toLowerCase() : rule.verb + "s"}{" "}
-                      {rule.part ?? "a behavior"}
-                    </strong>
-                    <small>
-                      {rule.event} · line {rule.line}
-                    </small>
-                  </button>
-                  {rule.settings.map((setting) => (
-                    <Field
-                      key={setting.from}
-                      label={setting.name}
-                      value={setting.value}
-                      change={(value) => {
-                        if (typeof value !== "number" || !Number.isFinite(value)) return;
-                        edit((g) => {
-                          const obj = g.objects[def.id];
-                          if (!obj || obj.code !== def.code) return;
-                          obj.code =
-                            obj.code.slice(0, setting.from) + value + obj.code.slice(setting.to);
-                        });
-                      }}
-                    />
-                  ))}
-                </div>
-              ))}
             </div>
           )}
         </div>

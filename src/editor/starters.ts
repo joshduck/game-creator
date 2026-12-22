@@ -259,15 +259,7 @@ def on_collision(other):
         other.destroy()
         self.destroy()`,
   );
-  actor(
-    "SecurityBot",
-    "Still",
-    {},
-    `def on_start():
-    self.add_behavior("Patrol", speed=26, range=23)
-    self.add_behavior("Hazard")
-    self.add_behavior("Stomp")`,
-  );
+  actor("SecurityBot", "Patrol", { speed: 26, range: 23 }).effects = ["Hazard", "Stomp"];
   actor(
     "PowerCell",
     "Still",
@@ -278,14 +270,7 @@ def on_collision(other):
         play_sound("collect")
         self.destroy()`,
   );
-  actor(
-    "BouncingPad",
-    "Bounce",
-    { power: 390 },
-    `def on_collision(other):
-    if other is player:
-        self.run_behavior("Bounce")`,
-  ).contact = "Script";
+  actor("BouncingPad", "Bounce", { power: 390 });
   actor(
     "RuneGate",
     "Still",

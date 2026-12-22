@@ -8,7 +8,7 @@ import { python } from "@codemirror/lang-python";
 import { indentUnit, syntaxTree } from "@codemirror/language";
 import { placeholder } from "@codemirror/view";
 import { basicSetup, EditorView } from "codemirror";
-import { Check, ChevronRight, CircleAlert, Lightbulb, Plus } from "lucide-react";
+import { Check, CircleAlert, Lightbulb, Plus } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { effectsOf, roleOf } from "../editor/behaviors";
 import type { Game, Level, Scope } from "../editor/model";
@@ -16,7 +16,6 @@ import type { Edit } from "../editor/useProject";
 import { CodeSearch, type Destination } from "./CodeSearch";
 import {
   available,
-  contactCode,
   controls,
   eventCode,
   type Member,
@@ -49,7 +48,7 @@ function withPicker(option: Completion): Completion {
   const insert = option.apply;
   if (
     typeof insert !== "string" ||
-    !/^(play_sound|load_level|spawn|touching|is_pressed|\w+_behavior)\("/.test(insert)
+    !/^(play_sound|load_level|spawn|touching|is_pressed)\("/.test(insert)
   )
     return option;
   return {
@@ -102,10 +101,9 @@ const recipes = [
     hint: "Pick a different sound for your jump.",
   },
   {
-    name: "A safe moving object",
-    needs: "mobile",
-    text: 'def on_start():\n    self.add_behavior("Patrol", speed=28, range=40)',
-    hint: "Try on a Still object. Change range to move farther.",
+    name: "Show a message",
+    text: 'def on_start():\n    game.show_message("Ready!")',
+    hint: "Show a short message while the game keeps going.",
   },
   {
     name: "Press Z to fire",
@@ -131,6 +129,7 @@ function Writer({
   level,
   save,
   edit,
+  settings,
   line,
   open,
   match,
@@ -140,8 +139,9 @@ function Writer({
   scope: Scope;
   game: Game;
   level: Level;
-  save: (v: string, convert: boolean) => void;
+  save: (v: string) => void;
   edit: Edit;
+  settings: () => void;
   line: number;
 }) {
   const object = game.objects[scope.id];
@@ -177,7 +177,6 @@ function Writer({
       ? "self is " + scope.name + ". other is what touched it. Try changing the number."
       : "Pick an event or recipe to add real Python. Tap Run to test.",
   );
-  const converting = useRef(false);
   const initial = useRef({ scope, game, level, save });
   useEffect(() => {
     initial.current = { scope, game, level, save };
@@ -253,7 +252,7 @@ function Writer({
             const source = update.state.doc.toString();
             point(update.state.selection.main.head);
             if (update.docChanged && source !== initial.current.scope.code)
-              initial.current.save(source, converting.current);
+              initial.current.save(source);
             prompt(
               slot(
                 syntaxTree(update.state),
@@ -336,7 +335,7 @@ function Writer({
     const cursor = view.state.selection.main;
     const doc = view.state.doc;
     const before = doc.sliceString(0, cursor.from);
-    const statement = method && !/^(is_pressed|\w+\.(has_behavior|touching))\(/.test(text);
+    const statement = method && !/^(is_pressed|\w+\.touching)\(/.test(text);
     const code = statement ? text : "log(" + text + ")";
     if (text.startsWith("other.") && !/def on_(collect|collision)\(other\)/.test(before)) {
       add("def on_collision(other):\n    " + code);
@@ -370,10 +369,7 @@ function Writer({
       return;
     }
     setTip(triggers[name][1]);
-    converting.current =
-      name === "collision" && !!object && !["Player", "Explorer"].includes(object.behavior);
-    add(name === "collision" && object ? contactCode(object, game) : eventCode(name));
-    converting.current = false;
+    add(eventCode(name));
   }
   const defined = new Set(scan.handlers.map((h) => h.name));
   const parts = object ? [roleOf(object), ...effectsOf(object)].filter((x) => x !== "Still") : [];
@@ -445,26 +441,12 @@ function Writer({
       </div>
       <div className="workshop">
         <div className="notebook">
-          {(parts.length > 0 || scan.rules.length > 0) && (
+          {object && (
             <div className="ownerTitle">
               {parts.length > 0 && <span>{parts.join(" + ")}</span>}
-              {scan.rules.slice(0, 4).map((rule) => (
-                <button
-                  className="ruleChip"
-                  type="button"
-                  key={rule.key}
-                  onClick={() =>
-                    reveal(rule.from, "Python · " + rule.event + " · line " + rule.line)
-                  }
-                >
-                  {rule.part ?? "Behavior"} · line {rule.line}
-                </button>
-              ))}
-              {object && effectsOf(object).length > 0 && !defined.has("collision") && (
-                <button type="button" className="soft" onClick={() => addEvent("collision")}>
-                  Edit touch in Python
-                </button>
-              )}
+              <button type="button" className="soft" onClick={settings}>
+                Edit behaviours
+              </button>
             </div>
           )}
           <div className="source" ref={el} />
@@ -552,20 +534,6 @@ function Writer({
                   <small>{w.message}</small>
                 </button>
               ))}
-              {object && warnings.some((w) => w.touch) && (
-                <button
-                  type="button"
-                  className="wide"
-                  onClick={() =>
-                    edit((g) => {
-                      const d = g.objects[object.id];
-                      if (d) d.contact = "Script";
-                    })
-                  }
-                >
-                  Use Python only
-                </button>
-              )}
               <h4>My events · {scan.handlers.length}</h4>
               {!scan.handlers.length && <p>Choose an event below to write your first rule.</p>}
               {scan.handlers.map((h) => {
@@ -614,23 +582,6 @@ function Writer({
                     <small>{triggers[name][1]}</small>
                   </button>
                 ))}
-              {scan.rules.length > 0 && <h4>Behavior calls</h4>}
-              {scan.rules.map((r) => (
-                <button
-                  key={r.key}
-                  className="lesson"
-                  type="button"
-                  onClick={() => reveal(r.from, "Called from " + r.event)}
-                >
-                  <strong>
-                    {r.verb} {r.part ?? "a behavior"}
-                    <ChevronRight size={14} />
-                  </strong>
-                  <small>
-                    {r.event} · line {r.line}
-                  </small>
-                </button>
-              ))}
               <p>{controls}</p>
             </>
           ) : (
@@ -743,6 +694,7 @@ export function Code({
   target,
   line,
   edit,
+  settings,
   instance,
   navigate,
 }: {
@@ -752,6 +704,7 @@ export function Code({
   target: string;
   line: number;
   edit: Edit;
+  settings: () => void;
   instance?: string;
 }) {
   const [match, focus] = useState<Destination>();
@@ -787,11 +740,10 @@ export function Code({
         level={level}
         scope={scope}
         edit={edit}
-        save={(value, convert) =>
+        settings={settings}
+        save={(value) =>
           edit((g) => {
             const s = g.objects[scope.id] ?? g.levels.find((l) => l.id === scope.id) ?? g;
-            const d = g.objects[scope.id];
-            if (convert && d) d.contact = "Script";
             s.code = value.slice(0, 100000);
           })
         }

@@ -1,6 +1,6 @@
 import wasm from "../../target/wasm32-unknown-unknown/release/studio_engine.wasm?url";
 import { dimensions, paintItem, scenery, terrain } from "../editor/art";
-import { effectsOf, roleOf, togglePart } from "../editor/behaviors";
+import { effectsOf, info, partsOf, roleOf, settingsOf, togglePart } from "../editor/behaviors";
 import {
   copyName,
   type Definition,
@@ -54,15 +54,8 @@ export type LogEntry = {
   object?: string;
   detail?: string;
 };
-const meaning: Record<Effect | "Patrol", string> = {
-  Patrol: "Walk back and forth",
-  Hazard: "Hurt the player on touch",
-  Stomp: "The player can jump on top to defeat it",
-  Collect: "Pick up and disappear",
-  Bounce: "Bounce the player up",
-  Exit: "Go to the next level",
-  Checkpoint: "Save a place to restart",
-};
+// Reserve most of the 200-entry history for the player's actions.
+const setupLogLimit = 50;
 export class Session {
   scripts?: Bridge;
   trace: LogEntry[] = [];
@@ -170,7 +163,7 @@ export class Session {
       this.name(item) + (enabled ? " added behaviour " : " removed behaviour ") + part,
       item,
       enabled
-        ? [meaning[part as Effect | "Patrol"], settings].filter(Boolean).join(" · ")
+        ? [info[part as Effect | "Patrol"], settings].filter(Boolean).join(" · ")
         : "This behaviour is off now",
     );
   }
@@ -266,11 +259,23 @@ export class Session {
         !i.screen &&
         ["Player", "Explorer"].includes(this.game.objects[i.object]?.behavior ?? ""),
     );
+    let setupEntries = 0;
     for (const actor of this.level.items) {
       const def = this.game.objects[actor.object];
       if (!def) continue;
       actor.props = { ...def.props, ...actor.props, ...this.carried.get(actor.object) };
       this.index(actor);
+      if (setupEntries < setupLogLimit) {
+        for (const part of partsOf(def)) {
+          const values = settingsOf(def, part).map((key) => key + " " + actor.props[key]);
+          this.log(
+            this.name(actor) + " added behaviour " + part,
+            actor,
+            [info[part], values.join(", ")].filter(Boolean).join(" · "),
+          );
+          if (++setupEntries === setupLogLimit) break;
+        }
+      }
       if (
         !this.player &&
         !actor.screen &&

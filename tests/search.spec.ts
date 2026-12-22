@@ -24,7 +24,7 @@ test("code search navigates to game, levels, classes, copies, and custom functio
   await result("pause_patrol").click();
   await expect(page.locator(".codeBar")).toContainText("Security Bot 2");
   await expect(page.locator(".highlight")).toContainText("self.pause_patrol()");
-  await expect(script).toContainText('add_behavior("Patrol"');
+  await expect(page.locator(".ownerTitle")).toContainText("Patrol");
   await search.fill("Power Cell on_collision");
   await result("Object · Power Cell").click();
   await expect(page.locator(".cm-activeLine")).toContainText("on_collision");
@@ -41,7 +41,7 @@ test("code search navigates to game, levels, classes, copies, and custom functio
 });
 
 test("Tools and suggestions identify behaviour fields in settings and Python", async ({ page }) => {
-  const { button, script, replace } = controls(page);
+  const { button, script } = controls(page);
   await page.goto("/?starter=outpost");
   await button("Security Bot").click();
   await button("Python").click();
@@ -57,8 +57,12 @@ test("Tools and suggestions identify behaviour fields in settings and Python", a
   await expect(list).toContainText("From Patrol");
   await list.locator("li").first().click();
   await expect(script).toContainText("self.pause_patrol()");
-  await replace("def on_tap():\n    self.add_behavior('Patrol')");
-  await expect(member("self.pause_patrol")).toContainText("If Patrol");
+  await expect(page.locator(".reference")).not.toContainText("_behavior(");
+  await button("Edit behaviours").click();
+  await button("Remove Patrol").click();
+  await button("Python").click();
+  await button("Show tools").click();
+  await expect(member("self.pause_patrol")).toHaveCount(0);
   await button("Power Cell").click();
   await button("Show tools").click();
   await expect(member("self.pause_patrol")).toHaveCount(0);
@@ -79,7 +83,6 @@ test("a new Patrol supplies speed immediately and can pause and resume", async (
   await button("Security Bot").click();
   await button("Python").click();
   await replace(`def on_start():
-    self.add_behavior("Patrol")
     self.speed += 10
     self.pause_patrol()
     self.after(0.3, "walk")
@@ -95,10 +98,10 @@ def on_walk():
   const log = page.locator(".runLog");
   await expect(log).toContainText("Security Bot 1 paused Patrol");
   await expect(log).toContainText("Security Bot 1 resumed Patrol");
-  await expect(log).toContainText("walking 38");
+  await expect(log).toContainText("walking 36");
 });
 
-test("collision suggestions include owners and origins from Python and configured behaviours", async ({
+test("collision suggestions include owners and origins from different configured behaviours", async ({
   page,
 }) => {
   const { button, replace } = controls(page);

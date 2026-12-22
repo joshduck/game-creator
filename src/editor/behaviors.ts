@@ -44,6 +44,19 @@ export const behaviorDefaults: Partial<Record<Behavior | Effect, Props>> = {
   Button: { target: "Next", text: "Play" },
   Label: { text: "Hello!" },
 };
+export function partsOf(d: Definition): (Role | Effect)[] {
+  const role = roleOf(d);
+  return role === "Still" ? [...effectsOf(d)] : [role, ...effectsOf(d)];
+}
+
+// Keep numeric behaviour settings together, while retaining ordinary copy overrides.
+export function settingsOf(d: Definition, part: Role | Effect) {
+  const keys =
+    part === "Collect" && d.props.healing !== undefined
+      ? ["healing"]
+      : Object.keys(behaviorDefaults[part] ?? {});
+  return keys.filter((key) => typeof d.props[key] === "number");
+}
 export function setParts(d: Definition, role: Role, effects: readonly Effect[]) {
   d.behavior = role;
   d.effects = [...effects];

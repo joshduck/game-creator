@@ -65,56 +65,60 @@ export function Field({
 export function Properties({
   levels,
   defaults,
+  omit,
   values,
   change,
 }: {
   levels?: Level[];
   defaults: Props;
+  omit?: string[];
   values?: Props;
   change: (props: Props) => void;
 }) {
   return (
     <>
-      {Object.entries(defaults).map(([name, value]) => (
-        <div className="property" key={name}>
-          {levels && name === "target" ? (
-            <label className="field">
-              Go to
-              <select
-                value={String(values?.target ?? value)}
-                onChange={(e) => change({ ...(values ?? defaults), target: e.target.value })}
+      {Object.entries(defaults)
+        .filter(([key]) => !omit?.includes(key))
+        .map(([name, value]) => (
+          <div className="property" key={name}>
+            {levels && name === "target" ? (
+              <label className="field">
+                Go to
+                <select
+                  value={String(values?.target ?? value)}
+                  onChange={(e) => change({ ...(values ?? defaults), target: e.target.value })}
+                >
+                  <option value="Next">Next level</option>
+                  {levels.map((l) => (
+                    <option key={l.id} value={l.id}>
+                      {l.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ) : (
+              <Field
+                label={name}
+                value={values?.[name] ?? value}
+                change={(v) => change({ ...(values ?? defaults), [name]: v })}
+              />
+            )}
+            {values && name in values && (
+              <button
+                type="button"
+                className="square soft"
+                aria-label={"Reset " + name}
+                onClick={() => {
+                  const props = { ...values };
+                  delete props[name];
+                  change(props);
+                }}
               >
-                <option value="Next">Next level</option>
-                {levels.map((l) => (
-                  <option key={l.id} value={l.id}>
-                    {l.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-          ) : (
-            <Field
-              label={name}
-              value={values?.[name] ?? value}
-              change={(v) => change({ ...(values ?? defaults), [name]: v })}
-            />
-          )}
-          {values && name in values && (
-            <button
-              type="button"
-              className="square soft"
-              aria-label={"Reset " + name}
-              onClick={() => {
-                const props = { ...values };
-                delete props[name];
-                change(props);
-              }}
-            >
-              <RotateCcw size={15} />
-            </button>
-          )}
-        </div>
-      ))}
+                <RotateCcw size={15} />
+              </button>
+            )}
+          </div>
+        ))}
       {!values && (
         <form
           className="newprop"

@@ -87,20 +87,20 @@ game.show_message("Solved!")
 game.finish()
 ```
 
-Each copy has its own set of behaviors. For example, try this on a Still object.
+Choose an object in Canvas and use **Behaviours** to set up movement and touch actions. On a placed copy, choose **Edit Type** first. Try adding Patrol and Hazard to one type. Change speed and range inside Patrol. Remove Hazard to keep the movement without the hazard. Set different values on a single copy in its Properties.
+
+Python can use the names supplied by those settings. For example, try this on a type that has Patrol.
 
 ```python
-def on_start():
-    self.add_behavior("Patrol", speed=28, range=40)
-    self.add_behavior("Hazard")
-
 def on_tap():
-    if self.has_behavior("Hazard"):
-        self.remove_behavior("Hazard")
-        log("Safe to touch")
+    self.pause_patrol()
+    self.after(2, "walk")
+
+def on_walk():
+    self.resume_patrol()
 ```
 
-Use `self.run_behavior("Bounce")` to run an existing contact action in a collision function with the same power setting as the inspector. Choose Python only to avoid applying a contact action twice. Player, Explorer and screen roles are set before play. Runtime edits affect only the playtest.
+Adding a collision event leaves the configured touch response in place. To run only the event, choose **Edit behaviours** → **On contact** → **Python only**. Choose **Behaviours + Python** to run both.
 
 Open What happened? for a recent history of collisions, events, messages, behaviors, changes and your own `log("ready")` calls. The most recent event appears first. See values and full log shows property values and coordinates. Fix line jumps back to the script when Python reports a source location.
 
@@ -108,16 +108,14 @@ In Canvas, choose Game, a level or an object type. Its Code section opens Python
 
 ## Find a rule without running the game
 
-In Canvas, choose an object. The inspector lists configured behaviors, then **From Python** for direct calls to `self.add_behavior`, `self.remove_behavior` and `self.run_behavior`. Try Security Bot in Outpost Dash. Its start event adds Patrol, Hazard and Stomp. Change speed from 26 to 50, then tap the Patrol rule. The editor jumps to the corresponding line. The number is part of the shared script, so all three bots use it. Undo reverses that edit.
+In Outpost Dash, choose Security Bot in the Objects list. Its type has Patrol, Hazard and Stomp. Change speed from 26 to 50 on the Patrol card and play to see all three bots move faster. Choose Undo to restore the original speed. Open the Power Cell script to see a collision custom to the game.
 
 **My events** lists the active script’s top-level `on_...` functions, including custom messages and timers. Tap an entry to find it. **Add an event** offers unused events for this object. Choose a game, level, object type or copy on the left to switch scripts.
 
 Use **Search all code** on the right (Ctrl or Cmd + Shift + F) to look up methods, properties and functions. Try “Security Bot 2 pause”, “Power Cell on_collision” and “level spawn”. Selecting a function jumps to its line. Selecting a tool opens its explanation. A numbered copy uses the shared script for its type.
 
-**Tools** and autocomplete show which behavior supplies a name. For instance, Patrol gives you `self.speed`, `self.range`, `self.pause_patrol()` and `self.resume_patrol()`. Pausing holds the current position along the path. Resuming continues from that point. **From Patrol** means the editor found Patrol in the settings or startup code. **If Patrol** means you should check `self.has_behavior("Patrol")` before using it.
+**Tools** and autocomplete show which behavior supplies a name. For instance, Patrol gives you `self.speed`, `self.range`, `self.pause_patrol()` and `self.resume_patrol()`. Pausing holds the current position along the path. Resuming continues from that point. **From Patrol** means Patrol is configured on the type. **Edit behaviours** takes you back to its settings.
 
-Try typing `play_sound("`, `level.spawn("` or `self.add_behavior("`. Choose from the suggestions or tap inside an existing name and use the picker below the code. It keeps the surrounding arguments. A new spawn call starts at x = 120, y = 80 when coordinates are missing. Use the same picker for level names, key names, `other.name`, touching and behavior checks. When suitable handlers exist, send, broadcast and timer calls offer their names. Check the handler’s inputs before sending a message.
+Try typing `play_sound("`, `level.spawn("` or `game.load_level("`. Choose from the suggestions or tap inside an existing name and use the picker below the code. It keeps the surrounding arguments. A new spawn call starts at x = 120, y = 80 when coordinates are missing. Use the same picker for level names, key names, `other.name`, and touching checks. When suitable handlers exist, send, broadcast and timer calls offer their names. Check the handler’s inputs before sending a message.
 
-The Python parser reads source without executing it. It can spot duplicate events, familiar events with the wrong input count, unknown names and conflicting touch rules. A warning about a double bounce lets you choose **Use Python only**. This keeps your code and stops the automatic touch reaction. The original settings remain available under On contact.
-
-The inspector only edits simple numeric keyword literals. An expression such as `speed=base+10` stays in Python. A conditional call can be skipped, a name may come from a variable, and functions can be called indirectly. The list describes what the script says. Play, then check Log to see what actually happened.
+The Python parser reads source without executing it. It can spot duplicate events, familiar events with the wrong input count, unknown names and conflicting touch rules. Check Log after playing to see the events and changes in order.\n

@@ -22,7 +22,7 @@ test("one workspace follows object types and copies without losing the left menu
     await expect(b("Security Bot")).toBeVisible();
     await expect(page.locator("[data-stage]")).not.toBeVisible();
   }
-  await expect(page.locator(".cm-content")).toContainText("Patrol");
+  await expect(page.locator(".ownerTitle")).toContainText("Patrol + Hazard + Stomp");
   await tap("Security Bot 2");
   await expect(page.locator(".codeBar")).toContainText("Security Bot 2");
   await tap("Power Cell");

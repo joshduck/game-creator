@@ -272,13 +272,6 @@
 .reference .lesson.note svg {
   color: #ab5909;
 }
-.editor .ownerTitle button.ruleChip {
-  margin: 0;
-  padding: 4px 9px;
-  background: #ece7fd;
-  color: #5031a1;
-  white-space: nowrap;
-}
 .ownerTitle {
   flex-wrap: nowrap;
   overflow-x: auto;

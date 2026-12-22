@@ -22,7 +22,7 @@ Read [AGENTS.md](AGENTS.md), [the PR workflow](CONTRIBUTING.md), [product and de
 
 ## Play your project
 
-Play starts the selected level. The clapperboard starts the whole game at its configured entry screen. Each run gets a fresh copy of the design. Use the arrow keys or WASD, Space to jump, or hold two on-screen controls together. Stop to return to editing. Select the expand icon for a larger play area.
+Play level starts the selected level. Play from start begins at the first level in the list. Each run gets a fresh copy of the design. Use the arrow keys or WASD, Space to jump, or hold two on-screen controls together. Stop to return to editing. Select the expand icon for a larger play area.
 
 Choose Files → Cozy Cats for the latest adventure. It includes title and victory screens, three worlds, enemies, pickups, springboards and checkpoints. The sound effects and pixel art are original. Existing saves keep their own levels when an updated starter ships.
 
@@ -90,11 +90,12 @@ Choose Files to create an editable starter or use a direct link. Direct links re
 
 - [Outpost Dash](https://studio-dev.game-creator-4gb.pages.dev/?starter=outpost) · Hold right to reach the gate. Try Z to fire. Select Bouncing Pad to change its power in Behaviours. Open Power Cell → Python to see a custom collision.
 - [Mini Sudoku](https://studio-dev.game-creator-4gb.pages.dev/?starter=sudoku) · Tap teal squares to cycle 1–4 and blank. Open Square → Python to see how every copy sends its own position and value.
+- [Star Sweep](https://studio-dev.game-creator-4gb.pages.dev/?starter=sweep) · Fly to catch three stars. Tap Z to blast rocks and tap the satellite to reverse it. Choose Star in Objects to try Drift. Change how fast it moves or what happens at the level edge. Open Levels → Python to adjust how often rocks fall.
 - [Relay Hunt](https://studio-dev.game-creator-4gb.pages.dev/?starter=relay) · Collect five crystals. Each one resets the clock and changes position.
 - [Signal Shift](https://studio-dev.game-creator-4gb.pages.dev/?starter=signals) · Repeat the sequence on a static screen using taps, Z or X.
 - [Cozy Cats](https://studio-dev.game-creator-4gb.pages.dev/?starter=cats) and [Garden Trail](https://studio-dev.game-creator-4gb.pages.dev/?starter=garden) · Try different player movement and collision rules.
 
-[The tutorial comparison and playtest notes](docs/tutorials.md) cover the MakeCode Arcade concepts exercised in these examples.
+[The tutorial comparison and playtest notes](docs/tutorials.md) cover the GameMaker and MakeCode Arcade concepts exercised in these examples.
 
 ## Edit properties and code
 

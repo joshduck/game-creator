@@ -13,6 +13,12 @@ const sounds = [
 export function choices(method: string, index: number, game: Game): Menu | undefined {
   if (index !== 0) return;
   switch (method) {
+    case "edge":
+      return {
+        kind: "edge",
+        strict: false,
+        options: ["left", "right", "top", "bottom"].map((name) => ({ name, hint: "Level edge" })),
+      };
     case "play_sound":
       return {
         kind: "sound",

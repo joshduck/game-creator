@@ -421,6 +421,22 @@
 .inspector .partSettings:has(> label + label) input {
   width: 100%;
 }
+.inspector .partSettings:has(.edgeRule) .field {
+  text-transform: none;
+}
+.inspector .partSettings .edgeRule,
+.inspector .partSettings > p {
+  font-weight: 600;
+  grid-column: 1 / -1;
+  padding: 0 8px;
+}
+.inspector .partSettings > p {
+  font-weight: 400;
+  margin: 6px 0 10px;
+}
+.inspector .partSettings .edgeRule select {
+  margin: 4px 0;
+}
 .inspector .parts .behaviorCard:last-child {
   margin-bottom: 0;
 }

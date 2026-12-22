@@ -82,6 +82,39 @@ Use `on_key_press(key)` and `on_key_release(key)` for a single press and release
 
 Use `on_second()` for a repeating game clock. Use `self.after(2, "alarm")` with `def on_alarm():` for a one-off callback. The timer belongs to the current level. A non-player object can call `self.fly(120, 0, 3)` to travel right for three seconds and disappear. Check `player.touching("Door")` for current player contact.
 
+Use `self.every(1.5, "drop")` to run `on_drop()` repeatedly. Start it once in `on_start()`. A second call with the same name on the same object replaces its timer. Use `self.cancel_timer("drop")` to stop that object's pending calls, including ones made with `after`. Timers pause with play and reset when you change levels. Times round to game steps of 1/60 second. Choose a name with no inputs from the timer suggestions.
+
+Try this in **Levels → Python** with an Asteroid object in the project.
+
+```python
+import random
+
+def on_start():
+    self.every(1.5, "drop")
+
+def on_drop():
+    level.spawn("Asteroid", random.randint(40, 344), 22)
+```
+
+### Moving objects with Drift
+
+Choose the Asteroid type, add **Drift**, set **Right (vx)** to 0 and **Down (vy)** to 35. Set **Change vy (ay)** to 60. Every second, the rock moves 60 pixels per second faster. Choose **Disappear** so it goes away when it reaches the bottom. A negative speed goes left or up. You can use different numbers on each copy. The maximum speed is 960 pixels per second on each axis.
+
+Drift ignores tiles and moves through the whole level, even outside the camera. Choose **Bounce back** to reverse the speed at an edge, **Wrap** to come in at the opposite edge or **Stop** to stop moving in that direction. This is separate from the Bounce effect, which launches the player. Use the level layer for moving objects.
+
+Here is a script for a bouncing Star. Tap to change speed. On a corner hit, the horizontal edge arrives first. You can check for `"left"`, `"right"`, `"top"` or `"bottom"`. The edge event sees the speed after the bounce.
+
+```python
+def on_tap():
+    self.set_velocity(80, -20)
+
+def on_edge(side):
+    if side == "top":
+        play_sound("jump")
+```
+
+Try changing `self.vx`, `self.vy`, `self.ax` and `self.ay` directly in a script. The Python hints show which properties come from Drift. Open Log after playing to see how a speed changed.
+
 Use `game.show_message("Ready!")` to show text for three seconds while play continues. A new message replaces the last one. Use `game.finish()` to stop without a message. To show a result, put both calls together.
 
 ```python

@@ -98,6 +98,34 @@ export const orbit = {
       5,
     ),
   ),
+  // Original 1:1 player art for Star Sweep, sized for the Explorer collision box.
+  Shuttle: craft(
+    draw(
+      18,
+      18,
+      ({ p, r }, f) => {
+        p(slate, 1, 13, 2, 8, 7, 5, 10, 5, 15, 8, 16, 13, 9, 11);
+        for (const x of [2, 14]) {
+          r(red, x, 7, 2, 6);
+          r(coral, x, 7, 1, 4);
+          r(aqua, x, 14, 2, 1 + f);
+        }
+        r(orange, 7, 13, 4, 2 + f);
+        r(lemon, 8, 13, 2, 3 + f);
+        p(silver, 5, 11, 6, 4, 8, 1, 9, 1, 11, 4, 12, 11, 11, 13, 6, 13);
+        r(white, 6, 5, 4, 6);
+        r(white, 8, 2, 2, 4);
+        r(red, 7, 3, 4, 2);
+        r(ocean, 7, 6, 4, 4);
+        r(blue, 7, 6, 4, 2);
+        r(ice, 7, 6, 2, 1);
+        r(orange, 6, 11, 6, 1);
+        r(iron, 7, 12, 4, 1);
+      },
+      2,
+      6,
+    ),
+  ),
   Rocket: craft(
     draw(
       28,

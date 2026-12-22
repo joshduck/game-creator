@@ -64,6 +64,28 @@ class Receiver:
     def fly(self, vx, vy, seconds=3):
         emit("fly", self._id, vx, vy, seconds)
 
+    def set_velocity(self, vx, vy):
+        if "Drift" not in self._parts:
+            raise ValueError("Add Drift in Behaviours before using set_velocity()")
+        if type(vx) not in (int, float) or type(vy) not in (int, float):
+            raise ValueError("Use two numbers, like self.set_velocity(60, 0)")
+        self._props["vx"], self._props["vy"] = vx, vy
+        emit("set_velocity", self._id, vx, vy)
+
+    def every(self, seconds, event):
+        if type(seconds) not in (int, float) or seconds <= 0:
+            raise ValueError("Use a positive number of seconds, like 0.5")
+        if not isinstance(event, str) or not event:
+            raise ValueError('Give the timer a name, like self.every(2, "drop")')
+        if "on_" + event not in spaces.get(self._id, {}):
+            raise ValueError("Add def on_" + event + "(): to " + self.name + " for this timer")
+        emit("every", self._id, seconds, event)
+
+    def cancel_timer(self, event):
+        if not isinstance(event, str):
+            raise ValueError('Use the timer name, like self.cancel_timer("drop")')
+        emit("cancel_timer", self._id, event)
+
     def after(self, seconds, event):
         emit("after", self._id, seconds, event)
 

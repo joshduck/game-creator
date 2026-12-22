@@ -20,6 +20,10 @@ const double *studio_advance(int32_t dx, int32_t dy, bool jump,
 // Read x, y, falling velocity and obstacle (0 clear, 1 wall, 2 edge) before the next call.
 const double *studio_pursue(double x, double y, double vy, double width, double height,
                             double speed, bool fly, bool top_down);
+// Free motion. Rule: 0 bounce, 1 wrap, 2 remove, 3 stop. Read x, y, vx, vy,
+// and hit bits (left 1, right 2, top 4, bottom 8) before the next call.
+const double *studio_drift(double x, double y, double vx, double vy, double ax, double ay,
+                           double w, double h, double width, double height, uint8_t rule);
 double studio_patrol_x(double x, double speed, double radius, uint32_t time);
 
 #ifdef __cplusplus

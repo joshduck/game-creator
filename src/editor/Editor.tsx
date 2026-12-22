@@ -40,7 +40,7 @@ import { Player, type Report } from "../runtime/Player";
 import { image } from "./art";
 import { Backdrops } from "./Backdrops";
 import { Behaviors } from "./Behaviors";
-import { partsOf, settingsOf } from "./behaviors";
+import { driftLabels, partsOf, settingsOf } from "./behaviors";
 import { bound, Canvas, coords, type Tool } from "./Canvas";
 import { Files } from "./Files";
 import { Inspector, PythonButton, Section, TypeSummary } from "./Inspector";
@@ -1269,6 +1269,7 @@ export function Editor() {
                     </p>
                     <Properties
                       values={item.props}
+                      labels={def.behavior === "Drift" ? driftLabels : undefined}
                       levels={game.levels}
                       defaults={def.props}
                       change={(props) => patch({ props })}

@@ -25,5 +25,7 @@ int main(void) {
     assert(state[1] == 384);
     state = studio_pursue(10, 384, 0, 14, 18, 120, true, false);
     assert(state[0] == 12 && state[1] == 384 && state[2] == 0);
+    state = studio_drift(375, 215, 120, 120, 0, 0, 16, 16, 384, 216, 0);
+    assert(state[0] == 375 && state[1] == 215 && state[2] == -120 && state[3] == -120 && state[4] == 10);
     return 0;
 }

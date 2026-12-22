@@ -119,6 +119,12 @@ export type Scan = ReturnType<typeof inspect>;
 
 export function check(scan: Scan, game: Game, object?: Definition) {
   const warnings = [...scan.notes];
+  const edge = scan.handlers.find((h) => h.name === "edge");
+  if (edge && object && object.behavior !== "Drift")
+    warnings.push({
+      ...edge,
+      message: "Choose Drift in Behaviours to run on_edge(side) at a level edge.",
+    });
   const collision = scan.handlers.find((h) => h.name === "collision");
   if (collision && object?.contact)
     warnings.push({

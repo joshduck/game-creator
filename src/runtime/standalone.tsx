@@ -27,4 +27,8 @@ function Standalone({ game }: { game: Game }) {
 }
 const element = document.getElementById("root");
 const game = document.getElementById("project")?.textContent;
-if (element && game) createRoot(element).render(<Standalone game={JSON.parse(game)} />);
+if (element && game) {
+  const project: Game = JSON.parse(game);
+  document.title = project.name;
+  createRoot(element).render(<Standalone game={project} />);
+}

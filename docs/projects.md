@@ -20,6 +20,10 @@ Use Files → Export project for a portable backup, including on iPad. Import al
 
 Use a folder synced by the operating system if you want an off-device copy. Before each write Studio checks file modification time and size. A mismatch pauses file writes and preserves local edits. To reconcile, export a local backup, unlink and open the external version separately. This check cannot detect replacements preserving both metadata fields or simultaneous writes in another program. Keep independent backups.
 
+Export website downloads a file named after your game ending in -website.zip. It contains one index.html at the root. Upload the ZIP to a static host that accepts ZIPs, such as Cloudflare Pages Direct Upload. If the host takes a folder, extract the ZIP first. No build command or server is needed. Test the published link with Play game. It should start at the first level. The site works under a subfolder and includes all its own files. The host must allow JavaScript, WebAssembly and workers created from blobs.
+
+Keep a separate editable backup. Website ZIPs and HTML files are for playing. Only the .gamestudio and .gamestudio.zip formats can be imported. All exports include the current project data, including code and unused objects. Check it before sharing publicly. Saved versions, file links and playtest recordings stay on your device.
+
 Export game creates a playable HTML file with the project, Rust engine, interpreter and artwork embedded. It starts only after Play game. Only open shared HTML files from trusted sources. Some mobile file viewers block scripts. Use Safari and the web editor with project import on those devices.
 
 Install the site from the browser or choose Share → Add to Home Screen in Safari. Open it online first and check Files for offline readiness. Only app files are precached. The browser checks each file against the build before installing an update. A partial deployment leaves the previous app available. Reopen online to retry. Close other Studio tabs and reopen to pick up a waiting update. Projects stay in IndexedDB, separate from the app cache. Each PR, device and browser has its own local projects.

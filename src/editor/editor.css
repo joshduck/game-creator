@@ -536,17 +536,6 @@
   }
 }
 
-.backupHelp {
-  margin: 18px 0 10px;
-  background: #ecf8f3;
-  border-radius: 14px;
-  padding: 14px 16px;
-  color: #205747;
-}
-.backupHelp p {
-  margin: 4px 0 0;
-  color: inherit;
-}
 .editor select.packFilter {
   width: 100%;
   margin: 8px 0 13px;
@@ -653,12 +642,6 @@
   color: #615b7c;
   font-weight: 500;
   margin-top: 2px;
-}
-.editor .starterGrid {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-.editor .starterGrid button {
-  padding: 9px 6px;
 }
 .catalog .codeTag {
   font-size: 13px;

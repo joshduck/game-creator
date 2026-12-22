@@ -8,10 +8,11 @@ pub struct Motion {
     pub vy: f64,
     pub face: i32,
     pub width: i32,
+    pub height: i32,
     pub airborne: bool,
     grace: u8,
     buffer: u8,
-    tiles: BTreeMap<i32, bool>,
+    tiles: BTreeMap<(i32, i32), bool>,
 }
 impl Motion {
     pub fn spawn(x: f64, y: f64, width: i32) -> Self {
@@ -19,18 +20,22 @@ impl Motion {
             x,
             y,
             width,
+            height: 216,
             face: 1,
             ..Default::default()
         }
     }
     pub fn tile(&mut self, key: i32, solid: bool) {
-        self.tiles.insert(key, solid);
+        self.tile_at(key / 16, key % 16, solid);
+    }
+    pub fn tile_at(&mut self, column: i32, row: i32, solid: bool) {
+        self.tiles.insert((column, row), solid);
     }
     fn solid(&self, x: f64, y: f64) -> bool {
-        if x < 0. || !(0.0..216.).contains(&y) {
+        if x < 0. || !(0.0..self.height as f64).contains(&y) {
             return false;
         }
-        self.tiles.get(&(x as i32 / 16 * 16 + y as i32 / 16)) == Some(&true)
+        self.tiles.get(&(x as i32 / 16, y as i32 / 16)) == Some(&true)
     }
     fn blocked(&self, x: f64, y: f64) -> bool {
         [-7., 7.].iter().any(|dx| {
@@ -83,15 +88,14 @@ impl Motion {
                 self.vy = 0.;
             }
             if flying {
-                y = y.min(216.)
+                y = y.min(self.height as f64)
             }
-            if !flying && self.vy >= 0. && y < 224. {
+            if !flying && self.vy >= 0. && y < self.height as f64 {
                 let row = y as i32 / 16;
                 let top = (row * 16) as f64;
-                let floor = [-7., 7.].iter().any(|dx| {
-                    self.tiles
-                        .contains_key(&((self.x + dx) as i32 / 16 * 16 + row))
-                });
+                let floor = [-7., 7.]
+                    .iter()
+                    .any(|dx| self.tiles.contains_key(&((self.x + dx) as i32 / 16, row)));
                 if floor && self.y <= top {
                     self.vy = 0.;
                     self.grace = 6;
@@ -145,6 +149,25 @@ mod tests {
         }
         assert!(m.x < 58.);
         assert_eq!(m.y, 100.);
+    }
+    #[test]
+    fn tall_world_tiles_do_not_collide_with_adjacent_columns() {
+        let mut m = Motion::spawn(40., 260., 768);
+        m.height = 512;
+        m.tile_at(2, 24, false);
+        assert!(!m.solid(50., 128.));
+        m.tile_at(3, 8, true);
+        assert!(m.solid(50., 128.));
+        for _ in 0..90 {
+            m.step(0, 0, false, 120., 330., false);
+        }
+        assert_eq!(m.y, 384.);
+        assert!(m.step(0, 0, true, 120., 330., false));
+        assert!(m.y < 384.);
+        for _ in 0..90 {
+            m.step(0, 1, false, 320., 0., true);
+        }
+        assert_eq!(m.y, 512.);
     }
     #[test]
     fn patrol_stays_in_range() {

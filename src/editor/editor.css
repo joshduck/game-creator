@@ -623,3 +623,24 @@
 .inspector .portrait canvas.thumb {
   max-height: 100%;
 }
+.worldView {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+}
+.scrollY {
+  flex-direction: column;
+  display: flex;
+  align-items: center;
+  font-size: 13px;
+  color: #524b72;
+  padding: 10px 0;
+}
+.editor .scrollY input.scrollLevel {
+  writing-mode: vertical-lr;
+  direction: ltr;
+  min-width: 44px;
+  margin: 4px 0;
+  flex: 1;
+}

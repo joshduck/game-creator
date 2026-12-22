@@ -251,6 +251,11 @@ export function Player({
                       game: sim.current.game.props,
                       level: sim.current.level.props,
                       player: sim.current.player?.props,
+                      position: sim.current.player && {
+                        x: Math.round(sim.current.player.x),
+                        y: Math.round(sim.current.player.y),
+                      },
+                      camera: { x: sim.current.cam, y: sim.current.top },
                     },
                     null,
                     2,

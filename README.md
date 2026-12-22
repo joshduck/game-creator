@@ -49,3 +49,7 @@ For iPad backups, use Files → Save to Files and choose iCloud Drive. If Safari
 ## Cozy Cats library
 
 Use Category inside Objects or Assets to pick a family or search across the library by name or behavior. Built-in art uses whole pixels and transparent silhouettes at the exact size drawn in the level. Pixel Studio creates new art on a 24 × 24 grid and keeps the native size of existing sprites, including all animation frames. Older projects gain missing designs when opened, while existing definitions, placements and edits keep their IDs. The artwork in src/pack is original to Game Studio.
+
+## Scroll in every direction
+
+Open Levels and choose Wider +384 or Taller +216, or enter your own Width and Height. Use the hand tool, a two-finger drag at 100% or the scroll bars to travel around the map. The camera follows the player on both axes. The screen layer stays pinned to the viewport. Pause to see the player and camera coordinates. Try climbing Sunset Grove on springs or walking all four directions in Garden Trail.

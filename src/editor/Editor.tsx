@@ -44,6 +44,7 @@ import {
   type Art,
   artNames,
   behaviors,
+  cell,
   createItem,
   type Definition,
   emptyLevel,
@@ -88,6 +89,7 @@ export function Editor() {
   const [shared, share] = useState(false);
   const [grid, setGrid] = useState(false);
   const [zoom, setZoom] = useState(100);
+  const [vertical, raise] = useState(0);
   const [cam, pan] = useState(0);
   const [art, draw] = useState<Definition>();
   const [eventItem, setEventItem] = useState("");
@@ -105,8 +107,10 @@ export function Editor() {
   const level = game.levels.find((l) => l.id === levelId) ?? game.levels[0];
   if (!level) return null;
   const lid = level.id;
+  const { width: worldWidth, height: worldHeight } = level;
   const item = level.items.find((i) => i.id === selection);
   const def = item && game.objects[item.object];
+  const top = bound(vertical, level.height - 216);
   const camera = bound(cam, level.width - 384);
   const uses = def
     ? game.levels.reduce((n, l) => n + l.items.filter((i) => i.object === def.id).length, 0)
@@ -133,6 +137,7 @@ export function Editor() {
   function reset() {
     setZoom(100);
     pan(0);
+    raise(0);
   }
   function activate(t: Tool) {
     setTool(t);
@@ -143,6 +148,14 @@ export function Editor() {
   function go(id: string) {
     choose(id);
     reset();
+    const next = game.levels.find((l) => l.id === id);
+    const hero = next?.items.find((i) =>
+      ["Player", "Explorer"].includes(game.objects[i.object]?.behavior ?? ""),
+    );
+    if (next && hero) {
+      pan(bound(hero.x - 144, next.width - 384));
+      raise(bound(hero.y - 132, next.height - 216));
+    }
     activate("Select");
   }
   function section(p: Panel) {
@@ -168,8 +181,8 @@ export function Editor() {
     const snap = (v: number) => (grid ? Math.round(v / 16) * 16 : v);
     const next = createItem(
       id,
-      bound(snap(x) + (screen ? 0 : camera), screen ? 384 : camera + 384),
-      bound(snap(y), 216),
+      bound(snap(x + (screen ? 0 : camera)), screen ? 384 : worldWidth),
+      bound(snap(y + (screen ? 0 : top)), screen ? 216 : worldHeight),
       screen,
     );
     change((l) => {
@@ -182,6 +195,7 @@ export function Editor() {
     const next = {
       ...obj,
       id: uid(),
+      y: obj.screen ? obj.y : bound(duplicate ? obj.y : top + (obj.y % 216), worldHeight),
       x: bound(
         duplicate ? obj.x + 24 : (obj.screen ? 0 : camera) + 192,
         obj.screen ? 384 : camera + 384,
@@ -506,7 +520,8 @@ export function Editor() {
                   change((l) => {
                     const start = Math.floor(camera / 16);
                     for (let col = start; col < Math.ceil((camera + 384) / 16); col++)
-                      for (let row = 11; row <= 13; row++) l.ground[col * 16 + row] ??= "Grass";
+                      for (let row = 11; row <= 13; row++)
+                        l.ground[cell(col * 16, row * 16 + top)] ??= "Grass";
                   })
                 }
               />
@@ -619,6 +634,42 @@ export function Editor() {
                   }
                 />
                 <Field
+                  label="Height"
+                  value={level.height}
+                  change={(v) =>
+                    change((l) => {
+                      l.height = Math.max(
+                        216,
+                        bound(Number(v), 10000000),
+                        l.items.reduce((n, i) => Math.max(n, i.y), 0),
+                      );
+                    })
+                  }
+                />
+                <button
+                  className="soft wide"
+                  type="button"
+                  onClick={() =>
+                    change((l) => {
+                      l.width = Math.min(10000000, l.width + 384);
+                    })
+                  }
+                >
+                  Wider +384
+                </button>
+                <button
+                  className="soft wide"
+                  type="button"
+                  onClick={() =>
+                    change((l) => {
+                      l.height = Math.min(10000000, l.height + 216);
+                    })
+                  }
+                >
+                  Taller +216
+                </button>
+                <p>Drag with the hand tool or two fingers to explore the world.</p>
+                <Field
                   label="Music"
                   value={level.music}
                   change={(v) =>
@@ -722,32 +773,51 @@ export function Editor() {
               </button>
             )}
           </div>
-          <div className="board">
-            <Canvas
-              key={lid}
-              game={game}
-              level={level}
-              tool={tool}
-              brush={brush}
-              selected={selection}
-              grid={grid}
-              zoom={zoom}
-              cam={camera}
-              setCam={(x) => pan(bound(x, level.width - 384))}
-              setZoom={(z) => setZoom(Math.max(100, bound(z, 400)))}
-              select={(v) => {
-                const target = level.items.find((i) => i.id === v);
-                const obj = target && game.objects[target.object];
-                if (panel === "Events" && !collapsed && obj && canTouch(obj) && !target?.screen) {
-                  setEventItem(obj.id);
-                  return;
-                }
-                select(v);
-                share(false);
-              }}
-              place={place}
-              update={change}
-            />
+          <div className="worldView">
+            <div className="board">
+              <Canvas
+                key={lid}
+                game={game}
+                level={level}
+                tool={tool}
+                brush={brush}
+                selected={selection}
+                grid={grid}
+                zoom={zoom}
+                cam={camera}
+                top={top}
+                setTop={(y) => raise(bound(y, level.height - 216))}
+                setCam={(x) => pan(bound(x, level.width - 384))}
+                setZoom={(z) => setZoom(Math.max(100, bound(z, 400)))}
+                select={(v) => {
+                  const target = level.items.find((i) => i.id === v);
+                  const obj = target && game.objects[target.object];
+                  if (panel === "Events" && !collapsed && obj && canTouch(obj) && !target?.screen) {
+                    setEventItem(obj.id);
+                    return;
+                  }
+                  select(v);
+                  share(false);
+                }}
+                place={place}
+                update={change}
+              />
+            </div>
+            {level.height > 216 && (
+              <label className="scrollY">
+                Up
+                <input
+                  className="scrollLevel"
+                  type="range"
+                  min={0}
+                  max={level.height - 216}
+                  value={top}
+                  aria-label="Scroll vertically"
+                  onChange={(e) => raise(Number(e.target.value))}
+                />
+                Down
+              </label>
+            )}
           </div>
           {level.width > 384 && (
             <input
@@ -764,15 +834,17 @@ export function Editor() {
             <span>
               {brush
                 ? "Tap to place " + game.objects[brush]?.name
-                : tool === "Select"
-                  ? item
-                    ? "Drag to move"
-                    : "Choose an object, then tap the level"
-                  : tool === "Hand"
-                    ? "Drag to pan"
-                    : tool === "Erase"
-                      ? "Tap to remove"
-                      : "Drag to paint " + tool}
+                : panel === "Events" && !collapsed
+                  ? "Tap an object to see its events"
+                  : tool === "Select"
+                    ? item
+                      ? "Drag to move"
+                      : "Choose an object, then tap the level"
+                    : tool === "Hand"
+                      ? "Drag to pan"
+                      : tool === "Erase"
+                        ? "Tap to remove"
+                        : "Drag to paint " + tool}
             </span>
             <div className="zoom">
               <button
@@ -913,7 +985,7 @@ export function Editor() {
                 <Field
                   label="Y"
                   value={item.y}
-                  change={(v) => patch({ y: bound(Number(v), 216) })}
+                  change={(v) => patch({ y: bound(Number(v), item.screen ? 216 : level.height) })}
                 />
                 <Field
                   label="Screen layer"
@@ -922,6 +994,7 @@ export function Editor() {
                     patch({
                       screen: Boolean(v),
                       x: bound(item.x + (v ? -camera : camera), v ? 384 : level.width),
+                      y: bound(item.y + (v ? -top : top), v ? 216 : level.height),
                     })
                   }
                 />

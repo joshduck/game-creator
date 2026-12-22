@@ -1,13 +1,14 @@
 import wasm from "../../target/wasm32-unknown-unknown/release/studio_engine.wasm?url";
 import { dimensions, paintItem, scenery, terrain } from "../editor/art";
-import type { Game, Item, Level, Props } from "../editor/model";
+import { decodeCell, type Game, type Item, type Level, type Props } from "../editor/model";
 import type { Bridge } from "../python/bridge";
 import type { Soundtrack } from "./audio";
 
 type Physics = {
   memory: WebAssembly.Memory;
   spawn: (x: number, y: number, width: number) => void;
-  tile: (cell: number, solid: boolean) => void;
+  world_height: (height: number) => void;
+  tile_at: (column: number, row: number, solid: boolean) => void;
   advance: (
     dx: number,
     dy: number,
@@ -43,6 +44,7 @@ export class Session {
   frame = 0;
   time = 0;
   cam = 0;
+  top = 0;
   face = 1;
   vy = 0;
   life = 0;
@@ -96,6 +98,7 @@ export class Session {
     this.lastHit.clear();
     this.far = [];
     this.cam = 0;
+    this.top = 0;
     this.time = 0;
     this.immunity = 0;
     this.face = 1;
@@ -116,8 +119,11 @@ export class Session {
         this.player = actor;
         this.flying = def.behavior === "Explorer";
         this.body.spawn(actor.x, actor.y, this.level.width);
-        for (const [key, tile] of Object.entries(this.level.ground))
-          this.body.tile(Number(key), tile === "Rock" || this.flying);
+        this.body.world_height(this.level.height);
+        for (const [key, tile] of Object.entries(this.level.ground)) {
+          const { col, row } = decodeCell(Number(key));
+          this.body.tile_at(col, row, tile === "Rock" || this.flying);
+        }
       }
     }
     this.life++;
@@ -129,7 +135,7 @@ export class Session {
       this.far.push(actor);
       return;
     }
-    const bucket = Math.floor(actor.x / 384);
+    const bucket = Math.floor(actor.x / 384) + Math.floor(actor.y / 216) * 100000;
     if (!this.regions.has(bucket)) this.regions.set(bucket, []);
     this.regions.get(bucket)?.push(actor);
   }
@@ -138,11 +144,16 @@ export class Session {
       0,
       Math.min(this.level.width - 384, Math.round((this.player?.x ?? 0) - 144)),
     );
-    const region = Math.floor(this.cam / 384);
+    const feet = Math.round(this.player?.y ?? 0);
+    const desired = this.flying ? feet - 116 : Math.max(feet - 156, Math.min(feet - 82, this.top));
+    this.top = Math.max(0, Math.min(this.level.height - 216, desired));
+    const region = Math.floor(this.cam / 384) + Math.floor(this.top / 216) * 100000;
     if (region === this.activeRegion) return;
     this.activeRegion = region;
     this.nearby = [];
-    for (let i = region - 1; i <= region + 2; i++) this.nearby.push(...(this.regions.get(i) ?? []));
+    for (let dy = -1; dy <= 2; dy++)
+      for (let dx = -1; dx <= 2; dx++)
+        for (const i of this.regions.get(region + dy * 100000 + dx) ?? []) this.nearby.push(i);
     this.nearby.push(...this.far);
   }
   go(name: string) {
@@ -177,8 +188,9 @@ export class Session {
     if (this.player) this.carried.delete(this.player.object);
     this.load(this.level.id);
   }
-  tap(x: number, y: number) {
+  tap(x: number, screenY: number) {
     for (const item of [...this.nearby].reverse()) {
+      const y = screenY + (item.screen ? 0 : this.top);
       const def = this.game.objects[item.object];
       if (!def || this.hidden.has(item.id)) continue;
       const { w, h } = dimensions(def);
@@ -247,7 +259,7 @@ export class Session {
         this.sound.play("jump");
         this.scripts?.event(p, "jump");
       }
-      if (p.y > 242) this.damage(true);
+      if (p.y > this.level.height + 26) this.damage(true);
     }
     this.jump = false;
     this.focus();
@@ -357,13 +369,13 @@ export class Session {
   draw(g: CanvasRenderingContext2D) {
     g.imageSmoothingEnabled = false;
     scenery(g, this.level.theme, this.cam);
-    terrain(g, this.level, this.cam);
+    terrain(g, this.level, this.cam, this.top);
     for (const screen of [false, true]) {
       for (const item of this.nearby) {
         const def = this.game.objects[item.object];
         if (!def || item === this.player || item.screen !== screen || this.hidden.has(item.id))
           continue;
-        paintItem(g, item, def, this.cam, false, this.time);
+        paintItem(g, item, def, this.cam, false, this.time, false, this.top);
       }
       if (!screen && this.player && this.immunity % 8 < 5) {
         const def = this.game.objects[this.player.object];
@@ -378,6 +390,7 @@ export class Session {
             false,
             this.time,
             this.face < 0,
+            this.top,
           );
       }
     }

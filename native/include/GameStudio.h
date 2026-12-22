@@ -10,6 +10,8 @@ extern "C" {
 // Call from one simulation thread. Spawn resets its motion and tile map.
 void studio_spawn(double x, double y, int32_t width);
 void studio_tile(int32_t key, bool solid);
+void studio_world_height(int32_t height);
+void studio_tile_at(int32_t column, int32_t row, bool solid);
 void studio_move_to(double x, double y, double vertical_velocity);
 // The five doubles are x, y, facing, vertical velocity and jumped (0 or 1).
 // Copy them before the next call. Rust owns the returned memory.

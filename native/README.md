@@ -9,7 +9,7 @@ Run `npm run native` on Linux to link the C harness and test the ABI. Run `npm r
 | Device    | target/aarch64-apple-ios/release/libstudio_engine.a     |
 | Simulator | target/aarch64-apple-ios-sim/release/libstudio_engine.a |
 
-In Xcode, link the XCFramework without embedding it and import GameStudio. Use a single thread for one active scene. Spawn resets that thread's terrain and motion. Register each painted tile with column × 16 + row. The second argument makes a tile solid on all sides. Other tiles support landing from above.
+In Xcode, link the XCFramework without embedding it and import GameStudio. Use a single thread for one active scene. Spawn resets that thread's terrain and motion. For tall maps call studio_world_height after spawning. Pass column and row separately to studio_tile_at. The original studio_tile encoding is supported for one-screen-tall levels. The second argument makes a tile solid on all sides. Other tiles support landing from above.
 
 ```swift
 import GameStudio

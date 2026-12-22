@@ -171,7 +171,7 @@ export class Bridge {
       const item = createItem(
         def.id,
         Math.max(0, Math.min(this.run.level.width, Number(value))),
-        Math.max(0, Math.min(216, Number(extra))),
+        Math.max(0, Math.min(this.run.level.height, Number(extra))),
       );
       item.props = { ...def.props };
       this.run.add(item);
@@ -184,7 +184,10 @@ export class Bridge {
         throw Error("Keep text under 500 characters.");
       if (typeof value === "number" && !Number.isFinite(value)) throw Error("Check your number.");
       if ((key === "x" || key === "y") && "object" in obj) {
-        obj[key] = Math.min(key === "x" ? this.run.level.width : 216, Math.max(0, num(value, 0)));
+        obj[key] = Math.min(
+          key === "x" ? this.run.level.width : this.run.level.height,
+          Math.max(0, num(value, 0)),
+        );
         if (obj === this.run.player) this.run.body.move_to(obj.x, obj.y, this.run.vy);
       } else if (Object.hasOwn(obj.props, key)) obj.props[key] = value as Props[string];
     }

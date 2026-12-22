@@ -46,3 +46,17 @@ pub extern "C" fn advance(
 pub extern "C" fn patrol_x(x: f64, speed: f64, r: f64, time: u32) -> f64 {
     patrol(x, speed, r, time)
 }
+
+#[cfg_attr(target_arch = "wasm32", unsafe(no_mangle))]
+#[cfg_attr(
+    not(target_arch = "wasm32"),
+    unsafe(export_name = "studio_world_height")
+)]
+pub extern "C" fn world_height(height: i32) {
+    MOVER.with_borrow_mut(|m| m.height = height.clamp(216, 10_000_000));
+}
+#[cfg_attr(target_arch = "wasm32", unsafe(no_mangle))]
+#[cfg_attr(not(target_arch = "wasm32"), unsafe(export_name = "studio_tile_at"))]
+pub extern "C" fn tile_at(column: i32, row: i32, solid: bool) {
+    MOVER.with_borrow_mut(|m| m.tile_at(column, row, solid));
+}

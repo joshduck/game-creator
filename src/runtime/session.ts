@@ -269,8 +269,19 @@ export class Session {
       hits.add(item.id);
       if (this.lastHit.has(item.id)) continue;
       this.scripts?.event(p, "collision", item);
-      this.scripts?.event(item, "collision", p);
-      switch (def.behavior) {
+      const action = def.contact ?? "Auto";
+      if (action === "Auto" || action === "Script") this.scripts?.event(item, "collision", p);
+      if (action === "Ignore" || action === "Script") continue;
+      if (action === "Hurt") {
+        this.damage();
+        continue;
+      }
+      if (action === "Reward") {
+        this.game.props.score = num(this.game.props.score, 0) + (def.reward ?? 5);
+        this.sound.play("collect");
+        continue;
+      }
+      switch (action === "Bounce" ? "Bounce" : def.behavior) {
         case "Collect":
           this.hidden.add(item.id);
           this.game.props.score = num(this.game.props.score, 0) + num(item.props.points, 0);
@@ -303,9 +314,45 @@ export class Session {
           break;
       }
     }
+    if (this.scripts) this.objectContacts(hits);
     this.lastHit = hits;
     this.scripts?.flush(false, Boolean(this.next));
     if (!this.end) this.transition();
+  }
+  // Only scripted non-player objects need additional actor-pair tests.
+  private objectContacts(hits: Set<string>) {
+    for (const item of this.nearby) {
+      if (item === this.player || item.screen || this.hidden.has(item.id)) continue;
+      const def = this.game.objects[item.object];
+      if (
+        !def?.code.includes("on_collision") ||
+        !["Auto", "Script"].includes(def.contact ?? "Auto")
+      )
+        continue;
+      const a = dimensions(def);
+      for (const other of this.nearby) {
+        if (
+          item === other ||
+          other === this.player ||
+          other.screen ||
+          this.hidden.has(other.id) ||
+          Math.abs(item.x - other.x) > 128
+        )
+          continue;
+        const target = this.game.objects[other.object];
+        if (!target || ["Decoration", "Button", "Label"].includes(target.behavior)) continue;
+        const b = dimensions(target);
+        if (
+          Math.abs(item.x - other.x) * 2 >= a.w + b.w ||
+          item.y <= other.y - b.h ||
+          other.y <= item.y - a.h
+        )
+          continue;
+        const key = item.id + ":" + other.id;
+        hits.add(key);
+        if (!this.lastHit.has(key)) this.scripts?.event(item, "collision", other);
+      }
+    }
   }
   draw(g: CanvasRenderingContext2D) {
     g.imageSmoothingEnabled = false;

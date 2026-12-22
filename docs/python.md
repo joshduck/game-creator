@@ -58,3 +58,21 @@ Pause to inspect properties and recent events. Message entries show the sender, 
 The first implementation uses the MIT-licensed MicroPython WebAssembly PyScript distribution. It supports Python syntax with a smaller standard library than CPython. A local [browser experiment](https://github.com/joshduck/game-creator/pull/2#issuecomment-7935146695) favored its startup time. Reassess interpreter choice after measuring iPad memory and event throughput.
 
 Only explicit play starts the interpreter. A sandboxed iframe with opaque origin owns a terminable worker. A restrictive content policy permits the in-memory interpreter data URL. The editor accepts a small vocabulary of actions against a disposable game copy. A timeout stops runaway handlers. The runtime limits queued events and command batches. Use trusted projects only during private development. Resource limits, worker isolation and browser policies still need an independent security review before public sharing.
+
+## Change a collision
+
+Choose Files → Cozy Cats, then Events. Choose Bunny and tap Edit collision. The example runs once when the cat reaches the bunny.
+
+```python
+def on_collision(other):
+    if other is player:
+        game.score += 5
+        play_sound("win")
+        self.destroy()
+```
+
+Here `self` is Bunny. The other object may be the player, a slime or another object. Try changing 5 to 8 and running right. With the first star your score should reach 9. In Garden Trail the turtle changes `other.hearts` instead.
+
+Events also works with no code. Tap a level object and choose Add points, Lose a heart, Bounce up or Do nothing. These replace that object's usual collision response and pause its collision function. Python only keeps the object's motion and runs just its contact script. The first option restores the built-in behavior alongside any collision function. Each side of a collision gets its own response. A new event needs separation and contact again. Scenery and fixed screen items do not collide.
+
+Event settings and code apply to every copy. Use Make unique on a single placement to change just that one. The player’s Look setting changes the shared artwork while keeping the player’s name, behavior and properties.

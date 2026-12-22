@@ -15,7 +15,6 @@ import {
   Gamepad2,
   Grid2X2,
   Hand,
-  Images,
   Layers3,
   Minus,
   MousePointer2,
@@ -36,14 +35,15 @@ import { lazy, type PointerEvent, Suspense, useRef, useState } from "react";
 import { group } from "../pack";
 import { Player } from "../runtime/Player";
 import { blocks, image, scenery } from "./art";
+import { Behaviors } from "./Behaviors";
+import { effectsOf } from "./behaviors";
 import { bound, Canvas, coords, type Tool } from "./Canvas";
-import { canTouch, Events, isPlayer } from "./Events";
+import { Events, isPlayer } from "./Events";
 import { Files } from "./Files";
 import { Guide } from "./Guide";
 import {
   type Art,
   artNames,
-  behaviors,
   cell,
   createItem,
   type Definition,
@@ -64,7 +64,7 @@ const Code = lazy(() => import("../python/Code").then((m) => ({ default: m.Code 
 const panels = {
   Objects: Shapes,
   Terrain: Grid2X2,
-  Assets: Images,
+
   Levels: Layers3,
   Events: Zap,
   Game: Settings2,
@@ -109,7 +109,7 @@ export function Editor() {
   const lid = level.id;
   const { width: worldWidth, height: worldHeight } = level;
   const item = level.items.find((i) => i.id === selection);
-  const def = item && game.objects[item.object];
+  const def = game.objects[item?.object ?? (panel === "Objects" ? brush : "")];
   const top = bound(vertical, level.height - 216);
   const camera = bound(cam, level.width - 384);
   const uses = def
@@ -219,7 +219,6 @@ export function Editor() {
           ...def,
           id,
           name: (def.name + " copy").slice(0, 80),
-          behavior: def.behavior === "Decoration" ? "Still" : def.behavior,
         };
       }
     });
@@ -237,16 +236,14 @@ export function Editor() {
     const { x, y } = coords(surface, e.clientX, e.clientY);
     if (x >= 0 && x < 384 && y >= 0 && y < 216) place(id, x, y);
   }
-  const showObjects = panel === "Objects" || panel === "Assets";
-  const library = Object.values(game.objects).filter(
-    (o) => (panel === "Assets") === (o.behavior === "Decoration"),
-  );
+  const showObjects = panel === "Objects";
+  const library = Object.values(game.objects);
   const sectionOf = (o: Definition) => (o.pixels || o.id !== o.art ? "My art" : group(o.art));
   const groups = Array.from(new Set(library.map(sectionOf)));
   const filtered = library.filter(
     (o) =>
       (!filter || sectionOf(o) === filter) &&
-      (o.name + " " + sectionOf(o) + " " + o.behavior)
+      (o.name + " " + sectionOf(o) + " " + o.behavior + " " + effectsOf(o).join(" "))
         .toLowerCase()
         .includes(query.toLowerCase().trim()),
   );
@@ -300,7 +297,10 @@ export function Editor() {
           type="button"
           className="soft"
           onClick={() =>
-            code(def && def.behavior !== "Decoration" ? def.id : panel === "Levels" ? lid : game.id)
+            code(
+              def?.id ??
+                (panel === "Events" && eventItem ? eventItem : panel === "Levels" ? lid : game.id),
+            )
           }
         >
           <CodeXml size={19} />
@@ -388,6 +388,11 @@ export function Editor() {
             </div>
             {showObjects && (
               <>
+                {!level.items.length && (
+                  <button type="button" className="wide soft" onClick={() => section("Guide")}>
+                    Build my first level
+                  </button>
+                )}
                 <label className="search">
                   <Search size={18} />
                   <input
@@ -405,9 +410,9 @@ export function Editor() {
                   onClick={() =>
                     draw({
                       id: uid(),
-                      name: panel === "Assets" ? "My asset" : "My object",
+                      name: "My object",
                       art: "Box",
-                      behavior: panel === "Assets" ? "Decoration" : "Still",
+                      behavior: "Still",
                       props: {},
                       pixels: Array(576).fill(""),
                       code: "",
@@ -532,6 +537,7 @@ export function Editor() {
                 game={game}
                 level={level}
                 initial={eventItem}
+                choose={setEventItem}
                 edit={edit}
                 code={code}
                 play={() => play(lid)}
@@ -792,7 +798,7 @@ export function Editor() {
                 select={(v) => {
                   const target = level.items.find((i) => i.id === v);
                   const obj = target && game.objects[target.object];
-                  if (panel === "Events" && !collapsed && obj && canTouch(obj) && !target?.screen) {
+                  if (panel === "Events" && !collapsed && obj) {
                     setEventItem(obj.id);
                     return;
                   }
@@ -888,15 +894,15 @@ export function Editor() {
             </div>
           </div>
         </main>
-        {item && def && (
-          <aside className="inspector" key={item.id}>
+        {def && (
+          <aside className="inspector" key={item?.id ?? def.id}>
             <div className="row">
               <h2>{def.name}</h2>
               <button
                 type="button"
                 className="plain square"
                 aria-label="Close inspector"
-                onClick={() => select("")}
+                onClick={() => activate("Select")}
               >
                 <X />
               </button>
@@ -904,33 +910,55 @@ export function Editor() {
             <div className="portrait">
               <Thumb img={image(def)} />
             </div>
-            {canTouch(def) && !item.screen && (
-              <button className="wide soft" type="button" onClick={() => section("Events")}>
-                <Zap size={16} />
-                Touch events
-              </button>
-            )}
-            <div className="pair">
-              <button
-                type="button"
-                className="soft"
-                aria-pressed={!shared}
-                onClick={() => share(false)}
-              >
-                This one
-              </button>
-              <button
-                type="button"
-                className="soft"
-                aria-pressed={shared}
-                onClick={() => share(true)}
-              >
-                All ({uses})
-              </button>
-            </div>
-            {shared ? (
+            {item && def.behavior === "Player" && !Object.keys(level.ground).length && (
               <>
-                <p>Changes apply to all {uses} copies.</p>
+                <p>Backgrounds are pictures. Your player needs a floor to land on.</p>
+                <button
+                  type="button"
+                  className="wide soft"
+                  onClick={() =>
+                    change((l) => {
+                      for (let x = camera; x < camera + 384; x += 16)
+                        l.ground[cell(x, top + 192)] = "Grass";
+                    })
+                  }
+                >
+                  Add grass floor
+                </button>
+              </>
+            )}
+            {!item && <p className="placeHint">Tap the level to place {def.name}.</p>}
+            <Behaviors
+              def={def}
+              uses={uses}
+              edit={edit}
+              screen={item?.screen ?? false}
+              code={() => code(def.id)}
+              events={() => section("Events")}
+            />
+            {item && (
+              <div className="pair">
+                <button
+                  type="button"
+                  className="soft"
+                  aria-pressed={!shared}
+                  onClick={() => share(false)}
+                >
+                  This one
+                </button>
+                <button
+                  type="button"
+                  className="soft"
+                  aria-pressed={shared}
+                  onClick={() => share(true)}
+                >
+                  All ({uses})
+                </button>
+              </div>
+            )}
+            {shared || !item ? (
+              <>
+                {uses > 0 && <p>Changes apply to all {uses} copies.</p>}
                 {!["Button", "Label"].includes(def.behavior) && (
                   <button className="wide soft" type="button" onClick={() => draw(def)}>
                     <Pencil size={17} />
@@ -942,31 +970,12 @@ export function Editor() {
                   value={def.name}
                   change={(v) => redefine({ name: String(v) || def.art })}
                 />
-                {def.behavior !== "Decoration" && (
-                  <>
-                    <label className="field">
-                      Behavior
-                      <select
-                        value={def.behavior}
-                        onChange={(e) =>
-                          redefine({ behavior: e.target.value as Definition["behavior"] })
-                        }
-                      >
-                        {behaviors
-                          .filter((v) => v !== "Decoration")
-                          .map((b) => (
-                            <option key={b}>{b}</option>
-                          ))}
-                      </select>
-                    </label>
-                    <h4>Default properties</h4>
-                    <Properties
-                      levels={game.levels}
-                      defaults={def.props}
-                      change={(props) => redefine({ props })}
-                    />
-                  </>
-                )}
+                <h4>Default properties</h4>
+                <Properties
+                  levels={game.levels}
+                  defaults={def.props}
+                  change={(props) => redefine({ props })}
+                />
               </>
             ) : (
               <>
@@ -979,9 +988,7 @@ export function Editor() {
                       onChange={(e) => redefine({ art: e.target.value as Art })}
                     >
                       {artNames
-                        .filter(
-                          (art) => ["Cats", "Friends"].includes(group(art)) || art === def.art,
-                        )
+                        .filter((art) => !["Button", "Text"].includes(art) || art === def.art)
                         .map((art) => (
                           <option key={art} value={art}>
                             {art}
@@ -1011,17 +1018,13 @@ export function Editor() {
                     })
                   }
                 />
-                {def.behavior !== "Decoration" && (
-                  <>
-                    <h4>{def.behavior}</h4>
-                    <Properties
-                      values={item.props}
-                      levels={game.levels}
-                      defaults={def.props}
-                      change={(props) => patch({ props })}
-                    />
-                  </>
-                )}
+                <h4>This copy</h4>
+                <Properties
+                  values={item.props}
+                  levels={game.levels}
+                  defaults={def.props}
+                  change={(props) => patch({ props })}
+                />
                 <div className="row">
                   <button
                     type="button"
@@ -1057,10 +1060,12 @@ export function Editor() {
                 </div>
               </>
             )}
-            <button type="button" className="plain wide" onClick={unique}>
-              <Box size={16} />
-              {def.behavior === "Decoration" ? "Make into object" : "Make unique"}
-            </button>
+            {item && (
+              <button type="button" className="plain wide" onClick={unique}>
+                <Box size={16} />
+                Make unique
+              </button>
+            )}
           </aside>
         )}
       </div>

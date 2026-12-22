@@ -271,13 +271,11 @@ export function Code({
         >
           <option value={game.id}>Game · {game.name}</option>
           <option value={level.id}>Level · {level.name}</option>
-          {Object.values(game.objects)
-            .filter((d) => d.behavior !== "Decoration")
-            .map((d) => (
-              <option key={d.id} value={d.id}>
-                Object · {d.name}
-              </option>
-            ))}
+          {Object.values(game.objects).map((d) => (
+            <option key={d.id} value={d.id}>
+              Object · {d.name}
+            </option>
+          ))}
         </select>
         <span>{count > 0 ? "Shared by " + count + " copies" : ""}</span>
         <div className="grow" />

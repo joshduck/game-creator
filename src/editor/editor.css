@@ -644,3 +644,49 @@
   margin: 4px 0;
   flex: 1;
 }
+.parts select {
+  width: 100%;
+  margin: 6px 0;
+  color: var(--purple);
+  font-weight: 700;
+}
+.parts h4 {
+  margin: 4px 0 8px;
+  font-size: 16px;
+}
+.parts p {
+  margin: 4px 0 8px;
+}
+.parts .pair button {
+  padding: 0 6px;
+  gap: 4px;
+}
+.part {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 0 6px 10px;
+  border-left: 3px solid #7961dd;
+  background: #f4f2fc;
+  margin-bottom: 6px;
+  border-radius: 6px;
+}
+.part small {
+  display: block;
+  color: #5b5570;
+  font-size: 13px;
+}
+.editor .placeHint {
+  background: #e7f6ef;
+  padding: 9px;
+  border-radius: 8px;
+  color: #165744;
+  font-weight: 700;
+}
+.inspector .portrait {
+  height: 64px;
+  margin: 6px 0;
+}
+.catalog canvas.thumb {
+  max-height: 100%;
+}

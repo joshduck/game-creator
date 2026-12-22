@@ -6,7 +6,7 @@ Use the existing checkout. Each cloud task is already isolated. Only create work
 
 - The primary designer is eleven, knows Scratch, and uses touch alone on an iPad. Keep the canvas large, labels short, touch controls at least 44 CSS pixels and every drag action available by tapping. Check landscape at 1024 × 768 and smaller. Preserve keyboard and pointer paths.
 - Make an ordinary platformer playable entirely by configuring behaviors. Teach real Python with contextual recipes, event navigation and friendly errors. Do not introduce a block language.
-- Use Game, Level, Object and Asset in the UI. Show the scope of shared edits. Support undo and preserve work across playtests, errors and upgrades.
+- Use Game, Level and Object in the UI. Every placeable picture is an object. Show the scope of shared edits. Support undo and preserve work across playtests, errors and upgrades.
 - Read docs/product.md and docs/architecture.md. Keep the creator independent of the demo theme. Use original or licensed assets and record their source.
 
 ## Build safely

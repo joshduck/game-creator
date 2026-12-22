@@ -29,3 +29,9 @@ Choose Files → Cozy Cats for the latest adventure. It includes title and victo
 Use the shared behavior selector to switch a cat from Player (platformer) to Explorer (free movement). The first player in a level receives controls. Rock stops movement, while grass, wood and clouds support jumping from below. On a Door or Button choose a named destination or Next level. Use the screen layer for a fixed title or button. Mark the player persistent to carry property values between levels with the same player definition.
 
 Read [Your first script](docs/python.md) for recipes, supported events and runtime boundaries.
+
+## Make your own art
+
+Choose Draw new in Objects or Assets. Paint on the 24 × 24 grid or import a PNG, JPEG or WebP. Copy the current frame and edit the new one to animate. Save artwork, then tap the level to place it. Select a placement → All → Edit artwork to change all copies. Make unique first to keep a separate design.
+
+Files → Garden Trail is a top-down starter using the same engine and object system. Explore with four directional buttons instead of gravity and jumping. Find the fish and reach the door.

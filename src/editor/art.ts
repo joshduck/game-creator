@@ -97,16 +97,30 @@ export const images: Record<Art, HTMLCanvasElement> = {
   ),
 };
 const custom = new WeakMap<string[], HTMLCanvasElement>();
-export function image(def: Definition) {
-  if (!def.pixels) return images[def.art];
-  const existing = custom.get(def.pixels);
+const blink = surface(24, 20, (g) => {
+  g.drawImage(cat, 0, 0);
+  for (const x of [13, 20]) {
+    rect(g, "#fca048", x, 7, 2, 1);
+    rect(g, "#542f41", x - 1, 8, 3, 1);
+  }
+});
+const flap = surface(10, 7, (g) => g.drawImage(images.Butterfly, 3, 0, 5, 7));
+export function image(def: Definition, tick = 0) {
+  if (!def.pixels) {
+    if (def.art === "Cat" && tick % 211 > 201) return blink;
+    if (def.art === "Butterfly" && tick % 16 > 7) return flap;
+    return images[def.art];
+  }
+  const frame = Math.floor(tick / 9) % ((def.frames?.length ?? 0) + 1);
+  const pixels = def.frames?.[frame - 1] ?? def.pixels;
+  const existing = custom.get(pixels);
   if (existing) return existing;
-  const result = surface(24, 24, (g) =>
-    def.pixels?.forEach((color, i) => {
+  const result = surface(24, 24, (g) => {
+    pixels.forEach((color, i) => {
       if (color) rect(g, color, i % 24, Math.floor(i / 24), 1, 1);
-    }),
-  );
-  custom.set(def.pixels, result);
+    });
+  });
+  custom.set(pixels, result);
   return result;
 }
 export const blocks: Record<Tile, HTMLCanvasElement> = {
@@ -222,7 +236,7 @@ export function paintItem(
       def.behavior === "Collect" || def.art === "Butterfly"
         ? Math.round(2 * Math.sin(tick / 12))
         : 0;
-    g.drawImage(image(def), left, -h + bob, w, h);
+    g.drawImage(image(def, tick), left, -h + bob, w, h);
   }
   if (selected) {
     g.strokeStyle = "#fff";

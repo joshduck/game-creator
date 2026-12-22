@@ -1,15 +1,25 @@
-import { Braces, Copy, Gamepad2, Layers3, Ruler, SlidersHorizontal, Trash2 } from "lucide-react";
+import {
+  ArrowDown,
+  ArrowUp,
+  Braces,
+  Copy,
+  Gamepad2,
+  Layers3,
+  Ruler,
+  SlidersHorizontal,
+  Trash2,
+} from "lucide-react";
 import { useMemo } from "react";
 import { inspect } from "../python/inspect";
 import { bound } from "./Canvas";
-import { Counters } from "./Counters";
-import { CodeSection, Inspector, type OpenScript, Section } from "./Inspector";
+import { CodeSection, Inspector, type OpenScript, PythonButton, Section } from "./Inspector";
 import { type Game, type Level, uid } from "./model";
 import { Field, Properties } from "./ui";
 import type { Edit } from "./useProject";
 
 export function ProjectSettings({
   panel,
+  coding,
   game,
   level,
   change,
@@ -18,6 +28,7 @@ export function ProjectSettings({
   code,
 }: {
   panel: "Game" | "Levels";
+  coding: boolean;
   game: Game;
   level: Level;
   edit: Edit;
@@ -30,7 +41,11 @@ export function ProjectSettings({
   const lid = level.id;
   if (panel === "Game")
     return (
-      <Inspector title="Game settings" picture={<Gamepad2 size={22} />}>
+      <Inspector
+        title="Game settings"
+        actions={!coding && <PythonButton open={code} />}
+        picture={<Gamepad2 size={22} />}
+      >
         <div className="settingGroup identityFields">
           <Field
             label="Name"
@@ -41,30 +56,14 @@ export function ProjectSettings({
               })
             }
           />
-          <label className="field">
-            Start level
-            <select
-              aria-label="Start level"
-              value={game.entry}
-              onChange={(e) =>
-                edit((g) => {
-                  g.entry = e.target.value;
-                })
-              }
-            >
-              {game.levels.map((l) => (
-                <option key={l.id} value={l.id}>
-                  {l.name}
-                </option>
-              ))}
-            </select>
-          </label>
         </div>
         <CodeSection scan={scan} open={code} />
         <Section title="Game properties" icon={Braces}>
-          <p>Values shared across all levels.</p>
+          <p>These values carry over to every level.</p>
           <Properties
             defaults={game.props}
+            scope={game}
+            edit={edit}
             change={(props) =>
               edit((g) => {
                 g.props = props;
@@ -77,7 +76,7 @@ export function ProjectSettings({
             <summary>Touch controls</summary>
             {(
               [
-                ["moveRight", "Move on right"],
+                ["moveRight", "Move buttons on the right"],
                 ["large", "Bigger buttons"],
               ] as const
             ).map(([key, label]) => (
@@ -93,15 +92,74 @@ export function ProjectSettings({
               />
             ))}
           </details>
-          <details>
-            <summary>Counters</summary>
-            <Counters game={game} level={level} edit={edit} />
-          </details>
         </Section>
       </Inspector>
     );
+  const index = game.levels.findIndex((l) => l.id === lid);
+  function move(offset: number) {
+    edit((g) => {
+      const [moved] = g.levels.splice(index, 1);
+      if (moved) g.levels.splice(index + offset, 0, moved);
+    });
+  }
   return (
-    <Inspector title="Level settings" picture={<Layers3 size={22} />}>
+    <Inspector
+      title="Level settings"
+      actions={
+        <>
+          {!coding && <PythonButton open={code} />}
+          <button className="soft" type="button" disabled={index === 0} onClick={() => move(-1)}>
+            <ArrowUp size={16} /> Move up
+          </button>
+          <button
+            className="soft"
+            type="button"
+            disabled={index === game.levels.length - 1}
+            onClick={() => move(1)}
+          >
+            <ArrowDown size={16} /> Move down
+          </button>
+
+          <button
+            type="button"
+            className="soft"
+            onClick={() => {
+              const items = level.items.map((i) => ({ ...i, id: uid() }));
+              const next = {
+                ...level,
+                id: uid(),
+                name: (level.name + " copy").slice(0, 80),
+                items,
+                controller: items[level.items.findIndex((i) => i.id === level.controller)]?.id,
+              };
+              edit((g) => {
+                g.levels.push(next);
+              });
+              go(next.id);
+            }}
+          >
+            <Copy size={16} />
+            Copy level
+          </button>
+          <button
+            type="button"
+            className="soft danger"
+            disabled={game.levels.length === 1}
+            onClick={() => {
+              if (!confirm("Remove this level? You can undo this.")) return;
+              edit((g) => {
+                g.levels = g.levels.filter((l) => l.id !== lid);
+              });
+              go("");
+            }}
+          >
+            <Trash2 size={16} />
+            Delete level
+          </button>
+        </>
+      }
+      picture={<Layers3 size={22} />}
+    >
       <div className="settingGroup identityFields">
         <Field
           label="Name"
@@ -143,35 +201,13 @@ export function ProjectSettings({
             }
           />
         </div>
-        <div className="sizeActions">
-          <button
-            className="soft wide"
-            type="button"
-            onClick={() =>
-              change((l) => {
-                l.width = Math.min(10000000, l.width + 384);
-              })
-            }
-          >
-            Wider +384
-          </button>
-          <button
-            className="soft wide"
-            type="button"
-            onClick={() =>
-              change((l) => {
-                l.height = Math.min(10000000, l.height + 216);
-              })
-            }
-          >
-            Taller +216
-          </button>
-        </div>
       </Section>
       <Section title="Level properties" icon={Braces}>
-        <p>Values for this level only.</p>
+        <p>These values start fresh each time you enter this level.</p>
         <Properties
           defaults={level.props}
+          scope={level}
+          edit={edit}
           change={(props) =>
             change((l) => {
               l.props = props;
@@ -179,45 +215,6 @@ export function ProjectSettings({
           }
         />
       </Section>
-      <div className="settingGroup inspectorActions">
-        <button
-          type="button"
-          className="plain wide"
-          onClick={() => {
-            const items = level.items.map((i) => ({ ...i, id: uid() }));
-            const next = {
-              ...level,
-              id: uid(),
-              name: (level.name + " copy").slice(0, 80),
-              items,
-              controller: items[level.items.findIndex((i) => i.id === level.controller)]?.id,
-            };
-            edit((g) => {
-              g.levels.push(next);
-            });
-            go(next.id);
-          }}
-        >
-          <Copy size={16} />
-          Copy level
-        </button>
-        <button
-          type="button"
-          className="plain danger wide"
-          disabled={game.levels.length === 1}
-          onClick={() => {
-            if (!confirm("Remove this level? You can undo this.")) return;
-            edit((g) => {
-              g.levels = g.levels.filter((l) => l.id !== lid);
-              if (g.entry === lid && g.levels[0]) g.entry = g.levels[0].id;
-            });
-            go("");
-          }}
-        >
-          <Trash2 size={16} />
-          Remove
-        </button>
-      </div>
     </Inspector>
   );
 }

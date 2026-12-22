@@ -102,12 +102,10 @@ export async function readBundle(file: Blob) {
   });
   const json = files["game.json"];
   if (!json) throw Error("Missing manifest");
-  const game = parseProject(JSON.parse(strFromU8(json)));
-  for (const s of [game, ...game.levels, ...Object.values(game.objects)]) {
-    const code = files[`scripts/${s.id}.py`];
-    if (code) s.code = strFromU8(code);
-  }
-  return parseProject(game);
+  return parseProject(JSON.parse(strFromU8(json)), (id) => {
+    const code = files[`scripts/${id}.py`];
+    return code && strFromU8(code);
+  });
 }
 // The share sheet accepts ZIP on devices that reject unknown extensions.
 // Both extensions contain exactly the same editable project.

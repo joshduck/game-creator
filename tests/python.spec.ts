@@ -1,10 +1,11 @@
 import { expect, test } from "@playwright/test";
+import { addEvent, sendPoints, writeScript } from "./code";
 
 test("message delivery, real Python and project persistence", async ({ page }) => {
   await page.goto("/");
   const b = (name: string) => page.getByRole("button", { name, exact: true });
   await b("Python").click();
-  await page.getByLabel("Try a recipe").selectOption("3");
+  await writeScript(page, sendPoints);
   await expect(page.locator(".cm-content")).toContainText("on_message(message, value)");
   await b("Run").click();
   await expect(page.locator(".hud")).toContainText("★ 4", { timeout: 10000 });
@@ -116,7 +117,7 @@ test("one on_message handles broadcasts, direct sends and optional payloads once
   const b = (name: string) => page.getByRole("button", { name, exact: true });
   await b("Python").click();
   const editor = page.locator(".cm-content");
-  await page.getByLabel("Add event").selectOption("message");
+  await addEvent(page, "message");
   await expect(editor).toContainText("def on_message(message, value):");
   await editor.click();
   await page.keyboard.press("ControlOrMeta+a");

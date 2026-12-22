@@ -9,8 +9,14 @@ test("extend a blank map in both directions, paint below row 16 and save", async
   await b("Files").click();
   await b("Blank game").click();
   await b("Levels").click();
-  await b("Wider +384").click();
-  await b("Taller +216").click();
+  for (const [label, value] of [
+    ["Width", "768"],
+    ["Height", "432"],
+  ] as const) {
+    const field = page.getByLabel(label, { exact: true });
+    await field.fill(value);
+    await field.press("Enter");
+  }
   const x = page.getByLabel("Scroll level"),
     y = page.getByLabel("Scroll vertically");
   await x.press("End");
@@ -29,6 +35,7 @@ test("extend a blank map in both directions, paint below row 16 and save", async
   };
   await paint(170);
   await b("Objects").click();
+  await b("Add from library").click();
   await b("Cat").click();
   await paint(80);
   const field = page.getByLabel("Y", { exact: true });
@@ -51,7 +58,7 @@ test("climb a two-axis world from the bottom up to its door", async ({ page }) =
   const b = (name: string) => page.getByRole("button", { name, exact: true });
   await page.goto("/");
   await b("Levels").click();
-  await b("2. Sunset Grove").click();
+  await b("3. Sunset Grove").click();
   await expect(page.getByLabel("Scroll vertically")).toHaveValue("216");
   await b("Play").click();
   await expect(page.locator(".hud")).toBeVisible();
@@ -95,7 +102,7 @@ test("level settings follow the level on the right, with an edit-only grid", asy
   const settings = page.getByRole("complementary", { name: "Level settings" });
   await expect(page.locator(".library")).not.toContainText("Level settings");
   await expect(settings).not.toContainText("Music");
-  await b("2. Sunset Grove").click();
+  await b("3. Sunset Grove").click();
   const name = settings.getByLabel("Name", { exact: true });
   await expect(name).toHaveValue("Sunset Grove");
   await b("New level").click();

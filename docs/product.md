@@ -6,7 +6,7 @@ Game Studio is a web app for a beginner who already knows Scratch and wants to b
 
 1. Tap or drag a cat from Objects. Paint a floor and platforms. Tap Play. Movement, forgiving jumps, camera, touch controls and collision come with the platformer behavior.
 2. Add a hazard, a collectible and an exit. Adjust their settings. Duplicate a slime, change one speed, then edit the shared art. Make the scope of each action obvious.
-3. Try a Python recipe, change a number and test instantly. Offer optional challenges and editable equivalents of built-in behaviors. Show the failing line, a short explanation, current values and a way to undo. Never require code to finish the starter adventure.
+3. Try an event example, change a number and test instantly. Offer optional challenges and editable equivalents of built-in behaviors. Show the failing line, a short explanation, current values and a way to undo. Never require code to finish the starter adventure.
 4. Make another level, copy objects between them and link a door. Create title and win screens with text and buttons on a screen layer. Test just this level or start at the title.
 5. Reopen the project, recover an earlier version or export a backup. A later export should make a standalone game without the editor.
 
@@ -16,7 +16,7 @@ Use a light, warm workspace, strong contrast, generous space and color accents. 
 
 Prioritize landscape for creation and support portrait play. Respect safe areas. Let play expand to the available screen even without a fullscreen API. Scale the logical resolution with crisp pixel art. Include configurable virtual controls with simultaneous movement and jump.
 
-Give Python its own roomy view above the software keyboard. Provide a symbol and indentation row, autocomplete, event navigation and recipes tied to available behaviors. Insert ordinary code with editable names. Test selection, indentation, paste and cursor movement on real iPad Safari before committing to an editor library.
+Give Python its own roomy view above the software keyboard. Provide a symbol and indentation row, autocomplete, event navigation and examples tied to available behaviors. Insert ordinary code with editable names. Test selection, indentation, paste and cursor movement on real iPad Safari before committing to an editor library.
 
 ## Delivery plan
 

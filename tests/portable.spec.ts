@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
 import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
+import { sendPoints, writeScript } from "./code";
 
 test("exported game starts offline with its own script and no editor", async ({
   page,
@@ -9,7 +10,7 @@ test("exported game starts offline with its own script and no editor", async ({
   await page.goto("/");
   const b = (name: string) => page.getByRole("button", { name, exact: true });
   await b("Python").click();
-  await page.getByLabel("Try a recipe").selectOption("3");
+  await writeScript(page, sendPoints);
   await b("Canvas").click();
   await b("Files").click();
   const pending = page.waitForEvent("download");
@@ -43,7 +44,7 @@ test("installed app reloads and runs Python offline", async ({ page, context, br
   await page.reload();
   const b = (name: string) => page.getByRole("button", { name, exact: true });
   await b("Python").click();
-  await page.getByLabel("Try a recipe").selectOption("0");
+  await writeScript(page, "def on_start():\n    game.score += 10");
   await b("Run").click();
   await expect(page.locator(".hud")).toContainText("★ 10", { timeout: 10000 });
   await b("Stop").click();
@@ -110,7 +111,7 @@ test("Files shares an editable ZIP on request and imports its Python into a new 
   await page.goto("/");
   const b = (name: string) => page.getByRole("button", { name, exact: true });
   await b("Python").click();
-  await page.getByLabel("Try a recipe").selectOption("3");
+  await writeScript(page, sendPoints);
   await b("Canvas").click();
   await b("Files").click();
   await expect(page.locator(".backupHelp")).toContainText("iCloud Drive");
@@ -144,6 +145,7 @@ test("a failed local save can be backed up before switching projects", async ({ 
   await page.goto("/");
   const b = (name: string) => page.getByRole("button", { name, exact: true });
   await expect(page.locator(".saved")).toHaveText("Unsaved");
+  await b("Add from library").click();
   await b("Cat").click();
   await page.locator("[data-stage]").click({ position: { x: 80, y: 90 } });
   await expect(page.locator(".saved")).toHaveText("Unsaved");
@@ -179,8 +181,9 @@ test("legacy level music is ignored and omitted on the next export", async ({ pa
     return { files, game: JSON.parse(strFromU8(files["game.json"])) };
   };
   const { files, game } = await backup();
-  game.levels[1].music = true;
-  game.levels[1].props.magic = 7;
+  game.levels.push(game.levels.shift()); // An old project with the title screen last.
+  game.levels[0].music = true;
+  game.levels[0].props.magic = 7;
   files["game.json"] = strToU8(JSON.stringify(game));
   await page.getByLabel("Import project").setInputFiles({
     name: "legacy.gamestudio",
@@ -188,7 +191,9 @@ test("legacy level music is ignored and omitted on the next export", async ({ pa
     buffer: Buffer.from(zipSync(files, { level: 0 })),
   });
   await expect(page.locator(".projectName")).toContainText("Cozy Cats copy");
-  const saved = (await backup()).game.levels[1];
+  const { game: migrated } = await backup();
+  expect(migrated.levels[0].name).toBe("Title screen");
+  const saved = migrated.levels[1];
   expect(saved.props.magic).toBe(7);
   expect(saved).not.toHaveProperty("music");
 });

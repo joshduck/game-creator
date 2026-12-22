@@ -1,13 +1,15 @@
 # Your first script
 
-Open Cozy Cats. Tap the cat, then Python. Check the Cat heading. Choose Recipe → Points for jumping. Tap Run, wait for the cat to land and tap Jump. Can you change the bonus to five?
+Open Cozy Cats. Choose Cat in Objects, then Python. Tap **+ Event** and choose `on_jump()`. Replace the sound line with the one below. Tap Run, wait for the cat to land and tap Jump. Can you change the bonus to five?
 
 ```python
 def on_jump():
     game.score += 2
 ```
 
-Use Suggest for names and the shortcut row for punctuation. An event is a function Python calls when something happens. Event looks for an existing function before inserting a new one. Keep one function per event. Python uses indentation to group lines. Use four spaces for the lines inside a function.
+Use Suggest for names and the shortcut row for punctuation. An event is a function Python calls when something happens. Event looks for an existing function before inserting a new one. Keep one function per event. Python uses indentation to group lines. Use four spaces for the lines inside a function. Press Tab to indent a line or selection and Shift+Tab to move it back. On a touch screen, use Indent. To leave the editor using the keyboard, press Escape then Tab.
+
+After a pause in typing, Python checks your script without running it. A red underline shows where it had trouble. Tap **Check line** to go there. For example, if Python asks for a colon, the first line above needs to end in `:`. The underline goes away when you fix it.
 
 ## Who owns a script?
 
@@ -21,7 +23,7 @@ Use `self` for the receiver, `game` for the project, `level` for this scene and 
 
 - Use on_start() to set up a game, level or placement. Game gets this once per run.
 - Use on_jump() on a platform player. An object can respond to on_tap() or on_collision(other). The built-in behaviors still apply. Use Still to implement your own rules.
-- On the player, current level or game, on_collect(other) receives the pickup. Check other.name to distinguish coins from hearts.
+- Use `on_collision(other)` on a pickup. Check `if other is player:` before giving the player a reward.
 - Use on_update() sparingly. It runs on every simulation step. Prefer an event for a specific action.
 - Call self.jump(400) for the Player behavior, play_sound("win"), self.destroy(), level.spawn("Star", 120, 80), level.restart() or game.load_level("Sunset Grove") to request an action.
 
@@ -54,7 +56,7 @@ Pause to inspect properties and recent events. Message entries show the sender, 
 
 The first implementation uses the MIT-licensed MicroPython WebAssembly PyScript distribution. It supports Python syntax with a smaller standard library than CPython. A local [browser experiment](https://github.com/joshduck/game-creator/pull/2#issuecomment-7935146695) favored its startup time. Reassess interpreter choice after measuring iPad memory and event throughput.
 
-Only explicit play starts the interpreter. A sandboxed iframe with opaque origin owns a terminable worker. A restrictive content policy permits the in-memory interpreter data URL. The editor accepts a small vocabulary of actions against a disposable game copy. A timeout stops runaway handlers. The runtime limits queued events and command batches. Use trusted projects only during private development. Resource limits, worker isolation and browser policies still need an independent security review before public sharing.
+The editor runs a separate compile-only instance to find syntax mistakes. Only explicit play executes project code. A sandboxed iframe with opaque origin owns a terminable worker. A restrictive content policy permits the in-memory interpreter data URL. The editor accepts a small vocabulary of actions against a disposable game copy. A timeout stops runaway handlers. The runtime limits queued events and command batches. Use trusted projects only during private development. Resource limits, worker isolation and browser policies still need an independent security review before public sharing.
 
 ## Change a collision
 
@@ -70,7 +72,7 @@ def on_collision(other):
 
 Here `self` is Bunny. The other object may be the player, a slime or another object. Try changing 5 to 8 and running right. With the first star your score should reach 9. In Garden Trail the turtle changes `other.hearts` instead.
 
-For a no-code response select the object type, then choose On contact. Options include Bounce up and Do nothing. These replace that object's usual collision response and pause its collision function. Python only keeps the object's motion and runs just its contact script. The first option restores the built-in behavior alongside any collision function. Each side of a collision gets its own response. A new event needs separation and contact again. All world objects can receive contact events. Fixed screen items receive taps.
+Choose **Add behaviour** on an object type to make it bounce the player, give a reward or hurt the player. Remove a behaviour to stop that action. Adding a collision event keeps all the selected behaviours. To handle contact entirely in Python, remove those behaviours and write the rules in `on_collision(other)`. Each side of a collision gets its own response. A new event needs separation and contact again. All world objects can receive contact events. Fixed screen items receive taps.
 
 Event settings and code apply to every copy. Use Make unique on a single placement to change just that one. Open Edit Type → Artwork for the player’s Look setting. This changes the shared artwork while keeping the player’s name, behavior and properties.
 
@@ -100,22 +102,20 @@ def on_walk():
     self.resume_patrol()
 ```
 
-Adding a collision event leaves the configured touch response in place. To run only the event, choose **Edit behaviours** → **On contact** → **Python only**. Choose **Behaviours + Python** to run both.
-
 Open What happened? for a recent history of collisions, events, messages, behaviors, changes and your own `log("ready")` calls. The most recent event appears first. See values and full log shows property values and coordinates. Fix line jumps back to the script when Python reports a source location.
 
-In Canvas, choose Game, a level or an object type. Its Code section opens Python and links to each event in that script. Tap an event card to add working code. Choose Tools to browse methods, example arguments and hints. A dot opens suggestions for the current object. Inside a guard such as `if other is player:`, suggestions use the player’s properties. Inside `if other.name == "Star":`, they use Star’s properties. Outside a guard, hints identify possible owners. This is contextual assistance for the studio API, not a general Python type checker.
+In Canvas, choose Game, a level or an object type. Its Code section opens Python and links to each event in that script. In Python choose **+ Event** to add working code. Use **Search methods** to browse examples and tips. A dot opens suggestions for the current object. Inside a guard such as `if other is player:`, suggestions use the player’s properties. Inside `if other.name == "Star":`, they use Star’s properties. Outside a guard, hints identify possible owners. This is contextual assistance for the studio API, not a general Python type checker.
 
 ## Find a rule without running the game
 
 In Outpost Dash, choose Security Bot in the Objects list. Its type has Patrol, Hazard and Stomp. Change speed from 26 to 50 on the Patrol card and play to see all three bots move faster. Choose Undo to restore the original speed. Open the Power Cell script to see a collision custom to the game.
 
-**My events** lists the active script’s top-level `on_...` functions, including custom messages and timers. Tap an entry to find it. **Add an event** offers unused events for this object. Choose a game, level, object type or copy on the left to switch scripts.
+**+ Event** lists the active script’s top-level `on_...` functions, including custom messages and timers. Tap an entry to find it. **Add an event** offers unused events for this object. Choose a game, level, object type or copy on the left to switch scripts.
 
-Use **Search all code** on the right (Ctrl or Cmd + Shift + F) to look up methods, properties and functions. Try “Security Bot 2 pause”, “Power Cell on_collision” and “level spawn”. Selecting a function jumps to its line. Selecting a tool opens its explanation. A numbered copy uses the shared script for its type.
+Use **Search methods** above the script (Ctrl or Cmd + Shift + F) to look up methods, properties and functions. Try “Security Bot 2 pause”, “Power Cell on_collision” and “level spawn”. Selecting a function jumps to its line. Selecting a tool opens its explanation. A numbered copy uses the shared script for its type.
 
-**Tools** and autocomplete show which behavior supplies a name. For instance, Patrol gives you `self.speed`, `self.range`, `self.pause_patrol()` and `self.resume_patrol()`. Pausing holds the current position along the path. Resuming continues from that point. **From Patrol** means Patrol is configured on the type. **Edit behaviours** takes you back to its settings.
+**Search methods** and autocomplete show which behavior supplies a name. For instance, Patrol gives you `self.speed`, `self.range`, `self.pause_patrol()` and `self.resume_patrol()`. Pausing holds the current position along the path. Resuming continues from that point. **From Patrol** means Patrol is configured on the type. Its settings stay visible on the right as you code.
 
 Try typing `play_sound("`, `level.spawn("` or `game.load_level("`. Choose from the suggestions or tap inside an existing name and use the picker below the code. It keeps the surrounding arguments. A new spawn call starts at x = 120, y = 80 when coordinates are missing. Use the same picker for level names, key names, `other.name`, and touching checks. When suitable handlers exist, send, broadcast and timer calls offer their names. Check the handler’s inputs before sending a message.
 
-The Python parser reads source without executing it. It can spot duplicate events, familiar events with the wrong input count, unknown names and conflicting touch rules. Check Log after playing to see the events and changes in order.\n
+The Python parser reads source without executing it. It can spot duplicate events, familiar events with the wrong input count, unknown names and calls to retired methods. Check Log after playing to see the events and changes in order.

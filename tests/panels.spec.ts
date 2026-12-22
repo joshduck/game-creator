@@ -24,10 +24,10 @@ test("game and level panels edit independent properties and jump to their own Py
   page,
   isMobile,
 }) => {
-  const { button, tap, panel, field, fill, stage } = tools(page, isMobile);
+  const { button, tap, panel, field, stage } = tools(page, isMobile);
   await page.goto("/?starter=outpost");
   await tap("Game");
-  await expect(page.locator(".library input")).toHaveCount(0);
+  await expect(page.locator(".library")).toHaveCount(0);
   await expect(page.getByRole("navigation")).not.toContainText("Terrain");
   await expect(button("Map")).toBeVisible();
   const script = page.locator(".cm-content");
@@ -40,9 +40,13 @@ test("game and level panels edit independent properties and jump to their own Py
     const settings = await panel.boundingBox();
     if (!canvas || !settings) throw Error("Missing panel");
     expect(settings.x).toBeGreaterThanOrEqual(canvas.x + canvas.width);
-    await field("New property").fill("stars");
     await tap("Add property");
-    await fill("stars", initial);
+    const dialog = page.getByRole("dialog");
+    await dialog.getByLabel("Property name").fill("stars");
+    await dialog.getByLabel("Starting value").fill(initial);
+    await expect(dialog.locator("code")).toHaveText(title.toLowerCase() + ".stars");
+    await tap("Create property");
+    await expect(field("stars")).toHaveValue(initial);
     await tap("Open Python");
     await expect(page.locator(".scriptTitle")).toContainText(title + " · " + scope);
     await script.click();
@@ -54,7 +58,7 @@ test("game and level panels edit independent properties and jump to their own Py
     await expect(page.locator(".cm-activeLine")).toContainText("on_start");
     await expect(script).toContainText("# " + scope);
     await tap("Canvas");
-    if (title === "Game") await tap("1. Launch district");
+    if (title === "Game") await tap("Levels");
   }
   await tap("Game");
   await expect(field("stars")).toHaveValue("8");

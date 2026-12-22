@@ -61,13 +61,22 @@ const props = z.record(
     .refine((k) => !Object.hasOwn(Object.prototype, k)),
   z.union([z.boolean(), z.number(), z.string().max(500)]),
 );
-const scope = z.object({ id, name: z.string().max(80), props, code: z.string().max(100000) });
+const propertyOptions = z.object({
+  label: z.string().max(32).optional(),
+  change: z.enum(["damage", "reward"]).optional(),
+});
+const scope = z.object({
+  id,
+  name: z.string().max(80),
+  props,
+  code: z.string().max(100000),
+  propertySettings: z.record(id, propertyOptions).optional(),
+});
 const picture = z
   .array(z.string().regex(/^(#[0-9a-fA-F]{6})?$/))
   .min(1)
   .max(128 * 128);
-export const contactChoices = ["Auto", "Reward", "Bounce", "Hurt", "Ignore", "Script"] as const;
-export type Contact = (typeof contactChoices)[number];
+const contactChoices = ["Auto", "Reward", "Bounce", "Hurt", "Ignore", "Script"] as const;
 const definition = scope.extend({
   inGame: z.boolean().optional(),
   contact: z.enum(contactChoices).optional(),
@@ -109,16 +118,18 @@ const level = scope.extend({
   items: z.array(placement),
   ground: z.record(z.string().regex(/^\d+$/), z.enum(tiles)),
 });
-const counter = z.object({
+const legacyCounter = z.object({
   property: id,
   icon: z.string().max(12),
   hidden: z.boolean().optional(),
 });
-const rules = z.object({ damage: counter.optional(), reward: counter.optional() });
+const legacyRules = z.object({
+  damage: legacyCounter.optional(),
+  reward: legacyCounter.optional(),
+});
 export const manifest = scope.extend({
-  rules: rules.default({}),
   version: z.literal(1),
-  scriptVersion: z.union([z.literal(2), z.literal(3)]).optional(),
+  scriptVersion: z.union([z.literal(2), z.literal(3), z.literal(4)]).optional(),
   objects: z.record(id, definition),
   levels: z.array(level).min(1),
   entry: id,
@@ -140,7 +151,13 @@ export type Props = Item["props"];
 export type Behavior = Definition["behavior"];
 export type Tile = (typeof tiles)[number];
 export type Theme = Level["theme"];
-export type Scope = Pick<Game, "name" | "code" | "props" | "id">;
+export type Scope = Pick<Game, "name" | "code" | "props" | "id" | "propertySettings">;
+export type PropertyOptions = z.infer<typeof propertyOptions>;
+export function linkedProperty(scope: Scope, change: "damage" | "reward") {
+  return Object.entries(scope.propertySettings ?? {}).find(
+    ([, settings]) => settings.change === change,
+  )?.[0];
+}
 export const uid = () => crypto.randomUUID();
 // Preserve every old tile key. Reserve a disjoint range above the
 // maximum legacy column for rows that need more than four bits.
@@ -247,18 +264,18 @@ export function fresh(starter: boolean): Game {
   addPack(objects);
   const game: Game = {
     version: 1,
-    scriptVersion: 3,
+    scriptVersion: 4,
     id: uid(),
     name: starter ? "Cozy Cats" : "My game",
     props: {},
-    rules: {},
+    propertySettings: {},
     code: "",
     objects,
     levels: [level],
     entry: level.id,
   };
   if (starter) {
-    addCounters(game);
+    catProperties(game);
     for (let i = 0; i < 24; i++) for (let j = 11; j <= 13; j++) level.ground[i * 16 + j] = "Grass";
     for (const [x, y] of [
       [6, 9],
@@ -286,7 +303,7 @@ export function fresh(starter: boolean): Game {
 
     level.items.push(createItem("Star", 86, 171));
     if (objects.Bunny) {
-      objects.Bunny.contact = "Script";
+      objects.Bunny.behavior = "Still";
       objects.Bunny.code =
         'def on_collision(other):\n    if other is player:\n        game.score += 5\n        play_sound("win")\n        self.destroy()';
       level.items.push(createItem("Bunny", 148, 176));
@@ -372,28 +389,52 @@ export function fresh(starter: boolean): Game {
     const win = menu("Victory", "You did it!", "Play again");
     win.theme = "Sunset";
     game.entry = title.id;
-    game.levels.push(second, third, win, title);
+    game.levels.unshift(title);
+    game.levels.push(second, third, win);
   }
   return game;
 }
 
-export function addCounters(game: Game) {
-  if (!game.rules.reward) {
-    game.props.score ??= 0;
-    game.rules.reward = { property: "score", icon: "★" };
-  }
-  if (!game.rules.damage) {
-    for (const obj of Object.values(game.objects))
-      if (obj.behavior === "Player" || obj.behavior === "Explorer") obj.props.hearts ??= 3;
-    game.rules.damage = { property: "hearts", icon: "♥" };
+function catProperties(game: Game) {
+  game.props.score ??= 0;
+  game.propertySettings = {
+    score: { label: game.controls?.hideScore ? undefined : "★", change: "reward" },
+  };
+  for (const obj of Object.values(game.objects)) {
+    if (obj.behavior !== "Player" && obj.behavior !== "Explorer") continue;
+    obj.props.hearts ??= 3;
+    obj.propertySettings = {
+      hearts: { label: game.controls?.hideHearts ? undefined : "♥", change: "damage" },
+    };
   }
 }
-export function parseProject(input: unknown) {
+export function parseProject(input: unknown, script?: (id: string) => string | undefined) {
   const game = manifest.parse(input);
-  if (input && typeof input === "object" && !("rules" in input)) {
-    addCounters(game);
-    if (game.rules.damage) game.rules.damage.hidden = game.controls?.hideHearts;
-    if (game.rules.reward) game.rules.reward.hidden = game.controls?.hideScore;
+  // Restore the separate .py files before recognizing old sample scripts.
+  if (script)
+    for (const owner of [game, ...game.levels, ...Object.values(game.objects)]) {
+      const source = script(owner.id);
+      if (source !== undefined) owner.code = scope.shape.code.parse(source);
+    }
+  // Older saves stored the display label and automatic changes separately.
+  if (!game.propertySettings && input && typeof input === "object") {
+    game.propertySettings = {};
+    if ("rules" in input) {
+      const { reward, damage } = legacyRules.parse(input.rules);
+      if (reward)
+        game.propertySettings[reward.property] = {
+          change: "reward",
+          label: reward.hidden ? undefined : reward.icon,
+        };
+      if (damage)
+        for (const d of Object.values(game.objects)) {
+          if (d.behavior !== "Player" && d.behavior !== "Explorer") continue;
+          d.propertySettings = {
+            ...d.propertySettings,
+            [damage.property]: { change: "damage", label: damage.hidden ? undefined : damage.icon },
+          };
+        }
+    } else if (!game.scriptVersion) catProperties(game);
   }
   const ids = new Set<string>([game.id]);
   function register(key: string) {
@@ -407,7 +448,10 @@ export function parseProject(input: unknown) {
     if ((obj.pixels && obj.pixels.length !== size) || obj.frames?.some((f) => f.length !== size))
       throw Error("Invalid frame dimensions");
   }
-  if (!game.levels.some((l) => l.id === game.entry)) throw Error("Missing first level");
+  // Older editors let the opening level live anywhere in the list.
+  const first = game.levels.find((l) => l.id === game.entry);
+  if (!first) throw Error("Missing first level");
+  if (first !== game.levels[0]) game.levels = [first, ...game.levels.filter((l) => l !== first)];
   for (const l of game.levels) {
     register(l.id);
     numberItems(l);
@@ -422,7 +466,7 @@ export function parseProject(input: unknown) {
     }
   }
   // Only upgrade the earlier sample's exact scripts. Leave all user-authored Python alone.
-  if (game.scriptVersion !== 3) {
+  if ((game.scriptVersion ?? 1) < 3) {
     const bot = game.objects.SecurityBot;
     if (
       bot?.behavior === "Still" &&
@@ -447,6 +491,15 @@ export function parseProject(input: unknown) {
       pad.code = "";
     }
   }
+  for (const d of Object.values(game.objects)) {
+    if (!d.contact) continue;
+    // The old Script option disabled all touch effects. Retain the motion role.
+    if (d.contact === "Script") {
+      if (effects.includes(d.behavior as Effect)) d.behavior = "Still";
+      d.effects = [];
+      delete d.contact;
+    } else if (d.contact === "Auto") delete d.contact;
+  }
   addPack(game.objects, ids);
   return game;
 }
@@ -454,14 +507,14 @@ export function parseProject(input: unknown) {
 // The same object library also works without gravity.
 export function garden(): Game {
   const game = fresh(false);
-  addCounters(game);
+  catProperties(game);
   game.name = "Garden Trail";
   const l = game.levels[0];
   if (!l) return game;
   l.name = "Find the fish";
   if (game.objects.Cat) game.objects.Cat.behavior = "Explorer";
   if (game.objects.Turtle) {
-    game.objects.Turtle.contact = "Script";
+    game.objects.Turtle.behavior = "Still";
     game.objects.Turtle.code =
       'def on_collision(other):\n    if other is player:\n        other.hearts += 1\n        play_sound("collect")\n        self.destroy()';
     l.items.push(createItem("Turtle", 90, 64));

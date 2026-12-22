@@ -72,6 +72,8 @@ export function useProject() {
         if (!current) return current;
         const game = produce(current.game, (draft) => {
           change(draft);
+          // Keep the redundant entry field for readers of older project files.
+          if (draft.levels[0]) draft.entry = draft.levels[0].id;
         });
         if (game === current.game) return current;
         return { game, past: [...current.past.slice(-59), current.game], future: [] };

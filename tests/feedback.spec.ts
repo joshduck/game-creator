@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { addEvent } from "./code";
 
 test("a remixed signal game updates instructions and ignores paused input", async ({ page }) => {
   const b = (name: string) => page.getByRole("button", { name, exact: true });
@@ -26,7 +27,7 @@ test("a remixed signal game updates instructions and ignores paused input", asyn
   await expect(page.locator(".overlay h2")).toHaveText("Signal sent!");
 });
 
-test("screen code keeps the correct owner and shooter recipes belong to a player", async ({
+test("screen code keeps the correct owner and events match the selected object", async ({
   page,
 }) => {
   const b = (name: string) => page.getByRole("button", { name, exact: true });
@@ -34,18 +35,19 @@ test("screen code keeps the correct owner and shooter recipes belong to a player
   await b("Square").click();
   await b("Python").click();
   await expect(page.locator(".scriptTitle")).toHaveText("Square");
+  await b("Add event").click();
+  await expect(page.locator(".reference")).toContainText("on_tap(");
   await expect(page.locator(".reference")).not.toContainText("on_collision");
   await b("Canvas").click();
   await b("Files").click();
   await b("Outpost Dash").click();
   await b("Python").click();
-  const recipes = page.getByLabel("Try a recipe");
-  await expect(recipes).not.toContainText("Press Z to fire");
+  await b("Add event").click();
+  await expect(page.locator(".reference")).not.toContainText("on_jump(");
   await b("Vanguard").click();
-  await expect(recipes).toContainText("Press Z to fire");
-  await recipes.selectOption({ label: "Points for jumping" });
+  await addEvent(page, "jump");
   const script = page.locator(".cm-content");
-  await expect(script).toContainText("game.cells += 2");
+  await expect(script).toContainText("def on_jump()");
   await script.click();
   await page.keyboard.press("ControlOrMeta+a");
   await page.keyboard.insertText("def on_start():\n    self.fir()");

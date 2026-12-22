@@ -4,19 +4,19 @@ import {
   closeCompletion,
   startCompletion,
 } from "@codemirror/autocomplete";
+import { indentWithTab } from "@codemirror/commands";
 import { python } from "@codemirror/lang-python";
 import { indentUnit, syntaxTree } from "@codemirror/language";
-import { placeholder } from "@codemirror/view";
+import { setDiagnostics } from "@codemirror/lint";
+import { keymap, placeholder } from "@codemirror/view";
 import { basicSetup, EditorView } from "codemirror";
-import { Check, CircleAlert, Lightbulb, Plus } from "lucide-react";
+import { Check, ChevronDown, CircleAlert, Plus, Search } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { effectsOf, roleOf } from "../editor/behaviors";
 import type { Game, Level, Scope } from "../editor/model";
 import type { Edit } from "../editor/useProject";
 import { CodeSearch, type Destination } from "./CodeSearch";
 import {
   available,
-  controls,
   eventCode,
   type Member,
   suggestions,
@@ -26,6 +26,7 @@ import {
 } from "./help";
 import { check, inspect } from "./inspect";
 import { quoted, type Slot, slot } from "./strings";
+import { useSyntax } from "./syntax";
 import "./code.css";
 
 function choose(view: EditorView, target: Slot, value: string) {
@@ -63,73 +64,12 @@ function withPicker(option: Completion): Completion {
   };
 }
 
-const recipes = [
-  {
-    name: "More starting points",
-    text: "def on_start():\n    game.score += 10",
-    hint: "What happens if you change 10 to 50?",
-  },
-  {
-    name: "Collect a surprise",
-    text: 'def on_collect(other):\n    game.score += 5\n    play_sound("win")',
-    hint: "Try this on Game. Each pickup now earns five extra points.",
-  },
-  {
-    name: "Points for jumping",
-    text: "def on_jump():\n    game.score += 2",
-    hint: "Try this on the player. Can you make three jumps worth 15?",
-  },
-  {
-    name: "Send a message",
-    text: 'def on_start():\n    self.send("points", 4)\n\ndef on_message(message, value):\n    if message == "points":\n        game.score += value',
-    hint: "The message arrives on the next tick.",
-  },
-  {
-    name: "Make a star",
-    text: 'def on_tap():\n    level.spawn("Star", 150, 80)',
-    hint: "Attach to an object and tap it while playing.",
-  },
-  {
-    name: "Build a collectible",
-    needs: "still",
-    text: "def on_collision(other):\n    if other is player:\n        game.score += 1\n        self.destroy()",
-    hint: "Give a Still object these rules to make your own collectible.",
-  },
-  {
-    name: "Play your own tune",
-    text: 'def on_jump():\n    play_sound("win")',
-    hint: "Pick a different sound for your jump.",
-  },
-  {
-    name: "Show a message",
-    text: 'def on_start():\n    game.show_message("Ready!")',
-    hint: "Show a short message while the game keeps going.",
-  },
-  {
-    name: "Press Z to fire",
-    needs: "player",
-    text: 'def on_key_press(key):\n    if key == "action":\n        level.spawn("Rocket", self.x + 18, self.y)',
-    hint: "Put this on a player. Give Rocket the Flying object recipe.",
-  },
-  {
-    name: "Flying object",
-    needs: "mobile",
-    text: "def on_start():\n    self.fly(150, 0, 3)",
-    hint: "Use on a Rocket. It travels right for 3 seconds.",
-  },
-  {
-    name: "Timer",
-    text: 'def on_start():\n    self.after(3, "alarm")\n\ndef on_alarm():\n    play_sound("win")',
-    hint: "Hear the win sound after three seconds.",
-  },
-];
 function Writer({
   scope,
   game,
   level,
   save,
-  edit,
-  settings,
+  active,
   line,
   open,
   match,
@@ -140,8 +80,7 @@ function Writer({
   game: Game;
   level: Level;
   save: (v: string) => void;
-  edit: Edit;
-  settings: () => void;
+  active: boolean;
   line: number;
 }) {
   const object = game.objects[scope.id];
@@ -154,7 +93,34 @@ function Writer({
   const scan = useMemo(() => inspect(scope.code), [scope.code]);
   const warnings = useMemo(() => check(scan, game, object), [scan, game, object]);
   const [place, prompt] = useState<Slot>();
-  const [tools, show] = useState("Events");
+  const [menu, show] = useState<"events" | "methods">();
+  const syntax = useSyntax(scope.code, active, scan.syntaxLine);
+  const problem = syntax ?? warnings[0];
+  const toolbar = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!menu) return;
+    function outside(e: Event) {
+      if (!toolbar.current?.contains(e.target as Node)) show(undefined);
+    }
+    function closeMenu(e: KeyboardEvent) {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        show(undefined);
+        ref.current?.focus();
+      }
+    }
+    document.addEventListener("pointerdown", outside, true);
+    document.addEventListener("focusin", outside);
+    document.addEventListener("keydown", closeMenu, true);
+    return () => {
+      document.removeEventListener("pointerdown", outside, true);
+      document.removeEventListener("focusin", outside);
+      document.removeEventListener("keydown", closeMenu, true);
+    };
+  }, [menu]);
+  useEffect(() => {
+    if (!active) show(undefined);
+  }, [active]);
   const [root, setRoot] = useState("self");
   const [query, search] = useState("");
   const [highlight, highlightTool] = useState("");
@@ -166,17 +132,13 @@ function Writer({
     const label = match.member?.label ?? "";
     highlightTool(label);
     setRoot("self");
-    show(label ? "Tools" : "Events");
+    show(label ? "methods" : undefined);
     if (label) setTip(match.member?.detail ?? "Tap a tool to insert it.");
     if (right.current) right.current.scrollTop = 0;
   }, [match, scope.id]);
   const el = useRef<HTMLDivElement>(null);
   const ref = useRef<EditorView | null>(null);
-  const [tip, setTip] = useState(
-    scope.code.includes("on_collision")
-      ? "self is " + scope.name + ". other is what touched it. Try changing the number."
-      : "Pick an event or recipe to add real Python. Tap Run to test.",
-  );
+  const [tip, setTip] = useState("");
   const initial = useRef({ scope, game, level, save });
   useEffect(() => {
     initial.current = { scope, game, level, save };
@@ -235,10 +197,11 @@ function Writer({
       parent: el.current,
       doc: scope.code,
       extensions: [
+        keymap.of([indentWithTab]),
         basicSetup,
         indentUnit.of("    "),
         EditorView.lineWrapping,
-        placeholder("Choose an event to get started →"),
+        placeholder("Choose + Event to start coding."),
         python(),
         completion,
         EditorView.contentAttributes.of({
@@ -251,6 +214,7 @@ function Writer({
           if (update.docChanged || update.selectionSet) {
             const source = update.state.doc.toString();
             point(update.state.selection.main.head);
+            if (update.docChanged) setTip("");
             if (update.docChanged && source !== initial.current.scope.code)
               initial.current.save(source);
             prompt(
@@ -282,8 +246,25 @@ function Writer({
   }, [scope.code]);
   useEffect(() => {
     const view = ref.current;
+    if (!view) return;
+    const line = problem && view.state.doc.line(Math.min(view.state.doc.lines, problem.line));
+    const issue =
+      problem && line
+        ? [
+            {
+              from: Math.min(Math.max(problem.from, line.from), Math.max(line.from, line.to - 1)),
+              to: line.to,
+              severity: syntax ? ("error" as const) : ("warning" as const),
+              message: problem.message,
+            },
+          ]
+        : [];
+    view.dispatch(setDiagnostics(view.state, issue));
+  }, [problem, syntax]);
+  useEffect(() => {
+    const view = ref.current;
     if (!view || !line) return;
-    show("Events");
+    show(undefined);
     const target = view.state.doc.line(Math.min(line, view.state.doc.lines));
     // Highlight the active line without selecting text that the next tap could overwrite.
     view.dispatch({
@@ -337,7 +318,7 @@ function Writer({
     const before = doc.sliceString(0, cursor.from);
     const statement = method && !/^(is_pressed|\w+\.touching)\(/.test(text);
     const code = statement ? text : "log(" + text + ")";
-    if (text.startsWith("other.") && !/def on_(collect|collision)\(other\)/.test(before)) {
+    if (text.startsWith("other.") && !/def on_collision\(other\)/.test(before)) {
       add("def on_collision(other):\n    " + code);
       return;
     }
@@ -363,6 +344,7 @@ function Writer({
     } else insert(text);
   }
   function addEvent(name: Trigger) {
+    show(undefined);
     const existing = scan.handlers.find((h) => h.name === name);
     if (existing) {
       reveal(existing.from, triggers[name][1]);
@@ -372,279 +354,268 @@ function Writer({
     add(eventCode(name));
   }
   const defined = new Set(scan.handlers.map((h) => h.name));
-  const parts = object ? [roleOf(object), ...effectsOf(object)].filter((x) => x !== "Still") : [];
   const methods =
-    tools === "Tools"
+    menu === "methods"
       ? [...suggestions(game, level, scope, root, scope.code.slice(0, cursor)), ...toolbox]
       : [];
   if (highlight)
     methods.sort((a, b) => Number(b.label === highlight) - Number(a.label === highlight));
+  function insertMember(m: Member, text: string) {
+    show(undefined);
+    search("");
+    insertTool(text, m.type === "function");
+    const view = ref.current;
+    if (view && text.includes('"')) {
+      const end = view.state.selection.main.head;
+      const start = view.state.doc.sliceString(0, end).lastIndexOf(text);
+      const anchor = start + text.indexOf('"') + 1;
+      if (start >= 0 && end - start <= text.length + 1) {
+        view.dispatch({ selection: { anchor }, scrollIntoView: true });
+        startCompletion(view);
+      }
+    }
+
+    setTip(m.detail ?? "");
+  }
+  const terms = query
+    .trim()
+    .toLowerCase()
+    .split(/[ ._()]+/)
+    .filter(Boolean);
+  const choices = methods.flatMap((m) => {
+    const text =
+      (toolbox.includes(m) ? "" : root + ".") + (typeof m.apply === "string" ? m.apply : m.label);
+    const searchable = [text, m.origin ?? "", m.detail ?? ""].join(" ").toLowerCase();
+    return terms.every((t) => searchable.includes(t)) ? [{ m, text }] : [];
+  });
   return (
     <>
-      <div className="codeTools">
-        <select
-          aria-label="Add event"
-          value=""
-          onChange={(e) => {
-            if (e.target.value) addEvent(e.target.value as Trigger);
-          }}
-        >
-          <option value="">＋ Event</option>
-          {events.map((name) => (
-            <option key={name} value={name}>
-              {defined.has(name) ? "✓ " : ""}
-              {triggers[name][0]} · on_{name}
-            </option>
-          ))}
-        </select>
-        <select
-          aria-label="Try a recipe"
-          value=""
-          onChange={(e) => {
-            if (!e.target.value) return;
-            const recipe = recipes[Number(e.target.value)];
-            if (recipe) {
-              const reward = game.rules.reward?.property ?? "score";
-              const text = recipe.text.replaceAll("game.score", "game." + reward);
-              if (text.includes("game." + reward) && game.props[reward] === undefined)
-                edit((g) => {
-                  g.props[reward] = 0;
-                  if (!g.rules.reward) g.rules.reward = { property: "score", icon: "★" };
-                });
-              setTip(recipe.hint);
-              add(text);
+      <div
+        role="toolbar"
+        aria-label="Code tools"
+        className="codeTools"
+        ref={toolbar}
+        onKeyDown={(e) => {
+          if (!menu || !["ArrowDown", "ArrowUp", "Enter"].includes(e.key)) return;
+          const buttons = Array.from(
+            toolbar.current?.querySelectorAll<HTMLButtonElement>(".reference button") ?? [],
+          );
+          if (!buttons.length) return;
+          if (e.key === "Enter") {
+            if (e.target instanceof HTMLInputElement) {
+              e.preventDefault();
+              buttons[0]?.click();
             }
+            return;
+          }
+          if (e.target instanceof HTMLSelectElement) return;
+          e.preventDefault();
+          const index = buttons.indexOf(e.target as HTMLButtonElement);
+          buttons[
+            index < 0
+              ? e.key === "ArrowDown"
+                ? 0
+                : buttons.length - 1
+              : (index + (e.key === "ArrowDown" ? 1 : -1) + buttons.length) % buttons.length
+          ]?.focus();
+        }}
+      >
+        <button
+          type="button"
+          className="soft addEvent"
+          aria-label="Add event"
+          aria-expanded={menu === "events"}
+          onClick={() => {
+            show(menu === "events" ? undefined : "events");
+            search("");
           }}
         >
-          <option value="">＋ Recipe</option>
-          {recipes.map((r, i) => {
-            const trigger = r.text.match(/^def on_(\w+)/)?.[1] as Trigger;
-            const compatible =
-              events.includes(trigger) &&
-              (r.needs !== "mobile" ||
-                (!!object && !screenOnly && ["Still", "Patrol"].includes(roleOf(object)))) &&
-              (r.needs !== "player" ||
-                object?.behavior === "Player" ||
-                object?.behavior === "Explorer") &&
-              (r.needs !== "still" || object?.behavior === "Still");
-            return compatible ? (
-              <option key={r.name} value={i}>
-                {r.name}
-              </option>
-            ) : null;
-          })}
-        </select>
-        <span>
-          <Lightbulb size={18} />
-          {tip}
-        </span>
-      </div>
-      <div className="workshop">
-        <div className="notebook">
-          {object && (
-            <div className="ownerTitle">
-              {parts.length > 0 && <span>{parts.join(" + ")}</span>}
-              <button type="button" className="soft" onClick={settings}>
-                Edit behaviours
-              </button>
-            </div>
-          )}
-          <div className="source" ref={el} />
-          {place && (
-            <div className="choiceBar">
-              <label>
-                Choose {place.menu.kind}
+          <Plus size={17} />
+          Event
+          <ChevronDown size={16} />
+        </button>
+        <label className="search">
+          <Search size={17} />
+          <input
+            className="methodSearch"
+            type="search"
+            value={query}
+            aria-label="Search methods"
+            placeholder="Search methods"
+            autoCorrect="off"
+            autoCapitalize="none"
+            spellCheck={false}
+            onFocus={() => {
+              show("methods");
+              highlightTool("");
+            }}
+            onClick={() => show("methods")}
+            onChange={(e) => {
+              show("methods");
+              search(e.target.value);
+              highlightTool("");
+              if (right.current) right.current.scrollTop = 0;
+            }}
+          />
+        </label>
+        {menu && (
+          <div className="reference" ref={right} key={menu}>
+            {menu === "events" ? (
+              <>
+                {scan.handlers.length > 0 && <h4>In this script</h4>}
+                {scan.handlers.map((h) => {
+                  const known = Object.hasOwn(triggers, h.name)
+                    ? triggers[h.name as Trigger]
+                    : undefined;
+                  return (
+                    <button
+                      key={h.from}
+                      type="button"
+                      className="lesson written"
+                      onClick={() => {
+                        show(undefined);
+                        reveal(
+                          h.from,
+                          known?.[1] ??
+                            "This event runs when it receives a message or a timer ends.",
+                        );
+                      }}
+                    >
+                      <code>
+                        on_{h.name}
+                        {h.params}
+                      </code>
+                      <small>
+                        <Check size={16} /> {known?.[0] ?? "Message or timer"} · Line {h.line}
+                      </small>
+                    </button>
+                  );
+                })}
+                <h4>Add an event</h4>
+                {events
+                  .filter((name) => !defined.has(name))
+                  .map((name) => (
+                    <button
+                      key={name}
+                      type="button"
+                      className="lesson"
+                      onClick={() => addEvent(name)}
+                    >
+                      <code>
+                        on_{name}({triggers[name][2]})
+                      </code>
+                      <strong>{triggers[name][0]}</strong>
+                      <small>{triggers[name][1]}</small>
+                    </button>
+                  ))}
+              </>
+            ) : (
+              <>
                 <select
-                  aria-label={"Choose " + place.menu.kind}
-                  value=""
+                  aria-label="Code tools for"
+                  value={root}
                   onChange={(e) => {
-                    if (ref.current && e.target.value) choose(ref.current, place, e.target.value);
+                    setRoot(e.target.value);
+                    highlightTool("");
                   }}
                 >
-                  <option value="">Pick a name…</option>
-                  {place.menu.options.map(({ name, hint, id }) => (
-                    <option key={id ?? name} value={name}>
-                      {name} · {hint}
+                  {[
+                    "self",
+                    ...(object && !screenOnly ? ["other"] : []),
+                    "player",
+                    "game",
+                    "level",
+                  ].map((s) => (
+                    <option key={s} value={s}>
+                      {s} ·{" "}
+                      {s === "self"
+                        ? scope.name
+                        : s === "other"
+                          ? "what touched me"
+                          : s === "game"
+                            ? game.name
+                            : s === "level"
+                              ? level.name
+                              : "who I control"}
                     </option>
                   ))}
                 </select>
-              </label>
-            </div>
-          )}
-        </div>
-        <div className="reference" ref={right}>
-          <div className="referenceHead">
-            <input
-              type="search"
-              placeholder="Search all code"
-              aria-label="Search all code"
-              value={query}
-              onChange={(e) => {
-                search(e.target.value);
-                if (right.current) right.current.scrollTop = 0;
-              }}
-            />
-            <div className="pair">
-              {["Events", "Tools"].map((name) => (
-                <button
-                  key={name}
-                  type="button"
-                  className="soft"
-                  aria-label={"Show " + name.toLowerCase()}
-                  aria-pressed={tools === name}
-                  onClick={() => {
-                    search("");
-                    highlightTool("");
-                    show(name);
-                    if (right.current) right.current.scrollTop = 0;
-                  }}
-                >
-                  {name}
-                  {name === "Events" && warnings.length > 0 && (
-                    <span title="Check your script">!</span>
-                  )}
-                </button>
-              ))}
-            </div>
-          </div>
-          {query.trim() ? (
-            <CodeSearch
-              game={game}
-              level={level}
-              scope={scope}
-              query={query}
-              open={(to) => {
-                if (to.id === scope.id && to.line)
-                  reveal(ref.current?.state.doc.line(to.line).from ?? 0, "Line " + to.line);
-                open(to);
-              }}
-            />
-          ) : tools === "Events" ? (
-            <>
-              {warnings.map((w) => (
-                <button
-                  className="lesson note"
-                  type="button"
-                  key={w.from + w.message}
-                  onClick={() => reveal(w.from, w.message, true)}
-                >
-                  <strong>
-                    <CircleAlert size={16} /> Check line {w.line}
-                  </strong>
-                  <small>{w.message}</small>
-                </button>
-              ))}
-              <h4>My events · {scan.handlers.length}</h4>
-              {!scan.handlers.length && <p>Choose an event below to write your first rule.</p>}
-              {scan.handlers.map((h) => {
-                const hint = Object.hasOwn(triggers, h.name)
-                  ? triggers[h.name as Trigger]
-                  : undefined;
-                const title = hint?.[0] ?? "Message or timer";
-                const tip = hint?.[1] ?? "Runs when this script receives “" + h.name + "”.";
-                return (
-                  <button
-                    type="button"
-                    key={h.from}
-                    className="lesson written"
-                    onClick={() => reveal(h.from, tip)}
-                  >
-                    <strong>
-                      <Check size={16} />
-                      {title}
-                      <span>Line {h.line}</span>
-                    </strong>
-                    <code>
-                      on_{h.name}
-                      {h.params}
-                    </code>
-                    <small>{tip}</small>
-                  </button>
-                );
-              })}
-              <h4>Add an event</h4>
-              {events
-                .filter((name) => !defined.has(name))
-                .map((name) => (
-                  <button
-                    type="button"
-                    key={name}
-                    className="lesson"
-                    onClick={() => addEvent(name)}
-                  >
-                    <strong>
-                      <Plus size={16} />
-                      {triggers[name][0]}
-                    </strong>
-                    <code>
-                      on_{name}({triggers[name][2]})
-                    </code>
-                    <small>{triggers[name][1]}</small>
-                  </button>
-                ))}
-              <p>{controls}</p>
-            </>
-          ) : (
-            <>
-              <select
-                aria-label="Code tools for"
-                value={root}
-                onChange={(e) => setRoot(e.target.value)}
-              >
-                {["self", "other", "player", "game", "level"].map((s) => (
-                  <option key={s} value={s}>
-                    {s} ·{" "}
-                    {s === "self"
-                      ? scope.name
-                      : s === "other"
-                        ? "what touched me"
-                        : s === "game"
-                          ? game.name
-                          : s === "level"
-                            ? level.name
-                            : "who I control"}
-                  </option>
-                ))}
-              </select>
-              <p>
-                Tap to insert at the cursor.{" "}
-                {root === "other" ? "Use other inside on_collision or on_collect." : ""}
-              </p>
-              {methods.map((m) => {
-                const text =
-                  (toolbox.includes(m) ? "" : root + ".") +
-                  (typeof m.apply === "string" ? m.apply : m.label);
-                return (
+                {choices.length > 0 && (
+                  <h4>Tap to insert{root === "other" ? " in on_collision(other)" : ""}</h4>
+                )}
+                {choices.map(({ m, text }) => (
                   <button
                     type="button"
                     className={m.label === highlight ? "lesson highlight" : "lesson"}
                     key={text}
-                    onClick={() => {
-                      insertTool(text, m.type === "function");
-                      const view = ref.current;
-                      if (view && text.includes('"')) {
-                        const end = view.state.selection.main.head;
-                        const start = view.state.doc.sliceString(0, end).lastIndexOf(text);
-                        const anchor = start + text.indexOf('"') + 1;
-                        if (start >= 0 && end - start <= text.length + 1) {
-                          view.dispatch({ selection: { anchor }, scrollIntoView: true });
-                          startCompletion(view);
-                        }
-                      }
-                      setTip(m.detail ?? "");
-                    }}
+                    onClick={() => insertMember(m, text)}
                   >
-                    {m.origin && <span className="provider">{m.origin}</span>}
                     <code>{text}</code>
+                    {m.origin && <span className="provider">{m.origin}</span>}
                     <small>{m.detail}</small>
                   </button>
-                );
-              })}
-              <p>{controls}</p>
-            </>
-          )}
-        </div>
+                ))}
+                {!!query.trim() && (
+                  <CodeSearch
+                    game={game}
+                    level={level}
+                    scope={scope}
+                    query={query}
+                    open={(to) => {
+                      show(undefined);
+                      search("");
+                      if (to.id === scope.id && to.line)
+                        reveal(ref.current?.state.doc.line(to.line).from ?? 0, "Line " + to.line);
+                      open(to);
+                    }}
+                  />
+                )}
+              </>
+            )}
+          </div>
+        )}
       </div>
+      {problem ? (
+        <button
+          type="button"
+          aria-live="polite"
+          className="note"
+          onClick={() => reveal(problem.from, problem.message, true)}
+        >
+          <CircleAlert size={18} />
+          <span>
+            <b>Check line {problem.line}</b> · {problem.message}
+          </span>
+        </button>
+      ) : (
+        tip && (
+          <div className="codeHint" role="status">
+            {tip}
+          </div>
+        )
+      )}
+      <div className="source" ref={el} />
+      {place && (
+        <div className="choiceBar">
+          <label>
+            Choose {place.menu.kind}
+            <select
+              aria-label={"Choose " + place.menu.kind}
+              value=""
+              onChange={(e) => {
+                if (ref.current && e.target.value) choose(ref.current, place, e.target.value);
+              }}
+            >
+              <option value="">Pick a name…</option>
+              {place.menu.options.map(({ name, hint, id }) => (
+                <option key={id ?? name} value={name}>
+                  {name} · {hint}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+      )}
       <div className="codeKeys">
         <button
           type="button"
@@ -694,7 +665,7 @@ export function Code({
   target,
   line,
   edit,
-  settings,
+  active,
   instance,
   navigate,
 }: {
@@ -704,7 +675,7 @@ export function Code({
   target: string;
   line: number;
   edit: Edit;
-  settings: () => void;
+  active: boolean;
   instance?: string;
 }) {
   const [match, focus] = useState<Destination>();
@@ -739,11 +710,14 @@ export function Code({
         game={game}
         level={level}
         scope={scope}
-        edit={edit}
-        settings={settings}
+        active={active}
         save={(value) =>
           edit((g) => {
             const s = g.objects[scope.id] ?? g.levels.find((l) => l.id === scope.id) ?? g;
+            if ("behavior" in s && s.code !== value) {
+              delete s.contact;
+              delete s.reward;
+            }
             s.code = value.slice(0, 100000);
           })
         }

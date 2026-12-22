@@ -1,4 +1,4 @@
-import { ChevronRight, CodeXml, type LucideIcon, X } from "lucide-react";
+import { CodeXml, type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import type { inspect } from "../python/inspect";
 import { type Trigger, triggers } from "../python/triggers";
@@ -10,13 +10,13 @@ export function Inspector({
   title,
   kind,
   picture,
-  close,
+  actions,
   children,
 }: {
   title: string;
   kind?: string;
   picture: ReactNode;
-  close?: () => void;
+  actions: ReactNode;
   children: ReactNode;
 }) {
   return (
@@ -27,18 +27,9 @@ export function Inspector({
           {kind && <small>{kind}</small>}
           <h2>{title}</h2>
         </div>
-        {close && (
-          <button
-            type="button"
-            className="plain square"
-            aria-label="Close inspector"
-            onClick={close}
-          >
-            <X size={18} />
-          </button>
-        )}
       </header>
-      {children}
+      <div className="inspectBody">{children}</div>
+      <footer className="inspectorActions">{actions}</footer>
     </aside>
   );
 }
@@ -65,17 +56,29 @@ export function Section({
   );
 }
 
+export function PythonButton({ open }: { open: OpenScript }) {
+  return (
+    <button type="button" className="soft openScript" onClick={() => open()}>
+      <CodeXml size={17} /> Open Python
+    </button>
+  );
+}
 export function CodeSection({ scan, open }: { scan: ScriptInfo; open: OpenScript }) {
   return (
     <Section title="Code" icon={CodeXml} tone="teal">
-      <button type="button" className="wide soft openScript" onClick={() => open()}>
-        Open Python <ChevronRight size={16} />
-      </button>
-      {scan.handlers.map(({ from, line, name }) => {
+      {!scan.handlers.length && <p>In Python, choose + Event to add code.</p>}
+      {scan.handlers.map(({ from, line, name, params }) => {
         const label = Object.hasOwn(triggers, name) ? triggers[name as Trigger][0] : "on_" + name;
         return (
           <button type="button" key={from} className="plain eventLink" onClick={() => open(line)}>
-            <span>{label}</span>
+            <span>
+              <code>
+                on_{name}
+                {params}
+              </code>
+              <br />
+              {label}
+            </span>
             <small>Line {line}</small>
           </button>
         );

@@ -120,7 +120,7 @@ function find(index: Map<string, Result[]>, game: Game, term: string) {
           owner,
           level: l.id,
           copy: i,
-          hint: value === undefined ? hit.hint : "This copy · " + value,
+          hint: value === undefined ? hit.hint : "Value · " + value,
         });
       }
     }

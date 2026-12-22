@@ -233,10 +233,7 @@ export function outpost() {
   level.name = "Launch district";
   level.width = 1152;
   game.props = { cells: 0 };
-  game.rules = {
-    damage: { property: "energy", icon: "HP" },
-    reward: { property: "cells", icon: "⚡" },
-  };
+  game.propertySettings = { cells: { change: "reward", label: "⚡" } };
   actor(
     "Vanguard",
     "Player",
@@ -245,7 +242,7 @@ export function outpost() {
     if key == "action":
         level.spawn("Rocket", self.x + 17, self.y - 4)
         play_sound("jump")`,
-  );
+  ).propertySettings = { energy: { change: "damage", label: "HP" } };
   actor(
     "Rocket",
     "Still",
@@ -298,7 +295,7 @@ def on_collision(other):
 export function relay() {
   const { game, actor, put, label } = build("Relay Hunt", "Harbour");
   game.props = { seconds: 20, found: 0 };
-  game.rules = { reward: { property: "found", icon: "◆" } };
+  game.propertySettings = { found: { change: "reward", label: "◆" } };
   game.code = `def on_second():
     game.seconds -= 1
     level.broadcast("clock", game.seconds)

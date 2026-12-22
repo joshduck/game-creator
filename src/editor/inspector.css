@@ -1,32 +1,24 @@
 .layout .inspector {
-  --inset: 14px;
+  --inset: 16px;
+  width: clamp(290px, 25vw, 364px);
   padding: 0;
-  scroll-padding-top: 74px;
   overflow-wrap: anywhere;
-}
-.inspectTitle,
-.currentGame {
   display: flex;
-  align-items: center;
-  gap: 9px;
+  flex-direction: column;
+  overflow: hidden;
 }
-.currentGame {
-  background: var(--lavender);
-  color: #5633af;
-  padding: 12px;
-  border-radius: 12px;
-  overflow-wrap: anywhere;
-  margin: 6px 0 16px;
-}
-.currentGame svg {
-  flex: none;
+.inspectBody {
+  overflow: auto;
+  flex: 1;
+  scrollbar-width: thin;
+  overscroll-behavior: contain;
 }
 .inspectTitle {
-  position: sticky;
-  z-index: 1;
-  top: 0;
-  height: auto;
-  min-height: 62px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: none;
+  min-height: 66px;
   padding: 10px var(--inset);
   background: white;
   justify-content: flex-start;
@@ -49,10 +41,6 @@
   color: #66578c;
   font-size: 12px;
   margin: 0 0 2px;
-}
-.inspectTitle button {
-  margin-left: auto;
-  margin-right: -9px;
 }
 .inspectIcon {
   flex: none;
@@ -130,20 +118,10 @@
 .fieldPair .field input {
   width: 100%;
 }
-.fieldPair,
-.sizeActions {
+.fieldPair {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 8px;
-}
-.sizeActions {
-  margin-top: 8px;
-}
-.inspector .sizeActions button.wide {
-  margin: 0;
-  min-width: 0;
-  font-size: 13px;
-  padding: 2px;
 }
 .inspector .openScript {
   background: #e1f6ef;
@@ -180,23 +158,6 @@
 .inspector details + details {
   border-top: 1px solid var(--line);
 }
-.inspector .newprop {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 6px;
-  margin-top: 6px;
-}
-.newprop input {
-  width: 100%;
-  grid-column: 1 / -1;
-}
-.newprop select {
-  width: 100%;
-  padding: 0 5px;
-}
-.inspector .newprop button {
-  padding: 0 11px;
-}
 .inspector .typeCount {
   margin: 3px 0 8px;
   font-size: 13px;
@@ -206,33 +167,75 @@
 .typeLink strong {
   font-size: 16px;
 }
-.inspector .backToCopy {
-  width: 100%;
-  text-align: left;
-  padding: 0;
-  justify-content: flex-start;
-  color: #5c32ba;
-  margin: -8px 0 4px;
-}
-.backToCopy svg {
-  flex: none;
-}
 .inspector .editType {
   background: #6841da;
 }
 .inspector .identityFields button.wide {
   margin-bottom: 10px;
 }
-.inspector .contact select {
-  color: #35284f;
-  font-weight: 500;
-  margin-bottom: 0;
-}
 .inspector .placeHint {
   margin: 6px 0;
 }
-.inspectorActions .row {
-  margin: 0 0 6px;
+.inspectorActions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+  padding: 12px var(--inset);
+  border-top: 1px solid var(--line);
+  box-shadow: 0 -3px 10px #39306d08;
+  background: #fff;
+}
+.inspectorActions button {
+  padding: 4px 6px;
+  line-height: 1.2;
+}
+.inspectorActions .full,
+.inspectorActions > :only-child {
+  grid-column: 1 / -1;
+}
+.inspectorActions .danger {
+  background: #ffedf0;
+  color: #a62e49;
+}
+.inspectorActions .openScript {
+  justify-content: center;
+}
+.inspectorActions:has(.openScript) .openScript,
+.inspectorActions:has(.full) .full {
+  grid-column: 1 / -1;
+}
+.inspectorActions button svg {
+  flex: none;
+}
+.inspector .settingGroup p,
+.inspector .eventLink {
+  font-size: 14px;
+}
+.inspector .wide.addProperty {
+  margin-top: 12px;
+}
+.inspector .part {
+  padding-right: 7px;
+  gap: 6px;
+}
+.inspector .part small {
+  font-size: 14px;
+  line-height: 1.35;
+}
+.inspector .part .removePart {
+  font-size: 13px;
+  padding: 0 7px;
+  background: #fff;
+  color: #744257;
+}
+.inspector .behaviorCard .field {
+  text-transform: capitalize;
+}
+.inspector .property button {
+  padding: 0 11px;
+}
+.inspector .property input[type="checkbox"] {
+  margin-left: auto;
 }
 @media (max-width: 1170px) {
   .layout .inspector {
@@ -247,24 +250,41 @@
 }
 @media (max-width: 990px) {
   .layout .inspector {
-    --inset: 9px;
+    --inset: 10px;
+    width: clamp(238px, 29vw, 286px);
   }
   .editor .inspectTitle h2 {
     font-size: 16px;
   }
 }
-@media (max-width: 710px) {
-  .inspectTitle {
-    position: static;
+@media (max-width: 870px) {
+  .inspectorActions button svg {
+    display: none;
   }
 }
-
+@media (max-width: 710px), (max-height: 560px) {
+  .layout .inspector {
+    display: block;
+    overflow: auto;
+  }
+  .inspectBody {
+    overflow: visible;
+  }
+}
+@media (max-width: 710px) {
+  .layout .inspector {
+    width: 100%;
+    height: 27svh;
+  }
+  .layout:has(.inspector) .library {
+    height: 17svh;
+  }
+}
 .inspector .property {
   align-items: end;
   gap: 5px;
 }
-.inspector .property + .property,
-.inspector .property + .newprop {
+.inspector .property + .property {
   margin-top: 10px;
 }
 .inspector .property .field:not(:has(input[type="checkbox"])) {
@@ -275,4 +295,45 @@
 .inspector .property input:not([type="checkbox"]),
 .inspector .property select {
   width: 100%;
+}
+
+.inspectorActions:empty {
+  display: none;
+}
+.inspectorActions .full {
+  order: -1;
+}
+.inspectorActions .danger {
+  order: 2;
+}
+.inspectorActions button {
+  font-size: 14px;
+}
+.inspectorActions button:only-child {
+  grid-column: 1 / -1;
+}
+.inspectorActions .openScript:only-child {
+  margin: 0;
+}
+.inspector .settingGroup .typeLink strong {
+  display: block;
+}
+.inspector .settingGroup .typeCount {
+  display: block;
+}
+.inspector .eventLink {
+  gap: 4px;
+}
+.inspector .eventLink code {
+  font-size: 13px;
+  font-weight: 600;
+  color: #135749;
+}
+.inspector .eventLink small {
+  font-size: 13px;
+  flex: none;
+}
+
+.inspectorActions .fullWidth {
+  grid-column: 1 / -1;
 }

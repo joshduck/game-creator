@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-test("learn from a scripted bunny, then override its reward without doubling the code", async ({
+test("a scripted bunny can use a property to decide how many points to give", async ({
   page,
   isMobile,
 }) => {
@@ -22,18 +22,22 @@ test("learn from a scripted bunny, then override its reward without doubling the
   await page.keyboard.up("ArrowRight");
   await b("Stop").click();
   await b("Canvas").click();
-  await page.getByLabel("On contact").selectOption("Reward");
-  await page.getByLabel("Points").fill("16");
-  await page.getByLabel("Points").press("Enter");
-  await b("Play").click();
+  await b("Add property").click();
+  await page.getByLabel("Property name").fill("gift");
+  await page.getByLabel("Starting value").fill("16");
+  await b("Create property").click();
+  await b("Open Python").click();
+  await page.locator(".cm-content").click();
+  await page.keyboard.press("ControlOrMeta+a");
+  await page.keyboard.insertText(
+    "def on_collision(other):\n    if other is player:\n        game.score += self.gift",
+  );
+  await b("Run").click();
   await expect(page.locator(".hud")).toBeVisible();
   await page.keyboard.down("ArrowRight");
   await expect(page.locator(".hud")).toContainText("★ 17", { timeout: 10000 });
   await page.keyboard.up("ArrowRight");
   await b("Stop").click();
-  await page.getByLabel("On contact").selectOption("Script");
-  await b("Python").click();
-  await expect(page.locator(".cm-content")).toContainText("+= 8");
 });
 
 test("try the turtle in Garden Trail, then change the first star into a hazard", async ({
@@ -55,7 +59,8 @@ test("try the turtle in Garden Trail, then change the first star into a hazard",
   // Isolate the star from the bonus farther along the path. A delayed
   // keyboard release on a busy tablet may otherwise reach the bunny too.
   await b("Bunny").click();
-  await page.getByLabel("On contact").selectOption("Ignore");
+  await b("Bunny 1").click();
+  await b("Delete").click();
   await b("Star").click();
   await b("Remove Collect").click();
   await page.getByLabel("Add behavior").selectOption("Hazard");

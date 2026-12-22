@@ -1,0 +1,88 @@
+import { expect, test } from "@playwright/test";
+import { addEvent, writeScript } from "./code";
+
+test("Tab and Shift+Tab indent one line or a group, even with suggestions", async ({ page }) => {
+  await page.goto("/?starter=outpost");
+  await page.getByRole("button", { name: "Python", exact: true }).click();
+  const editor = page.locator(".cm-content");
+  const lines = editor.locator(".cm-line");
+  await writeScript(page, "def on_start():\nlog(1)\nlog(2)");
+  await page.keyboard.press("ControlOrMeta+Home");
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("ControlOrMeta+Shift+End");
+  await page.keyboard.press("Tab");
+  expect(await lines.allTextContents()).toEqual(["def on_start():", "    log(1)", "    log(2)"]);
+  await page.keyboard.press("Shift+Tab");
+  expect(await lines.allTextContents()).toEqual(["def on_start():", "log(1)", "log(2)"]);
+  await writeScript(page, "def on_start():\n");
+  await page.keyboard.type("game.");
+  await expect(page.locator(".cm-tooltip-autocomplete")).toBeVisible();
+  await page.keyboard.press("Tab");
+  expect(await lines.last().textContent()).toBe("    game.");
+  await page.keyboard.press("Shift+Tab");
+  expect(await lines.last().textContent()).toBe("game.");
+  await expect(editor).toBeFocused();
+});
+test("live Python feedback finds syntax mistakes and clears after the fix without running code", async ({
+  page,
+}) => {
+  await page.goto("/?starter=outpost");
+  await page.getByRole("button", { name: "Python", exact: true }).click();
+  const note = page.locator(".note");
+  const mark = page.locator(".cm-lintRange-error");
+  for (const [source, message, line] of [
+    ["def on_start()\n    log(1)", "Add a colon", 1],
+    ["def on_start():\nlog(2)", "Indent this line", 2],
+    ["def on_start():\n    log('hi)", "Close the text", 2],
+    ["def on_start():\n    if game.cells = 1:\n        pass", "Use ==", 2],
+    ["def on_start():\n    game.cells =", "Add a value", 2],
+  ] as const) {
+    await writeScript(page, source);
+    await expect(note).toContainText(message);
+    await expect(note).toContainText("line " + line);
+    await expect(mark.first()).toBeVisible();
+    await note.click();
+    await expect(page.locator(".cm-activeLine")).toContainText(
+      source.split("\n")[line - 1]?.trim() ?? "",
+    );
+  }
+  await writeScript(page, 'raise Exception("Never run on edit")\n\ndef on_start():\n    log(1)');
+  await page.waitForTimeout(750);
+  await expect(mark).toHaveCount(0);
+  await expect(note).toHaveCount(0);
+  await expect(page.locator(".codeHint,.overlay")).toHaveCount(0);
+});
+test("properties, method search and event choices work together inside Python", async ({
+  page,
+}) => {
+  const b = (name: string) => page.getByRole("button", { name, exact: true });
+  await page.goto("/?starter=outpost");
+  await b("Security Bot").click();
+  await b("Python").click();
+  await b("Add property").click();
+  const dialog = page.getByRole("dialog");
+  const field = dialog.getByLabel("Property name");
+  await field.fill("speed");
+  await b("Create property").click();
+  await expect(dialog).toContainText("already in use");
+  await field.fill("class");
+  await b("Create property").click();
+  await expect(dialog).toContainText("already uses");
+  await field.fill("is_awake");
+  await dialog.getByLabel("Property type").selectOption("boolean");
+  await dialog.getByLabel("Starting value").selectOption("yes");
+  await b("Create property").click();
+  await addEvent(page, "collision");
+  await b("Add event").click();
+  await expect(page.locator(".reference .written code")).toHaveText("on_collision(other)");
+  await page.locator(".written").click();
+  await expect(page.locator(".cm-activeLine")).toContainText("on_collision");
+  await page.keyboard.press("ControlOrMeta+Shift+f");
+  const search = page.getByLabel("Search methods");
+  await expect(search).toBeFocused();
+  await search.fill("is_awake");
+  await expect(page.locator(".lesson").first()).toContainText("self.is_awake");
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".reference")).toHaveCount(0);
+  await expect(page.locator(".inspector")).toContainText("Security Bot");
+});

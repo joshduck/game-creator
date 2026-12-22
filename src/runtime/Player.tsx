@@ -304,9 +304,9 @@ export function Player({
               );
           }}
         />
-        {status && (status.mode !== "screen" || status.counters.length > 0) && (
+        {status && (status.mode !== "screen" || status.shownProperties.length > 0) && (
           <div className="hud">
-            {status.counters.map(({ name, value }, i) => (
+            {status.shownProperties.map(({ name, value }, i) => (
               <span className={i ? "hudScore" : ""} key={name}>
                 {value}
               </span>

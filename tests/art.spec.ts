@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 test("draw a sprite, add a second frame, place it and reload", async ({ page, isMobile }) => {
   const b = (name: string) => page.getByRole("button", { name, exact: true });
   await page.goto("/");
-  await b("Draw new").click();
+  await b("Create new").click();
   await page.getByLabel("Artwork name").fill("Peach");
   const canvas = page.getByLabel("Draw pixels");
   if (isMobile) await canvas.tap({ position: { x: 70, y: 70 } });
@@ -34,9 +34,11 @@ test("browse a new family, keep its native grid and recover animation frames", a
 }) => {
   await page.goto("/");
   const b = (name: string) => page.getByRole("button", { name, exact: true });
-  await b("Library").click();
+  await b("Add from library").click();
   await page.getByLabel("Category").selectOption("Cats");
-  await expect(b("Slime")).toHaveCount(0);
+  await expect(
+    page.getByRole("dialog").getByRole("button", { name: "Slime", exact: true }),
+  ).toHaveCount(0);
   const source = b("Wizard").locator("canvas");
   const pixels = (node: HTMLCanvasElement) =>
     Array.from(node.getContext("2d")?.getImageData(0, 0, node.width, node.height).data ?? []);

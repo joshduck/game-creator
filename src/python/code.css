@@ -1,40 +1,170 @@
+.mode:has(.codeSheet) {
+  container: python / size;
+}
 .codeSheet {
   display: flex;
   flex-direction: column;
   height: 100%;
-  color: #2d2744;
   background: white;
+  color: #2d2744;
+  position: relative;
 }
 .codeBar,
 .codeTools,
-.codeKeys {
+.codeKeys,
+.choiceBar label,
+.lesson small {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 12px 18px;
+  gap: 8px;
+}
+.codeBar {
+  padding: 9px 14px 4px;
+  min-height: 40px;
 }
 .codeBar strong {
-  font-size: 20px;
+  font-size: 18px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
-.codeBar span,
-.codeTools span {
+.codeBar span {
+  color: #605574;
   font-size: 14px;
-  color: #6b6282;
-  display: flex;
-  align-items: center;
-  gap: 6px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .codeTools {
-  background: #f5f2ff;
+  padding: 6px 12px 10px;
+  border-bottom: 1px solid var(--line);
 }
-.codeTools select {
+.codeTools .search {
+  margin: 0;
+  flex: 1;
+  min-width: 0;
+  border: 1px solid #e3dfed;
+  color: #5c5273;
+}
+.codeTools .search:focus-within {
+  border-color: #8363dd;
+  box-shadow: 0 0 0 2px #e3dafd;
+}
+.codeTools .search input:focus {
+  outline: none;
+}
+.editor .addEvent {
+  padding: 0 12px;
+  font-weight: 750;
+}
+.codeHint,
+.editor .note {
+  padding: 8px 12px;
+  font-size: 14px;
+  line-height: 1.4;
+  background: #f5f2ff;
+  color: #554472;
+  overflow-wrap: anywhere;
+}
+.editor .note {
+  width: 100%;
+  background: #fff2eb;
+  color: #943518;
+  justify-content: flex-start;
+  text-align: left;
+  border-radius: 0;
+  font-weight: 500;
+}
+.note svg {
+  flex: none;
+}
+.reference {
+  position: absolute;
+  inset: 100px 10px auto;
+  z-index: 10;
+  max-height: calc(100% - 110px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 8px 12px 12px;
+  border-radius: 16px;
   background: white;
-  max-width: 180px;
+  border: 1px solid #ded7ee;
+  box-shadow: 0 10px 32px #35266430;
+  scrollbar-width: thin;
+}
+.reference h4 {
+  margin: 12px 0 6px;
+  color: #55496c;
+  font-size: 14px;
+}
+.reference p {
+  margin: 4px 0;
+}
+.reference select {
+  width: 100%;
+  margin-top: 2px;
+}
+.editor .lesson {
+  width: 100%;
+  text-align: left;
+  flex-direction: column;
+  align-items: flex-start;
+  background: #fff;
+  color: #302943;
+  font-size: 14px;
+  padding: 10px;
+  margin: 0;
+  border-radius: 9px;
+  border-bottom: 1px solid #edeaf5;
+  gap: 5px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.editor .lesson code,
+.reference .lesson strong,
+.reference .lesson small {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.editor .lesson code {
+  font:
+    600 15px / 1.35 ui-monospace,
+    monospace;
+  color: #5029ad;
+  white-space: pre-wrap;
+}
+.reference .lesson small {
+  color: #534e64;
+  font-size: 14px;
+  line-height: 1.34;
+  font-weight: 500;
+}
+.editor .lesson:hover,
+.reference .lesson:focus-visible {
+  background: #f3efff;
+}
+.reference .lesson.written {
+  background: #f0faf6;
+  margin: 4px 0;
+}
+.reference .lesson.written small,
+.reference .lesson.written code {
+  color: #17634f;
+}
+.reference .lesson.highlight {
+  border: 2px solid #7051ce;
+  background: #f1eaff;
+}
+.reference .lesson.match strong {
+  display: flex;
+  align-items: center;
+  color: #57369a;
 }
 .source {
+  min-height: 0;
+  overflow: hidden;
   flex: 1;
-  min-height: 140px;
-  font-size: 18px;
+  font-size: 17px;
 }
 .source .cm-editor {
   height: 100%;
@@ -43,253 +173,46 @@
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 .source .cm-content {
-  line-height: 1.65;
-  padding: 16px 0;
+  line-height: 1.6;
+  padding: 13px 0;
 }
-.source .cm-line {
-  padding-left: 14px;
+.source .cm-placeholder {
+  color: #6b6481;
 }
-.source .cm-gutters {
-  line-height: 1.65;
-  background: #f9f8ff;
+.source .cm-lintRange-error {
+  background-color: #ffdbd5;
+  text-decoration: underline wavy #c43720;
+  text-underline-offset: 4px;
+}
+.source .cm-lintRange-warning {
+  background-color: #fff1cd;
+}
+.source .cm-lintRange-error,
+.source .cm-lintRange-warning {
+  background-image: none;
+}
+.cm-lintRange-warning {
+  text-decoration: underline dotted #aa620e;
 }
 .codeKeys {
+  padding: 7px 10px;
   background: #f5f2ff;
-  overflow: auto;
+  overflow-x: auto;
+  flex: none;
+  gap: 6px;
 }
-.codeKeys button {
-  color: #6137c6;
+.editor .codeKeys button {
+  color: #5732b8;
+  padding: 0 12px;
   background: white;
   min-width: 44px;
-  font: 600 16px monospace;
-}
-@media (max-width: 740px) {
-  .codeBar span,
-  .codeBar .hint {
-    display: none;
-  }
-  .codeTools {
-    flex-wrap: wrap;
-  }
-  .codeBar,
-  .codeKeys,
-  .codeTools {
-    padding: 6px;
-  }
-}
-.workshop {
-  flex: 1;
-  min-height: 0;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) min(31vw, 310px);
-}
-.notebook {
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-  min-width: 0;
-}
-.ownerTitle {
-  padding: 8px 14px;
-  font-size: 14px;
-  background: #faf9fe;
-}
-.ownerTitle {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  min-height: 42px;
-  flex-wrap: wrap;
-}
-.ownerTitle button {
-  margin-left: auto;
-  font-size: 13px;
-}
-.editor .lesson {
-  width: 100%;
-  text-align: left;
-  flex-direction: column;
-  align-items: start;
-  background: #fff;
-  color: #282444;
-  font-size: 14px;
-  padding: 9px 12px;
-  margin: 7px 0;
-  border: 1px solid #dedceb;
-  gap: 5px;
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
-.editor .lesson code {
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  max-width: 100%;
-  font-weight: 500;
-  font-size: 13px;
-  color: #522ca9;
-}
-.editor .lesson:hover {
-  border-color: #7653db;
-  background: #faf9ff;
-}
-.reference {
-  border-left: 1px solid #dedceb;
-  background: #f9f8ff;
-  padding: 6px 12px;
-  overflow: auto;
-}
-.reference p {
-  margin: 4px 0;
-}
-.reference select,
-.reference input {
-  width: 100%;
-  margin-top: 5px;
-}
-.reference .pair {
-  position: sticky;
-  top: -6px;
-  background: #f9f8ff;
-  padding: 6px 0;
-  margin: 0;
-}
-.reference small {
-  color: #544f68;
-  font-size: 13px;
-  line-height: 1.3;
-  font-weight: 500;
-}
-.codeSheet .cm-tooltip-autocomplete > ul > li {
-  min-height: 46px;
-  padding: 6px 10px;
-  max-width: 380px;
-  white-space: normal;
-  font-size: 15px;
-}
-.codeSheet .cm-completionDetail {
-  display: block;
-  font: 13px system-ui;
-  margin: 2px 0;
-}
-.codeSheet .cm-tooltip-autocomplete ul {
-  max-height: 200px;
-}
-.codeSheet .cm-placeholder {
-  color: #817e96;
-}
-.codeSheet .source {
-  min-height: 90px;
-  overflow: hidden;
-}
-@media (max-width: 740px) {
-  .workshop {
-    grid-template-columns: minmax(0, 1fr) min(39vw, 240px);
-  }
-  .reference {
-    padding: 4px;
-  }
-  .reference .pair button {
-    font-size: 12px;
-    padding: 2px 4px;
-  }
-  .codeTools select {
-    max-width: 43%;
-  }
-  .source {
-    font-size: 15px;
-  }
-  .codeSheet .codeTools span {
-    font-size: 12px;
-  }
-}
-@container python (max-height: 485px) {
-  .codeSheet .codeTools span {
-    display: none;
-  }
-  .codeSheet {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
-    grid-template-rows: auto minmax(0, 1fr) auto;
-  }
-  .codeBar,
-  .codeTools,
-  .codeKeys {
-    padding: 4px 6px;
-  }
-  .codeTools {
-    flex-wrap: nowrap;
-  }
-  .codeTools select {
-    max-width: 48%;
-  }
-  .workshop,
-  .codeKeys {
-    grid-column: span 2;
-  }
-  .ownerTitle {
-    min-height: 0;
-    padding: 3px 10px;
-  }
-  .source .cm-content {
-    padding: 6px 0;
-  }
-}
-.reference h4 {
-  margin: 15px 0 5px;
-  font-size: 14px;
-}
-.reference .lesson strong {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  width: 100%;
-}
-.reference .lesson strong svg {
-  flex-shrink: 0;
-  color: var(--purple);
-}
-.reference .lesson strong span {
-  margin-left: auto;
-  font-size: 12px;
-  white-space: nowrap;
-}
-.reference .lesson.written {
-  background: #eefaf6;
-  border-color: #a1dcc6;
-}
-.lesson.written strong,
-.reference .lesson.written svg {
-  color: #17634f;
-}
-.reference .lesson.note {
-  border-color: #f4d18e;
-  background: #fff6e6;
-  color: #813d1e;
-}
-.reference .lesson.note small {
-  color: #724d20;
-}
-.reference .lesson.note svg {
-  color: #ab5909;
-}
-.ownerTitle {
-  flex-wrap: nowrap;
-  overflow-x: auto;
-  flex-shrink: 0;
-  padding: 3px 12px;
-}
-.ownerTitle > strong,
-.ownerTitle > span {
-  white-space: nowrap;
+  font: 600 15px monospace;
 }
 .choiceBar {
-  padding: 5px 12px;
-  background: #eeebfd;
+  padding: 4px 12px;
+  background: #eeeafb;
 }
 .choiceBar label {
-  display: flex;
-  gap: 10px;
-  align-items: center;
   color: #40219a;
   font-size: 14px;
 }
@@ -298,52 +221,20 @@
   background: white;
   max-width: 370px;
 }
-.codeSheet .codeBar,
-.codeSheet .codeTools,
-.codeSheet .codeKeys {
-  padding: 7px 12px;
+.reference .provider,
+.cm-tooltip-autocomplete .provider {
+  display: inline-block;
+  color: #155e52;
+  background: #dcf6ec;
+  font:
+    700 13px / 1.5 "DM Sans Variable",
+    sans-serif;
+  border-radius: 6px;
+  padding: 1px 6px;
+  max-width: 100%;
 }
-.reference .pair {
-  z-index: 2;
-}
-@container python (max-height: 485px) {
-  .codeSheet .codeBar,
-  .codeSheet .codeTools,
-  .codeSheet .codeKeys {
-    padding: 3px;
-  }
-  .codeBar span {
-    display: none;
-  }
-  .source .cm-content {
-    line-height: 1.4;
-  }
-  .codeSheet .cm-tooltip-autocomplete ul {
-    max-height: 128px;
-  }
-}
-@media (max-width: 740px) {
-  .codeSheet .codeTools {
-    gap: 4px;
-  }
-  .codeSheet .codeTools select {
-    flex: 1;
-    max-width: 49%;
-  }
-  .codeSheet .codeTools span {
-    width: 100%;
-  }
-  .reference .lesson strong {
-    flex-wrap: wrap;
-  }
-  .choiceBar label {
-    flex-direction: column;
-    align-items: stretch;
-  }
-}
-
-.mode:has(.codeSheet) {
-  container: python / size;
+.cm-tooltip-autocomplete .provider {
+  margin-left: 6px;
 }
 .codeSheet .cm-tooltip.cm-tooltip-autocomplete {
   overflow: hidden;
@@ -351,6 +242,17 @@
   border: 1px solid #d7d0ed;
   background: #fff;
   box-shadow: 0 5px 18px #2b254629;
+}
+.codeSheet .cm-tooltip-autocomplete ul {
+  max-height: min(210px, 34cqh);
+}
+.codeSheet .cm-tooltip-autocomplete > ul[role="listbox"] > li[role="option"] {
+  min-height: 48px;
+  max-width: min(375px, 91cqw);
+  padding: 7px 10px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font-size: 15px;
 }
 .codeSheet .cm-tooltip-autocomplete > ul > li[aria-selected] {
   background: #5c35c5;
@@ -360,120 +262,70 @@
   display: none;
 }
 .codeSheet .cm-tooltip-autocomplete li .cm-completionDetail {
+  display: block;
+  font: 14px / 1.3 system-ui;
+  margin: 3px 0;
   opacity: 1;
 }
 .codeSheet .cm-tooltip-autocomplete .cm-completionLabel {
   font-weight: 700;
 }
-.codeSheet .cm-tooltip-autocomplete > ul[role="listbox"] > li[role="option"] {
-  min-height: 48px;
-  padding: 6px 12px;
-}
-@container python (max-height: 320px) {
-  .codeSheet .ownerTitle {
-    display: none;
-  }
-  .codeSheet .notebook {
-    overflow: auto;
-  }
-}
-
-.codeSheet .scriptTitle {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.codeSheet .codeBar {
-  min-height: 52px;
-  border-bottom: 1px solid #ebe7f6;
-}
-.codeSheet .codeTools {
-  min-width: 0;
-}
-.workshop {
-  grid-template-columns: minmax(0, 1fr) clamp(220px, 32cqw, 306px);
-}
-@container python (max-width: 795px) {
-  .codeSheet .source {
+@container python (max-width: 580px) {
+  .source {
     font-size: 16px;
   }
-  .reference {
-    padding: 4px 8px;
+  .codeBar span {
+    font-size: 13px;
   }
-  .codeTools select {
-    max-width: 135px;
+  .editor .addEvent {
+    gap: 4px;
+    padding: 0 7px;
   }
-  .codeSheet .codeKeys {
-    gap: 5px;
-  }
-  .codeSheet .codeKeys button {
+  .editor .codeKeys button {
     font-size: 14px;
     padding: 0 10px;
   }
-  .codeSheet .codeTools span {
-    font-size: 13px;
+  .codeTools {
+    padding: 5px 8px 8px;
   }
 }
-@container python (max-width: 580px) {
-  .workshop {
-    grid-template-columns: minmax(0, 1fr) 38%;
+@container python (max-width: 365px) {
+  .codeBar span,
+  .addEvent svg:last-child,
+  .methodSearch::-webkit-search-cancel-button {
+    display: none;
   }
-  .reference .pair button {
-    padding: 2px 4px;
-    font-size: 12px;
+  .codeTools .search {
+    padding: 0 3px;
   }
-  .codeSheet .codeTools span {
+  .codeTools .search svg {
+    display: none;
+  }
+  .source {
+    font-size: 15px;
+  }
+}
+@container python (max-height: 430px) {
+  .codeBar {
+    display: none;
+  }
+  .codeHint {
     display: none;
   }
   .reference {
-    padding: 4px;
+    top: 52px;
+    max-height: calc(100% - 55px);
   }
-  .codeSheet .source {
-    font-size: 14px;
+  .codeTools,
+  .codeKeys,
+  .choiceBar {
+    padding: 3px 6px;
   }
-}
-.referenceHead {
-  position: sticky;
-  top: -6px;
-  z-index: 3;
-  background: #f9f8ff;
-  padding-top: 2px;
-}
-.referenceHead input[type="search"] {
-  background: white;
-}
-.referenceHead .pair {
-  position: static;
-}
-.reference .provider,
-.cm-tooltip-autocomplete .provider {
-  display: inline-block;
-  color: #155e52;
-  background: #dcf6ec;
-  font:
-    700 12px / 1.5 "DM Sans Variable",
-    sans-serif;
-  border-radius: 6px;
-  padding: 1px 6px;
-  max-width: 100%;
-}
-.cm-tooltip-autocomplete .provider {
-  margin-left: 6px;
-}
-.reference .lesson.highlight {
-  border: 2px solid #6a42ce;
-  background: #f2ecff;
-}
-.reference .lesson.match strong {
-  font-size: 13px;
-  color: #57369a;
-}
-.reference .lesson.match code {
-  font-size: 14px;
-  color: #28243d;
-}
-@container python (max-height: 410px) {
-  .referenceHead {
-    position: static;
+  .source .cm-content {
+    padding: 5px 0;
+    line-height: 1.4;
+  }
+  .editor .note {
+    padding-block: 4px;
   }
 }

@@ -13,9 +13,10 @@ import {
   VolumeX,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import type { Game, Props } from "../editor/model";
+import type { Game } from "../editor/model";
 import { Bridge } from "../python/bridge";
 import { Soundtrack } from "./audio";
+import { Replay } from "./replay";
 import { type Controls, physics, Session, type Status } from "./session";
 import { TraceRow } from "./TraceRow";
 import "./player.css";
@@ -25,8 +26,7 @@ export type Report = {
   end: string;
   error: string;
   fault?: { id: string; line: number };
-  events: Session["trace"];
-  values: Record<string, Props>;
+  replay?: Replay;
 };
 export function Player({
   game,
@@ -43,6 +43,7 @@ export function Player({
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const sim = useRef<Session | null>(null);
+  const record = !!fix;
   const [paused, pause] = useState(false);
   const [big, expand] = useState(false);
   const [muted, mute] = useState(false);
@@ -104,7 +105,13 @@ export function Player({
       physics(source)
         .then((body) => {
           if (!active) return;
-          sim.current = new Session(game, start, body, sound);
+          sim.current = new Session(
+            game,
+            start,
+            body,
+            sound,
+            record ? new Replay(game) : undefined,
+          );
           if ([game, ...game.levels, ...Object.values(game.objects)].some((s) => s.code.trim())) {
             const session = sim.current;
             session.scripts = new Bridge(session, (msg) => {
@@ -174,7 +181,7 @@ export function Player({
       window.removeEventListener("blur", clear);
       document.removeEventListener("visibilitychange", clear);
     };
-  }, [paused, game, start, source, sound, restart]);
+  }, [paused, game, start, source, sound, restart, record]);
   function pad(action: Controls | "action" | "extra", Icon?: typeof ArrowLeft) {
     return (
       <button
@@ -207,23 +214,7 @@ export function Player({
         end: session?.end === true ? "Finished" : (session?.end ?? ""),
         error,
         fault,
-        events: session?.trace.slice().reverse() ?? [],
-        values: session
-          ? {
-              Game: { ...session.game.props },
-              Level: { ...session.level.props },
-              ...(session.player
-                ? {
-                    Player: {
-                      ...session.player.props,
-                      x: Math.round(session.player.x),
-                      y: Math.round(session.player.y),
-                    },
-                  }
-                : {}),
-              Camera: { x: Math.round(session.cam), y: Math.round(session.top) },
-            }
-          : {},
+        replay: session?.replay,
       },
       log,
     );

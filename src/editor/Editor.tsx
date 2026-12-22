@@ -626,7 +626,7 @@ export function Editor() {
             );
           })}
         </nav>
-        {panel !== "Game" && (
+        {panel !== "Game" && !(view === "Log" && lastRun) && (
           <aside className="library" key={panel}>
             <h2>{panel}</h2>
             {showObjects && (

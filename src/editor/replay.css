@@ -1,0 +1,425 @@
+.runLog {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  min-width: 0;
+  font-size: 14px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.replayLayout {
+  display: grid;
+  grid-template-columns: minmax(167px, 0.63fr) minmax(374px, 1.65fr) minmax(288px, 1.1fr);
+  flex: 1;
+  min-height: 0;
+  max-height: 100%;
+}
+.runLog h3 {
+  margin: 0;
+  font-size: 17px;
+}
+.runLog p {
+  color: #62597a;
+  margin: 4px 0 10px;
+}
+.replayObjects,
+.replayEvents {
+  background: white;
+  padding: 16px 12px 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.replayObjects {
+  border-right: 1px solid var(--line);
+}
+.replayEvents {
+  border-left: 1px solid var(--line);
+}
+.replayEvents .search,
+.replayObjects .search {
+  flex: none;
+  margin: 10px 0;
+}
+.replayList,
+.replayEvents ol {
+  margin: 0;
+  padding: 0 0 10px;
+  list-style: none;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  position: relative;
+  overscroll-behavior: contain;
+}
+.replayObjects .replayList button {
+  width: 100%;
+  padding: 7px;
+  min-height: 54px;
+  text-align: left;
+  justify-content: flex-start;
+  overflow-wrap: anywhere;
+  margin-bottom: 3px;
+  font-size: 14px;
+}
+.replayList button[aria-pressed="true"],
+.runLog button[aria-current="time"] {
+  background: #ede8ff;
+  color: #5026bd;
+  box-shadow: inset 3px 0 #7552e5;
+}
+.replayList small {
+  display: block;
+  color: #6d6381;
+  font-size: 12px;
+}
+.replayIcon {
+  display: grid;
+  place-items: center;
+  background: #f4f1fc;
+  color: #6843cb;
+  border-radius: 9px;
+  flex: none;
+  width: 36px;
+  height: 36px;
+}
+.replayIcon canvas.thumb {
+  max-height: 32px;
+  max-width: 32px;
+}
+.replayMain {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 10px clamp(10px, 1.3vw, 22px);
+  overflow: auto;
+  scrollbar-width: thin;
+  background: linear-gradient(155deg, #f3f0fc, #f9f8fe 74%);
+}
+.replayMain > * {
+  flex: none;
+}
+.replayTitle,
+.cameraControl,
+.timeReadout,
+.trackHeading,
+.replayButtons,
+.logFault {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.replayTitle {
+  margin-bottom: 12px;
+}
+.replayTitle small {
+  font-weight: 750;
+  text-transform: uppercase;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  color: #6a46c4;
+}
+.replayTitle h2 {
+  font-size: 20px;
+  margin: 0;
+}
+.replayTitle > span {
+  font-size: 13px;
+  font-weight: 700;
+  color: #574c76;
+  border-radius: 18px;
+  padding: 5px 10px;
+  background: #eae5f7;
+}
+.replayStage {
+  position: relative;
+  width: 100%;
+  max-width: min(830px, 78svh);
+  align-self: center;
+  background: #292441;
+  border-radius: 14px;
+  box-shadow: 0 1px 4px #37355426;
+  overflow: hidden;
+  isolation: isolate;
+}
+.replayStage canvas[aria-label="Replay screen"] {
+  display: block;
+  cursor: crosshair;
+  width: 100%;
+  height: auto;
+  image-rendering: pixelated;
+  touch-action: manipulation;
+}
+.replayMessage,
+.eventFlag {
+  position: absolute;
+  left: 50%;
+  bottom: 6%;
+  transform: translateX(-50%);
+  background: #272045ec;
+  color: white;
+  font-weight: bold;
+  padding: 5px 10px;
+  border-radius: 9px;
+  box-shadow: 0 2px 8px #140d3836;
+  pointer-events: none;
+  max-width: 90%;
+  width: max-content;
+  font-size: 13px;
+}
+.eventFlag {
+  bottom: auto;
+  background: #6034cf;
+  border: 1px solid #edeaff;
+  max-width: 50%;
+  line-height: 1.25;
+}
+.eventPulse {
+  position: absolute;
+  width: 14%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 3px solid #ffe866;
+  pointer-events: none;
+  box-shadow:
+    0 0 0 2px #4824617a,
+    inset 0 0 0 2px #4824617a;
+}
+.replayProperties {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  color: white;
+  background: #21193afa;
+  width: fit-content;
+  max-width: calc(100% - 16px);
+  max-height: 43%;
+  overflow: auto;
+  scrollbar-width: thin;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  border-radius: 11px;
+  padding: 7px 9px;
+}
+.replayStage[data-low="true"] .replayProperties {
+  bottom: 8px;
+  top: auto;
+}
+.replayProperties .trackHeading {
+  justify-content: start;
+}
+.replayProperties h3 {
+  font-size: 14px;
+  color: white;
+}
+.replayProperties small {
+  font-size: 12px;
+  color: #ddd6ff;
+}
+.replayProperties .trackHeading > div {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.replayProperties .replayIcon {
+  width: 23px;
+  height: 23px;
+}
+.replayProperties .thumb {
+  max-width: 22px;
+  max-height: 22px;
+}
+.replayProperties p {
+  color: #e1dfee;
+  margin: 5px 0;
+}
+.replayProperties dl {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+  margin: 5px 0 0;
+}
+.replayProperties dl div {
+  display: flex;
+  gap: 5px;
+  border-radius: 4px;
+  padding: 2px 6px;
+  background: #ffffff18;
+}
+.replayProperties dt {
+  color: #dfdafb;
+}
+.replayProperties dd {
+  margin: 0;
+  font-weight: 800;
+  max-width: 180px;
+}
+.replayProperties dl .justChanged {
+  background: #febd61;
+  color: #372454;
+}
+.replayProperties .justChanged dt {
+  color: #372454;
+}
+.replayTransport {
+  padding: 10px 0;
+}
+.timeReadout {
+  font-variant-numeric: tabular-nums;
+  color: #655b7c;
+  font-size: 13px;
+}
+.timeReadout strong {
+  color: #5736bb;
+}
+.replayTransport input[type="range"] {
+  width: 100%;
+  margin: 0;
+  display: block;
+  cursor: ew-resize;
+  accent-color: #6141ce;
+  padding: 0;
+}
+.replayButtons button,
+.replayButtons select {
+  min-width: 44px;
+  padding: 5px 8px;
+}
+.replayButtons select {
+  width: 74px;
+  font-size: 14px;
+}
+.replayButtons button:nth-child(3) {
+  flex: 1;
+}
+.cameraControl {
+  padding: 6px 0;
+  border-block: 1px solid #ddd8ec;
+  font-weight: 700;
+}
+.cameraControl button {
+  flex: 1;
+  padding-inline: 4px;
+  font-size: 14px;
+}
+.actionTitle {
+  margin: 8px 0 4px;
+}
+.replayCalls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding: 0;
+}
+.replayCalls button {
+  font-size: 13px;
+  overflow-wrap: anywhere;
+  color: #4a2a9d;
+  padding: 5px 9px;
+}
+.runLog .replayEvents li.traceRow {
+  display: block;
+  padding: 0;
+  border-top: 1px solid var(--line);
+}
+.runLog .replayEvents li.traceRow button {
+  color: inherit;
+  display: grid;
+  grid-template-columns: 42px 36px minmax(0, 1fr);
+  gap: 6px;
+  padding: 10px 5px;
+  width: 100%;
+  text-align: left;
+  align-items: center;
+  line-height: 1.35;
+  font-weight: 600;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.runLog .replayEvents .traceIcon {
+  width: 35px;
+  height: 35px;
+}
+.runLog .replayEvents small {
+  font-weight: 500;
+}
+.logFault {
+  padding: 10px 15px;
+  background: #fff0e7;
+  color: #922d13;
+  flex-wrap: wrap;
+}
+@container view (max-width: 850px) {
+  .replayLayout {
+    grid-template-columns: minmax(345px, 1.25fr) minmax(240px, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .replayObjects {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-direction: row;
+    padding: 6px;
+    align-items: center;
+    gap: 9px;
+    border-bottom: 1px solid var(--line);
+  }
+  .replayObjects h3 {
+    display: none;
+  }
+  .replayObjects .search {
+    width: 135px;
+    margin: 0;
+  }
+  .replayList {
+    display: flex;
+    overflow-x: auto;
+    padding: 2px;
+  }
+  .replayObjects .replayList button {
+    width: max-content;
+    max-width: 165px;
+    min-width: 110px;
+    flex: none;
+    margin: 0;
+  }
+  .replayMain {
+    padding: 9px;
+  }
+  .replayButtons {
+    gap: 4px;
+  }
+  .runLog .replayEvents li.traceRow button {
+    grid-template-columns: 36px minmax(0, 1fr);
+  }
+  .runLog .replayEvents li.traceRow time {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  .runLog .replayEvents .traceRow button > span:last-child {
+    grid-column: 2;
+    grid-row: 1 / 3;
+  }
+}
+@container view (max-width: 600px) {
+  .replayLayout {
+    display: flex;
+    flex-direction: column;
+    min-height: auto;
+    max-height: none;
+  }
+  .replayObjects,
+  .replayMain,
+  .replayEvents {
+    flex: none;
+  }
+  .replayEvents ol {
+    max-height: 65svh;
+  }
+  .replayButtons select {
+    padding-inline: 2px;
+    width: 58px;
+  }
+}

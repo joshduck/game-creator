@@ -186,92 +186,8 @@
   text-align: center;
   line-height: 1.6;
 }
-.emptyLog svg,
-.logTitle small {
+.emptyLog svg {
   color: #6740c6;
-}
-.runLog {
-  padding: 24px;
-  overflow: auto;
-  width: min(100%, 1190px);
-  min-width: 0;
-  flex: 1;
-  margin: 0 auto;
-  overflow-wrap: anywhere;
-}
-.logTitle,
-.logHead,
-.logFault,
-.runLog dl div {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-.logTitle small {
-  font-weight: 800;
-  letter-spacing: 1px;
-}
-.logTitle h2 {
-  margin: 4px 0;
-}
-.logColumns {
-  display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(235px, 1fr);
-  gap: 18px;
-  align-items: start;
-  margin-top: 16px;
-}
-.logColumns section,
-.logFault {
-  background: white;
-  border: 1px solid var(--line);
-  padding: 16px 20px;
-  border-radius: 18px;
-}
-.logFault {
-  margin-top: 15px;
-  background: #fff0eb;
-}
-.runLog ol {
-  padding: 0;
-  list-style: none;
-}
-.runLog li {
-  padding: 13px 0;
-  border-top: 1px solid var(--line);
-  display: grid;
-}
-.runLog time {
-  font-variant-numeric: tabular-nums;
-  color: #695b8b;
-}
-.runLog h3 {
-  margin: 10px 0;
-}
-.runLog h4 {
-  color: #7255b5;
-  margin-bottom: 4px;
-}
-.runLog dl {
-  margin: 0;
-}
-.runLog dl div {
-  padding: 8px 0;
-  border-bottom: 1px solid var(--line);
-}
-.runLog dd {
-  margin: 0;
-  font-weight: bold;
-}
-@media (max-width: 670px) {
-  .logColumns {
-    grid-template-columns: 1fr;
-  }
-  .runLog {
-    padding: 10px;
-  }
 }
 .revisionButtons {
   display: flex;
@@ -388,14 +304,6 @@
 }
 .inspector .row > div {
   min-width: 0;
-}
-.runLog {
-  container: log / inline-size;
-}
-@container log (max-width: 620px) {
-  .logColumns {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }
 @media (min-width: 711px) and (max-width: 990px) {
   .editor nav {

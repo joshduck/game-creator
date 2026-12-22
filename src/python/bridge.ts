@@ -197,6 +197,7 @@ export class Bridge {
           (input ? " with " + input : ""),
         receiver,
         detail,
+        message ? "on_message()" : "on_" + event + "()",
       );
       return;
     }
@@ -214,21 +215,53 @@ export class Bridge {
       ["jump", "jumped"],
       ["hurt", "got hurt"],
     ]).get(event);
-    this.run.log(name + " " + (text ?? "ran “" + event + "”"), receiver, detail);
+    this.run.log(
+      name + " " + (text ?? "ran “" + event + "”"),
+      receiver,
+      detail,
+      "on_" + event + "()",
+    );
   }
   private apply([op, id, key, value, extra]: unknown[]) {
     const obj = typeof id === "string" ? this.map.get(id) : undefined;
     if (!obj) return;
+    if (
+      this.run.replay &&
+      (op === "after" ||
+        op === "jump" ||
+        op === "fly" ||
+        op === "load" ||
+        op === "restart" ||
+        op === "spawn")
+    ) {
+      const method = op === "load" ? "load_level" : op;
+      const inputs = [key, value, extra]
+        .filter((v) => v !== undefined)
+        .map((v) => JSON.stringify(v))
+        .join(", ");
+      this.run.log(
+        this.run.name(obj) + " called " + method + "(" + inputs + ")",
+        obj,
+        undefined,
+        method + "()",
+      );
+    }
     if (op === "after" && typeof value === "string") this.run.after(obj, Number(key), value);
     if (op === "finish") {
       this.run.end = true;
-      this.run.log(this.run.name(obj) + " ended the game", obj, "finish()");
+      this.run.log(this.run.name(obj) + " ended the game", obj, "finish()", "finish()");
     }
     if (op === "show_message" && typeof key === "string") {
       this.run.showMessage(key);
-      this.run.log(this.run.name(obj) + " showed “" + key + "”", obj, "show_message");
+      this.run.log(
+        this.run.name(obj) + " showed “" + key + "”",
+        obj,
+        "show_message",
+        "show_message()",
+      );
     }
-    if (op === "log") this.run.log(this.run.name(obj) + " logged “" + String(key) + "”", obj);
+    if (op === "log")
+      this.run.log(this.run.name(obj) + " logged “" + String(key) + "”", obj, undefined, "log()");
     if ("object" in obj) {
       if (op === "pause_patrol" && typeof key === "boolean") this.run.pausePatrol(obj, key);
       if (op === "fly") this.run.move(obj, Number(key), Number(value), Number(extra));
@@ -248,13 +281,18 @@ export class Bridge {
     }
     if (op === "sound" && typeof key === "string") {
       this.run.sound.play(key);
-      this.run.log(this.run.name(obj) + " played the “" + key + "” sound", obj);
+      this.run.log(
+        this.run.name(obj) + " played the “" + key + "” sound",
+        obj,
+        undefined,
+        "play_sound()",
+      );
     }
     if (op === "jump" && obj === this.run.player && "x" in obj)
       this.run.body.move_to(obj.x, obj.y, -Math.max(0, Math.min(800, Number(key) || 0)));
     if (op === "destroy" && "object" in obj) {
-      this.run.hidden.add(obj.id);
-      this.run.log(this.run.name(obj) + " disappeared", obj);
+      this.run.hide(obj.id);
+      this.run.log(this.run.name(obj) + " disappeared", obj, undefined, "destroy()");
     }
     if (op === "load" && typeof key === "string") this.run.go(key);
     if (op === "restart") this.run.restart();
@@ -289,8 +327,10 @@ export class Bridge {
             this.run.name(obj) + " changed " + key + " → " + String(value),
             obj,
             "Was " + String(obj.props[key]),
+            key + " → " + String(value).slice(0, 20),
           );
         obj.props[key] = value as Props[string];
+        this.run.replay?.set(obj.id, key, value);
       }
     }
   }

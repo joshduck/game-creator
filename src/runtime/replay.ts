@@ -63,12 +63,20 @@ export function cameraAt(visit: Visit, tick: number) {
   const i = latest(c.length / 4, (n) => c[n * 4] ?? 0, tick) * 4;
   return { x: c[i + 1] ?? 0, y: c[i + 2] ?? 0, flags: c[i + 3] ?? 0 };
 }
-export function actionsAt(track: Track, tick: number) {
+export function actionsAt(track: Track, tick: number, selected?: number) {
   const rows = track.actions;
   if (!rows) return [];
   const end = latest(rows.length, (i) => rows[i]?.tick ?? 0, tick);
   const start = latest(rows.length, (i) => rows[i]?.tick ?? 0, tick - 60);
-  return rows.slice(Math.max(start + 1, end - 4), end + 1);
+  const recent = rows.slice(Math.max(start + 1, end - 4), end + 1);
+  // Several methods can run in the same tick. Always show the call the
+  // learner picked, even if more than five calls followed it.
+  if (selected !== undefined && !recent.some((e) => e.id === selected)) {
+    const index = latest(rows.length, (i) => rows[i]?.id ?? 0, selected);
+    const entry = rows[index];
+    if (entry?.id === selected && entry.tick === tick) recent[0] = entry;
+  }
+  return recent;
 }
 export function visible(track: Track, tick: number) {
   return track.from <= tick && (track.removed === undefined || tick < track.removed);

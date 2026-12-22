@@ -44,7 +44,7 @@ export function ReplayScreen({
     : camera.y;
   const px = x - (active.item?.screen ? 0 : cam);
   const py = y - (active.item?.screen ? 0 : top);
-  const actions = actionsAt(active, tick);
+  const actions = actionsAt(active, tick, eventId);
   const event = actions.find((a) => a.id === eventId) ?? actions.at(-1);
   const progress = event ? (tick - event.tick) / 60 : 0;
   const def = active.item && game.objects[active.item.object];

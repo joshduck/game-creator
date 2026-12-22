@@ -113,6 +113,93 @@ impl Motion {
     }
 }
 
+/// World coordinates are measured from the centre of the sprite's feet.
+/// Followers share the player's tile map, but each has its own falling speed.
+pub struct Follower {
+    pub x: f64,
+    pub y: f64,
+    pub vy: f64,
+    pub width: f64,
+    pub height: f64,
+}
+
+impl Follower {
+    fn blocked(&self, world: &Motion, x: f64, y: f64) -> bool {
+        let left = x - self.width * 0.5;
+        let right = x + self.width * 0.5;
+        let top = y - self.height;
+        if left < 0. || right > world.width as f64 || top < 0. || y > world.height as f64 {
+            return true;
+        }
+        for row in top as i32 / 16..=(y - 0.001) as i32 / 16 {
+            for col in left as i32 / 16..=(right - 0.001) as i32 / 16 {
+                if world.tiles.get(&(col, row)) == Some(&true) {
+                    return true;
+                }
+            }
+        }
+        false
+    }
+
+    fn floor(&self, world: &Motion, x: f64, y: f64) -> bool {
+        x >= 0. && y >= 0. && world.tiles.contains_key(&(x as i32 / 16, y as i32 / 16))
+    }
+
+    pub fn step(&mut self, world: &Motion, speed: f64, fly: bool, top_down: bool) {
+        let dx = world.x - self.x;
+        let dy = world.y - self.y;
+        let stride = speed.clamp(0., 600.) / 60.;
+        if fly || top_down {
+            self.vy = 0.;
+            let distance = (dx * dx + dy * dy).sqrt();
+            if distance == 0. {
+                return;
+            }
+            let amount = (stride / distance).min(1.);
+            // The maximum stride is ten pixels, smaller than a solid cell.
+            // Test each axis separately to slide along walls in top-down games.
+            if fly || !self.blocked(world, self.x + dx * amount, self.y) {
+                self.x += dx * amount;
+            }
+            if fly || !self.blocked(world, self.x, self.y + dy * amount) {
+                self.y += dy * amount;
+            }
+            return;
+        }
+
+        // A new walker may be placed above the ground or a few pixels inside it.
+        if self.vy == 0. && self.floor(world, self.x, self.y) {
+            self.y = (self.y / 16.).floor() * 16.;
+        } else {
+            self.vy = (self.vy + 15.).min(480.);
+            let y = self.y + self.vy / 60.;
+            let top = (y / 16.).floor() * 16.;
+            if self.y <= top && self.floor(world, self.x, y) {
+                self.y = top;
+                self.vy = 0.;
+            } else {
+                self.y = y;
+                return;
+            }
+        }
+        // Check the leading foot and the ground under
+        // the centre. Even a wide sprite cannot span a one-cell gap.
+        let movement = dx.clamp(-stride, stride);
+        let steps = movement.abs().ceil() as i32;
+        for _ in 0..steps {
+            let x = self.x + movement / steps as f64;
+            let toe = x + movement.signum() * (self.width * 0.5 - 0.01);
+            if !self.floor(world, x, self.y)
+                || !self.floor(world, toe, self.y)
+                || self.blocked(world, x, self.y)
+            {
+                break;
+            }
+            self.x = x;
+        }
+    }
+}
+
 pub fn patrol(origin: f64, speed: f64, radius: f64, tick: u32) -> f64 {
     let r = radius.clamp(0., 4096.);
     if r == 0. {
@@ -125,6 +212,58 @@ pub fn patrol(origin: f64, speed: f64, radius: f64, tick: u32) -> f64 {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn pursuit_stops_at_a_gap_then_turns_and_stops_at_a_wall() {
+        let mut world = Motion::spawn(300., 160., 384);
+        for x in 0..24 {
+            if x != 8 {
+                world.tile_at(x, 10, false);
+            }
+        }
+        world.tile_at(2, 9, true);
+        let mut chaser = Follower {
+            x: 80.,
+            y: 80.,
+            vy: 0.,
+            width: 18.,
+            height: 24.,
+        };
+        for _ in 0..60 {
+            chaser.step(&world, 600., false, false);
+        }
+        assert_eq!((chaser.x, chaser.y), (119., 160.));
+        world.x = 3.;
+        for _ in 0..60 {
+            chaser.step(&world, 600., false, false);
+        }
+        assert_eq!((chaser.x, chaser.y), (57., 160.));
+        assert_eq!((world.x, world.y), (3., 160.));
+    }
+    #[test]
+    fn flying_ignores_walls_and_stops_at_target_while_top_down_walkers_cannot_cross() {
+        let mut world = Motion::spawn(120., 132., 384);
+        for y in 0..14 {
+            world.tile_at(4, y, true);
+        }
+        let mut enemy = Follower {
+            x: 40.,
+            y: 72.,
+            vy: 0.,
+            width: 16.,
+            height: 16.,
+        };
+        enemy.step(&world, 300., false, true);
+        assert_eq!((enemy.x, enemy.y), (44., 75.));
+        for _ in 0..60 {
+            enemy.step(&world, 300., false, true);
+        }
+        assert!(enemy.x <= 56.);
+        assert!(enemy.y > 120.);
+        for _ in 0..60 {
+            enemy.step(&world, 300., true, true);
+        }
+        assert_eq!((enemy.x, enemy.y), (120., 132.));
+    }
     #[test]
     fn lands_jumps_and_runs_off() {
         let mut m = Motion::spawn(40., 96., 384);

@@ -23,5 +23,7 @@ int main(void) {
     for (int i = 0; i < 60; i++)
         state = studio_advance(0, 0, false, 120, 300, false);
     assert(state[1] == 384);
+    state = studio_pursue(10, 384, 0, 14, 18, 120, true, false);
+    assert(state[0] == 12 && state[1] == 384 && state[2] == 0);
     return 0;
 }

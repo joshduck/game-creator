@@ -1,4 +1,4 @@
-use crate::motion::{Motion, patrol};
+use crate::motion::{Follower, Motion, patrol};
 use std::cell::RefCell;
 thread_local! {
     static MOVER:RefCell<Motion>=RefCell::new(Motion::default());
@@ -59,4 +59,30 @@ pub extern "C" fn world_height(height: i32) {
 #[cfg_attr(not(target_arch = "wasm32"), unsafe(export_name = "studio_tile_at"))]
 pub extern "C" fn tile_at(column: i32, row: i32, solid: bool) {
     MOVER.with_borrow_mut(|m| m.tile_at(column, row, solid));
+}
+
+#[cfg_attr(target_arch = "wasm32", unsafe(no_mangle))]
+#[cfg_attr(not(target_arch = "wasm32"), unsafe(export_name = "studio_pursue"))]
+pub extern "C" fn pursue(
+    x: f64,
+    y: f64,
+    vy: f64,
+    w: f64,
+    h: f64,
+    speed: f64,
+    fly: bool,
+    top_down: bool,
+) -> *const f64 {
+    let mut follower = Follower {
+        x,
+        y,
+        vy,
+        width: w.clamp(1., 128.),
+        height: h.clamp(1., 128.),
+    };
+    MOVER.with_borrow(|world| follower.step(world, speed, fly, top_down));
+    STATE.with_borrow_mut(|state| {
+        *state = [follower.x, follower.y, follower.vy, 0., 0.];
+        state.as_ptr()
+    })
 }

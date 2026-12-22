@@ -4,6 +4,8 @@ export const info: Record<Behavior | Effect, string> = {
   Player: "Run and jump with the controls",
   Explorer: "Move freely in four directions",
   Patrol: "Walk back and forth",
+  "Walk towards player": "Follow the player on foot. Stop at walls and edges.",
+  "Fly towards player": "Head straight to the player, even through walls.",
   Collect: "Pick up and disappear",
   Hazard: "Hurt the player on touch",
   Stomp: "Defeat by jumping on top",
@@ -14,8 +16,23 @@ export const info: Record<Behavior | Effect, string> = {
   Label: "Show words on screen",
   Still: "Stay in place",
 };
-export const roles = ["Still", "Patrol", "Player", "Explorer", "Button", "Label"] as const;
+export const roles = [
+  "Still",
+  "Patrol",
+  "Walk towards player",
+  "Fly towards player",
+  "Player",
+  "Explorer",
+  "Button",
+  "Label",
+] as const;
 export type Role = (typeof roles)[number];
+export function followsPlayer(role: Behavior) {
+  return role === "Walk towards player" || role === "Fly towards player";
+}
+export function acceptsTouch(role: Role) {
+  return role === "Still" || role === "Patrol" || followsPlayer(role);
+}
 export const roleOf = (d: Definition): Role =>
   roles.includes(d.behavior as Role) ? (d.behavior as Role) : "Still";
 export function effectsOf(d: Definition): readonly Effect[] {
@@ -38,6 +55,8 @@ export const behaviorDefaults: Partial<Record<Behavior | Effect, Props>> = {
   Player: { speed: 120, jump_strength: 330 },
   Explorer: { speed: 120 },
   Patrol: { speed: 28, range: 30 },
+  "Walk towards player": { speed: 40 },
+  "Fly towards player": { speed: 55 },
   Bounce: { power: 455 },
   Collect: { points: 1 },
   Exit: { target: "Next" },
@@ -70,7 +89,7 @@ export function togglePart(d: Definition, part: Role | Effect, enable: boolean) 
     effects = effectsOf(d);
   if (roles.includes(part as Role)) {
     const mode = enable ? (part as Role) : role === part ? "Still" : role;
-    setParts(d, mode, mode === "Still" || mode === "Patrol" ? effects : []);
+    setParts(d, mode, acceptsTouch(mode) ? effects : []);
   } else {
     setParts(
       d,

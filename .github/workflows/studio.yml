@@ -1,0 +1,85 @@
+name: Studio
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, edited]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+concurrency:
+  group: studio-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium webkit
+      - run: npm run check
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: site
+          path: dist
+          if-no-files-found: error
+          retention-days: 3
+  pages:
+    needs: check
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository || github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    environment:
+      name: Dev
+      url: ${{ steps.publish.outputs.url }}
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: site
+          path: site
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 24
+      - run: npm install --no-save --ignore-scripts wrangler@4.176.2
+      - name: Publish tested assets to Pages
+        id: publish
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_APP_ID || vars.CLOUDFLARE_APP_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_KEY }}
+          PROJECT: ${{ vars.CLOUDFLARE_PAGES_PROJECT || 'game-creator' }}
+          BRANCH: ${{ github.event.pull_request.number && format('pr-{0}', github.event.pull_request.number) || 'studio-dev' }}
+          REVISION: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          : "${CLOUDFLARE_ACCOUNT_ID:?Set CLOUDFLARE_APP_ID to the account ID in Dev}"
+          : "${CLOUDFLARE_API_TOKEN:?Set CLOUDFLARE_API_KEY to a scoped Pages edit token in Dev}"
+          [[ "$PROJECT" =~ ^[a-z0-9-]+$ ]]
+          test ! -e site/_worker.js
+          wrangler=./node_modules/.bin/wrangler
+          status=$(curl -sS -o project.json -w '%{http_code}' \
+            -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+            "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/$PROJECT")
+          if [[ "$status" == 404 ]] && jq -e 'any(.errors[]; .code == 8000007)' project.json; then
+            "$wrangler" pages project create "$PROJECT" --production-branch main
+          elif [[ "$status" != 200 ]]; then
+            echo "::error::Cloudflare project lookup returned $status. Check Dev account ID, Pages token and project."
+            exit 1
+          else
+            test "$(jq -r .result.production_branch project.json)" != "$BRANCH"
+          fi
+          "$wrangler" pages deploy site --project-name "$PROJECT" --branch "$BRANCH" \
+            --commit-hash "$REVISION" | tee publish.log
+          url=$(grep -Eo 'https://[a-z0-9-]+\.[a-z0-9-]+\.pages\.dev' publish.log | head -1)
+          curl -fsSL --retry 6 --retry-all-errors --retry-delay 4 "$url/" -o live.html
+          cmp site/index.html live.html
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          echo "[Open Game Studio]($url)" >> "$GITHUB_STEP_SUMMARY"

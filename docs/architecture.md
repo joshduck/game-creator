@@ -17,21 +17,16 @@ A function call is immediate and can return a value. Prefer it for a known opera
 A message schedules a handler call. Use it when the sender should be able to finish even if nobody listens. Direct sends target one game, level or placement by ID. Level broadcasts fan out only to subscribed objects in that level. No implicit bubbling or cross-level delivery. Show the sender, event name, value and receivers in the debugger. Example scripts for two different scopes follow.
 
 ```python
-# Player object. Declare hearts in Properties.
-def on_damage(amount):
-    self.hearts = max(0, self.hearts - amount)
-    if self.hearts == 0:
-        game.send("player_died")
+# Player object. The script can read and change the hearts property.
+def on_collect(other):
+    if other.name == "Fish":
+        game.send("fish_bonus", self.hearts)
 ```
 
 ```python
 # Game. The runtime binds self to the current receiver.
-def on_player_died():
-    self.lives -= 1
-    if self.lives > 0:
-        level.restart()
-    else:
-        game.load_level("Game Over")
+def on_fish_bonus(amount):
+    self.score += amount
 ```
 
 Dispatch in FIFO order at the next simulation tick, with receivers in stable creation order. Snapshot recipients and simple payloads on send. Drop deleted targets and stale level generations. New sends wait for the following tick. Stop and explain event storms with a trace and a bounded backlog. Resolve competing transitions once per tick. Trigger collision entry once per contact. Test ordering, level changes, missing listeners and cycles. Compile shared code once and keep each receiver's state isolated.

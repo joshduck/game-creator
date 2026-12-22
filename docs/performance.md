@@ -12,3 +12,16 @@ The ordered index is specific to a horizontal level. Binary searches narrow coll
 - Objects drawn counts the submitted placements including a small overscan margin plus butterflies, excluding the player and cached backgrounds. Pausing freezes the canvas. Restart clears the score and camera while keeping test settings.
 
 Keep the tablet results separate from desktop and simulated touch runs. Before committing to an engine architecture, also measure Python event throughput, restart cost, real asset memory and a dense level with collisions.
+
+## Python message dispatch
+
+Run `node scripts/bench-python.mjs` on a quiet machine. An optional file argument selects a different version of events.py for comparison. The benchmark exercises the same 4 MiB MicroPython WebAssembly heap as the player with 400 scripted objects, four or 400 empty listeners, one broadcast per step and 120 measured steps after 15 warmups. Times include parsing and serializing the event packet. Browser scheduling, worker transfers, user script work and rendering are separate costs.
+
+On a shared AMD EPYC 9V74 cloud machine running Node 24.22.3, three alternating runs against the code before indexing listeners and the revised code gave the following median of each run’s p95 values.
+
+| Listening objects | Before  | Indexed and batched |
+| ----------------- | ------- | ------------------- |
+| 4                 | 2.76 ms | 0.66 ms             |
+| 400               | 5.79 ms | 4.06 ms             |
+
+Individual runs varied, including a 4.88 ms p95 for four listeners after indexing. Repeat on the intended iPad before making frame budget assumptions.

@@ -6,7 +6,11 @@ import io
 nodes = {}
 spaces = {}
 pending = []
+queued = 0
 updates = []
+subscriptions = {}
+current = None
+depth = 0
 commands = []
 trace = []
 compiled = {}
@@ -29,7 +33,7 @@ class Receiver:
 
     def __setattr__(self, key, value):
         if key in ("_id", "name", "_props", "_source", "_kind"):
-            object.__setattr__(self,key,value)
+            object.__setattr__(self, key, value)
             return
         if key not in self._props:
             raise AttributeError("Add " + key + " in Properties first")
@@ -39,12 +43,13 @@ class Receiver:
         emit("set", self._id, key, value)
 
     def send(self, event, *values):
-        enqueue(self, event, values)
+        if "on_" + event in spaces.get(self._id, {}):
+            enqueue((self,), event, values)
 
     def broadcast(self, event, *values):
-        for receiver in nodes.values():
-            if receiver._kind not in ("Game", "Level"):
-                enqueue(receiver, event, values)
+        listeners = subscriptions.get(event)
+        if listeners:
+            enqueue(tuple(listeners), event, values)
 
     def play_sound(self, sound):
         emit("sound", self._id, sound)
@@ -67,45 +72,74 @@ class Receiver:
         emit("spawn", self._id, name, x, y)
 
 
-def enqueue(obj, event, values):
-    if "on_" + event in spaces.get(obj._id, {}):
-        if len(pending) >= 512:
-            raise ValueError("Too many messages at once")
-        pending.append((obj, event, values))
+def enqueue(receivers, event, values):
+    global queued
+    queued += len(receivers)
+    if queued > 512:
+        raise ValueError("Too many messages at once")
+    # An independent update starts at zero. Count replies in one chain.
+    if depth >= 120:
+        raise ValueError("A message keeps triggering itself. Check on_" + event)
+    for value in values:
+        if type(value) not in (int, float, str, bool):
+            raise ValueError("Send a number, text, True or False")
+    sender = current.name if current else "Script"
+    pending.append((receivers, event, values, sender, depth + 1))
 
 
-def handle(obj, event, args):
+def describe(entry):
+    name, event, args, sender = entry
+    if sender is None:
+        return name + " → " + event
+    values = ", ".join(str(v)[:30] for v in args)
+    return sender + " → " + name + "." + event + "(" + values + ")"
+
+
+def handle(obj, event, args, sender=None, hops=0):
+    global current, depth
     space = spaces.get(obj._id)
     if not space:
         return
     handler = space.get("on_" + event)
     if handler:
-        if event != "update":
-            trace.append(obj.name + " → " + event)
+        current, depth = obj, hops
+        if sender is not None or event != "update":
+            trace.append((obj.name, event, args, sender))
         handler(*args)
+        current, depth = None, 0
 
 
 def advance(raw):
-    global pending, commands, trace, spaces, nodes, updates, compiled
+    global pending, queued, commands, trace, spaces, nodes, updates, compiled
+    global subscriptions, current, depth
     commands, trace = [], []
     packet = json.loads(raw)
     if packet.get("init"):
         pending, spaces, nodes, updates, compiled = [], {}, {}, [], {}
+        subscriptions, current, depth = {}, None, 0
     for key in packet.get("gone", ()):
-        nodes.pop(key, None)
-        spaces.pop(key, None)
+        removed = nodes.pop(key, None)
+        if removed in updates:
+            updates.remove(removed)
+        for name in spaces.pop(key, {}):
+            if name.startswith("on_"):
+                listeners = subscriptions.get(name[3:])
+                if listeners and removed in listeners:
+                    listeners.remove(removed)
+    created = []
     for record in packet["records"]:
         key = record[0]
         if key in nodes:
             nodes[key]._props.update(record[2])
         else:
             nodes[key] = Receiver(record)
+            if record[3]:
+                created.append(nodes[key])
     game = nodes[packet["game"]]
     level = nodes[packet["level"]]
     player = nodes.get(packet["player"])
-    for key, node in nodes.items():
-        if not node._source or key in spaces:
-            continue
+    for node in created:
+        key = node._id
         scope = {"self": node, "game": game, "level": level, "player": player,
                  "play_sound": node.play_sound}
         spaces[key] = scope
@@ -114,10 +148,15 @@ def advance(raw):
         exec(compiled[node._source], scope)
         if "on_update" in scope:
             updates.append(node)
-    inbox, pending = pending, []
-    for obj, event, values in inbox:
-        if obj._id in nodes:
-            handle(obj, event, values)
+        if node._kind not in ("Game", "Level"):
+            for name in scope:
+                if name.startswith("on_"):
+                    subscriptions.setdefault(name[3:], []).append(node)
+    inbox, pending, queued = pending, [], 0
+    for receivers, event, values, sender, hops in inbox:
+        for obj in receivers:
+            if obj._id in nodes:
+                handle(obj, event, values, sender, hops)
     for event in packet["events"]:
         key, name, other = event
         if key in nodes:
@@ -125,7 +164,7 @@ def advance(raw):
     if packet.get("tick"):
         for obj in updates:
             handle(obj, "update", ())
-    return json.dumps([commands, trace[-10:], len(pending), len(updates)])
+    return json.dumps([commands, [describe(t) for t in trace[-10:]], queued, len(updates)])
 
 
 def run_frame(raw):

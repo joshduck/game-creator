@@ -90,7 +90,14 @@ const tileType = z.object({
 const contactChoices = ["Auto", "Reward", "Bounce", "Hurt", "Ignore", "Script"] as const;
 // Keep in sync with the native studio_drift rule numbers.
 export const edgeRules = ["Bounce", "Wrap", "Disappear", "Stop"] as const;
+const orientation = z.object({
+  turns: z.int().min(0).max(3),
+  flipX: z.boolean(),
+  flipY: z.boolean(),
+});
+export type Orientation = z.infer<typeof orientation>;
 const definition = scope.extend({
+  orientation: orientation.optional(),
   edgeRule: z.enum(edgeRules).optional(),
   inGame: z.boolean().optional(),
   contact: z.enum(contactChoices).optional(),
@@ -104,6 +111,7 @@ const definition = scope.extend({
   frames: z.array(picture).optional(),
 });
 const placement = z.object({
+  orientation: orientation.optional(),
   id,
   object: id,
   number: z.int().positive().max(1000000000).optional(),

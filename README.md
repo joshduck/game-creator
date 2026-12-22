@@ -30,6 +30,10 @@ Use the shared behavior selector to switch a cat from Player (platformer) to Exp
 
 Read [Your first script](docs/python.md) for examples, supported events and runtime boundaries.
 
+## Flip or turn an object
+
+Choose a placed object on the map. In **Flip & rotate** use **Left/right**, **Up/down** or **Turn 90°**. X and Y stay at the bottom centre. Choose **Use type’s direction** to remove the override. Select the object type to change the default for all copies without overrides. Edit artwork still opens the original pixels. Play, replay and exported games use the same orientation. The Player and Explorer keep their standard movement hitbox.
+
 ## Make your own art
 
 Choose **Create new** in Objects. Paint on the 24 × 24 grid or import a PNG, JPEG or WebP. Copy the current frame and edit the new one to animate. Save artwork, then tap the level to place it. Select a placement → Edit Type → Edit artwork to change all copies. Make unique first to keep a separate design.

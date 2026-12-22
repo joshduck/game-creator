@@ -1,10 +1,11 @@
 import "@fontsource-variable/dm-sans";
 import "@fontsource-variable/nunito";
 import "./studio.css";
-import { CheckCircle2, CircleAlert, Gamepad2, RefreshCw } from "lucide-react";
-import { useEffect, useState } from "react";
+import { CheckCircle2, CircleAlert, Gamepad2, MonitorCheck, RefreshCw, X } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { checks } from "./device";
+import { Playtest } from "./Playtest";
 
 export function DeviceCheck() {
   const [results, setResults] = useState<boolean[]>([]);
@@ -56,14 +57,34 @@ export function DeviceCheck() {
 }
 
 function Studio() {
+  const dialog = useRef<HTMLDialogElement>(null);
   return (
-    <main className="welcome">
-      <div className="brand">
-        <Gamepad2 size={32} />
-        Game Studio
-      </div>
-      <DeviceCheck />
-    </main>
+    <>
+      <header>
+        <div className="brand">
+          <span>
+            <Gamepad2 size={28} strokeWidth={2.5} />
+          </span>
+          Game Studio
+        </div>
+        <button type="button" className="diagnostics" onClick={() => dialog.current?.showModal()}>
+          <MonitorCheck size={20} />
+          Device check
+        </button>
+      </header>
+      <Playtest />
+      <dialog ref={dialog} aria-label="Device check">
+        <button
+          type="button"
+          className="close icon"
+          onClick={() => dialog.current?.close()}
+          aria-label="Close"
+        >
+          <X />
+        </button>
+        <DeviceCheck />
+      </dialog>
+    </>
   );
 }
 

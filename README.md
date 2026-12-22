@@ -52,7 +52,7 @@ Use Category inside Objects to pick a family or search across the library by nam
 
 ## Scroll in every direction
 
-Open Levels and select a level on the left. In Level settings on the right, choose Wider +384 or Taller +216, or enter your own Width and Height. A faint grid shows each 16 × 16 tile while editing. Enable Snap to grid to align objects with it. The grid disappears during play. Use the hand tool, a two-finger drag at 100% or the scroll bars to travel around the map. The camera follows the player on both axes. The screen layer stays pinned to the viewport. Pause to see the player and camera coordinates. Try climbing Sunset Grove on springs or walking all four directions in Garden Trail.
+In Canvas, tap the level name above the map or choose Levels. Select a level on the left. In Level settings on the right, choose Wider +384 or Taller +216, or enter your own Width and Height. A faint grid shows each 16 × 16 tile while editing. Enable Snap to grid to align objects with it. The grid disappears during play. Use the hand tool, a two-finger drag at 100% or the scroll bars to travel around the map. The camera follows the player on both axes. The screen layer stays pinned to the viewport. Pause to see the player and camera coordinates. Try climbing Sunset Grove on springs or walking all four directions in Garden Trail.
 
 Tap an object in the library to see its behaviors before placing it. Add behavior → Patrol makes it walk back and forth. Add Hazard too to hurt the player on contact. Remove just Hazard to keep a friendly moving object. Settings at the top apply to every copy. Select a placed object and choose Make unique to change it independently. Choose Python to see the selected object's events and code. On contact in the type inspector controls collision responses.
 
@@ -64,8 +64,8 @@ Blank games have no built-in counters. Game → Counters → Add hearts and scor
 
 Choose Files to create an editable starter or use a direct link. Direct links reopen that browser’s saved example. Files creates a fresh copy. Tap Play to start and Stop to edit.
 
-- [Outpost Dash](https://studio-dev.game-creator-4gb.pages.dev/?starter=outpost) · Hold right to reach the gate. Try Z to fire. Open Bouncing Pad → Code to see a collision run a built-in behavior.
-- [Mini Sudoku](https://studio-dev.game-creator-4gb.pages.dev/?starter=sudoku) · Tap teal squares to cycle 1–4 and blank. Open Square → Code to see how every copy sends its own position and value.
+- [Outpost Dash](https://studio-dev.game-creator-4gb.pages.dev/?starter=outpost) · Hold right to reach the gate. Try Z to fire. Open Bouncing Pad → Python to see a collision run a built-in behavior.
+- [Mini Sudoku](https://studio-dev.game-creator-4gb.pages.dev/?starter=sudoku) · Tap teal squares to cycle 1–4 and blank. Open Square → Python to see how every copy sends its own position and value.
 - [Relay Hunt](https://studio-dev.game-creator-4gb.pages.dev/?starter=relay) · Collect five crystals. Each one resets the clock and changes position.
 - [Signal Shift](https://studio-dev.game-creator-4gb.pages.dev/?starter=signals) · Repeat the sequence on a static screen using taps, Z or X.
 - [Cozy Cats](https://studio-dev.game-creator-4gb.pages.dev/?starter=cats) and [Garden Trail](https://studio-dev.game-creator-4gb.pages.dev/?starter=garden) · Try different player movement and collision rules.

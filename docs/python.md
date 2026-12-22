@@ -78,7 +78,14 @@ Event settings and code apply to every copy. Use Make unique on a single placeme
 
 Use `on_key_press(key)` and `on_key_release(key)` for a single press and release. Test `is_pressed("right")` inside `on_update()` to keep moving while held. Arrow keys and WASD give left, right, up and down. Space gives jump. Z and X give action and extra. Other letters arrive in lowercase. Key handlers also enable Z and X on touch screens. Use `on_screen_tap(x, y)` for screen coordinates, or `on_tap()` on one object.
 
-Use `on_second()` for a repeating game clock. Use `self.after(2, "alarm")` with `def on_alarm():` for a one-off callback. The timer belongs to the current level. Use `game.finish("Solved!")` for a result. A non-player object can call `self.fly(120, 0, 3)` to travel right for three seconds and disappear. Check `player.touching("Door")` for current player contact.
+Use `on_second()` for a repeating game clock. Use `self.after(2, "alarm")` with `def on_alarm():` for a one-off callback. The timer belongs to the current level. A non-player object can call `self.fly(120, 0, 3)` to travel right for three seconds and disappear. Check `player.touching("Door")` for current player contact.
+
+Use `game.show_message("Ready!")` to show text for three seconds while play continues. A new message replaces the last one. Use `game.finish()` to stop without a message. To show a result, put both calls together.
+
+```python
+game.show_message("Solved!")
+game.finish()
+```
 
 Each copy has its own set of behaviors. For example, try this on a Still object.
 

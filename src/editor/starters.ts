@@ -101,7 +101,8 @@ def on_edit(index, number):
         level.broadcast("hint", "Looking good!")
     else:
         play_sound("win")
-        game.finish("Puzzle solved!")`;
+        game.show_message("Puzzle solved!")
+        game.finish()`;
   actor(
     "Text",
     "Label",
@@ -184,7 +185,8 @@ def on_answer(letter):
         play_sound("collect")
         level.broadcast("status", str(game.step) + " correct")
         if game.step == len(sequence):
-            game.finish("Signal sent!")
+            game.show_message("Signal sent!")
+            game.finish()
     else:
         game.step = 0
         play_sound("hurt")
@@ -290,7 +292,8 @@ def on_collision(other):
     {},
     `def on_collision(other):
     if other is player:
-        game.finish("Dock reached! Cells " + str(game.cells))`,
+        game.show_message("Dock reached! Cells " + str(game.cells))
+        game.finish()`,
   );
   put("Vanguard", 32, 176);
   for (let x = 0; x < level.width; x += 16)
@@ -315,7 +318,8 @@ export function relay() {
     game.seconds -= 1
     level.broadcast("clock", game.seconds)
     if game.seconds == 0:
-        game.finish("Time up! Try again")`;
+        game.show_message("Time up! Try again")
+        game.finish()`;
   actor("StarPilot", "Explorer", { speed: 128 });
   actor(
     "Amethyst",
@@ -328,7 +332,10 @@ def on_collision(other):
         game.found += 1
         play_sound("collect")
         if game.found == 5:
-            game.finish("Five crystals found!")
+            game.show_message("Five crystals found!")
+            game.finish()
+            return
+        game.show_message("Crystal " + str(game.found) + " of 5")
         game.seconds = 20
         level.broadcast("clock", game.seconds)
         self.x = random.randint(35, 345)

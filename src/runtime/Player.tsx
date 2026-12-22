@@ -198,12 +198,13 @@ export function Player({
       </button>
     );
   }
+  const overlayTitle = error || (status?.end === true ? status.message : status?.end || "Paused");
   function stop(log = false) {
     const session = sim.current;
     close?.(
       {
         level: session?.level.name ?? "Playtest",
-        end: session?.end ?? "",
+        end: session?.end === true ? "Finished" : (session?.end ?? ""),
         error,
         fault,
         events: session?.trace.slice().reverse() ?? [],
@@ -312,10 +313,15 @@ export function Player({
             ))}
           </div>
         )}
+        {status?.message && !paused && !status.end && !error && (
+          <div role="status" className="gameMessage">
+            {status.message}
+          </div>
+        )}
         {(paused || status?.end || error) && (
           <div className="overlay">
             <div>
-              <h2>{error || status?.end || "Paused"}</h2>
+              {overlayTitle && <h2>{overlayTitle}</h2>}
               {fault && error && fix && (
                 <button
                   type="button"

@@ -85,8 +85,13 @@ class Receiver:
     def after(self, seconds, event):
         emit("after", self._id, seconds, event)
 
-    def finish(self, message):
-        emit("finish", self._id, message)
+    def finish(self):
+        emit("finish", self._id)
+
+    def show_message(self, text):
+        if not isinstance(text, str):
+            raise ValueError('Use text, like game.show_message("Ready!")')
+        emit("show_message", self._id, text[:120])
 
     def send(self, event, *values):
         scope = spaces.get(self._id, {})
@@ -123,6 +128,14 @@ class Receiver:
         emit("spawn", self._id, name, x, y)
 
 
+# Existing saves can still run the original call without rewriting their Python.
+class LegacyReceiver(Receiver):
+    def finish(self, message=None):
+        if message:
+            self.show_message(message)
+        super().finish()
+
+
 def is_pressed(key):
     return key in held
 
@@ -148,7 +161,7 @@ def enqueue(receivers, event, values):
 
 def describe(entry):
     receiver, event, args, sender, message = entry
-    other = args[0]._id if args and type(args[0]) == Receiver else None
+    other = args[0]._id if args and isinstance(args[0], Receiver) else None
     values = "" if other else ", ".join(str(v)[:30] for v in args)
     return [receiver, event, other, values, sender, message]
 
@@ -191,6 +204,7 @@ def advance(raw):
                 listeners = subscriptions.get(name[3:])
                 if listeners and removed in listeners:
                     listeners.remove(removed)
+    receiver_type = Receiver if packet.get("scriptVersion", 1) >= 2 else LegacyReceiver
     created = []
     for record in packet["records"]:
         key = record[0]
@@ -200,7 +214,7 @@ def advance(raw):
                 nodes[key]._parts = list(record[5])
                 nodes[key]._touches = record[6]
         else:
-            nodes[key] = Receiver(record)
+            nodes[key] = receiver_type(record)
             if record[3]:
                 created.append(nodes[key])
     game = nodes[packet["game"]]

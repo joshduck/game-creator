@@ -143,6 +143,7 @@ export class Bridge {
         behaviorDefaults: init ? behaviorDefaults : undefined,
         tick: !init && !draining,
         game: game.id,
+        scriptVersion: game.scriptVersion,
         level: level.id,
         player: player?.id ?? "",
         events,
@@ -219,7 +220,14 @@ export class Bridge {
     const obj = typeof id === "string" ? this.map.get(id) : undefined;
     if (!obj) return;
     if (op === "after" && typeof value === "string") this.run.after(obj, Number(key), value);
-    if (op === "finish" && typeof key === "string") this.run.end = key.slice(0, 120) || "Finished";
+    if (op === "finish") {
+      this.run.end = true;
+      this.run.log(this.run.name(obj) + " ended the game", obj, "finish()");
+    }
+    if (op === "show_message" && typeof key === "string") {
+      this.run.showMessage(key);
+      this.run.log(this.run.name(obj) + " showed “" + key + "”", obj, "show_message");
+    }
     if (op === "log") this.run.log(this.run.name(obj) + " logged “" + String(key) + "”", obj);
     if ("object" in obj) {
       if (op === "pause_patrol" && typeof key === "boolean") this.run.pausePatrol(obj, key);

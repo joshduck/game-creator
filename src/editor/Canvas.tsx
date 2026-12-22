@@ -1,0 +1,219 @@
+import { type PointerEvent, useEffect, useRef, useState } from "react";
+import { dimensions, paintItem, scenery, terrain } from "./art";
+import { cell, type Game, type Item, type Level, type Tile } from "./model";
+
+export type Tool = "Select" | "Hand" | "Erase" | Tile;
+export const bound = (n: number, max: number) => Math.min(max, Math.max(0, Math.round(n)));
+export function coords(canvas: HTMLCanvasElement, clientX: number, clientY: number) {
+  const rect = canvas.getBoundingClientRect();
+  return {
+    x: Math.round(((clientX - rect.left) * 384) / rect.width),
+    y: Math.round(((clientY - rect.top) * 216) / rect.height),
+  };
+}
+type Props = {
+  game: Game;
+  level: Level;
+  tool: Tool;
+  brush: string;
+  selected: string;
+  grid: boolean;
+  zoom: number;
+  cam: number;
+  setCam: (x: number) => void;
+  setZoom: (z: number) => void;
+  select: (id: string) => void;
+  place: (id: string, x: number, y: number) => void;
+  update: (change: (l: Level) => void) => void;
+};
+type Move = { id: string; x: number; y: number; dx: number; dy: number };
+export function Canvas({
+  game,
+  level,
+  tool,
+  brush,
+  selected,
+  grid,
+  zoom,
+  cam,
+  setCam,
+  setZoom,
+  select,
+  place,
+  update,
+}: Props) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  const touches = useRef(new Map<number, { x: number; y: number }>());
+  const pan = useRef<{ x: number; y: number; cam: number; dist: number; zoom: number } | null>(
+    null,
+  );
+  const [move, setMove] = useState<Move>();
+  const [stroke, setStroke] = useState<Record<number, Tile | null>>({});
+  const [offset, setOffset] = useState({ x: 0, y: 0 });
+  const scroll = useRef({ x: 0, y: 0 });
+  const scale = zoom / 100;
+  const drag = (item: Item, x: number, y: number) => ({
+    ...item,
+    x: bound(x, item.screen ? 384 : level.width),
+    y: bound(y, 216),
+  });
+  useEffect(() => {
+    const g = ref.current?.getContext("2d");
+    if (!g) return;
+    g.imageSmoothingEnabled = false;
+    scenery(g, level.theme, cam);
+    const ground = Object.keys(stroke).length ? { ...level.ground } : level.ground;
+    for (const [key, tile] of Object.entries(stroke)) {
+      if (tile) ground[key] = tile;
+      else delete ground[key];
+    }
+    terrain(g, { ...level, ground }, cam);
+    for (const item of level.items) {
+      const def = game.objects[item.object];
+      if (def)
+        paintItem(
+          g,
+          item.id === move?.id ? { ...item, x: move.x, y: move.y } : item,
+          def,
+          cam,
+          item.id === selected,
+        );
+    }
+    if (grid) {
+      g.fillStyle = "#40255235";
+      for (let y = 0; y < 216; y += 16) g.fillRect(0, y, 384, 0.6);
+      for (let x = -(cam % 16); x < 384; x += 16) g.fillRect(x, 0, 0.6, 216);
+    }
+  }, [level, move, game, selected, grid, cam, stroke]);
+  function hit(x: number, y: number) {
+    return level.items.findLast((item) => {
+      const def = game.objects[item.object];
+      if (!def) return false;
+      const { w, h } = dimensions(def);
+      return (
+        Math.abs(x + (item.screen ? 0 : cam) - item.x) < Math.max(10, w / 2 + 2) &&
+        y >= item.y - h - 3 &&
+        y <= item.y + 4
+      );
+    });
+  }
+  function gesture() {
+    const [a, b] = touches.current.values();
+    if (!a) return { x: 0, y: 0, dist: 0 };
+    return b
+      ? { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, dist: Math.hypot(a.x - b.x, a.y - b.y) }
+      : { ...a, dist: 0 };
+  }
+  const last = useRef<number | undefined>(undefined);
+  function paint(x: number, y: number) {
+    if (tool === "Hand" || tool === "Select") return;
+    x += cam;
+    if (x < 0 || y < 0 || x >= level.width || y >= 216) return;
+    const key = cell(x, y);
+    const from = last.current ?? key;
+    last.current = key;
+    setStroke((prev) => {
+      const next = { ...prev };
+      const dx = Math.floor(key / 16) - Math.floor(from / 16),
+        dy = (key % 16) - (from % 16),
+        n = Math.max(1, Math.abs(dx), Math.abs(dy));
+      for (let i = 0; i <= n; i++)
+        next[from + Math.round((dx * i) / n) * 16 + Math.round((dy * i) / n)] =
+          tool === "Erase" ? null : tool;
+      return next;
+    });
+  }
+  function down(e: PointerEvent<HTMLCanvasElement>) {
+    e.currentTarget.setPointerCapture(e.pointerId);
+    touches.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    const { x, y } = coords(e.currentTarget, e.clientX, e.clientY);
+    if (touches.current.size > 1 || tool === "Hand") {
+      setStroke({});
+      setMove(undefined);
+      pan.current = { ...gesture(), zoom, cam };
+      scroll.current = offset;
+      return;
+    }
+    if (brush) return;
+    const item = hit(x, y);
+    if (tool === "Select") {
+      select(item?.id ?? "");
+      if (item) setMove({ id: item.id, dx: item.x - x, dy: item.y - y, x: item.x, y: item.y });
+    } else if (tool === "Erase" && item)
+      setMove({ id: item.id, dx: 0, dy: 0, x: item.x, y: item.y });
+    else paint(x, y);
+  }
+  function moving(e: PointerEvent<HTMLCanvasElement>) {
+    if (!touches.current.has(e.pointerId)) return;
+    touches.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    const { x, y } = coords(e.currentTarget, e.clientX, e.clientY);
+    if (pan.current) {
+      const p = pan.current;
+      const point = gesture();
+      if (point.dist && p.dist) setZoom((p.zoom * point.dist) / p.dist);
+      const w = e.currentTarget.clientWidth,
+        h = e.currentTarget.clientHeight;
+      const limit = (v: number, d: number) =>
+        Math.sign(v) * Math.min(Math.abs(v), (d * (scale - 1)) / 2);
+      setOffset({
+        x: limit(scroll.current.x + point.x - p.x, w),
+        y: limit(scroll.current.y + point.y - p.y, h),
+      });
+      if (zoom <= 100) setCam(p.cam + ((p.x - point.x) * 384) / w);
+    } else if (move && tool === "Select") {
+      const item = level.items.find((i) => i.id === move.id);
+      if (!item) return;
+      const snap = (n: number) => (grid ? Math.round(n / 16) * 16 : n);
+      const pos = drag(item, snap(x + move.dx), snap(y + move.dy));
+      setMove({ ...move, x: pos.x, y: pos.y });
+    } else if (!move && !brush) paint(x, y);
+  }
+  function end(e: PointerEvent<HTMLCanvasElement>) {
+    touches.current.delete(e.pointerId);
+    if (touches.current.size) return;
+    if (!pan.current && e.type === "pointerup") {
+      if (brush) {
+        const { x, y } = coords(e.currentTarget, e.clientX, e.clientY);
+        place(brush, x, y);
+      } else if (move)
+        update((l) => {
+          const item = l.items.find((i) => i.id === move.id);
+          if (tool === "Erase") l.items = l.items.filter((i) => i.id !== move.id);
+          else if (item) {
+            item.x = move.x;
+            item.y = move.y;
+          }
+        });
+      else if (Object.keys(stroke).length)
+        update((l) => {
+          for (const [key, tile] of Object.entries(stroke)) {
+            if (tile) l.ground[key] = tile;
+            else delete l.ground[key];
+          }
+        });
+    }
+    last.current = undefined;
+    setMove(undefined);
+    setStroke({});
+    pan.current = null;
+  }
+  return (
+    <div className="artboard">
+      <canvas
+        data-stage=""
+        ref={ref}
+        width="384"
+        height="216"
+        style={{
+          transform: `translate(${zoom > 100 ? offset.x : 0}px,${zoom > 100 ? offset.y : 0}px) scale(${scale})`,
+          cursor: tool === "Hand" ? "grab" : tool === "Select" && !brush ? "default" : "crosshair",
+        }}
+        aria-label="Level canvas"
+        onPointerDown={down}
+        onPointerMove={moving}
+        onPointerUp={end}
+        onPointerCancel={end}
+      />
+    </div>
+  );
+}

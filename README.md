@@ -2,7 +2,9 @@
 
 A touch-first 2D game maker for learning Python by building games. Start with a blank canvas or remix a Cozy Cats level. A playable platformer should need no code. Code should let you change the rules.
 
-**Current prototype** — play Sunny Meadow using the arrow keys and Space or the on-screen controls. Collect stars, switch level size, scrub to the far end or add 400 butterflies. Open Device check for canvas, WebAssembly, workers and a temporary IndexedDB transaction. Read [how the measurements work](docs/performance.md). See the [delivery plan](docs/product.md) for what's coming.
+**Open Game Studio** to edit Cozy Cats or start with Files → Blank game. Tap an object, then tap the canvas. Select it to edit this placement or every copy. Paint terrain, add levels, undo changes and export a .gamestudio backup in Files. Autosave is local to each site and browser.
+
+Open **Game → Performance lab** to play Sunny Meadow using the arrow keys and Space or the on-screen controls. Collect stars, switch level size, scrub to the far end or add 400 butterflies. Read [how the measurements work](docs/performance.md). See the [delivery plan](docs/product.md).
 
 ## Work locally
 

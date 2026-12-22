@@ -4,7 +4,7 @@ type G = CanvasRenderingContext2D;
 const W = 384;
 const H = 216;
 
-function surface(width: number, height: number, paint: (g: G) => void) {
+export function surface(width: number, height: number, paint: (g: G) => void) {
   const canvas = document.createElement("canvas");
   canvas.width = width;
   canvas.height = height;
@@ -14,19 +14,19 @@ function surface(width: number, height: number, paint: (g: G) => void) {
   return canvas;
 }
 
-function rect(g: G, c: string, x: number, y: number, w: number, h: number) {
+export function rect(g: G, c: string, x: number, y: number, w: number, h: number) {
   g.fillStyle = c;
   g.fillRect(Math.round(x), Math.round(y), w, h);
 }
 
-function blob(g: G, c: string, x: number, y: number, w: number, h: number) {
+export function blob(g: G, c: string, x: number, y: number, w: number, h: number) {
   for (let i = -h; i <= h; i += 2) {
     const r = Math.round(w * Math.sqrt(1 - (i / h) ** 2));
     rect(g, c, x - r, y + i, r * 2, 2);
   }
 }
 
-function sprite(lines: string[], palette: Record<string, string>) {
+export function sprite(lines: string[], palette: Record<string, string>) {
   return surface(Math.max(...lines.map((l) => l.length)), lines.length, (g) => {
     lines.forEach((line, y) => {
       [...line].forEach((key, x) => {
@@ -37,7 +37,7 @@ function sprite(lines: string[], palette: Record<string, string>) {
   });
 }
 
-const cat = sprite(
+export const cat = sprite(
   [
     "..........##.........##.",
     "..........#o#.......#o#.",
@@ -70,7 +70,7 @@ const cat = sprite(
     y: "#ffdc49",
   },
 );
-const star = sprite(
+export const star = sprite(
   [
     ".....bb.....",
     "....bwwb....",
@@ -87,13 +87,13 @@ const star = sprite(
   ],
   { b: "#b06426", o: "#ffa01e", w: "#fffcc1", y: "#ffdc29" },
 );
-const butterfly = sprite(["yy..y", "oyooy", ".opo.", "yy.y."], {
+export const butterfly = sprite(["yy..y", "oyooy", ".opo.", "yy.y."], {
   p: "#623c62",
   o: "#ff8430",
   y: "#fff4a2",
 });
 
-function sky() {
+export function sky() {
   return surface(W, H, (g) => {
     const gradient = g.createLinearGradient(0, 0, 0, 150);
     gradient.addColorStop(0, "#78cefa");
@@ -134,7 +134,7 @@ function sky() {
   });
 }
 
-function peaks() {
+export function peaks() {
   return surface(W, H, (g) => {
     for (const [cx, y, w] of [
       [-4, 76, 96],
@@ -161,7 +161,7 @@ function peaks() {
   });
 }
 
-function pine(g: G, x: number, y: number, h: number, shade: string, light: string) {
+export function pine(g: G, x: number, y: number, h: number, shade: string, light: string) {
   rect(g, shade, x - 2, y - 9, 4, 10);
   for (let i = 2; i < h - 4; i += 2) {
     const r = Math.ceil(i * 0.37) - (((i % 12) / 3) | 0);
@@ -170,7 +170,7 @@ function pine(g: G, x: number, y: number, h: number, shade: string, light: strin
   }
 }
 
-function woods() {
+export function woods() {
   return surface(W, H, (g) => {
     for (let i = 0; i < 32; i++) {
       const x = i * 12;
@@ -201,7 +201,7 @@ function woods() {
   });
 }
 
-function grass(g: G, x: number, y: number, w: number, h: number) {
+export function grass(g: G, x: number, y: number, w: number, h: number) {
   rect(g, "#764155", x, y, w, h);
   rect(g, "#ac5850", x + 2, y + 3, w - 4, h - 5);
   for (let i = 2; i < w - 6; i += 5) {
@@ -243,8 +243,8 @@ function meadow() {
   });
 }
 
-const ledge = surface(56, 16, (g) => grass(g, 0, 0, 56, 16));
-const flowers = surface(22, 15, (g) => {
+export const ledge = surface(56, 16, (g) => grass(g, 0, 0, 56, 16));
+export const flowers = surface(22, 15, (g) => {
   for (const [x, y, c] of [
     [4, 8, "#fffaf3"],
     [11, 4, "#ff8daf"],

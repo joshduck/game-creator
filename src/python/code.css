@@ -85,3 +85,141 @@
     padding: 6px;
   }
 }
+.workshop {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) min(31vw, 310px);
+}
+.notebook {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+}
+.ownerTitle,
+.allScripts {
+  padding: 8px 14px;
+  font-size: 14px;
+  background: #faf9fe;
+}
+.ownerTitle {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 42px;
+  flex-wrap: wrap;
+}
+.ownerTitle button {
+  margin-left: auto;
+  font-size: 13px;
+}
+.allScripts {
+  overflow: auto;
+  border-top: 1px solid #ddd8ee;
+  max-height: 37%;
+  min-height: 46px;
+}
+.editor .scriptCard,
+.editor .lesson {
+  width: 100%;
+  text-align: left;
+  flex-direction: column;
+  align-items: start;
+  background: #fff;
+  color: #282444;
+  font-size: 14px;
+  padding: 9px 12px;
+  margin: 7px 0;
+  border: 1px solid #dedceb;
+  gap: 5px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.editor .scriptCard code,
+.editor .lesson code {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+  font-weight: 500;
+  font-size: 13px;
+  color: #522ca9;
+}
+.editor .scriptCard:hover,
+.editor .lesson:hover {
+  border-color: #7653db;
+  background: #faf9ff;
+}
+.reference {
+  border-left: 1px solid #dedceb;
+  background: #f9f8ff;
+  padding: 6px 12px;
+  overflow: auto;
+}
+.reference p {
+  margin: 4px 0;
+}
+.reference select,
+.reference input {
+  width: 100%;
+  margin-top: 5px;
+}
+.reference .pair {
+  position: sticky;
+  top: -6px;
+  background: #f9f8ff;
+  padding: 6px 0;
+  margin: 0;
+}
+.reference small {
+  color: #544f68;
+  font-size: 13px;
+  line-height: 1.3;
+  font-weight: 500;
+}
+.codeSheet .cm-tooltip-autocomplete > ul > li {
+  min-height: 46px;
+  padding: 6px 10px;
+  max-width: 380px;
+  white-space: normal;
+  font-size: 15px;
+}
+.codeSheet .cm-completionDetail {
+  display: block;
+  font: 13px system-ui;
+  margin: 2px 0;
+}
+.codeSheet .cm-tooltip-autocomplete ul {
+  max-height: 200px;
+}
+.codeSheet .cm-placeholder {
+  color: #817e96;
+}
+.codeSheet .source {
+  min-height: 90px;
+  overflow: hidden;
+}
+@media (max-width: 740px) {
+  .workshop {
+    grid-template-columns: minmax(0, 1fr) min(39vw, 240px);
+  }
+  .reference {
+    padding: 4px;
+  }
+  .reference .pair button {
+    font-size: 12px;
+    padding: 2px 4px;
+  }
+  .codeTools select {
+    max-width: 43%;
+  }
+  .source {
+    font-size: 15px;
+  }
+  .codeSheet .codeTools span {
+    font-size: 12px;
+  }
+  .allScripts {
+    max-height: 25%;
+  }
+}

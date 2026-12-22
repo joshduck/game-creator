@@ -1,4 +1,5 @@
 import { CodeXml, Play } from "lucide-react";
+import { contactCode, eventCode } from "../python/help";
 import { image } from "./art";
 import { effectsOf, info } from "./behaviors";
 import { type Contact, contactChoices, type Definition, type Game, type Level } from "./model";
@@ -9,7 +10,7 @@ const names: Record<Contact, string> = {
   Auto: "Use behavior",
   Reward: "Add points",
   Bounce: "Bounce up",
-  Hurt: "Lose a heart",
+  Hurt: "Hurt the player",
   Ignore: "Do nothing",
   Script: "Python only",
 };
@@ -69,18 +70,8 @@ export function Events({
   function addPython() {
     if (!target) return;
     if (!hasContact(target)) {
-      const lines = hero
-        ? ['    if other.name == "Star":', "        game.score += 2"]
-        : [
-            "    if other is player:",
-            "        game.score += 5",
-            '        play_sound("win")',
-            "        self.destroy()",
-          ];
       patch({
-        code: [target.code.trimEnd(), "def on_collision(other):\n" + lines.join("\n")]
-          .filter(Boolean)
-          .join("\n\n"),
+        code: [target.code.trimEnd(), contactCode(target, game)].filter(Boolean).join("\n\n"),
         contact: hero ? "Auto" : "Script",
       });
     }
@@ -109,6 +100,22 @@ export function Events({
           ))}
         </select>
       </label>
+      <button
+        className="wide soft"
+        type="button"
+        onClick={() => {
+          if (!target.code.includes("def on_key_press("))
+            patch({
+              code: [target.code.trimEnd(), eventCode("key_press")].filter(Boolean).join("\n\n"),
+            });
+          code(target.id);
+        }}
+      >
+        When a key is pressed
+      </button>
+      <button className="wide soft" type="button" onClick={() => code(target.id)}>
+        See all events
+      </button>
       {!touch && (
         <>
           <p>This object is on the screen. Try a tap event.</p>

@@ -38,7 +38,7 @@ export async function physics(url = wasm) {
 export type Controls = "left" | "right" | "up" | "down" | "jump";
 export type Status = {
   name: string;
-  counters: string[];
+  counters: { name: string; value: string }[];
   mode: "explore" | "jump" | "screen";
   end: string;
 };
@@ -46,7 +46,8 @@ export const num = (v: Props[string] | undefined, d: number) =>
   typeof v === "number" && Number.isFinite(v) ? v : d;
 export class Session {
   scripts?: Bridge;
-  trace: string[] = [];
+  trace: { id: number; text: string }[] = [];
+  private serial = 0;
   game: Game;
   level!: Level;
   player?: Item;
@@ -63,7 +64,10 @@ export class Session {
   private moving = new Map<string, { item: Item; vx: number; vy: number; expires: number }>();
   private keys: [string, boolean][] = [];
   log(message: string) {
-    this.trace.push((this.time / 60).toFixed(1) + "s  " + message.slice(0, 150));
+    this.trace.push({
+      id: ++this.serial,
+      text: (this.time / 60).toFixed(1) + "s  " + message.slice(0, 150),
+    });
     if (this.trace.length > 60) this.trace.shift();
   }
   definition(item: Item) {
@@ -150,7 +154,7 @@ export class Session {
         const b = this.game.rules[k];
         if (!b || b.hidden) return [];
         const value = (k === "damage" ? this.player : this.game)?.props[b.property];
-        return typeof value === "number" ? [b.icon + " " + value] : [];
+        return typeof value === "number" ? [{ name: k, value: b.icon + " " + value }] : [];
       }),
       mode: !this.player ? "screen" : this.flying ? "explore" : "jump",
       end: this.end,

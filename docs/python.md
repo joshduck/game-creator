@@ -99,3 +99,5 @@ def on_tap():
 Use `self.run_behavior("Bounce")` to run an existing contact action in a collision function with the same power setting as the inspector. Choose Python only to avoid applying a contact action twice. Player, Explorer and screen roles are set before play. Runtime edits affect only the playtest.
 
 Open What happened? for a recent history of collisions, events, messages, behaviors, changes and your own `log("ready")` calls. The most recent event appears first. See values and full log shows property values and coordinates. Fix line jumps back to the script when Python reports a source location.
+
+The Python notebook lists every non-empty project script below the active editor. Tap an event card to add working code. Choose Tools to browse methods, example arguments and hints. A dot opens suggestions for the current object. Inside a guard such as `if other is player:`, suggestions use the player’s properties. Inside `if other.name == "Star":`, they use Star’s properties. Outside a guard, hints identify possible owners. This is contextual assistance for the studio API, not a general Python type checker.

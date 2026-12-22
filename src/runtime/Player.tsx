@@ -257,8 +257,8 @@ export function Player({
         />
         {status && (status.mode !== "screen" || status.counters.length > 0) && (
           <div className="hud">
-            {status.counters.map((value, i) => (
-              <span className={i ? "hudScore" : ""} key={value + "-" + i}>
+            {status.counters.map(({ name, value }, i) => (
+              <span className={i ? "hudScore" : ""} key={name}>
                 {value}
               </span>
             ))}
@@ -280,8 +280,8 @@ export function Player({
                     {[...sim.current.trace]
                       .reverse()
                       .slice(0, 20)
-                      .map((t, n) => (
-                        <li key={n + "-" + t}>{t}</li>
+                      .map((t) => (
+                        <li key={t.id}>{t.text}</li>
                       ))}
                   </ol>
                   <details>
@@ -302,7 +302,7 @@ export function Player({
                         2,
                       )}
                       {"\n"}
-                      {sim.current.trace.join("\n")}
+                      {sim.current.trace.map((t) => t.text).join("\n")}
                     </pre>
                   </details>
                 </div>

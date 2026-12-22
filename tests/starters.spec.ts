@@ -76,15 +76,19 @@ test("a player-free screen accepts taps and keyboard events and resets mistakes"
 });
 
 test("top-down crystal changes position and resets the clock", async ({ page, isMobile }) => {
-  const { play, history } = pilot(page, isMobile);
+  const { play, b } = pilot(page, isMobile);
   await play("relay");
   await expect(page.locator(".hud")).toContainText("◆ 0");
   await page.waitForTimeout(1700);
   await page.keyboard.down("ArrowRight");
-  await expect(page.locator(".hud")).toContainText("◆ 1", { timeout: 9000 });
+  // The next crystal can land in the player's path between two HUD polls.
+  // Check the first exact increment and clock reset in the recorded events.
+  await expect(page.locator(".hud")).toContainText(/◆ [1-5]/, { timeout: 9000 });
   await page.keyboard.up("ArrowRight");
   await page.waitForTimeout(250);
-  await history("seconds → 20");
+  await b("What happened?").click();
+  await page.locator(".historyPanel summary").click();
+  await expect(page.locator(".historyPanel pre")).toContainText(/found → 1[\s\S]*seconds → 20/);
 });
 
 test("outpost uses project counters, a script-driven bounce and a flying shot", async ({

@@ -55,6 +55,10 @@ test("try the turtle in Garden Trail, then change the first star into a hazard",
   await b("Files").click();
   await b("Cozy Cats").click();
   await b("Events").click();
+  // Isolate the star from the bonus farther along the path. A delayed
+  // keyboard release on a busy tablet may otherwise reach the bunny too.
+  await page.getByLabel("Event object").selectOption("Bunny");
+  await page.getByLabel("On contact").selectOption("Ignore");
   await page.getByLabel("Event object").selectOption("Star");
   await page.getByLabel("On contact").selectOption("Hurt");
   await b("Test events").click();

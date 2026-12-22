@@ -11,7 +11,8 @@ import {
   Upload,
 } from "lucide-react";
 import { useEffect, useState } from "react";
-import { fresh, type Game, garden, parseProject } from "./model";
+import { fresh, type Game, parseProject } from "./model";
+import { starters } from "./starters";
 import {
   bundle,
   canLink,
@@ -104,19 +105,26 @@ export function Files({
   }
   return (
     <Modal title="My projects" close={close}>
-      <div className="options">
+      <div className="options starterGrid">
         <button type="button" onClick={() => load(fresh(false))}>
           <FilePlus2 />
           Blank game
         </button>
-        <button type="button" className="soft" onClick={() => load(fresh(true))}>
-          <LibraryBig />
-          Cozy Cats
-        </button>
-        <button type="button" className="soft" onClick={() => load(garden())}>
-          <LibraryBig />
-          Garden Trail
-        </button>
+        {Object.values(starters).map((starter) => (
+          <button
+            type="button"
+            className="soft startCard"
+            key={starter.title}
+            aria-label={starter.title}
+            onClick={() => load(starter.make())}
+          >
+            <LibraryBig size={19} />
+            <span>
+              {starter.title}
+              <small>{starter.type}</small>
+            </span>
+          </button>
+        ))}
         <button type="button" className="soft" onClick={() => load(copy(game), 0, true)}>
           <Copy />
           Save a copy

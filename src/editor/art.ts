@@ -132,10 +132,15 @@ export function terrain(g: G, level: Level, cam: number, top = 0) {
     }
   g.restore();
 }
-export function dimensions(def: Definition) {
+const size = (v: unknown, defaultSize: number, max: number) =>
+  typeof v === "number" ? Math.min(max, Math.max(8, Math.round(v))) : defaultSize;
+export function dimensions(def: Definition, item?: Item) {
   const img = image(def);
   return def.behavior === "Button" || def.behavior === "Label"
-    ? { w: 104, h: 28 }
+    ? {
+        w: size(item?.props.width ?? def.props.width, 104, 384),
+        h: size(item?.props.height ?? def.props.height, 28, 216),
+      }
     : { w: img.width, h: img.height };
 }
 
@@ -149,7 +154,7 @@ export function paintItem(
   flip = false,
   top = 0,
 ) {
-  const { w, h } = dimensions(def);
+  const { w, h } = dimensions(def, item);
   const x = Math.round(item.x - (item.screen ? 0 : cam));
   const y = Math.round(item.y - (item.screen ? 0 : top));
   if (y < 0 || y > 216 + h) return;
@@ -160,20 +165,24 @@ export function paintItem(
   const left = -Math.floor(w / 2);
   if (def.behavior === "Label" || def.behavior === "Button") {
     const btn = def.behavior === "Button";
-    if (btn) {
-      g.fillStyle = "#5635bd";
+    const color = (v: unknown, fallback: string) =>
+      typeof v === "string" && /^#[0-9A-Fa-f]{6}$/.test(v) ? v : fallback;
+    const fill = color(item.props.fill ?? def.props.fill, btn ? "#5635bd" : "");
+    if (fill) {
+      g.fillStyle = fill;
       g.beginPath();
-      g.roundRect(left, -h, w, h, 7);
+      g.roundRect(left, -h, w, h, btn ? 7 : 3);
       g.fill();
     }
     g.textAlign = "center";
-    g.font = "900 14px sans-serif";
+    g.font = "800 " + size(item.props.size ?? def.props.size, 14, 56) + "px sans-serif";
+    g.textBaseline = "middle";
     g.lineWidth = 3;
     g.strokeStyle = "#3f305d";
     const text = String(item.props.text ?? def.props.text ?? def.name);
-    if (!btn) g.strokeText(text, 0, -9, 100);
-    g.fillStyle = "white";
-    g.fillText(text, 0, -9, 100);
+    if (!fill) g.strokeText(text, 0, -h / 2, w - 4);
+    g.fillStyle = color(item.props.color ?? def.props.color, "#ffffff");
+    g.fillText(text, 0, -h / 2, w - 4);
   } else {
     const bob =
       effectsOf(def).includes("Collect") || def.art === "Butterfly"

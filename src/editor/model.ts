@@ -183,8 +183,8 @@ const defaults: Partial<Record<Art, [Behavior, Props]>> = {
   Flag: ["Checkpoint", {}],
   Bee: ["Hazard", {}],
   Gem: ["Collect", { points: 10 }],
-  Button: ["Button", { text: "Play", target: "Next" }],
-  Text: ["Label", { text: "Hello!" }],
+  Button: ["Button", { text: "Play", target: "Next", width: 104, height: 28 }],
+  Text: ["Label", { text: "Hello!", width: 104, height: 28, size: 14, fill: "", color: "#ffffff" }],
   Box: ["Still", {}],
 };
 

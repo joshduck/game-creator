@@ -27,3 +27,5 @@ Play starts the selected level. The clapperboard starts the whole game at its co
 Choose Files → Cozy Cats for the latest adventure. It includes title and victory screens, three worlds, enemies, pickups, springboards and checkpoints. The synthesized music and sound effects and the pixel art in src/editor/art.ts are original. Existing saves keep their own levels when an updated starter ships.
 
 Use the shared behavior selector to switch a cat from Player (platformer) to Explorer (free movement). The first player in a level receives controls. Rock stops movement, while grass, wood and clouds support jumping from below. On a Door or Button choose a named destination or Next level. Use the screen layer for a fixed title or button. Mark the player persistent to carry property values between levels with the same player definition.
+
+Read [Your first script](docs/python.md) for recipes, supported events and runtime boundaries.

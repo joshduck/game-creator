@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { Game } from "../editor/model";
+import { Bridge } from "../python/bridge";
 import { Soundtrack } from "./audio";
 import { type Controls, physics, Session, type Status } from "./session";
 import "./player.css";
@@ -42,7 +43,10 @@ export function Player({
   useEffect(() => {
     dialog.current?.showModal();
     canvas.current?.focus();
-    return () => sound.dispose();
+    return () => {
+      sim.current?.scripts?.stop();
+      sound.dispose();
+    };
   }, [sound]);
   useEffect(() => {
     const generation = restart;
@@ -80,6 +84,14 @@ export function Player({
         .then((body) => {
           if (!active) return;
           sim.current = new Session(game, start, body, sound);
+          if ([game, ...game.levels, ...Object.values(game.objects)].some((s) => s.code.trim())) {
+            const session = sim.current;
+            session.scripts = new Bridge(session, (msg) => {
+              session.scripts?.stop();
+              session.end = "Python paused";
+              setError(explain(msg));
+            });
+          }
           draw(0);
         })
         .catch(() => setError("Game could not load. Reopen the project and try again."));
@@ -152,6 +164,10 @@ export function Player({
     );
   }
   function reset() {
+    if (error) {
+      setError("");
+      sim.current = null;
+    }
     sim.current?.restart();
     pause(false);
     reboot(restart + 1);
@@ -228,6 +244,21 @@ export function Player({
           <div className="overlay">
             <div>
               <h2>{error || status?.end || "Paused"}</h2>
+              {paused && sim.current && (
+                <pre>
+                  {JSON.stringify(
+                    {
+                      game: sim.current.game.props,
+                      level: sim.current.level.props,
+                      player: sim.current.player?.props,
+                    },
+                    null,
+                    2,
+                  )}
+                  {"\n"}
+                  {sim.current.trace.join("\n")}
+                </pre>
+              )}
               {!error && (
                 <button type="button" onClick={() => (status?.end ? reset() : pause(false))}>
                   {status?.end ? "Restart" : "Continue"}
@@ -258,4 +289,18 @@ export function Player({
       </div>
     </dialog>
   );
+}
+
+function explain(message: string) {
+  const detail = message.split("\n").filter(Boolean).slice(-2).join(" ");
+  const hint = message.includes("SyntaxError")
+    ? "Check the punctuation, especially the colon after def or if."
+    : message.includes("IndentationError")
+      ? "Indent the lines inside your function by four spaces."
+      : message.includes("NameError")
+        ? "Check how you spelled that name."
+        : message.includes("AttributeError")
+          ? "Check the object’s properties."
+          : "";
+  return (hint + " " + detail).trim().slice(0, 480);
 }

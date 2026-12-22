@@ -5,6 +5,7 @@ import {
   ChevronLeft,
   Clapperboard,
   Clipboard,
+  CodeXml,
   Copy,
   CopyPlus,
   Eraser,
@@ -28,7 +29,7 @@ import {
   Undo2,
   X,
 } from "lucide-react";
-import { type PointerEvent, useRef, useState } from "react";
+import { lazy, type PointerEvent, Suspense, useRef, useState } from "react";
 import { Player } from "../runtime/Player";
 import { blocks, image, scenery } from "./art";
 import { bound, Canvas, coords, type Tool } from "./Canvas";
@@ -49,6 +50,7 @@ import { Field, Properties, Thumb } from "./ui";
 import { useProject } from "./useProject";
 import "./editor.css";
 
+const Code = lazy(() => import("../python/Code").then((m) => ({ default: m.Code })));
 const panels = {
   Objects: Shapes,
   Terrain: Grid2X2,
@@ -76,6 +78,7 @@ export function Editor() {
   const [grid, setGrid] = useState(false);
   const [zoom, setZoom] = useState(100);
   const [cam, pan] = useState(0);
+  const [coding, code] = useState("");
   const [playing, play] = useState("");
   const [files, showFiles] = useState(false);
   const [query, search] = useState("");
@@ -257,6 +260,16 @@ export function Editor() {
           Files
         </button>
         <button
+          type="button"
+          className="soft"
+          onClick={() =>
+            code(def && def.behavior !== "Decoration" ? def.id : panel === "Levels" ? lid : game.id)
+          }
+        >
+          <CodeXml size={19} />
+          Python
+        </button>
+        <button
           className="soft square"
           type="button"
           title="Play from start"
@@ -270,6 +283,18 @@ export function Editor() {
           Play
         </button>
       </div>
+      {coding && (
+        <Suspense fallback="Opening Python…">
+          <Code
+            initial={coding}
+            game={game}
+            level={level}
+            edit={edit}
+            close={() => code("")}
+            play={() => play(lid)}
+          />
+        </Suspense>
+      )}
       {playing && <Player start={playing} game={game} close={() => play("")} />}
       {failure && (
         <div className="error" role="alert">

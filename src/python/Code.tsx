@@ -29,10 +29,14 @@ import "./code.css";
 
 function choose(view: EditorView, target: Slot, value: string) {
   const insert = quoted(value, target.quote) + target.suffix;
+  // Leave a finished call ready for the next tool. Stay inside an unfinished argument list.
+  const doc = view.state.doc;
+  const tail = doc.sliceString(target.to, doc.lineAt(target.to).to);
+  const skip = /^\)+[ \t]*$/.test(tail) ? tail.length : 0;
   closeCompletion(view);
   view.dispatch({
     changes: { from: target.from, to: target.to, insert },
-    selection: { anchor: target.from + insert.length },
+    selection: { anchor: target.from + insert.length + skip },
     scrollIntoView: true,
   });
   view.focus();
@@ -254,7 +258,11 @@ function Writer({
     if (!view || !line) return;
     show("Events");
     const target = view.state.doc.line(Math.min(line, view.state.doc.lines));
-    view.dispatch({ selection: { anchor: target.from, head: target.to }, scrollIntoView: true });
+    // Highlight the active line without selecting text that the next tap could overwrite.
+    view.dispatch({
+      selection: { anchor: target.to },
+      effects: EditorView.scrollIntoView(target.from, { y: "center" }),
+    });
     setTip("Go to line " + line + ". Check the highlighted code.");
   }, [line]);
   function reveal(from: number, message: string, exact = false) {

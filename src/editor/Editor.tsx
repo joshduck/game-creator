@@ -447,7 +447,7 @@ export function Editor() {
               game={game}
               level={level}
               edit={edit}
-              line={line}
+              line={view === "Python" ? line : 0}
             />
           </Suspense>
         </div>

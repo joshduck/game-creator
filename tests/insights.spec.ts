@@ -182,6 +182,37 @@ test("the collision warning explains a duplicate and switches to one reaction", 
   await expect(page.getByLabel("On contact")).toHaveValue("Script");
 });
 
+test("following a behavior link and inserting two sounds keeps all three statements", async ({
+  page,
+  isMobile,
+}) => {
+  const { tap, script } = useStudio(page, isMobile);
+  await page.goto("/?starter=outpost");
+  await tap("Security Bot");
+  const patrol = page.locator(".scriptParts").getByRole("button").filter({ hasText: "Patrol" });
+  if (isMobile) await patrol.tap();
+  else await patrol.click();
+  await expect(page.locator(".cm-activeLine")).toContainText("Patrol");
+  await tap("Show tools");
+  const sound = page.locator(".reference .lesson").filter({ hasText: /^play_sound/ });
+  for (const name of ["jump", "collect"]) {
+    if (isMobile) await sound.tap();
+    else await sound.click();
+    await page.getByLabel("Choose sound").selectOption(name);
+  }
+  expect(await script.innerText()).toContain(
+    '    self.add_behavior("Patrol", speed=26, range=23)\n    play_sound("jump")\n    play_sound("collect")\n    self.add_behavior("Hazard")',
+  );
+  await tap("Run");
+  await expect(page.locator(".hud")).toContainText("HP 4");
+  await page.keyboard.down("ArrowRight");
+  await expect(page.locator(".hud")).toContainText("⚡ 1");
+  await page.keyboard.up("ArrowRight");
+  await tap("Stop");
+  await tap("Log");
+  await expect(page.locator(".runLog")).toContainText("Security Bot added Patrol");
+});
+
 test("insert a sound from Tools by touch, change it, then work in a short viewport", async ({
   page,
   isMobile,

@@ -17,6 +17,7 @@ import type { Game, Props } from "../editor/model";
 import { Bridge } from "../python/bridge";
 import { Soundtrack } from "./audio";
 import { type Controls, physics, Session, type Status } from "./session";
+import { TraceRow } from "./TraceRow";
 import "./player.css";
 
 export type Report = {
@@ -334,7 +335,7 @@ export function Player({
                       .reverse()
                       .slice(0, 20)
                       .map((t) => (
-                        <li key={t.id}>{t.text}</li>
+                        <TraceRow key={t.id} entry={t} game={game} />
                       ))}
                   </ol>
                   <details>
@@ -355,7 +356,9 @@ export function Player({
                         2,
                       )}
                       {"\n"}
-                      {sim.current.trace.map((t) => t.text).join("\n")}
+                      {sim.current.trace
+                        .map((t) => [t.time, t.text, t.detail].filter(Boolean).join(" · "))
+                        .join("\n")}
                     </pre>
                   </details>
                   {close && (

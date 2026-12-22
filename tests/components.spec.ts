@@ -19,7 +19,7 @@ test("press and release controls, set a timer, inspect the log and fix a failing
   await expect(page.locator(".hud")).toContainText("★ 7");
   await b("What happened?").click();
   await expect(page.locator(".historyPanel ol")).toContainText("Timer fired");
-  await expect(page.locator(".historyPanel ol")).toContainText("key_press (action)");
+  await expect(page.locator(".historyPanel ol")).toContainText("on_key_press(action)");
   await b("Stop").click();
   await script.click();
   await page.keyboard.press("ControlOrMeta+a");
@@ -42,7 +42,7 @@ test("code configures a single patrol and its touch reaction", async ({ page }) 
   await b("Run").click();
   await expect(page.locator(".hud")).toContainText("★ 12");
   await b("Pause").click();
-  await expect(page.locator(".historyPanel ol")).toContainText("removed Hazard");
+  await expect(page.locator(".historyPanel ol")).toContainText("removed behaviour Hazard");
   await b("Stop").click();
   await b("Canvas").click();
   await expect(b("Remove Patrol")).toHaveCount(0);

@@ -219,7 +219,6 @@
   padding: 13px 0;
   border-top: 1px solid var(--line);
   display: grid;
-  grid-template-columns: 64px minmax(0, 1fr);
 }
 .runLog time {
   font-variant-numeric: tabular-nums;
@@ -297,4 +296,9 @@
   border-bottom: 1px solid var(--line);
   border-radius: 0;
   font: 14px monospace;
+}
+
+.scopeLabel {
+  color: #65598c;
+  font-weight: 700;
 }

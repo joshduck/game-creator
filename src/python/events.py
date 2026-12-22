@@ -123,16 +123,15 @@ def enqueue(receivers, event, values):
     for value in values:
         if type(value) not in (int, float, str, bool):
             raise ValueError("Send a number, text, True or False")
-    sender = current.name if current else "Script"
+    sender = current._id if current else "Script"
     pending.append((receivers, event, values, sender, depth + 1))
 
 
 def describe(entry):
-    name, event, args, sender = entry
-    if sender is None:
-        return name + " → " + event + (" (" + ", ".join(v.name if type(v) == Receiver else str(v) for v in args) + ")" if args else "")
-    values = ", ".join(str(v)[:30] for v in args)
-    return sender + " → " + name + "." + event + "(" + values + ")"
+    receiver, event, args, sender = entry
+    other = args[0]._id if args and type(args[0]) == Receiver else None
+    values = "" if other else ", ".join(str(v)[:30] for v in args)
+    return [receiver, event, other, values, sender]
 
 
 def handle(obj, event, args, sender=None, hops=0):
@@ -144,7 +143,7 @@ def handle(obj, event, args, sender=None, hops=0):
     if handler:
         current, depth = obj, hops
         if sender is not None or event != "update":
-            trace.append((obj.name, event, args, sender))
+            trace.append((obj._id, event, args, sender))
         handler(*args)
         current, depth = None, 0
 
@@ -211,7 +210,7 @@ def advance(raw):
     if packet.get("tick"):
         for obj in updates:
             handle(obj, "update", ())
-    return json.dumps([commands, [describe(t) for t in trace[-10:]], queued, len(updates)])
+    return json.dumps([commands, [describe(t) for t in trace[-200:]], queued, len(updates)])
 
 
 def run_frame(raw):

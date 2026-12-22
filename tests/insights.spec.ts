@@ -63,7 +63,7 @@ test("behavior choices distinguish contact effects, and a new behavior runs", as
   await page.waitForTimeout(900);
   await tap("Stop");
   await tap("Log");
-  await expect(page.locator(".runLog")).toContainText("Power Cell added Patrol");
+  await expect(page.locator(".runLog")).toContainText("Power Cell 1 added behaviour Patrol");
 });
 test("changing numeric Python settings in the inspector preserves comments and expressions", async ({
   page,
@@ -210,7 +210,13 @@ test("following a behavior link and inserting two sounds keeps all three stateme
   await page.keyboard.up("ArrowRight");
   await tap("Stop");
   await tap("Log");
-  await expect(page.locator(".runLog")).toContainText("Security Bot added Patrol");
+  const log = page.locator(".runLog");
+  await expect(log).toContainText("Security Bot 1 added behaviour Patrol");
+  await expect(log).toContainText("Security Bot 3 added behaviour Patrol");
+  await page.getByLabel("Find an event").fill("walk back");
+  await expect(log.locator("li")).toHaveCount(3);
+  await expect(log.locator("li canvas")).toHaveCount(3);
+  await expect(log).toContainText("speed 26, range 23");
 });
 
 test("insert a sound from Tools by touch, change it, then work in a short viewport", async ({

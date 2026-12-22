@@ -51,11 +51,13 @@ import {
   addCounters,
   artNames,
   cell,
+  copyName,
   createItem,
   type Definition,
   emptyLevel,
   type Item,
   type Level,
+  nextNumber,
   type Props,
   tiles,
   uid,
@@ -138,8 +140,9 @@ export function Editor() {
   }, [view]);
   if (!history) return <div className="loading">Opening Game Studio…</div>;
   const { game } = history;
-  const level = game.levels.find((l) => l.id === levelId) ?? game.levels[0];
-  if (!level) return null;
+  const currentLevel = game.levels.find((l) => l.id === levelId) ?? game.levels[0];
+  if (!currentLevel) return null;
+  const level = currentLevel;
   const lid = level.id;
   const { width: worldWidth, height: worldHeight } = level;
   const item = level.items.find((i) => i.id === selection);
@@ -285,6 +288,7 @@ export function Editor() {
       bound(snap(y + (screen ? 0 : top)), screen ? 216 : worldHeight),
       screen,
     );
+    next.number = nextNumber(level, id);
     change((l) => {
       l.items.push(next);
     });
@@ -295,6 +299,7 @@ export function Editor() {
     const next = {
       ...obj,
       id: uid(),
+      number: nextNumber(level, obj.object),
       y: obj.screen ? obj.y : bound(duplicate ? obj.y : top + (obj.y % 216), worldHeight),
       x: bound(
         duplicate ? obj.x + 24 : (obj.screen ? 0 : camera) + 192,
@@ -315,6 +320,7 @@ export function Editor() {
       const placed = g.levels.find((l) => l.id === lid)?.items.find((i) => i.id === selection);
       if (placed) {
         placed.object = id;
+        placed.number = 1;
         g.objects[id] = {
           ...def,
           id,
@@ -1060,7 +1066,10 @@ export function Editor() {
         {def && (
           <aside className="inspector" key={item?.id ?? def.id}>
             <div className="row">
-              <h2>{def.name}</h2>
+              <div>
+                <small className="scopeLabel">{item ? "Placed copy" : "Object type"}</small>
+                <h2>{item ? copyName(item, def) : def.name}</h2>
+              </div>
               <button
                 type="button"
                 className="plain square"
@@ -1095,7 +1104,8 @@ export function Editor() {
             {drivers.length > 1 && driving && isPlayer(def) && (
               <div className="placeHint">
                 <p>
-                  Controls move {game.objects[driving.object]?.name} at X {driving.x}.
+                  Controls move {game.objects[driving.object]?.name} {driving.number} at X{" "}
+                  {driving.x}.
                 </p>
                 {item && item.id !== driving.id && (
                   <button

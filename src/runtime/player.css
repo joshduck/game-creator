@@ -254,3 +254,38 @@
   opacity: 0.5;
   box-shadow: none;
 }
+
+.runLog li.traceRow,
+.historyPanel li.traceRow {
+  display: grid;
+  grid-template-columns: 48px 40px minmax(0, 1fr);
+  gap: 10px;
+  align-items: center;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.traceRow .traceIcon {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  place-items: center;
+  border-radius: 10px;
+  background: #f5f2ff;
+  color: #7054cd;
+}
+.traceRow canvas.thumb {
+  max-width: 32px;
+  max-height: 32px;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+.traceRow small {
+  display: block;
+  color: #554f76;
+  margin-top: 3px;
+  font-size: 13px;
+}
+.traceRow time {
+  font-size: 13px;
+  color: #645e7f;
+}

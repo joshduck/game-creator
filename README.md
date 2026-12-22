@@ -28,11 +28,11 @@ Choose Files → Cozy Cats for the latest adventure. It includes title and victo
 
 Use the shared behavior selector to switch a cat from Player (platformer) to Explorer (free movement). The first player in a level receives controls. Rock stops movement, while grass, wood and clouds support jumping from below. On a Door or Button choose a named destination or Next level. Use the screen layer for a fixed title or button. Mark the player persistent to carry property values between levels with the same player definition.
 
-Read [Your first script](docs/python.md) for recipes, supported events and runtime boundaries.
+Read [Your first script](docs/python.md) for examples, supported events and runtime boundaries.
 
 ## Make your own art
 
-Choose Draw new in Objects. Paint on the 24 × 24 grid or import a PNG, JPEG or WebP. Copy the current frame and edit the new one to animate. Save artwork, then tap the level to place it. Select a placement → Edit Type → Edit artwork to change all copies. Make unique first to keep a separate design.
+Choose **Create new** in Objects. Paint on the 24 × 24 grid or import a PNG, JPEG or WebP. Copy the current frame and edit the new one to animate. Save artwork, then tap the level to place it. Select a placement → Edit Type → Edit artwork to change all copies. Make unique first to keep a separate design.
 
 Files → Garden Trail is a top-down starter using the same engine and object system. Explore with four directional buttons instead of gravity and jumping. Find the fish and reach the door.
 
@@ -40,25 +40,27 @@ See [the native motion interface](native/README.md) to build Rust libraries for 
 
 ## Build your first platformer
 
-Open Files → Blank game. In Objects → Library, choose Cat, tap the canvas to place it and choose Add grass floor. Choose Library again for Star. Game → Counters lets you add game-specific properties. Select Cat in Objects → In game, then Python → Recipe → Points for jumping.
+Open Files → Blank game. In Objects → Add from library, choose Cat, tap the canvas to place it and choose Add grass floor. Add Star from the library. Select Game → Add property, name the number `gems`, then choose Show during play and Add points from objects. Pick up a Star to raise the number.
 
-Open Game to move the direction buttons to your right hand, enlarge the buttons or hide the hearts and score. These choices travel with the project and exported player. Start game works even when the clapperboard is hidden on a narrow screen.
+Choose Cat in Objects, then Python → + Event → `on_jump()`. Replace the sound line with `game.gems += 2`, keeping the four spaces at the start. Press Run and jump.
+
+Open Game → Touch controls to move or enlarge the buttons. Choose Levels to reorder scenes with Move up and Move down. Play tests the selected level. Play from start and exported games begin at the top of the list.
 
 For iPad backups, use Files → Save to Files and choose iCloud Drive. If Safari only offers downloads, choose Export project and move the download in the Files app. See [backups and recovery](docs/projects.md) before changing devices.
 
 ## Cozy Cats library
 
-Use Category inside Objects to pick a family or search across the library by name or behavior. Built-in art uses whole pixels and transparent silhouettes at the exact size drawn in the level. Pixel Studio creates new art on a 24 × 24 grid and keeps the native size of existing sprites, including all animation frames. Older projects gain missing designs when opened, while existing definitions, placements and edits keep their IDs. The artwork in src/pack is original to Game Studio.
+Use Category in Objects → Add from library to pick a family or search across the library by name or behavior. Built-in art uses whole pixels and transparent silhouettes at the exact size drawn in the level. Pixel Studio creates new art on a 24 × 24 grid and keeps the native size of existing sprites, including all animation frames. Older projects gain missing designs when opened, while existing definitions, placements and edits keep their IDs. The artwork in src/pack is original to Game Studio.
 
 ## Scroll in every direction
 
-In Canvas, tap the level name above the map or choose Levels. Select a level on the left. In Level settings on the right, choose Wider +384 or Taller +216, or enter your own Width and Height. A faint grid shows each 16 × 16 tile while editing. Enable Snap to grid to align objects with it. The grid disappears during play. Use the hand tool, a two-finger drag at 100% or the scroll bars to travel around the map. The camera follows the player on both axes. The screen layer stays pinned to the viewport. Pause to see the player and camera coordinates. Try climbing Sunset Grove on springs or walking all four directions in Garden Trail.
+Choose Levels and select a level on the left. In Level settings on the right, enter Width and Height. A faint grid shows each 16 × 16 tile while editing. Enable Snap to grid to align objects with it. The grid disappears during play. Use the hand tool, a two-finger drag at 100% or the scroll bars to travel around the map. The camera follows the player on both axes. The screen layer stays pinned to the viewport. Pause to see the player and camera coordinates. Try climbing Sunset Grove on springs or walking all four directions in Garden Trail.
 
-Tap an object in the library to see its behaviors before placing it. Add behaviour → Patrol makes it walk back and forth. Add Hazard too to hurt the player on contact. Remove just Hazard to keep a friendly moving object. Select a numbered copy in the sidebar or tap it on the map to set its position and override default properties. Reset an override to follow the type again. Open **Edit Type** for artwork, behaviors, code and default values shared across levels. Choose **Back to** to return to that copy. Select a placed object and choose Make unique to change it independently. Choose Python to see the selected object's events and code. On contact in the type inspector controls collision responses.
+Tap an object in the library to see its behaviors before placing it. Add behaviour → Patrol makes it walk back and forth. Add Hazard too to hurt the player on contact. Remove just Hazard to keep a friendly moving object. Select a numbered copy in the sidebar or tap it on the map to set its position and override default properties. Reset an override to follow the type again. Open **Edit Type** for artwork, behaviors, code and default values shared across levels. Choose **Back to** to return to that copy. Select a placed object and choose Make unique to change it independently. Choose Python to see the selected object's events and code. Use `on_collision(other)` to react to a touch in Python. Remove any built-in touch behaviours you no longer want.
 
 Open Backdrops to choose a scene. Mix layers lets each level combine a sky, a far scene, a near scene and a repeating picture. Choose anything you drew in Objects. Change its size, height, spacing and scroll speed. Background pictures are visual only. Paint platforms in Map.
 
-Blank games have no built-in counters. Game → Counters → Add hearts and score sets up example properties. You can bind rewards and damage to different numbers, change the symbols or turn the rules off. Try Python events with the keyboard or screen controls. During play choose What happened? to read recent activity, or add a log call in Python. Script errors link to their source line when available.
+Use Add property on a game, level or object to give it a number, text or a yes/no value. You can show a property during play, give it a label and choose which numbers change on pickup or damage. Try Python events with the keyboard or screen controls. During play choose What happened? to read recent activity, or add a log call in Python. Script errors link to their source line when available.
 
 ## Playtest starters
 

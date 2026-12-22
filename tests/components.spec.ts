@@ -28,7 +28,7 @@ test("press and release controls, set a timer, inspect the log and fix a failing
   await page.keyboard.insertText("def on_start():\n    missing_name()");
   await b("Run").click();
   await b("Fix line 2").click();
-  await expect(page.locator(".codeTools")).toContainText("line 2");
+  await expect(page.locator(".codeHint")).toContainText("line 2");
   await expect(script).toContainText("missing_name");
 });
 
@@ -53,7 +53,6 @@ test("visual setup supplies per-copy values to Python without inserting setup co
   await b("Run").click();
   await expect(page.locator(".hud")).toContainText("★ 12");
   await b("Stop").click();
-  await b("Edit behaviours").click();
   await expect(b("Remove Patrol")).toBeVisible();
   await expect(b("Remove Hazard")).toHaveCount(0);
 });
@@ -69,6 +68,12 @@ test("old sample behaviours move to the inspector while custom Python still runs
   const files = unzipSync(await readFile(await (await pending).path()));
   const game = JSON.parse(strFromU8(files["game.json"]!));
   delete game.scriptVersion;
+  delete game.propertySettings;
+  delete game.objects.Vanguard.propertySettings;
+  game.rules = {
+    damage: { property: "energy", icon: "HP" },
+    reward: { property: "cells", icon: "⚡" },
+  };
   const bot = game.objects.SecurityBot;
   bot.behavior = "Still";
   bot.props = {};
@@ -94,7 +99,8 @@ test("old sample behaviours move to the inspector while custom Python still runs
   await expect(b("Remove Patrol")).toBeVisible();
   await expect(page.getByLabel("speed", { exact: true })).toHaveValue("26");
   await b("Bouncing Pad").click();
-  await expect(page.getByLabel("On contact")).toHaveValue("Auto");
+  await expect(page.getByLabel("On contact")).toHaveCount(0);
+  await expect(b("Remove Bounce")).toBeVisible();
   await b("Power Cell").click();
   await b("Open Python").click();
   await expect(page.locator(".cm-content")).toContainText("self.add_behavior");

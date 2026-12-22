@@ -32,7 +32,7 @@ class Receiver:
 
     def __getattr__(self, key):
         if key in ("add_behavior", "remove_behavior", "has_behavior", "run_behavior"):
-            raise AttributeError("Choose Edit behaviours to set up this object.")
+            raise AttributeError("Choose Add behaviour in this object’s settings.")
         if key in self._props:
             return self._props[key]
         raise AttributeError(self.name + " has no property " + key)
@@ -194,6 +194,10 @@ def advance(raw):
     global subscriptions, current, depth, held, behavior_defaults
     commands, trace = [], []
     packet = json.loads(raw)
+    if "checkSyntax" in packet:
+        # Editor checks run in their own sandbox. Never execute the compiled script.
+        compile(packet["checkSyntax"], "editor", "exec")
+        return json.dumps(None)
     held = packet.get("held", ())
     if packet.get("init"):
         behavior_defaults = packet.get("behaviorDefaults", {})

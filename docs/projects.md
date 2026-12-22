@@ -8,7 +8,9 @@ The editor draws the tile grid in world coordinates. Grid lines and the Snap to 
 
 The studio-projects database commits the current snapshot and a recent-project pointer atomically. It keeps up to ten prior snapshots at roughly minute intervals while editing. Recovering a snapshot creates a copy. The current revision timestamp guards against concurrent overwrites. A failed transaction should leave the project open for export. Keep snapshots before migrating. Browser storage can be evicted.
 
-The project format has a separate optional `scriptVersion`. New projects use version 3. Projects from before version 2 can still end a game with the former single-call result API. Projects from before version 3 can still run their original Python behavior calls. The editor upgrades the exact unchanged example scripts for Security Bot and Bouncing Pad to visual settings. It leaves custom scripts intact.
+The project format has a separate optional `scriptVersion`. New projects use version 4. Earlier games retain delivery of the old `on_collect` event. In new games use `on_collision(other)` on the pickup. Projects from before version 2 can still end a game with the former single-call result API. Projects from before version 3 can still run their original Python behavior calls. The editor upgrades the exact unchanged example scripts for Security Bot and Bouncing Pad to visual settings. It leaves custom scripts intact.
+
+Game, level and object properties keep their starting values in `props`. An optional `propertySettings` entry supplies a play label or links a number to rewards or damage. Earlier games keep their chosen labels and links. The old opening level moves to the front on load. Subsequent edits keep `entry` equal to the first level ID for compatibility. Reordering preserves named and ID-based destinations. Next follows the new order.
 
 ## File sync and standalone games
 

@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { addEvent } from "./code";
 
 test("inspect all scripts, infer the touching player and insert a real method call", async ({
   page,
@@ -16,10 +17,10 @@ test("inspect all scripts, infer the touching player and insert a real method ca
   const list = page.locator(".cm-tooltip-autocomplete");
   await expect(list).toContainText("hearts");
   await expect(list).toContainText("Cat · number");
-  await expect(list).toContainText("Launch a platform player");
-  await list.locator("li").filter({ hasText: "Launch a platform player" }).click();
+  await expect(list).toContainText("Make the player jump");
+  await list.locator("li").filter({ hasText: "Make the player jump" }).click();
   await expect(script).toContainText("other.jump(400)");
-  await b("Show tools").click();
+  await page.getByLabel("Search methods").click();
   await expect(page.locator(".reference")).toContainText("Remove this copy");
 });
 test("adding a collision event leaves configured reactions enabled", async ({ page }) => {
@@ -27,17 +28,13 @@ test("adding a collision event leaves configured reactions enabled", async ({ pa
   await page.goto("/");
   await b("Slime").click();
   await b("Python").click();
-  await page.getByLabel("Add event").selectOption("collision");
+  await addEvent(page, "collision");
   await expect(page.locator(".cm-content")).toContainText("on_collision(other)");
   await expect(page.locator(".cm-content")).not.toContainText("run_behavior");
-  await b("Edit behaviours").click();
-  await expect(page.getByLabel("On contact")).toHaveValue("Auto");
-  await expect(page.getByLabel("On contact").locator("option:checked")).toHaveText(
-    "Behaviours + Python",
-  );
+  await expect(page.getByLabel("On contact")).toHaveCount(0);
   await expect(b("Remove Hazard")).toBeVisible();
   await expect(b("Remove Stomp")).toBeVisible();
   await b("Python").click();
-  await page.getByLabel("Add event").selectOption("key_press");
+  await addEvent(page, "key_press");
   await expect(page.locator(".cm-content")).toContainText("def on_key_press(key)");
 });

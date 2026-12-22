@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { addEvent, writeScript } from "./code";
 
 test("a blank game becomes playable from its objects and earns a Python jump bonus", async ({
   page,
@@ -17,7 +18,7 @@ test("a blank game becomes playable from its objects and earns a Python jump bon
     ["Cat", 60],
     ["Star", 250],
   ] as const) {
-    if (button === "Star") await press("Library");
+    await press("Add from library");
     await press(button);
     const position = { x, y: 100 };
     if (isMobile) await canvas.tap({ position });
@@ -30,18 +31,25 @@ test("a blank game becomes playable from its objects and earns a Python jump bon
     }
   }
   await press("Game");
-  await page.getByText("Counters", { exact: true }).click();
-  await press("Add hearts and score");
+  await expect(page.getByText("Counters", { exact: true })).toHaveCount(0);
+  await press("Add property");
+  await page.getByLabel("Property name").fill("gems");
+  await page.getByLabel("Show during play").check();
+  await page.getByLabel("Label or symbol").fill("◆");
+  await page.getByLabel("Add points from objects").check();
+  await press("Create property");
   await press("Objects");
   await press("Cat");
   await press("Python");
   await expect(page.locator(".scriptTitle")).toHaveText("Cat");
-  await page.getByLabel("Try a recipe").selectOption({ label: "Points for jumping" });
+  await addEvent(page, "jump");
+  await expect(page.locator(".cm-content")).toContainText("on_jump()");
+  await writeScript(page, "def on_jump():\n    game.gems += 2");
   await press("Run");
-  await expect(page.locator(".hud")).toContainText("♥ 3");
+  await expect(page.locator(".hud")).toContainText("◆ 0");
   await expect(async () => {
     await press("jump");
-    await expect(page.locator(".hud")).toContainText("★ 2", { timeout: 300 });
+    await expect(page.locator(".hud")).toContainText("◆ 2", { timeout: 300 });
   }).toPass({ timeout: 10000 });
   await press("Stop");
   await press("Canvas");
@@ -52,10 +60,14 @@ test("control preferences survive a reload and keep directions in order", async 
   await page.goto("/");
   const b = (name: string) => page.getByRole("button", { name, exact: true });
   await b("Game").click();
-  for (const text of ["Touch controls", "Counters"])
-    await page.getByText(text, { exact: true }).click();
-  for (const name of ["Move on right", "Hide hearts", "Bigger buttons"])
+  await page.getByText("Touch controls", { exact: true }).click();
+  for (const name of ["Move buttons on the right", "Bigger buttons"])
     await page.getByLabel(name).check();
+  await b("Objects").click();
+  await b("Cat").click();
+  await b("Edit property hearts").click();
+  await page.getByLabel("Show during play").uncheck();
+  await b("Save property").click();
   await expect(page.locator(".saved")).toHaveText("Saved");
   await page.reload();
   await b("Play").click();

@@ -37,7 +37,7 @@ The starters use ordinary project objects and Python scripts. Each is editable. 
 - **Signal Shift** accepts large touch targets or Z and X. A wrong first signal resets the sequence. One test uses a mix of taps, physical-key simulation and the on-screen controls to finish.
 - **Relay Hunt** uses four-way movement, a one-second clock, touch-triggered relocation and a timer reset. The test checks the first collection and reset. Garden Trail exercises walls and a scrolling camera.
 - **Outpost Dash** combines a projectile, a spring configured in the inspector, a player, patrols and multiple independent contact behaviors. The test fires, collects a cell and reaches the gate. Try removing Hazard from the Security Bot’s Behaviours section. It should still patrol. Compare the two play logs.
-- **Cozy Cats** shows contact rules in plain Python. Switch between a reward and Python to see that the player earns a single reward. The controls tests cover press, release, a timer, a recorded message and the return from an intentional Python error.
+- **Cozy Cats** shows contact rules in plain Python. Open Bunny and change the points in its collision event. Check that it awards the new value once. The controls tests cover press, release, a timer, a recorded message and the return from an intentional Python error.
 
 See tests/starters.spec.ts, tests/components.spec.ts and tests/workshop.spec.ts. These are bounded checks. They do not establish that every Microsoft lesson has an equivalent or that real-device play has been tested.
 
@@ -45,4 +45,4 @@ See tests/starters.spec.ts, tests/components.spec.ts and tests/workshop.spec.ts.
 
 Open Signal Shift → Python and replace the first line with `sequence = ["X", "Z"]`. Run the game and check that the prompt starts with X. Pause, tap X and continue. X should still be the next move. Try the wrong letter. The game should tell you where to restart.
 
-In Outpost Dash, tap Vanguard → Code → Recipe → A jump bonus. Check that the recipe adds to the game's cells. A Game script cannot fire a rocket from its own position, so Press Z to fire is offered on the player. Try typing `self.fir()` in a player event. Fix line should return to Vanguard at that line. Undo the typo before continuing.
+In Outpost Dash, tap Vanguard → Python → + Event → `on_jump()`. Change the example to add two to `game.cells`. The jump event appears on the platform player. Try typing `self.fir()` in a player event. Fix line should return to Vanguard at that line. Undo the typo before continuing.

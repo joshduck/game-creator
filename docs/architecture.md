@@ -4,7 +4,7 @@ These are contracts for the editor and runtime. Track implementation separately 
 
 ## Game → Level → Object
 
-Game owns project-wide definitions, global properties, ordered levels and entry level. A Level owns its properties, local placements, terrain and cameras. A title screen is a level. World layers scroll, screen layers use anchors for controls, text, buttons and counters. Terrain is painted collision and tile data. Every placeable sprite is an object, including scenery. An object can combine one movement role with multiple independent touch behaviors. Older Decoration entries become Still objects on load.
+Game owns project-wide definitions, global properties, and ordered levels. The first level opens the game. A Level owns its properties, local placements, terrain and cameras. A title screen is a level. World layers scroll, screen layers use anchors for controls, text, buttons and property displays. Terrain is painted collision and tile data. Every placeable sprite is an object, including scenery. An object can combine one movement role with multiple independent touch behaviors. Older Decoration entries become Still objects on load.
 
 Every new object creates a reusable definition with a stable ID, art reference, property defaults, behavior configuration and one Python script. A placement stores its own ID, definition ID, transform and explicit overrides. Renames and cross-level paste preserve identity of the definition. Duplicate shares it. Make unique forks the definition and rebinds only the selection. Reset removes an override. Display how many placements across how many levels will receive shared edits. Do not copy script text per placement.
 
@@ -18,15 +18,16 @@ A message schedules a handler call. Use it when the sender should be able to fin
 
 ```python
 # Player object. The script can read and change the hearts property.
-def on_collect(other):
+def on_collision(other):
     if other.name == "Fish":
         game.send("fish_bonus", self.hearts)
 ```
 
 ```python
 # Game. The runtime binds self to the current receiver.
-def on_fish_bonus(amount):
-    self.score += amount
+def on_message(message, value):
+    if message == "fish_bonus":
+        self.score += value
 ```
 
 Dispatch in FIFO order at the next simulation tick, with receivers in stable creation order. Snapshot recipients and simple payloads on send. Drop deleted targets and stale level generations. New sends wait for the following tick. Stop and explain event storms with a trace and a bounded backlog. Resolve competing transitions once per tick. Trigger collision entry once per contact. Test ordering, level changes, missing listeners and cycles. Compile shared code once and keep each receiver's state isolated.

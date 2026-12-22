@@ -57,7 +57,7 @@ test("after stopping, the log can reopen a failed line and clears on a new proje
   await b("Log").click();
   await expect(page.locator(".logFault")).toContainText("NameError");
   await b("Open Signal Shift · line 2").click();
-  await expect(page.locator(".codeTools")).toContainText("line 2");
+  await expect(page.locator(".codeHint")).toContainText("line 2");
   await b("Files").click();
   await b("Blank game").click();
   await b("Log").click();

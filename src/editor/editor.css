@@ -86,7 +86,6 @@
 .search,
 .field,
 .property,
-.newprop,
 .tools,
 .foot,
 .zoom,
@@ -130,8 +129,7 @@
   font-size: 16px;
   max-width: 26vw;
 }
-.projectName b,
-.levelName span {
+.projectName b {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -202,7 +200,7 @@
 .editor a {
   font-size: 14px;
   line-height: 1.5;
-  color: #716a83;
+  color: #59536c;
 }
 .editor a {
   display: block;
@@ -334,35 +332,6 @@
   background:
     radial-gradient(#dcd9eb 1px, transparent 1px) 0 0 / 18px 18px,
     #f5f4fb;
-}
-.tools {
-  padding: 5px 14px;
-  background: white;
-  gap: 3px;
-  border-bottom: 1px solid var(--line);
-}
-.editor .levelName {
-  font-size: 15px;
-  padding: 0 8px;
-  max-width: 46%;
-  min-width: 0;
-  flex-shrink: 1;
-}
-.levelName svg {
-  flex-shrink: 0;
-}
-@container (max-width: 415px) {
-  .editor .tools {
-    flex-wrap: wrap;
-    justify-content: center;
-  }
-  .editor .tools .grow {
-    display: none;
-  }
-  .editor .levelName {
-    max-width: 100%;
-    width: 100%;
-  }
 }
 .board {
   flex: 1;
@@ -531,9 +500,6 @@
   .foot span {
     display: none;
   }
-  .editor .levelName {
-    font-size: 13px;
-  }
   .tools {
     padding: 2px;
   }
@@ -673,18 +639,6 @@
   width: 100%;
   height: auto;
 }
-.counter {
-  background: #f6f5fa;
-  border-radius: 10px;
-  padding: 10px;
-  margin-bottom: 10px;
-  font-size: 14px;
-}
-.counter select {
-  display: block;
-  width: 100%;
-  margin: 6px 0;
-}
 .startCard span,
 .startCard small {
   display: block;
@@ -703,11 +657,69 @@
   padding: 9px 6px;
 }
 .catalog .codeTag {
-  font-size: 11px;
+  font-size: 13px;
   line-height: 1.2;
   letter-spacing: 0.01em;
   color: #5630be;
   background: #eee9ff;
   padding: 2px 8px;
   border-radius: 5px;
+}
+
+.editor .propertyForm {
+  display: grid;
+  gap: 13px;
+}
+.propertyForm p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.propertyForm label {
+  display: grid;
+  gap: 6px;
+  font-weight: 650;
+}
+.propertyForm input,
+.propertyForm select {
+  width: 100%;
+  font-weight: 500;
+}
+.propertyForm .checkRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  min-height: 44px;
+}
+.propertyForm input[type="checkbox"] {
+  width: 21px;
+  flex: none;
+  margin: 0;
+}
+.propertyForm code {
+  font-size: 15px;
+  color: #5631bd;
+  font-weight: bold;
+}
+.propertyForm .formActions {
+  display: flex;
+  gap: 8px;
+  justify-content: end;
+}
+.propertyForm small {
+  font-size: 14px;
+  color: #635874;
+}
+.propertyForm p[role="alert"] {
+  color: #99294c;
+}
+.editor .sheet {
+  overscroll-behavior: contain;
+}
+.editor .sheet:has(.propertyForm) {
+  width: min(456px, 94vw);
+}
+.editor input::placeholder {
+  color: #6e6782;
+  opacity: 1;
 }

@@ -24,7 +24,7 @@ test("mix distant layers and repeat a picture on just one level", async ({ page 
   await b("Undo").click();
   expect(await pixels()).toEqual(saved);
   await b("Levels").click();
-  await b("2. Sunset Grove").click();
+  await b("3. Sunset Grove").click();
   await b("Backdrops").click();
   await expect(b("Sunset")).toHaveAttribute("aria-pressed", "true");
 });

@@ -6,10 +6,8 @@ import { type Trigger, triggers } from "./triggers";
 export { type Trigger, triggers };
 export const triggerNames = Object.keys(triggers) as Trigger[];
 export function available(d?: Definition) {
-  const hero = d && ["Player", "Explorer"].includes(d.behavior);
   return triggerNames.filter((k) => {
     if (k === "jump") return d?.behavior === "Player";
-    if (k === "collect") return !d || hero;
     if (k === "tap" || k === "collision") return !!d;
     return true;
   });
@@ -21,7 +19,6 @@ export function eventCode(name: Trigger) {
     key_release: 'log("Released", key)',
     screen_tap: 'log("Tapped", x, y)',
     tap: 'play_sound("collect")',
-    collect: 'log("Found", other.name)',
     message: "log(message, value)",
     second: 'log("Tick")',
     start: 'log("Ready", self.name)',
@@ -39,28 +36,48 @@ export function activePlayer(game: Game, level: Level) {
 }
 type Method = [string, string, string];
 const common: Method[] = [
-  ["send", 'send("hello")', "Deliver a name and optional value to my on_message event."],
+  ["send", 'send("hello")', "Run my on_message event with a message and an optional value."],
   ["broadcast", 'broadcast("party")', "Send a message to objects in this level."],
   ["play_sound", 'play_sound("win")', "Pick a sound and play it once."],
   ["after", 'after(2, "alarm")', "Call my on_alarm() in 2 seconds."],
-  ["spawn", 'spawn("Star", 120, 80)', "Place an object by name at x, y."],
+  ["spawn", 'spawn("Star", 120, 80)', "Add a copy at x, y in pixels from the left and top."],
   ["load_level", 'load_level("Next")', "Open the next level or use its name."],
   ["restart", "restart()", "Start this level again."],
   ["finish", "finish()", "Stop the game. Use show_message first to show a result."],
   ["show_message", 'show_message("Ready!")', "Show text for 3 seconds while play continues."],
 ];
 const actor: Method[] = [
-  ["touching", 'touching("Door")', "Check contact between the player and this name."],
+  ["touching", 'touching("Door")', "True if I’m touching an object with this name."],
 ];
 const moving: Method[] = [
   ["destroy", "destroy()", "Remove this copy until the level restarts."],
-  ["fly", "fly(120, 0, 3)", "Move in pixels per second, then disappear after 3 seconds."],
+  [
+    "fly",
+    "fly(120, 0, 3)",
+    "Move right 120 pixels per second, move down 0, then disappear after 3 seconds.",
+  ],
 ];
 const helpers: Method[] = [
   ["play_sound", 'play_sound("win")', "Pick a sound and play it once."],
   ["log", 'log("Hello")', "Show a value in What happened?"],
   ["is_pressed", 'is_pressed("right")', "True while that control is held down."],
 ];
+const fieldTips: Record<string, string> = {
+  speed: "How many pixels I move each second.",
+  range: "How far I walk from my starting point before turning back.",
+  jump_strength: "A bigger number makes me jump higher.",
+  power: "A bigger number bounces the player higher.",
+  points: "How much to add to the game’s reward property when picked up.",
+  healing: "How much the player gets back when picking this up.",
+  persistent: "Keep my values when I enter another level.",
+  target: "Which level to open. Next follows the list in Levels.",
+  width: "How many pixels wide.",
+  height: "How many pixels tall.",
+  size: "How big the letters are.",
+  fill: "The colour behind the text.",
+  color: "The colour of the letters.",
+  text: "The words to show on screen.",
+};
 export type Member = Completion & { origin?: string };
 type Part = Behavior | Effect;
 function membersOf(d: Definition) {
@@ -107,7 +124,7 @@ export function suggestions(
       ["level", level.name],
       ...(player ? [["player", player.name]] : []),
     ];
-    if (/def on_(collision|collect)\(other\)/.test(before))
+    if (/def on_collision\(other\)/.test(before))
       names.push(["other", "The object that touched me"]);
     return [
       ...names.map(([name, title]) => ({ label: name ?? "", type: "variable", detail: title })),
@@ -179,8 +196,8 @@ export function suggestions(
         prefix +
         (typeof value === "boolean" ? "yes/no" : typeof value === "number" ? "number" : "text");
       let origin = memberSet?.origins.get(label);
-      if (label === "x") detail += " · across";
-      else if (label === "y") detail += " · down";
+      if (label === "x" && d) detail += " · Pixels from the left. Increase to move right.";
+      else if (label === "y" && d) detail += " · Pixels from the top. Increase to move down.";
       else if (label === "name") detail += " · read only";
       else if (targets.length > 1) {
         const owners = candidates.filter(({ obj, memberSet }) =>
@@ -198,7 +215,11 @@ export function suggestions(
                 .slice(0, 2)
                 .map(({ obj }) => obj.name)
                 .join(", ") + (owners.length > 2 ? " and more" : " only"));
-      } else detail += " · " + String(value).slice(0, 25);
+      } else
+        detail +=
+          " · Starts at " +
+          (typeof value === "boolean" ? (value ? "True" : "False") : String(value).slice(0, 25));
+      if (origin && fieldTips[label]) detail += " · " + fieldTips[label];
       result.set(label, {
         label,
         detail,
@@ -212,7 +233,10 @@ export function suggestions(
     if (d?.behavior === "Player")
       result.set(
         "jump",
-        method(["jump", "jump(400)", "Launch a platform player upwards."], "From Player"),
+        method(
+          ["jump", "jump(400)", "Make the player jump. A bigger number goes higher."],
+          "From Player",
+        ),
       );
     if (d && roleOf(d) === "Patrol") {
       const origin = "From Patrol";
@@ -222,7 +246,10 @@ export function suggestions(
       );
       result.set(
         "resume_patrol",
-        method(["resume_patrol", "resume_patrol()", "Continue walking from the pause."], origin),
+        method(
+          ["resume_patrol", "resume_patrol()", "Start walking again after pause_patrol()."],
+          origin,
+        ),
       );
     }
   }

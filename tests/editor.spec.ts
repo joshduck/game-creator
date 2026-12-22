@@ -5,6 +5,7 @@ test("place, override and persist a shared object across levels", async ({ page 
   const b = (name: string) => page.getByRole("button", { name, exact: true });
   await b("Files").click();
   await b("Blank game").click();
+  await b("Add from library").click();
   await b("Cat").click();
   const canvas = page.locator("[data-stage]");
   await canvas.click({ position: { x: 60, y: 70 } });

@@ -9,11 +9,13 @@ test("one workspace follows object types and copies without losing the left menu
   await page.goto("/?starter=outpost");
   const nav = page.getByRole("navigation");
   await expect(nav).not.toContainText(/Events|Guide/);
-  await expect(b("In game")).toHaveAttribute("aria-pressed", "true");
+  await expect(b("In game")).toHaveCount(0);
+  await expect(page.locator(".library")).not.toContainText(/Object types|Copies here/);
   await expect(b("Wizard")).toHaveCount(0);
-  await tap("Library");
+  await tap("Add from library");
+  await expect(page.getByRole("dialog")).toBeVisible();
   await tap("Wizard");
-  await tap("Add to game");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(b("Wizard")).toBeVisible();
   await tap("Security Bot");
   for (const name of ["Pixels", "Log", "Python"]) {
@@ -22,14 +24,15 @@ test("one workspace follows object types and copies without losing the left menu
     await expect(b("Security Bot")).toBeVisible();
     await expect(page.locator("[data-stage]")).not.toBeVisible();
   }
-  await expect(page.locator(".ownerTitle")).toContainText("Patrol + Hazard + Stomp");
+  await expect(page.locator(".inspector .parts")).toContainText("Patrol");
   await tap("Security Bot 2");
   await expect(page.locator(".codeBar")).toContainText("Security Bot 2");
   await tap("Power Cell");
   await expect(page.locator(".cm-content")).toContainText("on_collision");
   await expect(page.locator(".cm-content")).not.toContainText("Patrol");
   await tap("Vanguard");
-  await expect(page.getByLabel("Add event")).not.toContainText(/on_bonus|on_hurt/);
+  await tap("Add event");
+  await expect(page.locator(".reference")).not.toContainText(/on_bonus|on_hurt|on_collect/);
   await tap("Game");
   await expect(page.locator(".scriptTitle")).toContainText("Game · Outpost Dash");
   await tap("Levels");

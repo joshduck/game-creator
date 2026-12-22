@@ -10,8 +10,10 @@ import {
   type Game,
   type Item,
   type Level,
+  linkedProperty,
   numberItems,
   type Props,
+  type Scope,
 } from "../editor/model";
 import type { Bridge } from "../python/bridge";
 import type { Soundtrack } from "./audio";
@@ -40,7 +42,7 @@ export async function physics(url = wasm) {
 export type Controls = "left" | "right" | "up" | "down" | "jump";
 export type Status = {
   name: string;
-  counters: { name: string; value: string }[];
+  shownProperties: { name: string; value: string }[];
   mode: "explore" | "jump" | "screen";
   end: string | true;
   message: string;
@@ -198,15 +200,20 @@ export class Session {
     this.game = structuredClone(source);
     this.load(first);
   }
+  private displays: { name: string; key: string; label: string; owner: Game | Level | Item }[] = [];
+  private linkDisplay(scope: Scope, owner: Game | Level | Item) {
+    for (const [key, option] of Object.entries(scope.propertySettings ?? {})) {
+      if (option.label === undefined || owner.props[key] === undefined) continue;
+      this.displays.push({ name: scope.id + "." + key, key, label: option.label, owner });
+    }
+  }
   get status(): Status {
     return {
       name: this.level.name,
-      counters: (["damage", "reward"] as const).flatMap((k) => {
-        const b = this.game.rules[k];
-        if (!b || b.hidden) return [];
-        const value = (k === "damage" ? this.player : this.game)?.props[b.property];
-        return typeof value === "number" ? [{ name: k, value: b.icon + " " + value }] : [];
-      }),
+      shownProperties: this.displays.map(({ name, key, label, owner }) => ({
+        name,
+        value: label + " " + String(owner.props[key]),
+      })),
       mode: !this.player ? "screen" : this.flying ? "explore" : "jump",
       end: this.end,
       // A recent gameplay tip should never be mistaken for the result.
@@ -292,6 +299,11 @@ export class Session {
         }
       }
     }
+    this.displays = [];
+    const hero = this.player && this.definition(this.player);
+    if (this.player && hero) this.linkDisplay(hero, this.player);
+    this.linkDisplay(this.game, this.game);
+    this.linkDisplay(this.level, this.level);
     this.life++;
     this.focus();
   }
@@ -388,8 +400,9 @@ export class Session {
       }
     }
   }
-  changeCounter(kind: "reward" | "damage", delta: number) {
-    const key = this.game.rules[kind]?.property;
+  changeProperty(kind: "reward" | "damage", delta: number) {
+    const scope = kind === "damage" ? this.player && this.definition(this.player) : this.game;
+    const key = scope && linkedProperty(scope, kind);
     const obj = kind === "damage" ? this.player : this.game;
     if (!key || !obj || typeof obj.props[key] !== "number") return;
     obj.props[key] += delta;
@@ -401,7 +414,7 @@ export class Session {
     if (!p || (!reset && this.immunity > 0)) return;
     this.scripts?.event(p, "hurt");
     this.sound.play("hurt");
-    const remaining = this.changeCounter("damage", -1);
+    const remaining = this.changeProperty("damage", -1);
     if (remaining !== undefined && remaining <= 0) {
       this.end = "Try again!";
       return;
@@ -503,7 +516,7 @@ export class Session {
         continue;
       }
       if (action === "Reward") {
-        this.changeCounter("reward", def.reward ?? 5);
+        this.changeProperty("reward", def.reward ?? 5);
         this.sound.play("collect");
         continue;
       }
@@ -546,11 +559,14 @@ export class Session {
       switch (part) {
         case "Collect":
           this.hidden.add(item.id);
-          this.changeCounter("reward", num(item.props.points, 0));
-          this.changeCounter("damage", num(item.props.healing, 0));
-          this.scripts?.event(p, "collect", item);
-          this.scripts?.event(this.level, "collect", item);
-          this.scripts?.event(this.game, "collect", item);
+          this.changeProperty("reward", num(item.props.points, 0));
+          this.changeProperty("damage", num(item.props.healing, 0));
+          // Keep old project events working. New games use on_collision on either object.
+          if ((this.game.scriptVersion ?? 1) < 4) {
+            this.scripts?.event(p, "collect", item);
+            this.scripts?.event(this.level, "collect", item);
+            this.scripts?.event(this.game, "collect", item);
+          }
           this.sound.play("collect");
           break;
         case "Checkpoint":

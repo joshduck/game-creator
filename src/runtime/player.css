@@ -53,9 +53,14 @@
   position: absolute;
   top: 5%;
   left: 3%;
+  max-width: 94%;
+  flex-wrap: wrap;
   pointer-events: none;
 }
 .hud span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   color: #a93245;
   background: #fffaf0;
   border: 2px solid #57394a;

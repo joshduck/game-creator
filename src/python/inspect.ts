@@ -17,6 +17,7 @@ export function inspect(source: string) {
   const seen = new Set<string>();
   const notes: Note[] = [];
   const literals: (Origin & { method: string; value: string; index: number })[] = [];
+  let syntaxLine: number | undefined;
   let line = 1,
     offset = 0;
   function read(node: SyntaxNode | null) {
@@ -30,12 +31,7 @@ export function inspect(source: string) {
     enter(ref) {
       const n = ref.node;
       if (n.type.isError) {
-        if (!notes.length)
-          notes.push({
-            from: n.from,
-            line: number(n.from),
-            message: "Check the punctuation and indentation near here.",
-          });
+        syntaxLine ??= number(n.from);
         return;
       }
       if (
@@ -94,7 +90,8 @@ export function inspect(source: string) {
       if (["add_behavior", "remove_behavior", "run_behavior", "has_behavior"].includes(method))
         notes.push({
           ...origin,
-          message: "Choose Edit behaviours to set up movement and touch actions.",
+          message:
+            "Choose Add behaviour in the object’s settings to set up movement and touch actions.",
         });
       let index = 0;
       for (let token = args.firstChild; token; token = token.nextSibling) {
@@ -116,22 +113,27 @@ export function inspect(source: string) {
       }
     },
   });
-  return { handlers, functions, messageNames, notes, literals };
+  return { handlers, functions, messageNames, notes, literals, syntaxLine };
 }
 export type Scan = ReturnType<typeof inspect>;
 
 export function check(scan: Scan, game: Game, object?: Definition) {
   const warnings = [...scan.notes];
-  const contact = object?.contact ?? "Auto";
   const collision = scan.handlers.find((h) => h.name === "collision");
-  if (collision && contact !== "Auto" && contact !== "Script")
+  if (collision && object?.contact)
     warnings.push({
       ...collision,
       message:
-        "The " +
-        contact +
-        " touch setting pauses this event. Choose Edit behaviours, then Python only under On contact.",
+        "This older object uses its saved touch rule. Editing the code or behaviours switches to this event.",
     });
+  if (game.scriptVersion === 4) {
+    const old = scan.handlers.find((h) => h.name === "collect");
+    if (old)
+      warnings.push({
+        ...old,
+        message: "Use on_collision(other) on the object or player to run code when they touch.",
+      });
+  }
   const sets = new Map<string, ReturnType<typeof choices>>();
   for (const literal of scan.literals) {
     const { method, value, index } = literal;

@@ -134,7 +134,7 @@ export function Backdrops({
               ))}
             </>
           ) : (
-            <p>Try Pine, or use Objects → Draw new to make your own picture.</p>
+            <p>Try Pine, or use Objects → Create new to make your own picture.</p>
           )}
         </>
       )}

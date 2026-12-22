@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { addEvent } from "./code";
 
 function useStudio(page: Page, isMobile: boolean) {
   const b = (name: string) => page.getByRole("button", { name, exact: true });
@@ -49,12 +50,11 @@ test("removed behaviour calls point back to settings and cannot change new games
   await tap("Power Cell");
   await tap("Python");
   await replace('def on_start():\n    self.add_behavior("Patrol")');
-  await expect(page.locator(".note")).toContainText("Edit behaviours");
+  await expect(page.locator(".note")).toContainText("Add behaviour");
   await expect(page.getByLabel("Choose behavior")).toHaveCount(0);
   await tap("Run");
-  await expect(page.locator(".overlay h2")).toContainText("Edit behaviours");
+  await expect(page.locator(".overlay h2")).toContainText("Add behaviour");
   await tap("Stop");
-  await tap("Edit behaviours");
   await expect(page.getByRole("button", { name: "Remove Patrol" })).toHaveCount(0);
 });
 test("changing Patrol values does not rewrite an object script", async ({ page, isMobile }) => {
@@ -64,7 +64,6 @@ test("changing Patrol values does not rewrite an object script", async ({ page, 
   await tap("Python");
   const text = 'def on_tap():\n    log("Still here", self.speed)';
   await replace(text);
-  await tap("Edit behaviours");
   const parts = page.locator(".parts");
   await expect(parts).toContainText("Hazard");
   const speed = parts.getByLabel("speed", { exact: true });
@@ -74,7 +73,6 @@ test("changing Patrol values does not rewrite an object script", async ({ page, 
   await expect(speed).toHaveValue("26");
   await tap("Redo");
   await expect(speed).toHaveValue("53");
-  await tap("Open Python");
   await expect(script).toContainText("Still here");
   await expect(script).not.toContainText("53");
   await expect(script).not.toContainText("_behavior");
@@ -86,12 +84,12 @@ test("discover active custom events, jump to one and avoid duplicate handlers", 
   const { script, tap, replace } = useStudio(page, isMobile);
   await page.goto("/?starter=signals");
   await tap("Python");
-  const handlers = page.locator(".written");
+  const handlers = page.locator(".inspector .eventLink");
   await expect(handlers).toHaveCount(3);
-  await expect(page.locator(".reference")).toContainText("on_answer(letter)");
+  await expect(handlers.filter({ hasText: "on_answer" })).toContainText("on_answer(letter)");
   await handlers.filter({ hasText: "on_answer" }).click();
   await expect(page.locator(".cm-activeLine")).toContainText("on_answer");
-  await page.getByLabel("Add event").selectOption("key_press");
+  await addEvent(page, "key_press");
   await expect(page.locator(".cm-activeLine")).toContainText("on_key_press");
   await expect(handlers).toHaveCount(3);
   await replace(
@@ -114,7 +112,7 @@ test("keys, level names and comparison strings keep surrounding Python intact", 
   await replace('def on_key_press(key):\n    if key == "');
   await page.getByLabel("Choose key").selectOption("extra");
   await expect(script).toContainText('if key == "extra"');
-  await replace('def on_collect(other):\n    if other.name == "');
+  await replace('def on_collision(other):\n    if other.name == "');
   await page.getByLabel("Choose object").selectOption("Bunny");
   await expect(script).toContainText('other.name == "Bunny"');
   await replace('def on_start():\n    game.load_level("');
@@ -147,21 +145,15 @@ test("message choices follow the receiver and timer callbacks take no arguments"
   await timer.selectOption("ping");
   await expect(script).toContainText("self.after(2, 'ping')");
 });
-test("a disabled collision links back to the visual contact setting", async ({
-  page,
-  isMobile,
-}) => {
+test("collision code needs no separate contact setting", async ({ page, isMobile }) => {
   const { tap, replace } = useStudio(page, isMobile);
   await page.goto("/");
   await tap("Spring");
-  await page.getByLabel("On contact").selectOption("Ignore");
+  await expect(page.getByLabel("On contact")).toHaveCount(0);
   await tap("Python");
   await replace("def on_collision(other):\n    log(other.name)");
-  await expect(page.locator(".note")).toContainText("Edit behaviours");
-  await tap("Edit behaviours");
-  await page.getByLabel("On contact").selectOption("Auto");
-  await tap("Python");
   await expect(page.locator(".note")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Remove Bounce" })).toBeVisible();
 });
 test("opening a configured patrol and inserting sounds keeps its settings and trace", async ({
   page,
@@ -172,9 +164,9 @@ test("opening a configured patrol and inserting sounds keeps its settings and tr
   await tap("Security Bot");
   await tap("Open Python");
   await replace('def on_start():\n    log("hello")');
-  await tap("Show tools");
   const sound = page.locator(".reference .lesson").filter({ hasText: /^play_sound/ });
   for (const name of ["jump", "collect"]) {
+    await page.getByLabel("Search methods").click();
     if (isMobile) await sound.tap();
     else await sound.click();
     await page.getByLabel("Choose sound").selectOption(name);
@@ -206,7 +198,7 @@ test("insert a sound from Tools by touch, change it, then work in a short viewpo
   const { tap, script, choose, replace } = useStudio(page, isMobile);
   await page.goto("/?starter=outpost");
   await tap("Python");
-  await tap("Show tools");
+  await page.getByLabel("Search methods").click();
   const tool = page.locator(".reference .lesson").filter({ hasText: /^play_sound/ });
   if (isMobile) await tool.tap();
   else await tool.click();

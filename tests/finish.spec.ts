@@ -9,10 +9,11 @@ test("show_message keeps controls active, finish takes no text and clears a stal
   await page.goto("/?starter=outpost");
   await b("Game").click();
   await b("Open Python").click();
-  await b("Show tools").click();
+  await page.getByLabel("Search methods").click();
   await expect(page.locator(".reference")).toContainText("finish()");
   await expect(page.locator(".reference")).toContainText("show_message(");
   const editor = page.locator(".cm-content");
+  await page.keyboard.press("Escape");
   await editor.click();
   await page.keyboard.press("ControlOrMeta+a");
   await page.keyboard.insertText(
@@ -30,7 +31,7 @@ test("show_message keeps controls active, finish takes no text and clears a stal
   await editor.click();
   await page.keyboard.press("ControlOrMeta+a");
   await page.keyboard.insertText('def on_start():\n    game.finish("Hi")');
-  await b("Show events").click();
+
   await expect(page.locator(".note")).toContainText("game.show_message");
 });
 

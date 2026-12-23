@@ -1,0 +1,1548 @@
+@font-face {
+  font-family: "DM Sans Variable";
+  src: url("../../node_modules/@fontsource-variable/dm-sans/files/dm-sans-latin-wght-normal.woff2")
+    format("woff2");
+  font-weight: 100 900;
+}
+:root {
+  --ink: #22213d;
+  --quiet: #65667d;
+  --paper: #f7f7fc;
+  --border: #e2e2ed;
+  --shadow: 0 3px 10px #2b24530a, 0 1px 3px #23184105;
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+}
+body {
+  margin: 0;
+  background: var(--paper);
+}
+a {
+  text-decoration: none;
+  color: inherit;
+  touch-action: manipulation;
+}
+:is(button, a):focus-visible {
+  outline: 3px solid #973af6;
+  outline-offset: -3px;
+}
+:is(.roundNav, .studioBar, .labGallery, .labViews, .propertiesPanel, .worldColumn)
+  svg:not(.labBrand svg) {
+  width: 19px;
+  height: 19px;
+  stroke-width: 2.15;
+  flex: none;
+}
+:where(
+  .lineRow,
+  .duet,
+  .roundNav,
+  .navActions,
+  .alternatives,
+  .studioBar,
+  .labViews,
+  .panelTabs,
+  .fixedActions,
+  .scopeTabs,
+  .tray,
+  .trayScroll,
+  .canvasTools,
+  .canvasTip,
+  .stars,
+  .sampleRow,
+  .shapeTools,
+  .instanceStrip
+) {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.lineRow,
+.roundNav {
+  justify-content: space-between;
+}
+.spacer {
+  flex: 1;
+}
+.labGallery {
+  padding-bottom: 30px;
+}
+.center {
+  width: min(1240px, 94%);
+  margin: auto;
+}
+.siteHeader {
+  background: white;
+  border-bottom: 1px solid var(--border);
+}
+.siteHeader .lineRow {
+  height: 72px;
+}
+.labGallery a,
+.roundNav a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  gap: 9px;
+  min-width: 44px;
+  min-height: 44px;
+  font-weight: 730;
+  font-size: 14px;
+  border-radius: 12px;
+  padding: 0 12px;
+}
+.labGallery .labBrand {
+  font-size: 22px;
+  letter-spacing: -0.045em;
+  font-weight: 840;
+  gap: 10px;
+  padding: 0;
+}
+.labBrand svg {
+  width: 38px;
+  height: 38px;
+}
+.labBrand small,
+.cardCopy h2 b,
+.comparison a b {
+  font-size: 13px;
+  padding: 7px 10px;
+  border-radius: 10px;
+  background: var(--tint);
+  color: var(--accent);
+  letter-spacing: 0;
+}
+.labBrand small,
+.duet a[aria-current] {
+  color: #593acc;
+  background: #f0ebff;
+}
+.galleryHeading {
+  margin: clamp(24px, 4vh, 45px) 0 24px;
+}
+.labGallery h1 {
+  font:
+    830 clamp(34px, 3.6vw, 49px) / 1.13 "DM Sans Variable",
+    sans-serif;
+  letter-spacing: -0.052em;
+}
+.labGallery p {
+  color: var(--quiet);
+  line-height: 1.48;
+  margin: 8px 0 0;
+}
+.tried b {
+  display: block;
+  font-size: 13px;
+  color: var(--quiet);
+  text-align: right;
+}
+.tried > div {
+  display: flex;
+  gap: 4px;
+  margin-top: 7px;
+}
+.tried i {
+  width: 15px;
+  height: 6px;
+  border-radius: 3px;
+  background: #dcdce9;
+}
+.tried i[data-done="true"] {
+  background: #6042d5;
+}
+.boardIndex {
+  display: grid;
+  grid-template-columns: 212px minmax(0, 1fr);
+  gap: 28px;
+}
+.patternList {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding-top: 54px;
+}
+.patternList a {
+  justify-content: start;
+  padding: 0 13px;
+  height: 54px;
+  color: #595870;
+  font-size: 15px;
+}
+.patternList a svg:last-child {
+  margin-left: auto;
+  opacity: 0;
+}
+.patternList [aria-current] {
+  color: var(--accent);
+  background: var(--tint);
+}
+.patternList [aria-current] svg:last-child {
+  opacity: 1;
+}
+.patternList .oldLab {
+  font-size: 14px;
+  margin-top: 7px;
+}
+.pickPair .lineRow > a:not(.launch) {
+  color: #6541da;
+  white-space: nowrap;
+}
+.pickPair h2,
+.ratings h2 {
+  font-size: 22px;
+  line-height: 1.2;
+  letter-spacing: -0.035em;
+  margin: 0;
+}
+.demoPair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  margin: 10px 0 18px;
+}
+.demoPair article {
+  display: flex;
+  flex-direction: column;
+  border-radius: 21px;
+  border: 1px solid var(--border);
+  overflow: hidden;
+  background: white;
+  box-shadow: var(--shadow);
+}
+.cardShot {
+  position: relative;
+  background:
+    radial-gradient(circle at 1px 1px, #3c386715 1px, transparent 1px) 0 0 / 13px 13px,
+    var(--tint);
+  padding: 4.5%;
+}
+.cardShot > a {
+  position: absolute;
+  inset: 0;
+}
+.cardShot > a span {
+  clip-path: inset(50%);
+  height: 1px;
+  width: 1px;
+  position: absolute;
+  overflow: hidden;
+}
+.miniFrame {
+  aspect-ratio: 1024 / 730;
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow:
+    0 5px 14px #23244b26,
+    0 0 0 1px #40405e1f;
+  pointer-events: none;
+}
+.miniFrame > div {
+  width: 1024px;
+  height: 730px;
+  transform: scale(var(--size, 0));
+  transform-origin: 0 0;
+}
+.miniFrame .labEditor {
+  height: 100%;
+}
+.cardCopy {
+  padding: 13px 20px 20px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.cardCopy h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.cardCopy > p {
+  margin: 4px 0 18px;
+  flex: 1;
+  font-size: 15px;
+}
+.cardCopy a.launch {
+  background: var(--accent);
+  color: white;
+  padding: 0 17px;
+  gap: 12px;
+}
+.favourite {
+  background: transparent;
+  color: #736f86;
+  padding: 0;
+  min-width: 44px;
+}
+.favourite[aria-pressed="true"],
+.labEditor button.favourite[aria-pressed="true"] {
+  background: #fff0f3;
+  color: #c6305f;
+}
+.challenge {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  border-radius: 17px;
+  background: #eeedf9;
+  padding: 15px 19px;
+}
+.labGallery .challenge svg {
+  color: var(--accent);
+  width: 30px;
+  height: 30px;
+}
+.challenge p {
+  font-size: 14px;
+  margin: 3px 0 0;
+  color: #57556f;
+}
+.ratings {
+  margin-top: 35px;
+  max-width: 970px;
+}
+.ratings > p {
+  margin-bottom: 24px;
+}
+.comparison {
+  display: grid;
+  grid-template-columns: 44px 222px 74px 1fr 44px;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 14px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  margin-bottom: 7px;
+  background: white;
+}
+.comparison a {
+  justify-content: flex-start;
+}
+.comparison span {
+  min-width: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.comparison strong {
+  color: var(--quiet);
+  font-size: 14px;
+}
+@media (hover: hover) {
+  .labGallery a:hover,
+  .roundNav a:hover {
+    background: #27224809;
+  }
+  .cardCopy a.launch:hover {
+    background: var(--accent);
+    filter: brightness(1.12);
+  }
+}
+@media (max-height: 820px) and (min-width: 951px) {
+  .siteHeader .lineRow {
+    height: 64px;
+  }
+  .galleryHeading {
+    margin: 19px 0 14px;
+  }
+  .galleryHeading h1 {
+    font-size: 36px;
+  }
+  .cardCopy {
+    padding: 8px 17px 16px;
+  }
+  .cardCopy p {
+    margin: 2px 0 11px;
+  }
+  .cardShot {
+    padding: 4% 6%;
+  }
+  .challenge {
+    padding: 10px 16px;
+  }
+}
+@media (max-width: 1100px) {
+  .boardIndex {
+    grid-template-columns: 191px minmax(0, 1fr);
+    gap: 16px;
+  }
+  .demoPair {
+    gap: 12px;
+  }
+  .patternList a {
+    font-size: 14px;
+    padding: 0 7px;
+  }
+  .cardCopy h2 {
+    font-size: 20px;
+  }
+}
+@media (max-width: 950px) {
+  .boardIndex {
+    display: block;
+  }
+  .patternList {
+    flex-direction: row;
+    padding: 0;
+    overflow: auto;
+    margin-bottom: 17px;
+    gap: 3px;
+  }
+  .patternList a {
+    flex: 1;
+    flex-direction: column;
+    justify-content: center;
+    white-space: nowrap;
+    font-size: 13px;
+    gap: 6px;
+    min-height: 64px;
+  }
+  .patternList .oldLab,
+  .patternList svg:last-child {
+    display: none;
+  }
+  .tried {
+    display: none;
+  }
+  .cardCopy {
+    padding: 11px 14px 17px;
+  }
+}
+@media (max-width: 680px) {
+  .demoPair {
+    grid-template-columns: 1fr;
+  }
+  .labBrand small,
+  .duet svg {
+    display: none;
+  }
+  .duet a {
+    padding: 0 7px;
+  }
+  .pickPair h2 {
+    font-size: 17px;
+  }
+  .comparison {
+    grid-template-columns: 44px 1fr auto 44px;
+    padding: 6px;
+    gap: 3px;
+  }
+  .comparison span {
+    grid-column: 2 / -1;
+    grid-row: 2;
+  }
+  .comparison a {
+    padding: 0;
+  }
+  .labGallery .labBrand {
+    font-size: 18px;
+  }
+}
+/* One canvas, one inspector */
+.labEditor {
+  height: 100dvh;
+  container: lab / size;
+  --purple: var(--accent);
+  --lavender: var(--tint);
+  --line: var(--border);
+  color: var(--ink);
+  background: #f1f2f8;
+  --pad: 14px;
+}
+.labEditor button.soft,
+.labEditor button[aria-pressed="true"] {
+  color: var(--accent);
+  background: var(--tint);
+}
+.labEditor button.danger {
+  color: #ba3855;
+  background: #fff1f4;
+}
+.labEditor :is(h2, h3, p) {
+  margin: 0;
+}
+.labEditor small {
+  display: block;
+  font-size: 12px;
+  font-weight: 530;
+  color: var(--quiet);
+  line-height: 1.4;
+}
+.labEditor
+  :is(
+    .roundNav,
+    .studioBar,
+    .canvasTools,
+    .panelTabs,
+    .labViews,
+    .fixedActions,
+    .scopeHead,
+    .tray,
+    .trayScroll,
+    .levelSwitch,
+    .shapeTools
+  )
+  button {
+  padding: 0 10px;
+  min-width: 44px;
+  gap: 6px;
+}
+.roundNav,
+.studioBar {
+  flex: none;
+  background: white;
+  border-bottom: 1px solid var(--border);
+  padding: 6px 15px;
+}
+.roundNav {
+  min-height: 62px;
+}
+.roundNav a {
+  color: #514d6c;
+}
+.roundNav .homeLink {
+  font-size: 17px;
+  letter-spacing: -0.04em;
+  padding-inline: 6px;
+}
+.alternatives {
+  background: var(--paper);
+  padding: 3px;
+  border-radius: 14px;
+  gap: 2px;
+}
+.alternatives b {
+  font-size: 12px;
+  background: var(--tint);
+  color: var(--accent);
+  padding: 5px 7px;
+  border-radius: 7px;
+}
+.alternatives a[aria-current] {
+  background: #fff;
+  color: var(--accent);
+  box-shadow: 0 1px 5px #3020541f;
+}
+.navActions {
+  gap: 0;
+}
+.studioBar {
+  gap: 5px;
+}
+.studioBar button.projectTitle {
+  display: block;
+  text-align: left;
+  min-width: 60px;
+  flex: 0 1 auto;
+  max-width: 235px;
+}
+.studioBar button[aria-label="Review levels"] {
+  max-width: 230px;
+  flex-shrink: 1;
+}
+.studioBar b {
+  display: block;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  letter-spacing: -0.015em;
+  font-size: 15px;
+}
+.studioBar button.run {
+  padding-inline: 16px;
+  margin-left: 2px;
+}
+.labLayout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(345px, 32cqw, 438px);
+  gap: 12px;
+  margin: 12px;
+  grid-template-rows: minmax(0, 1fr);
+}
+.labLayout:is([data-view="Pixels"], [data-view="Log"]) {
+  grid-template-columns: minmax(0, 1fr);
+}
+.labLayout > .viewArea,
+.propertiesPanel {
+  background: #fff;
+  box-shadow: var(--shadow);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  overflow: hidden;
+}
+.labViews {
+  min-width: 0;
+  flex: none;
+  background: white;
+  padding: 7px 10px;
+  gap: 4px;
+  border-bottom: 1px solid var(--border);
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.labViews button {
+  font-size: 14px;
+}
+.propertiesPanel,
+.sectionPage,
+.objectPanel,
+.worldColumn {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+}
+.worldColumn,
+.detail {
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+}
+.worldColumn {
+  background:
+    radial-gradient(circle at 1px 1px, #d9dbea 1px, transparent 1px) center / 17px 17px,
+    #f7f8fc;
+}
+.canvasTools {
+  padding: 6px 10px;
+  gap: 2px;
+  background: #ffffffa6;
+}
+.canvasTools button {
+  font-size: 13px;
+}
+.worldColumn .board {
+  min-width: 0;
+  padding: 0;
+  border: none;
+  margin: 4px 12px;
+  isolation: isolate;
+}
+.worldColumn .artboard {
+  box-shadow:
+    0 2px 7px #1d24421c,
+    0 0 0 1px #1b1c381c;
+}
+.startPoint {
+  pointer-events: none;
+  position: absolute;
+  width: min(98cqw, 173cqh);
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+}
+.startPoint b {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  border: 2px solid white;
+  color: white;
+  background: #5734d9;
+  border-radius: 50%;
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 2px 4px #19264b66;
+}
+.canvasTip {
+  align-self: center;
+  padding: 0 11px;
+  border-radius: 14px;
+  font-size: 13px;
+  color: #5d5a77;
+  min-height: 44px;
+  font-weight: 650;
+  flex: none;
+  margin: 3px;
+  background: #ffffffca;
+}
+.canvasTip[data-active="true"] {
+  color: var(--accent);
+  background: var(--tint);
+}
+.canvasTip button {
+  color: var(--accent);
+  text-decoration: underline;
+}
+.tray {
+  border-top: 1px solid var(--border);
+  background: white;
+  padding: 8px;
+  min-width: 0;
+  flex: none;
+  gap: 9px;
+}
+.trayScroll,
+.instanceStrip,
+.levelList,
+.tray .tileBar,
+.sampleRow {
+  overflow: auto;
+  scrollbar-width: thin;
+  overscroll-behavior: contain;
+  flex: 1;
+  min-width: 0;
+}
+.trayScroll,
+.instanceStrip,
+.tray .tileBar {
+  gap: 5px;
+  padding: 2px;
+}
+.labEditor :is(.typeChip, .instKey, .levelKey, .tileBar button) {
+  justify-content: flex-start;
+  gap: 7px;
+  font-size: 13px;
+  min-height: 49px;
+  background: #f4f5fa;
+  color: #36324d;
+  padding: 6px 9px;
+  text-align: left;
+  border: 1px solid transparent;
+  overflow-wrap: anywhere;
+}
+.labEditor :is(.typeChip, .instKey, .levelKey, .tileBar button)[aria-pressed="true"] {
+  background: var(--tint);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.typeChip span,
+.levelKey span {
+  display: block;
+  min-width: 0;
+}
+.labEditor canvas.thumb {
+  display: block;
+  flex: none;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+:is(.typeChip, .instKey, .scopeHead, .tree, .rowBuilder, .tileBar) canvas.thumb {
+  width: 34px;
+  height: 34px;
+}
+.instKey canvas.thumb {
+  width: 26px;
+  height: 26px;
+}
+.sampleRow canvas.thumb {
+  width: 25px;
+  height: 25px;
+}
+.rowBuilder {
+  min-height: 72px;
+}
+.rowBuilder strong {
+  font-size: 18px;
+  min-width: 24px;
+  text-align: center;
+}
+.scene {
+  display: block;
+  width: 90px;
+  aspect-ratio: 16 / 9;
+  object-fit: contain;
+  image-rendering: pixelated;
+  border-radius: 7px;
+}
+.film .levelList {
+  display: flex;
+  gap: 7px;
+  overflow: auto;
+}
+.film .levelList button {
+  width: auto;
+}
+.film .scene {
+  width: 80px;
+}
+.labEditor .film .levelKey {
+  padding: 5px;
+}
+.levelList {
+  display: grid;
+  gap: 8px;
+}
+.levelList .levelKey {
+  width: 100%;
+}
+.panelTabs {
+  padding: 6px;
+  gap: 2px;
+  border-bottom: 1px solid var(--border);
+  flex: none;
+}
+.propertiesPanel .panelTabs button {
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px 1px;
+  font-size: 12px;
+  line-height: 1.2;
+  min-height: 54px;
+}
+.panelTabs button:nth-child(3) {
+  flex: 1.32;
+}
+.detail {
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
+}
+.detail > div {
+  flex: 1;
+}
+.sectionPage .inspector,
+.labLayout .inspector {
+  width: 100%;
+  border: 0;
+  flex: 1;
+  min-height: 0;
+  --inset: 14px;
+}
+.labLayout .inspectTitle {
+  height: auto;
+  min-height: 57px;
+}
+.labLayout .inspectorActions {
+  padding: 9px 12px;
+}
+.labLayout .inspectorActions button {
+  font-size: 13px;
+  white-space: normal;
+}
+.levelSwitch {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 8px;
+  border-bottom: 1px solid var(--border);
+}
+.levelSwitch button:first-child {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.propertiesPanel .levelSwitch button {
+  font-size: 13px;
+}
+.indexPane,
+.objectScroll {
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  min-height: 0;
+  padding: var(--pad);
+}
+.indexPane h2,
+.mapPalette h2 {
+  font-size: 18px;
+  letter-spacing: -0.035em;
+}
+.indexPane p {
+  margin: 9px 0 13px;
+  font-size: 13px;
+}
+.indexPane h3 {
+  font-size: 15px;
+  margin-top: 12px;
+}
+.typeGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.many {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 7px 0;
+}
+.many .instKey {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.tree {
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  margin: 9px 0;
+}
+.tree button.plain {
+  padding: 0 6px;
+  min-width: 44px;
+  overflow-wrap: anywhere;
+  flex-shrink: 1;
+}
+.tree button.soft {
+  padding: 0 9px;
+  font-size: 13px;
+}
+.tree .levelKey {
+  flex: 1;
+}
+.tree .scene {
+  width: 73px;
+}
+.rootNode {
+  width: 100%;
+  justify-content: flex-start;
+  margin-top: 12px;
+}
+.rootNode svg:last-child {
+  margin-left: auto;
+}
+.children {
+  padding: 7px 1px;
+}
+.scopeHead {
+  padding: 9px 12px;
+  border-bottom: 1px solid var(--line);
+  background: white;
+  flex: none;
+}
+.scopeHead .lineRow {
+  justify-content: flex-start;
+  gap: 8px;
+}
+.scopeHead span {
+  min-width: 0;
+  flex: 1;
+}
+.scopeHead strong {
+  display: block;
+  font-size: 18px;
+  letter-spacing: -0.03em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.scopeHead small {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--accent);
+  font-weight: 800;
+}
+.scopeHead[data-scope="instance"] small {
+  color: #056e76;
+}
+.scopeHead button.goBack {
+  background: var(--paper);
+  color: var(--quiet);
+  padding: 0;
+}
+.labEditor .scopeHead .switchScope {
+  font-size: 13px;
+  padding-inline: 10px;
+  background: var(--tint);
+  color: var(--accent);
+}
+.scopeHead .scopeTabs {
+  background: #f3f3fa;
+  border-radius: 11px;
+  padding: 3px;
+  gap: 2px;
+  margin-top: 7px;
+}
+.labEditor .scopeTabs button {
+  flex: 1;
+  color: #6b6781;
+  background: none;
+  font-size: 13px;
+  padding: 1px 4px;
+  overflow-wrap: anywhere;
+}
+.labEditor .scopeTabs button[aria-pressed="true"] {
+  color: var(--accent);
+  background: white;
+  box-shadow: 0 1px 4px #2826481f;
+}
+.objectScroll {
+  padding: 0;
+  flex: 1;
+  --inset: var(--pad);
+}
+.objectScroll .settingGroup {
+  padding: var(--pad);
+  border-top: 1px solid var(--line);
+}
+.objectScroll .settingGroup p,
+.triggers p,
+.placeBox p,
+.instanceNote p,
+.mapPalette > p {
+  font-size: 13px;
+}
+.objectScroll .field,
+.triggers .field,
+.placeBox .field {
+  margin: 4px 0;
+  font-size: 14px;
+  color: #46425e;
+}
+.objectScroll .property input {
+  min-width: 0;
+}
+.instanceStrip {
+  padding: 9px var(--pad) 0;
+}
+.labEditor .instanceStrip .instKey {
+  background: #edf5f7;
+  color: #19636a;
+  min-height: 44px;
+}
+.sharedNote,
+.instanceNote,
+.placeBox {
+  margin: 11px var(--pad);
+  font-size: 14px;
+}
+.sharedNote {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  color: #4a4664;
+}
+.sharedNote svg {
+  color: var(--accent);
+}
+.instanceNote {
+  border-radius: 14px;
+  background: #ecf6f5;
+  color: #186769;
+  padding: 11px;
+}
+.instanceNote p {
+  margin: 3px 0 9px;
+  color: #465e67;
+}
+.sharedLink {
+  display: flex;
+  width: 100%;
+  background: #fff;
+  color: var(--accent);
+  padding: 9px;
+  text-align: left;
+  justify-content: flex-start;
+}
+.sharedLink span {
+  flex: 1;
+}
+.placeBox {
+  padding: 12px 13px;
+  border-radius: 14px;
+  background: var(--tint);
+  color: var(--accent);
+}
+.triggers {
+  padding: 0 var(--pad) 11px;
+}
+.trigger,
+.actionCard {
+  --tone: #5241bd;
+  --wash: #efecff;
+  background: var(--wash);
+  border-radius: 14px;
+  margin-bottom: 10px;
+  padding: 6px 10px;
+  color: var(--tone);
+}
+.contact {
+  --tone: #087466;
+  --wash: #def5ec;
+}
+.trigger > button {
+  display: flex;
+  border: none;
+  width: 100%;
+  padding: 6px 0;
+  gap: 10px;
+  background: none;
+  color: var(--tone);
+  justify-content: flex-start;
+  text-align: left;
+  min-height: 57px;
+}
+.trigger button span {
+  flex: 1;
+}
+.trigger button small,
+.actionCard small {
+  color: var(--tone);
+  font-weight: 640;
+}
+.trigger button strong {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 16px;
+  line-height: 1.22;
+  letter-spacing: -0.018em;
+  color: #302b4d;
+  margin: 3px 0 0;
+}
+.trigger button strong svg {
+  width: 16px;
+}
+.trigger input,
+.actionCard input {
+  background: white;
+  max-width: 50%;
+}
+.choiceBody p {
+  margin: 3px 0 8px;
+}
+.options {
+  display: grid;
+  gap: 5px;
+  padding: 5px 0;
+}
+.options button {
+  background: white;
+  border: 1px solid var(--line);
+  color: var(--ink);
+  text-align: left;
+  justify-content: space-between;
+  padding: 8px 10px;
+  gap: 9px;
+}
+.options button[aria-pressed="true"] {
+  background: white;
+  border-color: var(--accent);
+}
+.options button small {
+  color: var(--quiet);
+  font-weight: 500;
+}
+.triggers h3 {
+  font-size: 15px;
+  margin: 10px 0 3px;
+}
+.fixedActions {
+  padding: 9px;
+  flex: none;
+  border-top: 1px solid var(--line);
+  box-shadow: 0 -4px 14px #3e376708;
+}
+.fixedActions button {
+  flex: 1;
+  font-size: 13px;
+}
+.fixedActions button:first-child {
+  flex: 1.5;
+}
+.mapPalette > .lineRow,
+.mapPalette > p {
+  margin: 5px var(--pad);
+}
+.shapeTools {
+  margin: 0 var(--pad);
+  background: var(--paper);
+  padding: 3px;
+  border-radius: 13px;
+}
+.shapeTools button {
+  flex: 1;
+}
+.mapPalette > .tileBar {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+  padding: 5px var(--pad);
+  max-height: 26cqh;
+  overflow: auto;
+  flex: none;
+}
+.tileBar {
+  display: flex;
+  gap: 6px;
+}
+.tileBar button:last-child {
+  grid-column: 1 / -1;
+  justify-content: center;
+}
+.tray .tileBar button {
+  flex: none;
+}
+.tileBar canvas.thumb {
+  width: 28px;
+  height: 28px;
+}
+.noteForm {
+  padding: 12px 3px;
+  display: grid;
+  gap: 14px;
+  line-height: 1.5;
+}
+.noteForm ol {
+  margin: 0;
+  padding-left: 24px;
+}
+.noteForm li {
+  margin-bottom: 10px;
+}
+.noteForm textarea {
+  font: inherit;
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 10px;
+}
+.stars button {
+  flex: 1;
+  padding: 4px;
+}
+
+.patternList .oldLab svg:last-child {
+  margin: 0;
+  opacity: 1;
+}
+.highlights span {
+  position: absolute;
+  translate: -50% -50%;
+  border: 2px solid white;
+  box-shadow: 0 0 0 3px var(--accent);
+  border-radius: 8px;
+}
+.highlights em {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  translate: -50% 0;
+  font:
+    700 12px "DM Sans Variable",
+    sans-serif;
+  white-space: nowrap;
+  color: white;
+  background: var(--accent);
+  padding: 4px 9px;
+  border-radius: 7px;
+}
+.panelTabs button.plain[aria-pressed="true"] {
+  color: var(--accent);
+  background: var(--tint);
+}
+.propertiesPanel button {
+  overflow-wrap: anywhere;
+}
+.propertiesPanel .panelTabs button {
+  white-space: nowrap;
+}
+.labEditor .scopeTabs button {
+  min-width: 0;
+}
+.labEditor .scopeHead .lineRow button {
+  max-width: 116px;
+}
+.labEditor .scopeHead span {
+  overflow: hidden;
+}
+.labEditor .propertiesPanel .field input[type="checkbox"] {
+  min-width: 24px;
+}
+.labEditor .trayScroll button {
+  max-width: 200px;
+}
+.labEditor button.typeChip span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.scopeHead .scopeTabs button {
+  overflow: hidden;
+}
+.labEditor .tray .film button {
+  width: auto;
+}
+.labEditor .sampleRow {
+  gap: 3px;
+}
+.labEditor .film button.levelKey {
+  max-width: 235px;
+}
+.tray .levelKey b {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@container lab (max-width: 955px) {
+  .labLayout {
+    grid-template-columns: minmax(0, 1fr) 315px;
+    gap: 8px;
+    margin: 8px;
+  }
+  .roundNav,
+  .studioBar {
+    padding: 5px 8px;
+    gap: 4px;
+  }
+  .labEditor .navActions span,
+  .canvasTools button span,
+  .roundNav .homeLink span,
+  .studioBar button[aria-label="Files"] span {
+    display: none;
+  }
+  .alternatives a {
+    padding: 0 8px;
+  }
+  .labEditor .fixedActions button {
+    font-size: 12px;
+    padding: 0 6px;
+  }
+  .labEditor .studioBar button {
+    padding: 0 9px;
+  }
+  .labEditor .canvasTools {
+    padding: 3px 5px;
+  }
+  .labEditor .labViews button {
+    font-size: 13px;
+    padding: 0 8px;
+  }
+  .labEditor .labViews {
+    gap: 1px;
+  }
+  .propertiesPanel .panelTabs button {
+    font-size: 11px;
+  }
+  .labEditor .scopeHead .lineRow button {
+    max-width: 100px;
+  }
+  .labEditor .mapPalette .tileBar button {
+    font-size: 12px;
+  }
+}
+@container lab (max-width: 880px) and (min-height: 805px) {
+  .labLayout[data-view="Canvas"] {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1.24fr) minmax(0, 1fr);
+  }
+  .labLayout[data-view="Canvas"] .propertiesPanel {
+    display: grid;
+    grid-template-columns: 96px minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+  }
+  .labLayout[data-view="Canvas"] .panelTabs {
+    flex-direction: column;
+    border-bottom: 0;
+    border-right: 1px solid var(--border);
+    overflow: auto;
+  }
+  .propertiesPanel .panelTabs button {
+    width: 100%;
+    font-size: 13px;
+  }
+  .labEditor .labViews {
+    padding: 3px 8px;
+  }
+  .labEditor .labViews button,
+  .canvasTools button span {
+    font-size: 14px;
+    display: inline-flex;
+  }
+  .labLayout[data-view="Canvas"] .canvasTools {
+    position: absolute;
+    top: 2px;
+    right: 6px;
+    padding: 0;
+  }
+  .labLayout[data-view="Canvas"] .viewArea {
+    position: relative;
+  }
+  .labLayout[data-view="Canvas"] .canvasTools button span {
+    display: none;
+  }
+  .labLayout[data-view="Canvas"] .canvasTools .spacer {
+    display: none;
+  }
+  .labLayout[data-view="Canvas"] .board {
+    margin: 6px;
+  }
+  .tray {
+    padding: 4px 8px;
+  }
+  .canvasTip {
+    margin: 0;
+  }
+  .propertiesPanel .scopeHead {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 6px 12px;
+  }
+  .scopeHead .lineRow {
+    flex: 1;
+  }
+  .scopeHead .scopeTabs {
+    flex: 1;
+    margin: 0;
+  }
+  .mapPalette > .tileBar {
+    display: flex;
+    flex: none;
+    overflow: auto;
+  }
+  .mapPalette > .tileBar button {
+    flex: 1;
+  }
+  .labLayout[data-view="Canvas"] .inspectorActions {
+    display: flex;
+    gap: 6px;
+  }
+  .labLayout[data-view="Canvas"] .inspectorActions button {
+    flex: 1;
+    width: auto;
+    flex-shrink: 1;
+  }
+  .labLayout[data-view="Canvas"] .typeGrid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .labLayout[data-view="Canvas"] .levelSwitch {
+    padding-block: 3px;
+  }
+}
+@container lab (max-height: 665px) {
+  .labLayout {
+    margin: 5px;
+    gap: 6px;
+  }
+  .labEditor .roundNav,
+  .labEditor .studioBar,
+  .labEditor .labViews,
+  .labEditor .canvasTools,
+  .labEditor .tray {
+    padding-block: 2px;
+  }
+  .roundNav {
+    min-height: 50px;
+  }
+  .panelTabs {
+    padding: 3px;
+  }
+  .propertiesPanel .panelTabs button {
+    min-height: 46px;
+  }
+  .scopeHead {
+    padding-block: 5px;
+  }
+  .labLayout .mapPalette > .tileBar {
+    display: flex;
+    flex: none;
+    overflow: auto;
+  }
+  .mapPalette > .tileBar button {
+    flex: none;
+  }
+  .labLayout .mapPalette > p {
+    display: none;
+  }
+  .canvasTip {
+    margin: 0;
+  }
+  .tray {
+    min-height: 54px;
+  }
+  .labLayout .inspectorActions {
+    padding: 4px;
+    gap: 4px;
+  }
+  .labLayout .inspectTitle {
+    min-height: 44px;
+    padding-block: 4px;
+  }
+}
+@container lab (max-width: 740px) {
+  .labEditor .labLayout:is([data-view="Canvas"], [data-view="Python"]) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1.25fr) minmax(0, 1fr);
+  }
+  .labEditor .roundNav,
+  .labEditor .studioBar {
+    overflow: auto;
+    flex: none;
+    gap: 0;
+  }
+  .labEditor .roundNav a {
+    font-size: 12px;
+  }
+  .labEditor .alternatives a {
+    padding: 0 6px;
+    min-width: 82px;
+  }
+  .labEditor .roundNav a b {
+    display: none;
+  }
+  .studioBar .projectTitle {
+    display: none;
+  }
+  .labEditor .studioBar button[aria-label="Review levels"] {
+    min-width: 80px;
+  }
+  .labEditor .studioBar button {
+    font-size: 13px;
+    padding-inline: 5px;
+  }
+  .labLayout .panelTabs {
+    padding: 2px;
+  }
+  .labLayout .panelTabs button {
+    font-size: 12px;
+    min-height: 44px;
+    gap: 2px;
+  }
+  .tray {
+    padding: 3px 6px;
+  }
+  .objectPanel,
+  .sectionPage {
+    overflow: auto;
+  }
+  .labLayout .scopeHead,
+  .labLayout .objectScroll,
+  .labLayout .sectionPage .inspector {
+    overflow: visible;
+    flex: none;
+  }
+  .labLayout .labViews {
+    padding: 2px;
+  }
+  .labLayout .canvasTools {
+    padding: 0;
+  }
+  .labEditor .fixedActions {
+    position: sticky;
+    bottom: 0;
+    background: white;
+  }
+  .labLayout .sectionPage .inspectBody {
+    overflow: visible;
+  }
+  .canvasTip {
+    font-size: 12px;
+    margin: 0;
+  }
+}
+.instanceNote .sharedLink {
+  margin-top: 5px;
+  padding: 7px 11px;
+}
+.instanceNote .sharedLink span {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.labEditor .triggers button[aria-expanded] {
+  scroll-margin-top: 9px;
+}
+.labEditor .typeChip[draggable="true"] {
+  cursor: grab;
+}
+.labEditor .files .activeFile:after {
+  content: " · This demo only";
+  font-size: 13px;
+  color: var(--quiet);
+}
+.labEditor .files > h3:last-of-type + p {
+  display: none;
+}

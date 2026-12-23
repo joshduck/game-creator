@@ -1,0 +1,509 @@
+.currentLevel,
+.mapBar,
+.rootLine,
+.levelLine,
+.familyLine,
+.numberRow,
+.flyRow,
+.flyFoot,
+.ways {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+.currentLevel {
+  gap: 7px;
+  color: var(--quiet);
+  font-size: 14px;
+  font-weight: 650;
+  max-width: 23%;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.currentLevel svg {
+  flex: none;
+}
+.mapBar {
+  gap: 6px;
+  background: #fff;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--border);
+  overflow: auto;
+  flex: none;
+}
+.mapBar button {
+  min-height: 44px;
+  font-size: 14px;
+  flex: none;
+  white-space: nowrap;
+}
+.mapBar button:last-child {
+  margin-left: auto;
+}
+.mapBar button.plain {
+  background: #f5f5fa;
+}
+.mapBar button .lucide-chevron-down {
+  width: 15px;
+}
+.worldColumn {
+  container: world / inline-size;
+}
+.worldColumn .toolLine .canvasTools {
+  position: static;
+  display: flex;
+  gap: 2px;
+  padding: 4px 8px;
+  min-height: 44px;
+  background: white;
+}
+.labEditor .toolLine .canvasTools > button {
+  padding: 0 9px;
+  flex: none;
+  min-width: 44px;
+}
+.labEditor .toolLine .canvasTools > button span {
+  display: none;
+}
+.labEditor .toolLine .canvasTip {
+  flex: 1;
+  justify-content: center;
+  min-width: 0;
+  margin: 0;
+  gap: 7px;
+  padding: 0 5px;
+  line-height: 1.25;
+}
+.canvasTip button {
+  padding-inline: 6px;
+}
+.toolLine {
+  border-top: 1px solid var(--border);
+}
+@container world (max-width: 630px) {
+  .mapBar {
+    padding: 4px 6px;
+    gap: 3px;
+  }
+  .labEditor .mapBar button {
+    padding-inline: 7px;
+    font-size: 13px;
+    gap: 4px;
+  }
+  .labEditor .toolLine .canvasTip > svg {
+    display: none;
+  }
+}
+@container world (max-width: 545px) {
+  .labEditor .mapBar button svg:first-child {
+    display: none;
+  }
+  .labEditor .canvasTools button[aria-label="Fit to screen"] svg {
+    display: none;
+  }
+  .labEditor .toolLine .canvasTip {
+    font-size: 12px;
+  }
+  .labEditor .toolLine .canvasTools {
+    padding-inline: 2px;
+    gap: 0;
+  }
+}
+@container world (max-width: 415px) {
+  .labEditor .mapBar button {
+    padding-inline: 5px;
+    font-size: 12px;
+  }
+  .mapBar button svg {
+    display: none;
+  }
+  .labEditor .toolLine .canvasTools {
+    flex-wrap: wrap;
+  }
+  .labEditor .toolLine .canvasTip {
+    order: -1;
+    flex: 1 0 100%;
+    min-height: 23px;
+  }
+  .labEditor .canvasTools button[aria-label="Zoom out"] {
+    margin-left: auto;
+  }
+}
+.splitInspector {
+  display: grid;
+  grid-template-rows: var(--upper) 14px minmax(0, 1fr);
+  min-height: 0;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.splitInspector[data-hidden="true"] {
+  grid-template-rows: 44px minmax(0, 1fr);
+}
+.objectTree {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  overflow: hidden;
+  box-shadow: var(--shadow);
+}
+.labEditor .divider {
+  touch-action: none;
+  cursor: ns-resize;
+  background: none;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  color: #817c98;
+  z-index: 1;
+}
+.labEditor .divider svg {
+  height: 16px;
+  width: 40px;
+}
+.labEditor .divider:is(:hover, :focus) {
+  background: var(--tint);
+  color: var(--accent);
+}
+.treeBody {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.rootLine {
+  border-bottom: 1px solid var(--border);
+  padding-inline: 4px;
+}
+.labEditor button.node {
+  padding: 3px 9px;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+  text-align: left;
+  background: none;
+  min-width: 0;
+  flex: 1;
+}
+.node span,
+.node small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.node small {
+  margin-left: auto;
+  font-weight: 620;
+}
+.labEditor button.node.tiny {
+  width: 44px;
+  flex: 0 0 44px;
+  justify-content: center;
+  padding: 0;
+}
+.labEditor button.node.gameNode {
+  font-weight: 780;
+  font-size: 15px;
+}
+.labEditor .gameNode svg,
+.labEditor .levelNode svg {
+  color: var(--accent);
+}
+.levelBranch + .levelBranch {
+  border-top: 1px solid #ededf5;
+}
+.onLevel > .levelLine {
+  background: #f5f5fa;
+}
+.labEditor .node.levelNode {
+  padding-left: 4px;
+  font-weight: 700;
+}
+.levelNode .scene {
+  width: 62px;
+  border-radius: 5px;
+}
+.levelNode small {
+  padding: 2px 7px;
+  background: #eaeaf3;
+  border-radius: 10px;
+  color: #554f69;
+  flex: none;
+}
+.levelChildren {
+  margin: 2px 7px 5px 22px;
+  padding-left: 9px;
+  border-left: 2px solid #e7e7f0;
+}
+.branchLeaves,
+.subGroup {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2px;
+}
+.subGroup {
+  flex: 1 0 100%;
+  padding: 2px 0;
+}
+.subGroup strong {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  font-size: 12px;
+  grid-column: 1 / -1;
+  color: var(--quiet);
+  padding: 5px 8px;
+}
+.subGroup strong svg {
+  width: 15px;
+  height: 15px;
+}
+.familyLine {
+  flex-wrap: wrap;
+}
+.familyLine .subGroup {
+  padding-left: 30px;
+}
+.numberRow {
+  overflow: auto;
+  scrollbar-width: thin;
+  max-width: 46%;
+  gap: 2px;
+}
+.labEditor .numberRow button.node {
+  background: #f5f5fa;
+}
+.node canvas.thumb {
+  max-width: 28px;
+  max-height: 28px;
+}
+.labEditor :is(.typeChip, .tileBar, .scopeHead, .rowBuilder) canvas.thumb {
+  max-width: 34px;
+  max-height: 34px;
+}
+[data-demo="2B"] .familyLine .family {
+  padding-inline: 4px;
+  gap: 4px;
+}
+[data-demo="2B"] .numberRow {
+  max-width: 50%;
+}
+.node i {
+  background: var(--accent);
+  border-radius: 10px;
+  width: 7px;
+  height: 7px;
+  flex: none;
+}
+.labEditor .node[data-linked="true"] {
+  background: color-mix(in srgb, var(--tint), white 45%);
+  color: var(--accent);
+}
+.labEditor .node[aria-current],
+.labEditor .numberRow .node[aria-current] {
+  background: var(--tint);
+  color: var(--accent);
+  box-shadow: inset 3px 0 var(--accent);
+}
+@media (hover: hover) {
+  .labEditor .objectTree button.node:hover {
+    background: var(--tint);
+    color: var(--accent);
+  }
+}
+[data-demo="2A"] .branchLeaves {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+[data-demo="2A"] .branchLeaves button.node {
+  flex-direction: column;
+  gap: 2px;
+  font-size: 12px;
+  position: relative;
+  padding: 6px 2px;
+}
+[data-demo="2A"] .branchLeaves .node span {
+  max-width: 100%;
+}
+[data-demo="2A"] .node i {
+  position: absolute;
+  top: 5px;
+  right: 4px;
+}
+:is([data-demo="3A"], [data-demo="4A"], [data-demo="5B"]) .branchLeaves {
+  grid-template-columns: minmax(0, 1fr);
+}
+[data-demo="5A"] .branchLeaves {
+  display: flex;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+[data-demo="5A"] .branchLeaves .node {
+  flex: none;
+}
+[data-demo="5A"] .branchLeaves .node span {
+  max-width: 115px;
+}
+.splitInspector .propertiesPanel {
+  container: props / size;
+}
+.splitInspector .sectionPage {
+  overflow: auto;
+  display: block;
+}
+.splitInspector .sectionPage .inspector,
+.splitInspector .sectionPage .inspectBody {
+  display: block;
+  overflow: visible;
+  height: auto;
+}
+.splitInspector .mapPalette .tileBar {
+  max-height: none;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  overflow: visible;
+}
+.splitInspector .mapPalette .tileBar button {
+  min-width: 0;
+}
+@container props (max-height: 410px) {
+  .propertiesPanel .objectPanel {
+    display: block;
+    overflow: auto;
+  }
+  .propertiesPanel .objectScroll {
+    overflow: visible;
+  }
+  .propertiesPanel .scopeHead {
+    padding: 8px 12px;
+  }
+  .propertiesPanel .scopeTabs {
+    margin-top: 6px;
+  }
+  .propertiesPanel .fixedActions {
+    border-top: 1px solid var(--border);
+  }
+}
+@container lab (max-width: 880px) and (min-height: 805px) and (min-width: 741px) {
+  .labLayout[data-view="Canvas"] .splitInspector[data-hidden="false"] {
+    grid-template-rows: minmax(0, 1fr);
+    grid-template-columns: clamp(286px, var(--upper), 46%) 14px minmax(0, 1fr);
+  }
+  .labLayout[data-view="Canvas"] .splitInspector[data-hidden="false"] .propertiesPanel {
+    display: flex;
+  }
+  .labLayout[data-view="Canvas"] .splitInspector .scopeHead {
+    display: block;
+  }
+  .labLayout[data-view="Canvas"] .divider {
+    cursor: ew-resize;
+  }
+  .labLayout[data-view="Canvas"] .divider svg {
+    transform: rotate(90deg);
+    flex: none;
+  }
+}
+@container lab (max-width: 740px) {
+  .currentLevel {
+    display: none;
+  }
+  .labLayout .splitInspector:not([data-hidden="true"]) {
+    grid-template-rows: minmax(98px, var(--upper)) 14px minmax(0, 1fr);
+  }
+  .labLayout .splitInspector .propertiesPanel {
+    display: flex;
+  }
+}
+.flyout {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  padding: 10px 15px 14px;
+  width: min(404px, 95vw);
+  border-radius: 18px;
+  border: 1px solid var(--border);
+  box-shadow: 0 12px 42px #25234540;
+  overflow: auto;
+  color: var(--ink);
+}
+.flyout[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.flyout::backdrop {
+  background: #14103930;
+}
+.flyout p {
+  font-size: 14px;
+  color: var(--quiet);
+  line-height: 1.4;
+}
+.flyout h2 {
+  font-size: 18px;
+}
+.flyout .lineRow {
+  justify-content: space-between;
+}
+.flyout button {
+  min-height: 44px;
+  font-size: 14px;
+}
+.flyList {
+  overflow: auto;
+  min-height: 85px;
+  overscroll-behavior: contain;
+}
+.flyList.typeGrid {
+  padding: 2px;
+  margin: 0;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+.flyRow,
+.flyFoot,
+.ways {
+  gap: 5px;
+}
+.flyFoot {
+  border-top: 1px solid var(--border);
+  padding-top: 10px;
+}
+.flyFoot button,
+.ways button,
+.flyRow .levelKey {
+  flex: 1;
+  min-width: 0;
+}
+.ways {
+  border-radius: 14px;
+  background: #f5f5fa;
+  padding: 3px;
+}
+.flyRow {
+  padding: 3px;
+}
+.flyRow .scene {
+  width: 68px;
+  flex: none;
+}
+.flyRow .stepOrder {
+  width: 44px;
+  padding: 0;
+}
+.flyout :is(.flyRow, .typeChip) span,
+.flyout .levelKey b {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

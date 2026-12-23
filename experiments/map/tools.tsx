@@ -115,7 +115,7 @@ export function Popup({
     </dialog>
   );
 }
-function Levels({ choose }: { choose: Pick }) {
+export function LevelActions({ choose }: { choose?: Pick }) {
   const c = useLab(),
     { level } = c;
   function copy() {
@@ -143,31 +143,25 @@ function Levels({ choose }: { choose: Pick }) {
     }
   }
   return (
-    <>
-      <ManageLevels />
-      <div className="menuRow">
-        <button type="button" className="soft" onClick={copy}>
-          <CopyPlus />
-          Copy level
-        </button>
+    <div className="menuRow">
+      <button type="button" className="soft" onClick={copy}>
+        <CopyPlus />
+        Copy level
+      </button>
+      {choose && (
         <button type="button" className="soft" onClick={() => choose("Map size")}>
           <Ruler />
           Size
         </button>
-        <button
-          type="button"
-          className="danger"
-          onClick={remove}
-          disabled={c.game.levels.length < 2}
-        >
-          <Trash2 />
-          Delete
-        </button>
-      </div>
-    </>
+      )}
+      <button type="button" className="danger" onClick={remove} disabled={c.game.levels.length < 2}>
+        <Trash2 />
+        Delete
+      </button>
+    </div>
   );
 }
-function Size({ choose }: { choose: Pick }) {
+export function Size({ choose }: { choose?: Pick }) {
   const c = useLab();
   return (
     <>
@@ -190,9 +184,11 @@ function Size({ choose }: { choose: Pick }) {
           />
         ))}
       </div>
-      <button type="button" onClick={() => choose()}>
-        Done
-      </button>
+      {choose && (
+        <button type="button" onClick={() => choose()}>
+          Done
+        </button>
+      )}
     </>
   );
 }
@@ -520,7 +516,12 @@ export function Options({
     case "Object types":
       return <Place key={name} choose={choose} shelf={shelf} browse={name === "Object types"} />;
     case "Levels":
-      return <Levels choose={choose} />;
+      return (
+        <>
+          <ManageLevels />
+          <LevelActions choose={choose} />
+        </>
+      );
     case "Map size":
       return <Size choose={choose} />;
     case "Draw map":

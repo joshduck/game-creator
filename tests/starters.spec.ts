@@ -4,7 +4,7 @@ function pilot(page: Page, isMobile: boolean) {
   const b = (name: string) => page.getByRole("button", { name, exact: true });
   const play = async (slug: string) => {
     await page.goto("/?starter=" + slug);
-    await b("Play").click();
+    await b("Play level").click();
     await expect(page.locator(".playerBar strong")).not.toHaveText("Starting…");
     await expect(page.locator(".player .view canvas")).toBeVisible();
   };

@@ -13,10 +13,10 @@ import { island } from "../panels/design";
 import { useLab } from "../panels/model";
 import { current, type Variant, variants } from "./design";
 import { Tools } from "./toolbar";
-import "../panels/panels.css";
-import "../panels/stack.css";
-import "../map/map.css";
-import "./add.css";
+import "../../src/workspace/panels.css";
+import "../../src/workspace/stack.css";
+import "../../src/workspace/map.css";
+import "../../src/workspace/add.css";
 
 const glyphs = { A: MousePointer2, B: Stamp, C: Zap };
 function preset(v: Variant) {

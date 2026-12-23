@@ -6,7 +6,7 @@ test("press and release controls, set a timer, inspect the log and fix a failing
   page,
   isMobile,
 }) => {
-  await page.goto("/");
+  await page.goto("/?classic=1");
   const b = (name: string) => page.getByRole("button", { name, exact: true });
   await b("Game").click();
   await b("Python").click();
@@ -36,7 +36,7 @@ test("press and release controls, set a timer, inspect the log and fix a failing
 test("visual setup supplies per-copy values to Python without inserting setup code", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/?classic=1");
   const b = (name: string) => page.getByRole("button", { name, exact: true });
   await b("Mushroom").click();
   const add = page.getByLabel("Add behavior");
@@ -62,7 +62,7 @@ test("old sample behaviours move to the inspector while custom Python still runs
   page,
 }) => {
   const b = (name: string) => page.getByRole("button", { name, exact: true });
-  await page.goto("/?starter=outpost");
+  await page.goto("/?classic=1&starter=outpost");
   await b("Files").click();
   const pending = page.waitForEvent("download");
   await b("Export project").click();

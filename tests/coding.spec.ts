@@ -3,8 +3,7 @@ import { addEvent, writeScript } from "./code";
 
 test("Tab and Shift+Tab indent one line or a group, even with suggestions", async ({ page }) => {
   await page.goto("/?starter=outpost");
-  await page.getByRole("button", { name: "Game", exact: true }).click();
-  await page.getByRole("button", { name: "Python", exact: true }).click();
+  await page.getByRole("button", { name: "Edit Code", exact: true }).click();
   const editor = page.locator(".cm-content");
   const lines = editor.locator(".cm-line");
   await writeScript(page, "def on_start(self):\nlog(1)\nlog(2)");
@@ -32,8 +31,7 @@ test("live Python feedback finds syntax mistakes and clears after the fix withou
   page,
 }) => {
   await page.goto("/?starter=outpost");
-  await page.getByRole("button", { name: "Game", exact: true }).click();
-  await page.getByRole("button", { name: "Python", exact: true }).click();
+  await page.getByRole("button", { name: "Edit Code", exact: true }).click();
   const note = page.locator(".note");
   const mark = page.locator(".cm-lintRange-error");
   for (const [source, message, line] of [
@@ -66,8 +64,10 @@ test("properties, method search and event choices work together inside Python", 
 }) => {
   const b = (name: string) => page.getByRole("button", { name, exact: true });
   await page.goto("/?starter=outpost");
-  await b("Security Bot").click();
-  await b("Python").click();
+  await b("Object").click();
+  await b("Add Security Bot").click();
+  await b("Done").click();
+  await b("Edit Code").click();
   await b("Add property").click();
   const dialog = page.getByRole("dialog");
   const field = dialog.getByLabel("Property name");
@@ -93,5 +93,5 @@ test("properties, method search and event choices work together inside Python", 
   await expect(page.locator(".lesson").first()).toContainText("self.is_awake");
   await page.keyboard.press("Escape");
   await expect(page.locator(".reference")).toHaveCount(0);
-  await expect(page.locator(".inspector")).toContainText("Security Bot");
+  await expect(page.locator(".propertiesPanel")).toContainText("Security Bot");
 });

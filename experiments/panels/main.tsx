@@ -10,8 +10,8 @@ import { listProjects, save } from "../../src/editor/storage";
 import { useProject } from "../../src/editor/useProject";
 import { active, type Demo, demos, groups, home, island, query, read, url, write } from "./design";
 import { HeartButton, theme, Workshop } from "./workshop";
-import "./panels.css";
-import "./stack.css";
+import "../../src/workspace/panels.css";
+import "../../src/workspace/stack.css";
 
 const seed = island();
 const noop = () => {};

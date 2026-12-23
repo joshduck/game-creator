@@ -10,7 +10,7 @@ test("Star Sweep fires on Z, drops rocks, wraps the satellite and catches a star
   await page.goto("/");
   await tap("Files");
   await tap("Star Sweep");
-  await tap("Play");
+  await tap("Play level");
   await tap("action");
   await expect(page.locator(".hud")).toContainText("★ 1", { timeout: 10000 });
   await tap("What happened?");
@@ -20,7 +20,7 @@ test("Star Sweep fires on Z, drops rocks, wraps the satellite and catches a star
   await expect(history).toContainText("Asteroid 2 appeared");
   await expect(history).toContainText("Star 1 ran its collision code with Shuttle 1");
   await tap("Stop");
-  await tap("Log");
+  await tap("Replay");
   await expect(page.locator(".replayEvents")).toContainText('called every(1.5, "drop")');
 });
 
@@ -29,19 +29,24 @@ test("a stopped drifter changes direction in on_edge and replays its velocity", 
 }) => {
   const b = (name: string) => page.getByRole("button", { name, exact: true });
   await page.goto("/?starter=outpost");
-  await b("Security Bot").click();
-  await page.getByLabel("Add behavior").selectOption("Drift");
-  await expect(b("Remove Hazard")).toBeVisible();
-  await page.getByLabel("At the level edge").selectOption("Stop");
+  await b("Object").click();
+  await b("Add Security Bot").click();
+  await b("Done").click();
+  await b("When the game runs").click();
+  await b("Drift").click();
+  await expect(b("When the player touches me")).toContainText("Hazard");
+  await page.getByLabel("At the edge").selectOption("Stop");
   const field = page.getByLabel("Right (vx)", { exact: true });
   await field.fill("-220");
   await field.press("Enter");
-  await expect(page.locator(".saved")).toHaveText("Saved");
+  await expect(page.locator(".gameTitle small")).toHaveText("Saved");
   await page.reload();
-  await b("Security Bot").click();
-  await expect(page.getByLabel("At the level edge")).toHaveValue("Stop");
+  await b("Object").click();
+  await b("Add Security Bot").click();
+  await b("Done").click();
+  await expect(page.getByLabel("At the edge")).toHaveValue("Stop");
   await expect(field).toHaveValue("-220");
-  await b("Python").click();
+  await b("Edit Code").click();
   await page.getByLabel("Search methods").fill("set_velocity");
   await expect(page.locator(".lesson").first()).toContainText("From Drift");
   await page.keyboard.press("Escape");
@@ -52,10 +57,10 @@ test("a stopped drifter changes direction in on_edge and replays its velocity", 
         self.set_velocity(63, 0)
         show_message("Turning!")`,
   );
-  await b("Run").click();
+  await b("Play level").click();
   await expect(page.locator(".gameMessage")).toHaveText("Turning!", { timeout: 10000 });
   await b("Stop").click();
-  await b("Log").click();
+  await b("Replay").click();
   await page
     .locator(".replayEvents button")
     .filter({ hasText: "called set_velocity(63, 0)" })
@@ -72,8 +77,8 @@ test("timer choices filter arguments, repeat once per name, cancel and explain m
 }) => {
   const b = (name: string) => page.getByRole("button", { name, exact: true });
   await page.goto("/?starter=sweep");
-  await b("Levels").click();
-  await b("Python").click();
+  await b("Open level Catch 3 stars · Z blasts rocks").click();
+  await b("Edit Code").click();
   for (const call of ["every(1, ", "cancel_timer("]) {
     await writeScript(
       page,
@@ -101,11 +106,11 @@ def on_message(self, message, value):
     if message == "done":
         show_message(str(game.shields))`,
   );
-  await b("Run").click();
+  await b("Play level").click();
   await expect(page.locator(".gameMessage")).toHaveText("5");
   await b("Stop").click();
   await writeScript(page, 'def on_start(self):\n    self.every(0.1, "pulse")');
-  await b("Run").click();
+  await b("Play level").click();
   await expect(page.locator(".player")).toContainText("Add def on_message(self, message, value)");
 });
 
@@ -114,11 +119,13 @@ test("a copy spawned on the right edge can choose its speed in on_start before i
 }) => {
   const b = (name: string) => page.getByRole("button", { name, exact: true });
   await page.goto("/?starter=sweep");
-  await b("Spark").click();
+  await b("Object").click();
+  await b("Add Spark").click();
+  await b("Done").click();
   const field = page.getByLabel("Right (vx)", { exact: true });
   await field.fill("60");
   await field.press("Enter");
-  await b("Python").click();
+  await b("Edit Code").click();
   await writeScript(
     page,
     `import random
@@ -131,7 +138,10 @@ def on_update(self):
         show_message("Moving left")
         self.destroy()`,
   );
-  await b("Levels").click();
+  await b("Close editor").click();
+  await b("Game properties").click();
+  await b("Open level Catch 3 stars · Z blasts rocks").click();
+  await b("Edit Code").click();
   await writeScript(
     page,
     `def on_start(self):
@@ -140,7 +150,7 @@ def on_update(self):
 def on_message(self, message, value):
     level.spawn("Spark", 384, 180)`,
   );
-  await b("Run").click();
+  await b("Play level").click();
   await expect(page.locator(".gameMessage")).toHaveText("Moving left", { timeout: 10000 });
   await b("What happened?").click();
   await expect(page.locator(".historyPanel ol")).not.toContainText("disappeared at the right edge");

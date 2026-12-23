@@ -1,6 +1,4 @@
 import {
-  ArrowDown,
-  ArrowUp,
   ChevronDown,
   Images,
   Layers3,
@@ -13,7 +11,6 @@ import {
 import { useLayoutEffect, useRef, useState } from "react";
 import { type Batch, blank, useLab } from "./model";
 import { Icon } from "./objects";
-import { Scene } from "./world";
 
 export function MapBar() {
   const c = useLab();
@@ -131,68 +128,10 @@ function AddObject() {
     </>
   );
 }
-export function ManageLevels() {
-  const c = useLab();
-  function move(index: number, offset: number) {
-    c.edit((g) => {
-      const [scene] = g.levels.splice(index, 1);
-      if (scene) g.levels.splice(index + offset, 0, scene);
-    });
-  }
-  return (
-    <>
-      <p>The game starts at the first level. Tap a level to open its settings.</p>
-      <div className="flyList">
-        {c.game.levels.map((l, n) => (
-          <div key={l.id} className="flyRow">
-            <button
-              type="button"
-              className="levelKey"
-              aria-label={"Open level " + l.name}
-              aria-pressed={c.level === l}
-              onClick={() => c.go(l.id)}
-            >
-              <Scene level={l} game={c.game} />
-              <span>
-                <b>
-                  {n + 1} · {l.name}
-                </b>
-                <small>
-                  {n === 0 ? "Starts here · " : ""}
-                  {l.items.length} instances
-                </small>
-              </span>
-            </button>
-            <button
-              type="button"
-              className="plain stepOrder"
-              disabled={n === 0}
-              aria-label={"Move " + l.name + " up"}
-              onClick={() => move(n, -1)}
-            >
-              <ArrowUp />
-            </button>
-            <button
-              type="button"
-              className="plain stepOrder"
-              disabled={n === c.game.levels.length - 1}
-              aria-label={"Move " + l.name + " down"}
-              onClick={() => move(n, 1)}
-            >
-              <ArrowDown />
-            </button>
-          </div>
-        ))}
-      </div>
-      <div className="flyFoot">
-        <button type="button" className="wide" onClick={c.newLevel}>
-          <Plus />
-          New level
-        </button>
-      </div>
-    </>
-  );
-}
+
+import { ManageLevels } from "../../src/workspace/levels";
+
+export { ManageLevels };
 export function Flyout() {
   const c = useLab();
   const ref = useRef<HTMLDialogElement>(null);

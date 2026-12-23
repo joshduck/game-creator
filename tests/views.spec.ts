@@ -6,7 +6,7 @@ test("four workspaces preserve the object, drawing and script across switches", 
 }) => {
   const b = (name: string) => page.getByRole("button", { name, exact: true });
   const choose = (name: string) => (isMobile ? b(name).tap() : b(name).click());
-  await page.goto("/?starter=outpost");
+  await page.goto("/?classic=1&starter=outpost");
   await expect(page.locator(".viewTabs button")).toHaveCount(4);
   await choose("Power Cell");
   await choose("Pixels");
@@ -45,7 +45,7 @@ test("after stopping, the log can reopen a failed line and clears on a new proje
   page,
 }) => {
   const b = (name: string) => page.getByRole("button", { name, exact: true });
-  await page.goto("/?starter=signals");
+  await page.goto("/?classic=1&starter=signals");
   await b("Game").click();
   await b("Python").click();
   await page.locator(".cm-content").click();

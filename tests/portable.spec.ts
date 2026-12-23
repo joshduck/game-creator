@@ -9,10 +9,9 @@ test("exported game starts offline with its own script and no editor", async ({
 }) => {
   await page.goto("/");
   const b = (name: string) => page.getByRole("button", { name, exact: true });
-  await b("Game").click();
-  await b("Python").click();
+  await b("Edit Code").click();
   await writeScript(page, sendPoints);
-  await b("Canvas").click();
+  await b("Close editor").click();
   await b("Files").click();
   const pending = page.waitForEvent("download");
   await b("Export game").click();
@@ -44,18 +43,17 @@ test("installed app reloads and runs Python offline", async ({ page, context, br
   await context.setOffline(true);
   await page.reload();
   const b = (name: string) => page.getByRole("button", { name, exact: true });
-  await b("Game").click();
-  await b("Python").click();
+  await b("Edit Code").click();
   await writeScript(page, "def on_start(self):\n    game.stars += 10");
-  await b("Run").click();
+  await b("Play level").click();
   await expect(page.locator(".hud")).toContainText("★ 10", { timeout: 10000 });
   await b("Stop").click();
   await page.goto("/?starter=sudoku");
-  await expect(page.locator(".projectName b")).toHaveText("Mini Sudoku");
+  await expect(page.locator(".gameTitle b")).toHaveText("Mini Sudoku");
   await page.goto("/?starter=outpost");
-  await expect(page.locator(".projectName b")).toHaveText("Outpost Dash");
+  await expect(page.locator(".gameTitle b")).toHaveText("Outpost Dash");
   await page.reload();
-  await expect(page.locator(".projectName b")).toHaveText("Outpost Dash");
+  await expect(page.locator(".gameTitle b")).toHaveText("Outpost Dash");
 });
 
 test("local file sync preserves a conflicting external edit", async ({ page, browserName }) => {
@@ -83,7 +81,7 @@ test("local file sync preserves a conflicting external edit", async ({ page, bro
     });
   const first = await size();
   await b("Levels").click();
-  await b("New level").click();
+  await page.getByRole("dialog").getByRole("button", { name: "New level" }).click();
   await expect.poll(size).toBeGreaterThan(first);
   await page.evaluate(async () => {
     const dir = await navigator.storage.getDirectory();
@@ -91,6 +89,7 @@ test("local file sync preserves a conflicting external edit", async ({ page, bro
     await writable.write("external");
     await writable.close();
   });
+  await b("Game properties").click();
   await b("New level").click();
   await expect(page.getByRole("alert")).toContainText("changed outside");
   expect(await size()).toBe(8);
@@ -112,10 +111,9 @@ test("Files shares an editable ZIP on request and imports its Python into a new 
   });
   await page.goto("/");
   const b = (name: string) => page.getByRole("button", { name, exact: true });
-  await b("Game").click();
-  await b("Python").click();
+  await b("Edit Code").click();
   await writeScript(page, sendPoints);
-  await b("Canvas").click();
+  await b("Close editor").click();
   await b("Files").click();
   await expect(page.locator(".backupHelp")).toContainText("iCloud Drive");
   expect(await page.evaluate(() => "sharedBackup" in window)).toBe(false);
@@ -130,9 +128,9 @@ test("Files shares an editable ZIP on request and imports its Python into a new 
     return file.name;
   });
   expect(name).toBe("Cozy Cats.gamestudio.zip");
-  await expect(page.locator(".projectName")).toContainText("Cozy Cats copy");
+  await expect(page.locator(".gameTitle")).toContainText("Cozy Cats copy");
   await expect(page.locator(".player")).toHaveCount(0);
-  await b("Play").click();
+  await b("Play level").click();
   await expect(page.locator(".hud")).toContainText("★ 4", { timeout: 10000 });
 });
 
@@ -147,11 +145,12 @@ test("a failed local save can be backed up before switching projects", async ({ 
   });
   await page.goto("/");
   const b = (name: string) => page.getByRole("button", { name, exact: true });
-  await expect(page.locator(".saved")).toHaveText("Unsaved");
-  await b("Add from library").click();
+  await expect(page.locator(".gameTitle small")).toHaveText("Unsaved");
+  await b("Object").click();
+  await b("Library").click();
   await b("Cat").click();
   await page.locator("[data-stage]").click({ position: { x: 80, y: 90 } });
-  await expect(page.locator(".saved")).toHaveText("Unsaved");
+  await expect(page.locator(".gameTitle small")).toHaveText("Unsaved");
   await b("Files").click();
   const prompt = page.waitForEvent("dialog");
   const switching = b("Cozy Cats").click();
@@ -193,7 +192,7 @@ test("legacy level music is ignored and omitted on the next export", async ({ pa
     mimeType: "application/zip",
     buffer: Buffer.from(zipSync(files, { level: 0 })),
   });
-  await expect(page.locator(".projectName")).toContainText("Cozy Cats copy");
+  await expect(page.locator(".gameTitle")).toContainText("Cozy Cats copy");
   const { game: migrated } = await backup();
   expect(migrated.levels[0].name).toBe("Title screen");
   const saved = migrated.levels[1];

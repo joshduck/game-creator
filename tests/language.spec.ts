@@ -7,7 +7,7 @@ const buttons = (page: Page) => (name: string) => page.getByRole("button", { nam
 
 test("only relevant workspaces open by touch or shortcut", async ({ page }) => {
   const b = buttons(page);
-  await page.goto("/");
+  await page.goto("/?classic=1");
   await expect(b("Python")).toBeDisabled();
   await expect(b("Pixels")).toBeDisabled();
   await expect(b("Log")).toBeDisabled();
@@ -33,7 +33,7 @@ test("only relevant workspaces open by touch or shortcut", async ({ page }) => {
 
 test("timer scaffolding uses on_message and source scrolls horizontally", async ({ page }) => {
   const b = buttons(page);
-  await page.goto("/?starter=sweep");
+  await page.goto("/?classic=1&starter=sweep");
   await b("Levels").click();
   await b("Python").click();
   const code = page.locator(".cm-content");
@@ -59,7 +59,7 @@ test("timer scaffolding uses on_message and source scrolls horizontally", async 
 
 test("messages cannot call an event or a function with a matching name", async ({ page }) => {
   const b = buttons(page);
-  await page.goto("/?starter=sweep");
+  await page.goto("/?classic=1&starter=sweep");
   await b("Game").click();
   await b("Python").click();
   await writeScript(
@@ -92,7 +92,7 @@ test("older projects keep saved rules, implicit self, named timers and receiver 
   page,
 }) => {
   const b = buttons(page);
-  await page.goto("/");
+  await page.goto("/?classic=1");
   await b("Files").click();
   const pending = page.waitForEvent("download");
   await b("Export project").click();

@@ -21,10 +21,8 @@ import {
   Zap,
 } from "lucide-react";
 import { useLayoutEffect, useMemo, useRef } from "react";
-import { image } from "../../src/editor/art";
 import {
   acceptsTouch,
-  driftLabels,
   effectsOf,
   info,
   partsOf,
@@ -42,19 +40,17 @@ import {
   copyName,
   type Definition,
   type Effect,
-  edgeRules,
   effects,
   type Item,
   type Level,
 } from "../../src/editor/model";
 import { OrientationTools } from "../../src/editor/Orientation";
-import { Field, Properties, Thumb } from "../../src/editor/ui";
+import { Field, Properties } from "../../src/editor/ui";
 import { inspect } from "../../src/python/inspect";
+import { Defaults, Icon, short } from "../../src/workspace/fields";
 import { blank, player, useLab } from "./model";
 
-export function Icon({ def, i }: { def: Definition; i?: Item }) {
-  return <Thumb img={image(def, 0, i)} />;
-}
+export { Defaults, Icon, short };
 export function TypeButton({ d, stamp = false }: { d: Definition; stamp?: boolean }) {
   const c = useLab();
   const count = c.level.items.filter((i) => i.object === d.id).length;
@@ -188,44 +184,6 @@ export function TypeList() {
   );
 }
 type Part = Role | Effect;
-export const short: Record<string, string> = {
-  power: "Bounce height",
-  range: "Patrol distance",
-  speed: "Speed",
-  jump_strength: "Jump strength",
-  points: "Points",
-  healing: "Shields",
-  ...driftLabels,
-};
-export function Defaults({ part }: { part: Part }) {
-  const { def: d, redefine } = useLab();
-  if (!d) return null;
-  return (
-    <>
-      {part === "Drift" && (
-        <label className="field">
-          At the edge
-          <select
-            value={d.edgeRule ?? "Bounce"}
-            onChange={(e) => redefine({ edgeRule: edgeRules[e.target.selectedIndex] })}
-          >
-            {edgeRules.map((r) => (
-              <option key={r}>{r}</option>
-            ))}
-          </select>
-        </label>
-      )}
-      {settingsOf(d, part).map((k) => (
-        <Field
-          key={k}
-          label={short[k] ?? k}
-          value={d.props[k] as number}
-          change={(v) => redefine({ props: { ...d.props, [k]: v } })}
-        />
-      ))}
-    </>
-  );
-}
 function Triggers({ d }: { d: Definition }) {
   const c = useLab(),
     role = roleOf(d),

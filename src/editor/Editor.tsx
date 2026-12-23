@@ -39,7 +39,7 @@ import { Player, type Report } from "../runtime/Player";
 import { image } from "./art";
 import { Backdrops } from "./Backdrops";
 import { Behaviors } from "./Behaviors";
-import { driftLabels, partsOf, settingsOf } from "./behaviors";
+import { behaviorKeys, driftLabels, partsOf, settingsOf, updateDefinition } from "./behaviors";
 import { bound, Canvas, coords, type Tool } from "./Canvas";
 import { Files } from "./Files";
 import { Inspector, PythonButton, Section, TypeSummary } from "./Inspector";
@@ -285,8 +285,7 @@ export function Editor() {
   function redefine(props: Partial<Definition>) {
     if (def)
       edit((g) => {
-        const obj = g.objects[def.id];
-        if (obj) Object.assign(obj, props);
+        updateDefinition(g, def.id, props);
       });
   }
   function reset() {
@@ -1272,7 +1271,7 @@ export function Editor() {
                     </div>
                   )}
                 </Section>
-                {Object.keys(def.props).length > 0 && (
+                {Object.keys(def.props).some((key) => !behaviorKeys(def).includes(key)) && (
                   <Section title="Properties" icon={Braces} tone="teal">
                     <p>
                       Only {copyName(item, def)} changes.
@@ -1280,6 +1279,7 @@ export function Editor() {
                     </p>
                     <Properties
                       values={item.props}
+                      omit={behaviorKeys(def)}
                       labels={def.behavior === "Drift" ? driftLabels : undefined}
                       levels={game.levels}
                       defaults={def.props}

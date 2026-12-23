@@ -17,7 +17,7 @@ test("code search navigates to game, levels, classes, copies, and custom functio
   page,
 }) => {
   const { button, search, result, script, replace } = controls(page);
-  await page.goto("/?starter=outpost");
+  await page.goto("/?classic=1&starter=outpost");
   await button("Game").click();
   await button("Python").click();
   await replace("def count_cells():\n    return game.cells");
@@ -43,7 +43,7 @@ test("code search navigates to game, levels, classes, copies, and custom functio
 
 test("Tools and suggestions identify behaviour fields in settings and Python", async ({ page }) => {
   const { button, script } = controls(page);
-  await page.goto("/?starter=outpost");
+  await page.goto("/?classic=1&starter=outpost");
   await button("Security Bot").click();
   await button("Python").click();
   await page.getByLabel("Search methods").click();
@@ -80,7 +80,7 @@ test("Tools and suggestions identify behaviour fields in settings and Python", a
 
 test("a new Patrol supplies speed immediately and can pause and resume", async ({ page }) => {
   const { button, replace } = controls(page);
-  await page.goto("/?starter=outpost");
+  await page.goto("/?classic=1&starter=outpost");
   await button("Security Bot").click();
   await button("Python").click();
   await replace(`def on_start(self):
@@ -106,7 +106,7 @@ test("collision suggestions include owners and origins from different configured
   page,
 }) => {
   const { button, replace } = controls(page);
-  await page.goto("/?starter=outpost");
+  await page.goto("/?classic=1&starter=outpost");
   await button("Power Cell").click();
   await button("Python").click();
   await replace("def on_collision(self, other):\n    ");

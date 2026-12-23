@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 test("mix distant layers and repeat a picture on just one level", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/?classic=1");
   const b = (name: string) => page.getByRole("button", { name, exact: true });
   await b("Backdrops").click();
   await b("Outpost").click();
@@ -33,7 +33,7 @@ test("themed scenes support search, independent layers and scrolling", async ({
   page,
   isMobile,
 }) => {
-  await page.goto("/?starter=outpost");
+  await page.goto("/?classic=1&starter=outpost");
   const tap = async (name: string) => {
     const button = page.getByRole("button", { name, exact: true });
     if (isMobile) await button.tap();

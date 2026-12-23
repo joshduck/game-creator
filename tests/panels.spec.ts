@@ -25,7 +25,7 @@ test("game and level panels edit independent properties and jump to their own Py
   isMobile,
 }) => {
   const { button, tap, panel, field, stage } = tools(page, isMobile);
-  await page.goto("/?starter=outpost");
+  await page.goto("/?classic=1&starter=outpost");
   await tap("Game");
   await expect(page.locator(".library")).toHaveCount(0);
   await expect(page.getByRole("navigation")).not.toContainText("Terrain");
@@ -74,7 +74,7 @@ test("a map tap and the sidebar select the same copy and Edit Type preserves tha
   isMobile,
 }) => {
   const { button, tap, panel, hit, field, fill } = tools(page, isMobile);
-  await page.goto("/?starter=outpost");
+  await page.goto("/?classic=1&starter=outpost");
   await tap("Security Bot");
   await hit(284, 169);
   await expect(button("Security Bot 1")).toHaveAttribute("aria-pressed", "true");
@@ -94,12 +94,12 @@ test("a map tap and the sidebar select the same copy and Edit Type preserves tha
   await tap("Vanguard");
   await tap("Vanguard 1");
   await expect(field("Player look")).toHaveCount(0);
-  await fill("speed", "100");
+  await expect(field("speed")).toHaveCount(0);
   await tap("Edit Type");
   await expect(field("Player look")).toBeVisible();
   await fill("speed", "136");
   await tap("Back to Vanguard 1");
-  await expect(field("speed")).toHaveValue("100");
-  await tap("Reset speed");
+  await expect(field("speed")).toHaveCount(0);
+  await tap("Edit Type");
   await expect(field("speed")).toHaveValue("136");
 });

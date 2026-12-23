@@ -22,7 +22,7 @@ test("edit built-in tiles, copy art, paint a custom tile and reopen its project"
   isMobile,
 }) => {
   const { b, tap, point, choice, stage } = map(page, isMobile);
-  await page.goto("/?starter=outpost");
+  await page.goto("/?classic=1&starter=outpost");
   await tap("Map");
   for (const name of ["Grass", "Wood", "Cloud", "Rock"]) {
     await tap(name);
@@ -88,7 +88,7 @@ test("a new tile supports the player after reload, scenery lets them fall throug
   isMobile,
 }) => {
   const { tap, point, choice } = map(page, isMobile);
-  await page.goto("/");
+  await page.goto("/?classic=1");
   await tap("Files");
   await tap("Blank game");
   await tap("Add from library");

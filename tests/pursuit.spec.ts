@@ -15,7 +15,7 @@ test("an enemy follows the player on foot or in the air and still triggers colli
     if (isMobile) await canvas.tap({ position });
     else await canvas.click({ position });
   };
-  await page.goto("/");
+  await page.goto("/?classic=1");
   await tap("Files");
   await tap("Blank game");
   await tap("Add from library");

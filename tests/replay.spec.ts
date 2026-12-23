@@ -19,16 +19,18 @@ test("a copy, its camera, properties and call animation share a pause point", as
   const { button, time, props, stage, event } = controls(page);
   const tap = (name: string) => (isMobile ? button(name).tap() : button(name).click());
   await page.goto("/?starter=outpost");
-  await tap("Security Bot");
-  await tap("Python");
+  await tap("Object");
+  await tap("Add Security Bot");
+  await tap("Done");
+  await tap("Edit Code");
   await writeScript(
     page,
     'def on_start(self):\n    self.after(0.6, "freeze")\n\ndef on_message(self, message, value):\n    self.speed = 7\n    self.pause_patrol()\n    for i in range(6):\n        log(i)\n    show_message("Frozen")',
   );
-  await tap("Run");
+  await tap("Play level");
   await expect(page.locator(".gameMessage")).toHaveText("Frozen", { timeout: 9000 });
   await tap("Stop");
-  await tap("Log");
+  await tap("Replay");
   await expect(props).toHaveCount(0);
   await expect(page.locator(".replayTransport button")).toHaveCount(1);
   await expect(page.getByLabel("Find an event")).toHaveCount(0);
@@ -69,13 +71,13 @@ test("rewind a pickup, inspect the game and see the copy before it disappeared",
 }) => {
   const { button, props, event, time } = controls(page);
   await page.goto("/?starter=outpost");
-  await button("Play").click();
+  await button("Play level").click();
   await expect(page.locator(".hud")).toContainText("⚡ 0");
   await page.keyboard.down("ArrowRight");
   await expect(page.locator(".hud")).toContainText("⚡ 1");
   await page.keyboard.up("ArrowRight");
   await button("Stop").click();
-  await button("Log").click();
+  await button("Replay").click();
   const group = page.locator(".eventGroup").filter({ hasText: "changed cells → 1" });
   await expect(group).toContainText("Power Cell 1 disappeared");
   await expect(group).toContainText("Power Cell 1 ran its collision code with Vanguard 1");
@@ -93,11 +95,11 @@ test("rewind a pickup, inspect the game and see the copy before it disappeared",
   await expect(props).toContainText("cells1");
   await time.press("Home");
   await expect(props).toContainText("cells0");
-  await button("Canvas").click();
-  await button("Game").click();
+  await button("Close editor").click();
+  await button("Game properties").click();
   await page.getByLabel("Name", { exact: true }).fill("Changed project");
   await page.getByLabel("Name", { exact: true }).press("Enter");
-  await button("Log").click();
+  await button("Replay").click();
   await event("changed cells → 1").click();
   await expect(props.locator("h3")).toHaveText("Outpost Dash");
 });
@@ -107,7 +109,7 @@ test("one timeline can rewind across level changes without running the game agai
 }) => {
   const { button, time } = controls(page);
   await page.goto("/");
-  await button("Play from start").click();
+  await button("Play game").click();
   const canvas = page.locator(".view canvas");
   await expect(page.locator(".playerBar strong")).toHaveText("Title screen");
   const box = await canvas.boundingBox();
@@ -115,7 +117,7 @@ test("one timeline can rewind across level changes without running the game agai
   await canvas.click({ position: { x: box.width / 2, y: (box.height * 125) / 216 } });
   await expect(page.locator(".playerBar strong")).toHaveText("Sunny Meadow");
   await button("Stop").click();
-  await button("Log").click();
+  await button("Replay").click();
   await expect(page.locator(".replayTitle h2")).toHaveText("Sunny Meadow");
   await time.press("Home");
   await expect(page.locator(".replayTitle h2")).toHaveText("Title screen");
@@ -128,9 +130,9 @@ test("two pickups in the same tick each keep their own touch, Collect and score"
 }) => {
   const { button } = controls(page);
   await page.goto("/");
-  await button("Star").click();
   for (const n of [1, 2]) {
-    await button("Star " + n).click();
+    await button("Close properties").click();
+    await button("Inspect Star " + n + " in Sunny Meadow").click();
     for (const [axis, value] of [
       ["X", "48"],
       ["Y", "176"],
@@ -140,10 +142,10 @@ test("two pickups in the same tick each keep their own touch, Collect and score"
       await field.press("Enter");
     }
   }
-  await button("Play").click();
+  await button("Play level").click();
   await expect(page.locator(".hud")).toContainText("★ 2");
   await button("Stop").click();
-  await button("Log").click();
+  await button("Replay").click();
   for (const n of [1, 2]) {
     const group = page.locator(".eventGroup").filter({ hasText: "Cat 1 touched Star " + n });
     await expect(group.locator(".eventRow")).toContainText([

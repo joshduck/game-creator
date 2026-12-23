@@ -2,105 +2,25 @@ import {
   ArrowLeft,
   ChevronDown,
   CodeXml,
-  FolderOpen,
   Gamepad2,
   Layers3,
   Map as MapIcon,
   Palette,
-  Play,
   Plus,
-  Redo2,
-  ScrollText,
   SlidersHorizontal,
-  Undo2,
-  X,
 } from "lucide-react";
-import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from "react";
-import { bound, Canvas } from "../../src/editor/Canvas";
-import { copyName } from "../../src/editor/model";
-import { Pixel } from "../../src/editor/Pixel";
-import { RunLog } from "../../src/editor/RunLog";
+import { type CSSProperties, type ReactNode, useState } from "react";
 import { Modal } from "../../src/editor/ui";
-import { Code } from "../../src/python/Code";
+import { Inspector, LevelTree } from "../../src/workspace/inspector";
 import { demos } from "../panels/design";
-import { Context, type Project, useLab, useWorkspace, type Workspace } from "../panels/model";
+import { Context, type Project, useLab, useWorkspace } from "../panels/model";
 import { Dialogs, HeartButton } from "../panels/workshop";
 import { link, type Trial, trials } from "./design";
-import { Inspector, LevelTree } from "./inspector";
 import { type Menu, Toolbox } from "./tools";
 export const colors = (t: Trial) => ({ "--accent": t.color, "--tint": t.tint }) as CSSProperties;
 
-function MapBoard({
-  visible,
-  clear,
-  eraseObjects,
-  cursor,
-}: {
-  cursor?: ReactNode;
-  visible: boolean;
-  clear: () => void;
-  eraseObjects: boolean;
-}) {
-  const c = useLab();
-  const { game, level, cam, top, zoom, corner } = c;
-  const screen = c.def && ["Button", "Label"].includes(c.def.behavior);
-  return (
-    <div className="worldColumn">
-      <div className="worldView">
-        <fieldset className="board" aria-label="Map and objects">
-          <Canvas
-            key={level.id}
-            game={game}
-            level={level}
-            tool={c.rectangle ? "Select" : c.tool}
-            selected={visible ? (c.item?.id ?? "") : ""}
-            brush={c.brush}
-            grid={c.grid}
-            zoom={zoom}
-            cam={cam}
-            top={top}
-            setTop={(v) => c.raise(bound(v, level.height - 216))}
-            setCam={(v) => c.pan(bound(v, level.width - 384))}
-            setZoom={(v) => {
-              if (!c.rectangle && c.batch !== "row") c.scale(Math.max(100, bound(v, 400)));
-            }}
-            select={(id) => {
-              if (!id) clear();
-              else c.pick(id);
-            }}
-            place={c.place}
-            update={(edit) =>
-              c.change((l) => {
-                edit(l);
-                if (
-                  eraseObjects &&
-                  c.tool === "Erase" &&
-                  l.controller &&
-                  !l.items.some((i) => i.id === l.controller)
-                )
-                  delete l.controller;
-              })
-            }
-            pickTile={c.panel === "Map" && !eraseObjects ? c.pickTile : undefined}
-          />
-          {cursor}
-          {corner && (
-            <div className="startPoint">
-              <b
-                style={{
-                  left: ((corner.x - (screen ? 0 : cam) + (c.rectangle ? 8 : 0)) / 384) * 100 + "%",
-                  top: ((corner.y - (screen ? 0 : top) + (c.rectangle ? 8 : 0)) / 216) * 100 + "%",
-                }}
-              >
-                1
-              </b>
-            </div>
-          )}
-        </fieldset>
-      </div>
-    </div>
-  );
-}
+import { Editors, GameActions, MapBoard } from "../../src/workspace/stage";
+
 function Header({
   home,
   trial,
@@ -151,48 +71,7 @@ function Header({
         </>
       )}
       <HeartButton key={trial.id} id={"map-" + trial.id} />
-      <div className="spacer" />
-      <button type="button" className="plain" aria-label="Files" onClick={() => c.open("files")}>
-        <FolderOpen />
-        <span>Files</span>
-      </button>
-      <button
-        type="button"
-        className="plain"
-        aria-label="Undo"
-        title="Undo"
-        disabled={!p.history?.past.length || c.mode === "Pixels"}
-        onClick={p.undo}
-      >
-        <Undo2 />
-      </button>
-      <button
-        type="button"
-        className="plain"
-        aria-label="Redo"
-        title="Redo"
-        disabled={!p.history?.future.length || c.mode === "Pixels"}
-        onClick={p.redo}
-      >
-        <Redo2 />
-      </button>
-      <button
-        type="button"
-        className="plain"
-        aria-label="Replay"
-        title="Replay the last run"
-        disabled={!c.report}
-        onClick={() => c.view("Log")}
-      >
-        <ScrollText />
-      </button>
-      <button type="button" className="plain" onClick={() => c.playtest(c.game.levels[0]!.id)}>
-        Play game
-      </button>
-      <button type="button" className="playNow" onClick={() => c.playtest(c.level.id)}>
-        <Play fill="currentColor" />
-        Play level
-      </button>
+      <GameActions />
     </header>
   );
 }
@@ -302,115 +181,9 @@ function LevelTabs() {
     </div>
   );
 }
-function Editors({ close, tabs }: { close: () => void; tabs: boolean }) {
-  const c = useLab(),
-    { mode, art } = c;
-  const isPixel = mode === "Pixels";
-  const heading =
-    mode === "Python"
-      ? "Python · " + c.owner.name
-      : mode === "Log"
-        ? "Replay"
-        : art
-          ? "Pixels · " + art.name
-          : "";
-  return (
-    <section
-      className="overMap viewArea"
-      hidden={mode === "Canvas"}
-      data-editor={mode}
-      aria-label={heading}
-    >
-      <div className="overlayTitle">
-        {tabs && (
-          <div className="modeSwitch">
-            <button type="button" className="plain" onClick={close}>
-              <MapIcon />
-              Map
-            </button>
-            <button
-              type="button"
-              aria-pressed={mode === "Python"}
-              className="plain"
-              disabled={!c.def && c.panel !== "Game" && c.panel !== "Levels"}
-              onClick={() => c.view("Python")}
-            >
-              <CodeXml />
-              Python
-            </button>
-            <button
-              type="button"
-              aria-pressed={isPixel}
-              className="plain"
-              disabled={!art && (!c.def || ["Label", "Button"].includes(c.def.behavior))}
-              onClick={() => {
-                if (art) c.draw(art);
-                else if (c.def) c.draw(c.def);
-              }}
-            >
-              <Palette />
-              Pixels
-            </button>
-          </div>
-        )}
-        <strong>{heading}</strong>
-        {isPixel && (
-          <>
-            <small>
-              {c.dirty ? "Draft kept until you save or discard" : "Save to apply your changes"}
-            </small>
-            <button
-              type="button"
-              className="plain"
-              onClick={() => {
-                if (c.dirty && !confirm("Discard this drawing?")) return;
-                c.drawing(undefined);
-                c.mark(false);
-                close();
-              }}
-            >
-              Discard
-            </button>
-          </>
-        )}
-        {!tabs && (
-          <button
-            type="button"
-            className="soft square"
-            aria-label="Close editor"
-            title="Back to map"
-            onClick={close}
-          >
-            <X />
-          </button>
-        )}
-      </div>
-      {mode === "Python" && (
-        <div className="mode">
-          <Code
-            edit={c.edit}
-            target={c.owner.id}
-            line={c.line}
-            level={c.level}
-            game={c.game}
-            active={!c.playing}
-            instance={c.item && c.def ? copyName(c.item, c.def) : undefined}
-            navigate={c.navigate}
-          />
-        </div>
-      )}
-      {art && (
-        <div className="mode pixelMode" hidden={!isPixel}>
-          <Pixel key={art.id} object={art} save={c.saveArt} active={isPixel} mark={c.mark} />
-        </div>
-      )}
-      {mode === "Log" && <RunLog run={c.report} game={c.game} code={c.code} />}
-    </section>
-  );
-}
-function selection(c: Workspace) {
-  return [c.level.id, c.panel, c.item?.id, c.def?.id, c.reveal].join("/");
-}
+
+import { useInteraction } from "../../src/workspace/interaction";
+
 type Preferences = Pick<Trial, "index" | "shelf" | "levelTabs" | "exitTabs">;
 function initial(trial: Trial): Preferences {
   const q = new URL(location.href).searchParams;
@@ -516,140 +289,8 @@ export function Studio({
   }
   // Start every comparison from the same event-first configuration.
   const c = useWorkspace(demos[4]!, project, gameFirst ? "Game" : undefined);
-  const id = selection(c);
-  const [closed, hide] = useState<string | undefined>(
-    gameFirst || trial.index === 0 ? undefined : id,
-  );
-  const [menu, choose] = useState<Menu | undefined>(
-    mini && trial.shelf ? (trial.index === 1 ? "Draw map" : "Place object") : undefined,
-  );
-  const root = useRef<HTMLDivElement>(null);
-  const tileOpen =
-    panel &&
-    c.panel === "Map" &&
-    (c.tool === c.tile || (c.art && "tile" in c.art && c.art.id === c.tile && c.mode === "Pixels"));
-  const visible =
-    !!tileOpen || (closed !== id && !!(c.def || c.panel === "Levels" || c.panel === "Game"));
-  const tree = trial.index === 0 || (trial.index === 1 && !visible);
-  const overlay = c.mode !== "Canvas";
-  function clear() {
-    hide(id);
-    c.stop();
-    choose(undefined);
-  }
-  function show() {
-    hide(undefined);
-    choose(undefined);
-  }
-  function close() {
-    if (panel && c.mode === "Pixels" && c.panel === "Map" && c.art?.id === c.tile)
-      c.pickTile(c.tile);
-    if (c.mode === "Pixels" && !c.dirty) c.drawing(undefined);
-    c.view("Canvas");
-    choose(undefined);
-  }
-  const workspace: Workspace = {
-    ...c,
-    pick(itemId) {
-      if (controls) show();
-      c.pick(itemId);
-    },
-    open(name) {
-      if (name === "levels") {
-        choose("Levels");
-        return;
-      }
-      choose(undefined);
-      c.open(name);
-    },
-    newLevel() {
-      show();
-      c.newLevel();
-    },
-    go(level, outline) {
-      show();
-      c.go(level, outline);
-    },
-    section(panel) {
-      show();
-      c.section(panel);
-    },
-    chooseType(type, retain) {
-      show();
-      c.chooseType(type, retain);
-    },
-    chooseInstance(i, l, center) {
-      show();
-      c.chooseInstance(i, l, center);
-    },
-    draw(d, kind) {
-      choose(undefined);
-      c.draw(d, kind);
-    },
-    playtest(start) {
-      choose(undefined);
-      c.playtest(start);
-    },
-    view(v) {
-      choose(undefined);
-      c.view(v);
-    },
-  };
-  useEffect(() => {
-    if (mini) return;
-    const viewport = window.visualViewport;
-    function resize() {
-      if (root.current)
-        root.current.style.height =
-          viewport && viewport.scale === 1 && c.mode === "Python" ? viewport.height + "px" : "";
-    }
-    function key(e: KeyboardEvent) {
-      if (c.playing || c.modal || document.querySelector("dialog[open]") || e.defaultPrevented)
-        return;
-      const k = e.key.toLowerCase(),
-        mod = e.ctrlKey || e.metaKey;
-      if (k === "escape" && overlay) {
-        close();
-        e.preventDefault();
-        return;
-      }
-      if (
-        overlay ||
-        (e.target instanceof HTMLElement &&
-          e.target.closest("input,textarea,select,[contenteditable=true]"))
-      )
-        return;
-      if (mod && k === "z") e.shiftKey ? project.redo() : project.undo();
-      else if (mod && k === "y") project.redo();
-      else if (mod && k === "c" && visible && c.item) c.copy(c.item);
-      else if (mod && k === "v" && c.clipboard) c.paste(c.clipboard);
-      else if (mod && k === "d" && visible && c.item) c.paste(c.item, true);
-      else if (mod || e.altKey) return;
-      else if (k === "escape" && menu) choose(undefined);
-      else if (k === "escape" && !c.batch && c.tool === "Select") clear();
-      else if (k === "v" || k === "escape") {
-        c.stop();
-        choose(undefined);
-      } else if (k === "h") {
-        c.setTool("Hand");
-        choose(gameFirst ? undefined : "Pan");
-      } else if (k === "g") c.snap(!c.grid);
-      else if (k === "e") {
-        c.setTool("Erase");
-        choose(undefined);
-      } else if ((k === "delete" || k === "backspace") && visible) c.remove();
-      else if (k === "p") workspace.playtest(c.level.id);
-      else return;
-      e.preventDefault();
-    }
-    resize();
-    viewport?.addEventListener("resize", resize);
-    window.addEventListener("keydown", key);
-    return () => {
-      viewport?.removeEventListener("resize", resize);
-      window.removeEventListener("keydown", key);
-    };
-  });
+  const { workspace, root, overlay, menu, choose, visible, tree, clear, show, close } =
+    useInteraction(c, { mini, gameFirst, controls: !!controls, panel: !!panel, trial });
   return (
     <Context.Provider value={workspace}>
       <div

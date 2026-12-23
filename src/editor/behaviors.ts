@@ -1,4 +1,4 @@
-import type { Behavior, Definition, Effect, Props } from "./model";
+import type { Behavior, Definition, Effect, Game, Props } from "./model";
 
 export const info: Record<Behavior | Effect, string> = {
   Player: "Run and jump with the controls",
@@ -77,7 +77,37 @@ export function partsOf(d: Definition): (Role | Effect)[] {
   return role === "Still" ? [...effectsOf(d)] : [role, ...effectsOf(d)];
 }
 
-// Keep numeric behaviour settings together, while retaining ordinary copy overrides.
+// A behaviour owns its settings while it is attached. An unrelated type
+// can still use those names for custom properties.
+export function behaviorKeys(d: Definition) {
+  const keys = partsOf(d).flatMap((part) => {
+    if (part === "Collect" && d.props.healing !== undefined) return ["healing"];
+    return Object.keys(behaviorDefaults[part] ?? {});
+  });
+  if (d.behavior === "Player" || d.behavior === "Explorer") keys.push("persistent");
+  return keys;
+}
+
+// Older projects may have saved individual speeds, targets, etc. Respect them
+// on open. A deliberate type edit replaces just that setting everywhere, in
+// the same undo step as the edit. Custom values and runtime Python stay local.
+export function updateDefinition(game: Game, id: string, patch: Partial<Definition>) {
+  const d = game.objects[id];
+  if (!d) return;
+  if (patch.props) {
+    const props = patch.props;
+    const changed = behaviorKeys(d).filter((name) => props[name] !== d.props[name]);
+    if (changed.length) {
+      for (const level of game.levels)
+        for (const item of level.items) {
+          if (item.object === id) for (const key of changed) delete item.props[key];
+        }
+    }
+  }
+  Object.assign(d, patch);
+}
+
+// Numeric settings appear on their trigger card.
 export function settingsOf(d: Definition, part: Role | Effect) {
   const keys =
     part === "Collect" && d.props.healing !== undefined

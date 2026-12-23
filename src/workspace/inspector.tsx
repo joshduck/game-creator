@@ -16,9 +16,10 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
+import { type ReactNode, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   acceptsTouch,
+  behaviorKeys,
   effectsOf,
   info,
   partsOf,
@@ -27,16 +28,26 @@ import {
   roles,
   settingsOf,
   togglePart,
-} from "../../src/editor/behaviors";
-import { Section } from "../../src/editor/Inspector";
-import { copyName, type Definition, type Effect, effects, type Item } from "../../src/editor/model";
-import { OrientationTools } from "../../src/editor/Orientation";
-import { Field, Properties } from "../../src/editor/ui";
-import { player, useLab } from "../panels/model";
-import { Defaults, Icon, short } from "../panels/objects";
+} from "../editor/behaviors";
+import { CodeSection, Section } from "../editor/Inspector";
+import {
+  type Art,
+  artNames,
+  cell,
+  copyName,
+  type Definition,
+  type Effect,
+  effects,
+  type Item,
+} from "../editor/model";
+import { OrientationTools } from "../editor/Orientation";
+import { Field, Properties } from "../editor/ui";
+import { inspect } from "../python/inspect";
+import { Defaults, Icon, short } from "./fields";
+import { player, useStudio } from "./model";
 
 function Events({ d }: { d: Definition }) {
-  const c = useLab(),
+  const c = useStudio(),
     role = roleOf(d),
     active = effectsOf(d);
   function choose(part: Role | Effect) {
@@ -135,9 +146,18 @@ function Events({ d }: { d: Definition }) {
   );
 }
 function TypeFields({ d, simple }: { d: Definition; simple: boolean }) {
-  const c = useLab();
+  const c = useStudio();
+  const overrides = behaviorKeys(d).filter((key) =>
+    c.groups.some((group) => group.items.some((i) => Object.hasOwn(i.props, key))),
+  );
   return (
     <>
+      {simple && overrides.length > 0 && (
+        <p className="instanceNote">
+          Some instances have older values for {overrides.join(", ")}. Changing one of these
+          settings updates it for every {d.name}.
+        </p>
+      )}
       {!simple && (
         <div className="sharedNote">
           <Boxes />
@@ -164,49 +184,62 @@ function TypeFields({ d, simple }: { d: Definition; simple: boolean }) {
         />
       </Section>
       <Section title="Direction" icon={Move} tone="blue">
+        {["Player", "Explorer"].includes(d.behavior) && !d.pixels && (
+          <label className="field">
+            Player look
+            <select value={d.art} onChange={(e) => c.redefine({ art: e.target.value as Art })}>
+              {artNames.map((a) => (
+                <option key={a}>{a}</option>
+              ))}
+            </select>
+          </label>
+        )}
         <OrientationTools def={d} change={(orientation) => c.redefine({ orientation })} />
       </Section>
     </>
   );
 }
 function InstanceFields({ d, i, simple }: { d: Definition; i: Item; simple: boolean }) {
-  const c = useLab();
+  const c = useStudio();
+  const shared = behaviorKeys(d);
   return (
     <>
       <div className="instanceNote">
         <b>Only {copyName(i, d)}</b>
-        <p>Change this instance here. Its behaviour belongs to the {d.name} type.</p>
-        {(["movement", "contact"] as const).map((k) => {
-          const moving = k === "movement",
-            Glyph = moving ? Route : Hand;
-          if (!moving && !acceptsTouch(roleOf(d))) return null;
-          return (
-            <button
-              type="button"
-              key={k}
-              className="sharedLink"
-              aria-label={moving ? "Edit shared movement" : "Edit shared touch"}
-              onClick={() => {
-                c.chooseType(d.id, true);
-                c.expand(k);
-              }}
-            >
-              <Glyph />
-              <span>
-                <small>{moving ? "When the game runs" : "When the player touches me"}</small>
-                {moving ? roleOf(d) : effectsOf(d).join(" + ") || "Choose an effect"}
-              </span>
-              <ChevronRight />
-            </button>
-          );
-        })}
+        <p>Choose Edit type to change how every {d.name} behaves.</p>
+        {!simple &&
+          (["movement", "contact"] as const).map((k) => {
+            const moving = k === "movement",
+              Glyph = moving ? Route : Hand;
+            if (!moving && !acceptsTouch(roleOf(d))) return null;
+            return (
+              <button
+                type="button"
+                key={k}
+                className="sharedLink"
+                aria-label={moving ? "Edit shared movement" : "Edit shared touch"}
+                onClick={() => {
+                  c.chooseType(d.id, true);
+                  c.expand(k);
+                }}
+              >
+                <Glyph />
+                <span>
+                  <small>{moving ? "When the game runs" : "When the player touches me"}</small>
+                  {moving ? roleOf(d) : effectsOf(d).join(" + ") || "Choose an effect"}
+                </span>
+                <ChevronRight />
+              </button>
+            );
+          })}
       </div>
-      {Object.keys(d.props).length > 0 && (
+      {Object.keys(d.props).some((key) => !shared.includes(key)) && (
         <Section title="Instance values" icon={Braces} tone="teal">
           <Properties
             levels={c.game.levels}
             defaults={d.props}
             values={i.props}
+            omit={shared}
             labels={short}
             change={(props) => c.patch({ props })}
           />
@@ -240,6 +273,20 @@ function InstanceFields({ d, i, simple }: { d: Definition; i: Item; simple: bool
             })
           }
         />
+        {d.behavior === "Player" && !i.screen && !Object.keys(c.level.ground).length && (
+          <button
+            type="button"
+            className="soft wide"
+            onClick={() =>
+              c.change((l) => {
+                for (let x = c.cam; x < c.cam + 384; x += 16)
+                  for (let y = 176; y < 216; y += 16) l.ground[cell(x, y + c.top)] = "Grass";
+              })
+            }
+          >
+            Add grass floor
+          </button>
+        )}
         <OrientationTools def={d} item={i} change={(orientation) => c.patch({ orientation })} />
         {!i.screen &&
           ["Player", "Explorer"].includes(d.behavior) &&
@@ -285,7 +332,7 @@ function InstanceFields({ d, i, simple }: { d: Definition; i: Item; simple: bool
   );
 }
 function ProjectFields() {
-  const c = useLab(),
+  const c = useStudio(),
     isGame = c.panel === "Game",
     owner = isGame ? c.game : c.level;
   return (
@@ -355,9 +402,11 @@ export function Inspector({
   simple?: boolean;
   children?: ReactNode;
 }) {
-  const c = useLab(),
+  const c = useStudio(),
     { def: d, item: i } = c,
     game = c.panel === "Game";
+  const source = simple && !i ? c.owner.code : "";
+  const scan = useMemo(() => (source ? inspect(source) : null), [source]);
   return (
     <section className="propertiesPanel itemProperties" aria-label="Selected item properties">
       <div className="scopeHead" data-scope={i ? "instance" : "type"}>
@@ -394,6 +443,7 @@ export function Inspector({
         ) : (
           <ProjectFields />
         )}
+        {scan && <CodeSection scan={scan} open={(line) => c.code(c.owner.id, line)} />}
         {children}
       </div>
     </section>
@@ -401,7 +451,7 @@ export function Inspector({
 }
 
 export function LevelTree({ compact, all }: { compact: boolean; all: boolean }) {
-  const c = useLab();
+  const c = useStudio();
   const [state, set] = useState({
     revision: c.reveal,
     folded: [] as string[],

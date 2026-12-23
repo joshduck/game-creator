@@ -5,7 +5,7 @@ test("inspect all scripts, infer the touching player and insert a real method ca
   page,
 }) => {
   const b = (name: string) => page.getByRole("button", { name, exact: true });
-  await page.goto("/");
+  await page.goto("/?classic=1");
   await b("Bunny").click();
   await b("Python").click();
   await expect(page.locator(".cm-content")).toContainText("game.stars += 5");
@@ -27,7 +27,7 @@ test("inspect all scripts, infer the touching player and insert a real method ca
 });
 test("adding a collision event leaves configured reactions enabled", async ({ page }) => {
   const b = (name: string) => page.getByRole("button", { name, exact: true });
-  await page.goto("/");
+  await page.goto("/?classic=1");
   await b("Slime").click();
   await b("Python").click();
   await addEvent(page, "collision");

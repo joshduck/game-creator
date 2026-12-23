@@ -6,7 +6,7 @@ test("the panel explains shared behaviour, collision code and single-copy change
 }) => {
   const b = (name: string) => page.getByRole("button", { name, exact: true });
   const tap = (name: string) => (isMobile ? b(name).tap() : b(name).click());
-  await page.goto("/?starter=outpost");
+  await page.goto("/?classic=1&starter=outpost");
   await expect(b("Play from start")).toHaveCount(0);
   await tap("Security Bot");
   const add = page.getByLabel("Add behavior");
@@ -50,7 +50,7 @@ test("the panel explains shared behaviour, collision code and single-copy change
 test("level and whole game play are both labelled on portrait and landscape tablets", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/?classic=1");
   await page.getByRole("button", { name: "Cat", exact: true }).click();
   for (const [width, height] of [
     [1024, 768],

@@ -3,6 +3,9 @@ import { fileURLToPath } from "node:url";
 import { build } from "vite";
 
 // Build an independent site after the editor's offline manifest and the first lab.
+const maps = process.argv.includes("--map");
+const dir = maps ? "map" : "panels";
+const out = maps ? "dist/ux3" : "dist/ux2";
 const [result] = await build({
   configFile: false,
   publicDir: false,
@@ -17,7 +20,7 @@ const [result] = await build({
       enforce: "pre",
       resolveId(id, importer) {
         if (id === "idb" && importer?.endsWith("/src/editor/storage.ts"))
-          return fileURLToPath(new URL("./database.ts", import.meta.url));
+          return fileURLToPath(new URL("../" + dir + "/database.ts", import.meta.url));
         if (id === "./audio" && importer?.endsWith("/src/runtime/Player.tsx"))
           return fileURLToPath(new URL("../ux/audio.ts", import.meta.url));
       },
@@ -26,7 +29,7 @@ const [result] = await build({
   build: {
     write: false,
     license: { fileName: "licenses.md" },
-    lib: { entry: "experiments/panels/main.tsx", name: "PanelLab", formats: ["iife"] },
+    lib: { entry: "experiments/" + dir + "/main.tsx", name: "PanelLab", formats: ["iife"] },
   },
 });
 const code = result.output.find((f) => f.type === "chunk").code;
@@ -39,9 +42,9 @@ const notices = await Promise.all(
 );
 const html = `<!doctype html><html lang="en"><head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Studio Lab · The inspector</title><link rel="icon" href="data:,">
+<title>Studio Lab · ${maps ? "Map tools" : "The inspector"}</title><link rel="icon" href="data:,">
 <style>${css}</style></head><body><div id="root"></div>
 <script>${code.replace(/<\/script/gi, "<\\/script")}</script>
 <template id="notices">${[...notices, license].join("\n").replaceAll("&", "&amp;").replaceAll("<", "&lt;")}</template></body></html>`;
-await mkdir("dist/ux2", { recursive: true });
-await writeFile("dist/ux2/index.html", html);
+await mkdir(out, { recursive: true });
+await writeFile(out + "/index.html", html);

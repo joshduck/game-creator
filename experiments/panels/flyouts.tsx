@@ -131,7 +131,7 @@ function AddObject() {
     </>
   );
 }
-function ManageLevels() {
+export function ManageLevels() {
   const c = useLab();
   function move(index: number, offset: number) {
     c.edit((g) => {

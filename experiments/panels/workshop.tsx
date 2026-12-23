@@ -90,7 +90,7 @@ function Rate() {
     </Modal>
   );
 }
-function Dialogs() {
+export function Dialogs() {
   const c = useLab(),
     { modal, open, demo } = c,
     close = () => {

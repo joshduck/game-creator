@@ -13,5 +13,5 @@
     "isolatedModules": true,
     "noEmit": true
   },
-  "include": ["src", "experiments/ux", "tests", "playwright.config.ts"]
+  "include": ["src", "experiments/ux", "experiments/panels", "tests", "playwright.config.ts"]
 }

@@ -7,7 +7,8 @@
   },
   "scripts": {
     "dev": "npm run engine && npm run pack && vite",
-    "build": "npm run engine && tsc --noEmit && npm run pack && vite build && node scripts/offline.mjs && npm run lab && npm run panels && npm run map-lab",
+    "build": "npm run engine && tsc --noEmit && npm run pack && vite build && node scripts/offline.mjs && npm run lab && npm run panels && npm run map-lab && npm run add-lab",
+    "add-lab": "node experiments/panels/build.mjs --add",
     "map-lab": "node experiments/panels/build.mjs --map",
     "panels": "node experiments/panels/build.mjs",
     "lab": "node experiments/ux/build.mjs",

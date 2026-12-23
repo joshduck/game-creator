@@ -19,7 +19,7 @@ export const patterns = [
     color: "#ae4a19",
     tint: "#ffeadd",
   },
-] as const;
+];
 export const trials = patterns.flatMap((pattern, index) =>
   ["A", "B"].map((letter) => ({
     ...pattern,

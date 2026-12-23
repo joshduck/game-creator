@@ -18,6 +18,7 @@
     "experiments/ux",
     "experiments/panels",
     "experiments/map",
+    "experiments/add",
     "tests",
     "playwright.config.ts"
   ]

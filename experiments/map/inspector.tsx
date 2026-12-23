@@ -1,0 +1,510 @@
+import {
+  ArrowRight,
+  Box,
+  Boxes,
+  Braces,
+  Check,
+  ChevronDown,
+  ChevronRight,
+  Copy,
+  CopyPlus,
+  Gamepad2,
+  Hand,
+  Layers3,
+  Move,
+  Route,
+  Trash2,
+  X,
+} from "lucide-react";
+import { useLayoutEffect, useRef, useState } from "react";
+import {
+  acceptsTouch,
+  effectsOf,
+  info,
+  partsOf,
+  type Role,
+  roleOf,
+  roles,
+  settingsOf,
+  togglePart,
+} from "../../src/editor/behaviors";
+import { Section } from "../../src/editor/Inspector";
+import { copyName, type Definition, type Effect, effects, type Item } from "../../src/editor/model";
+import { OrientationTools } from "../../src/editor/Orientation";
+import { Field, Properties } from "../../src/editor/ui";
+import { player, useLab } from "../panels/model";
+import { Defaults, Icon, short } from "../panels/objects";
+
+function Events({ d }: { d: Definition }) {
+  const c = useLab(),
+    role = roleOf(d),
+    active = effectsOf(d);
+  function choose(part: Role | Effect) {
+    if (part === role) return;
+    const movement = roles.some((r) => r === part);
+    if (
+      movement &&
+      !acceptsTouch(part as Role) &&
+      active.length &&
+      !confirm("Switching to " + part + " removes " + active.join(" and ") + ". Continue?")
+    )
+      return;
+    c.edit((g) => {
+      const obj = g.objects[d.id]!;
+      togglePart(obj, part, !active.some((a) => a === part));
+      delete obj.contact;
+      delete obj.reward;
+    });
+    if (movement) c.expand(null);
+  }
+  const cards = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (c.trigger)
+      cards.current
+        ?.querySelector<HTMLElement>('[aria-expanded="true"]')
+        ?.scrollIntoView({ block: "nearest" });
+  }, [c.trigger]);
+  return (
+    <div className="triggers" ref={cards}>
+      {(["movement", "contact"] as const).map((kind) => {
+        const moving = kind === "movement",
+          open = c.trigger === kind;
+        if (!moving && !acceptsTouch(role)) return null;
+        const title = moving ? "When the game runs" : "When the player touches me",
+          Glyph = moving ? Route : Hand;
+        return (
+          <div key={kind} className={"trigger " + kind}>
+            <button
+              type="button"
+              aria-label={title}
+              aria-expanded={open}
+              onClick={() => c.expand(open ? null : kind)}
+            >
+              <Glyph />
+              <span>
+                <small>{title}</small>
+                <strong>
+                  <ArrowRight />
+                  {moving
+                    ? role === "Still"
+                      ? "Stay still"
+                      : role
+                    : active.join(" + ") || "Choose an effect"}
+                </strong>
+              </span>
+              {open ? <ChevronDown /> : <ChevronRight />}
+            </button>
+            {open && (
+              <div className="choiceBody">
+                <p>
+                  {moving
+                    ? "Choose one movement or role."
+                    : "Choose one or more. Tap again to remove."}
+                </p>
+                <div className="options">
+                  {(moving ? roles : effects).map((p) => {
+                    const on = p === role || active.some((a) => a === p);
+                    return (
+                      <button
+                        type="button"
+                        aria-pressed={on}
+                        aria-label={p}
+                        key={p}
+                        onClick={() => choose(p)}
+                      >
+                        <span>
+                          <b>{p}</b>
+                          <small>{info[p]}</small>
+                        </span>
+                        {on && <Check />}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+            {(moving ? [role] : active).map((p) => (
+              <Defaults part={p} key={p} />
+            ))}
+          </div>
+        );
+      })}
+      {!player(c.game, c.level) && <p>Place a Player or Explorer to trigger player events.</p>}
+      {d.contact && <p>Changing behaviours will replace the old touch rule.</p>}
+    </div>
+  );
+}
+function TypeFields({ d }: { d: Definition }) {
+  const c = useLab();
+  return (
+    <>
+      <div className="sharedNote">
+        <Boxes />
+        <span>
+          Shared by {c.total} {c.total === 1 ? "instance" : "instances"} across {c.groups.length}{" "}
+          {c.groups.length === 1 ? "level" : "levels"}
+        </span>
+      </div>
+      <Events d={d} />
+      <Section title="Type properties" icon={Braces}>
+        <Field
+          label="Type name"
+          value={d.name}
+          change={(v) => c.redefine({ name: String(v).trim() || d.name })}
+        />
+        <Properties
+          scope={d}
+          levels={c.game.levels}
+          defaults={d.props}
+          edit={c.edit}
+          omit={partsOf(d).flatMap((p) => settingsOf(d, p))}
+          change={(props) => c.redefine({ props })}
+        />
+      </Section>
+      <Section title="Direction" icon={Move} tone="blue">
+        <OrientationTools def={d} change={(orientation) => c.redefine({ orientation })} />
+      </Section>
+    </>
+  );
+}
+function InstanceFields({ d, i }: { d: Definition; i: Item }) {
+  const c = useLab();
+  return (
+    <>
+      <div className="instanceNote">
+        <b>Only {copyName(i, d)}</b>
+        <p>Change this instance here. Its behaviour belongs to the {d.name} type.</p>
+        {(["movement", "contact"] as const).map((k) => {
+          const moving = k === "movement",
+            Glyph = moving ? Route : Hand;
+          if (!moving && !acceptsTouch(roleOf(d))) return null;
+          return (
+            <button
+              type="button"
+              key={k}
+              className="sharedLink"
+              aria-label={moving ? "Edit shared movement" : "Edit shared touch"}
+              onClick={() => {
+                c.chooseType(d.id, true);
+                c.expand(k);
+              }}
+            >
+              <Glyph />
+              <span>
+                <small>{moving ? "When the game runs" : "When the player touches me"}</small>
+                {moving ? roleOf(d) : effectsOf(d).join(" + ") || "Choose an effect"}
+              </span>
+              <ChevronRight />
+            </button>
+          );
+        })}
+      </div>
+      {Object.keys(d.props).length > 0 && (
+        <Section title="Instance values" icon={Braces} tone="teal">
+          <Properties
+            levels={c.game.levels}
+            defaults={d.props}
+            values={i.props}
+            labels={short}
+            change={(props) => c.patch({ props })}
+          />
+        </Section>
+      )}
+      <Section title="Position" icon={Move} tone="blue">
+        <div className="fieldPair">
+          <Field
+            label="X"
+            value={i.x}
+            change={(x) =>
+              c.patch({ x: Math.max(0, Math.min(Number(x), i.screen ? 384 : c.level.width)) })
+            }
+          />
+          <Field
+            label="Y"
+            value={i.y}
+            change={(y) =>
+              c.patch({ y: Math.max(0, Math.min(Number(y), i.screen ? 216 : c.level.height)) })
+            }
+          />
+        </div>
+        <Field
+          label="Screen layer"
+          value={i.screen}
+          change={(v) =>
+            c.patch({
+              screen: Boolean(v),
+              x: Math.max(0, Math.min(i.x + (v ? -c.cam : c.cam), v ? 384 : c.level.width)),
+              y: Math.max(0, Math.min(i.y + (v ? -c.top : c.top), v ? 216 : c.level.height)),
+            })
+          }
+        />
+        <OrientationTools def={d} item={i} change={(orientation) => c.patch({ orientation })} />
+        {!i.screen &&
+          ["Player", "Explorer"].includes(d.behavior) &&
+          i !== player(c.game, c.level) && (
+            <button
+              type="button"
+              className="soft wide"
+              onClick={() =>
+                c.change((l) => {
+                  l.controller = i.id;
+                })
+              }
+            >
+              Control this instance
+            </button>
+          )}
+      </Section>
+      <Section title="Make unique" icon={Box}>
+        <p>Create a separate type for this instance.</p>
+        <button type="button" className="soft wide" onClick={c.unique}>
+          Make unique
+        </button>
+      </Section>
+      <div className="fixedActions">
+        <button type="button" onClick={() => c.paste(i, true)}>
+          <CopyPlus />
+          Duplicate
+        </button>
+        <button type="button" className="soft" onClick={() => c.copy(i)}>
+          <Copy />
+          {c.clipboard?.id === i.id ? "Copied" : "Copy"}
+        </button>
+        <button type="button" className="soft danger" onClick={c.remove}>
+          <Trash2 />
+          Delete
+        </button>
+      </div>
+    </>
+  );
+}
+function ProjectFields() {
+  const c = useLab(),
+    isGame = c.panel === "Game",
+    owner = isGame ? c.game : c.level;
+  return (
+    <>
+      <Section title={isGame ? "Game properties" : "Level properties"} icon={Braces}>
+        <Field
+          label="Name"
+          value={owner.name}
+          change={(v) => {
+            const name = String(v).trim() || owner.name;
+            if (isGame)
+              c.edit((g) => {
+                g.name = name;
+              });
+            else
+              c.change((l) => {
+                l.name = name;
+              });
+          }}
+        />
+        <Properties
+          scope={owner}
+          levels={c.game.levels}
+          defaults={owner.props}
+          edit={c.edit}
+          change={(props) => {
+            if (isGame)
+              c.edit((g) => {
+                g.props = props;
+              });
+            else
+              c.change((l) => {
+                l.props = props;
+              });
+          }}
+        />
+      </Section>
+      {isGame && (
+        <Section title="Touch controls" icon={Gamepad2} tone="teal">
+          {(["moveRight", "large"] as const).map((k) => (
+            <Field
+              key={k}
+              label={k === "moveRight" ? "Move buttons on the right" : "Bigger buttons"}
+              value={!!c.game.controls?.[k]}
+              change={(v) =>
+                c.edit((g) => {
+                  g.controls = { ...g.controls, [k]: Boolean(v) };
+                })
+              }
+            />
+          ))}
+        </Section>
+      )}
+    </>
+  );
+}
+export function Inspector({ close }: { close: () => void }) {
+  const c = useLab(),
+    { def: d, item: i } = c,
+    game = c.panel === "Game";
+  return (
+    <section className="propertiesPanel itemProperties" aria-label="Selected item properties">
+      <div className="scopeHead" data-scope={i ? "instance" : "type"}>
+        <div className="lineRow">
+          {d ? <Icon def={d} i={i} /> : game ? <Gamepad2 /> : <Layers3 />}
+          <span>
+            <small>{i ? "Instance" : d ? "Object type" : game ? "Game" : "Level"}</small>
+            <strong>{d ? (i ? copyName(i, d) : d.name) : c.owner.name}</strong>
+          </span>
+          {i && d && (
+            <button type="button" className="switchScope" onClick={() => c.chooseType(d.id, true)}>
+              Edit type
+            </button>
+          )}
+          <button
+            type="button"
+            className="plain square"
+            aria-label="Close properties"
+            onClick={close}
+          >
+            <X />
+          </button>
+        </div>
+      </div>
+      <div className="objectScroll" key={i?.id ?? c.owner.id}>
+        {d ? i ? <InstanceFields d={d} i={i} /> : <TypeFields d={d} /> : <ProjectFields />}
+      </div>
+    </section>
+  );
+}
+
+export function LevelTree({ compact, all }: { compact: boolean; all: boolean }) {
+  const c = useLab();
+  const [state, set] = useState({
+    revision: c.reveal,
+    folded: [] as string[],
+    other: "",
+    shut: false,
+  });
+  const current =
+    state.revision === c.reveal
+      ? state
+      : { revision: c.reveal, folded: [], other: "", shut: false };
+  const { folded, other, shut } = current;
+  const fold = (keys: string[]) => set({ ...current, folded: keys });
+  const levels = all ? c.game.levels : [c.level];
+  const box = useRef<HTMLDivElement>(null);
+  const selected = c.item?.id ?? c.def?.id;
+  useLayoutEffect(() => {
+    const area = box.current;
+    if (!area || !selected || !compact) return;
+    const target = area.querySelector<HTMLElement>('[aria-current="true"]');
+    if (!target) return;
+    const rect = area.getBoundingClientRect(),
+      item = target.getBoundingClientRect();
+    if (item.top < rect.top + 44 || item.bottom > rect.bottom)
+      area.scrollTop += item.top - rect.top - 48;
+  }, [compact, selected]);
+  return (
+    <section className="outlineTree" aria-label="Level tree">
+      <button type="button" className="treeTitle plain" onClick={() => c.section("Game")}>
+        <Gamepad2 />
+        <b>{c.game.name}</b>
+        <small>Game</small>
+        <ChevronRight />
+      </button>
+      <div className="treeScroll" ref={box}>
+        {levels.map((l) => {
+          const active = l === c.level,
+            open = active ? !shut : other === l.id;
+          const types = c.types
+            .filter((d) => l.items.some((i) => i.object === d.id))
+            .sort((a, b) => Number(b.id === "Slime") - Number(a.id === "Slime"));
+          return (
+            <div key={l.id}>
+              <div className="sceneRow" data-current={active}>
+                {all && (
+                  <button
+                    type="button"
+                    className="plain square"
+                    aria-label={"Browse " + l.name}
+                    aria-expanded={open}
+                    onClick={() => {
+                      if (active) set({ ...current, shut: !shut });
+                      else set({ ...current, other: open ? "" : l.id });
+                    }}
+                  >
+                    {open ? <ChevronDown /> : <ChevronRight />}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="plain"
+                  aria-label={"Inspect level " + l.name}
+                  onClick={() => c.go(l.id)}
+                >
+                  <Layers3 />
+                  <b>{l.name}</b>
+                  <small>{l.items.length} here</small>
+                </button>
+              </div>
+              {open && (
+                <div className="branches">
+                  {types.map((d) => {
+                    const key = l.id + d.id,
+                      items = l.items.filter((i) => i.object === d.id);
+                    const expanded = !folded.includes(key);
+                    return (
+                      <div className="familyBlock" key={key}>
+                        <div className="treeRow">
+                          <button
+                            type="button"
+                            className="plain square"
+                            aria-expanded={expanded}
+                            aria-label={"Show " + d.name + " instances in " + l.name}
+                            onClick={() =>
+                              fold(expanded ? [...folded, key] : folded.filter((k) => k !== key))
+                            }
+                          >
+                            {expanded ? <ChevronDown /> : <ChevronRight />}
+                          </button>
+                          <button
+                            type="button"
+                            className="plain"
+                            aria-label={"Edit " + d.name + " type in " + l.name}
+                            aria-current={
+                              (compact && active && !c.item && d === c.def) || undefined
+                            }
+                            onClick={() => {
+                              if (!active) c.go(l.id);
+                              c.chooseType(d.id);
+                            }}
+                          >
+                            <Icon def={d} />
+                            <b>{d.name}</b>
+                            <small>Type · {items.length}</small>
+                          </button>
+                        </div>
+                        {expanded && (
+                          <div className="leaves">
+                            {items.map((i) => (
+                              <button
+                                type="button"
+                                key={i.id}
+                                className="plain"
+                                aria-label={"Inspect " + copyName(i, d) + " in " + l.name}
+                                aria-current={(compact && c.item === i) || undefined}
+                                onClick={() => c.chooseInstance(i, l)}
+                              >
+                                <Icon def={d} i={i} />
+                                <span>{copyName(i, d)}</span>
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                  {!types.length && <p>This level is empty. Use Place object above the map.</p>}
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </section>
+  );
+}

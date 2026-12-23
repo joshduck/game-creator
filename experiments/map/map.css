@@ -1,0 +1,956 @@
+.mapLab,
+.mapGallery {
+  font:
+    15px "DM Sans Variable",
+    sans-serif;
+  color: #262643;
+}
+.mapGallery {
+  min-height: 100dvh;
+  background: #f6f6fb;
+  padding-bottom: 36px;
+}
+.mapGallery > header {
+  background: white;
+  border-bottom: 1px solid var(--border);
+}
+.mapGallery > header div,
+.mapGallery main {
+  width: min(1280px, 94%);
+  margin: auto;
+}
+.mapGallery :is(header div, header b, a, nav, .trialName),
+.labTop,
+.switchTrials,
+.labTop a,
+.contextBar,
+.mapTools,
+.menuRow,
+.levelTabs,
+.modeSwitch,
+.overlayTitle,
+.toolHint,
+.treeRow,
+.sceneRow,
+.subTools {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.mapGallery > header div {
+  height: 68px;
+  justify-content: space-between;
+}
+.mapGallery > header b {
+  font-size: 20px;
+  letter-spacing: -0.5px;
+}
+.mapGallery > header b svg {
+  background: #6047ce;
+  color: white;
+  border-radius: 10px;
+  width: 39px;
+  height: 39px;
+  padding: 8px;
+}
+.mapGallery small {
+  font-size: 13px;
+  font-weight: 650;
+  color: #686582;
+}
+.mapGallery a {
+  font-weight: 700;
+  min-height: 44px;
+}
+.mapGallery h1 {
+  font-size: clamp(26px, 3vw, 40px);
+  letter-spacing: -0.04em;
+  margin: 24px 0 4px;
+}
+.mapGallery main > p,
+.mapGallery article > p {
+  color: #54536d;
+  line-height: 1.45;
+  margin: 0;
+}
+.mapGallery nav {
+  margin: 16px 0;
+  gap: 6px;
+  overflow: auto;
+}
+.mapGallery nav button,
+.mapGallery .trialName button {
+  background: white;
+  min-height: 44px;
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  font: inherit;
+  font-weight: 680;
+  color: #444362;
+  white-space: nowrap;
+  padding: 0 16px;
+  cursor: pointer;
+}
+.mapGallery nav button[aria-pressed="true"] {
+  background: #292744;
+  color: white;
+}
+.mapCards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+}
+.mapCards[data-pair="true"] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.mapCards article {
+  border: 1px solid var(--border);
+  background: white;
+  border-radius: 20px;
+  padding: 12px 16px 16px;
+  box-shadow: var(--shadow);
+  display: flex;
+  gap: 10px;
+  flex-direction: column;
+}
+.mapGallery .trialName {
+  font-size: 19px;
+  gap: 10px;
+  letter-spacing: -0.5px;
+}
+.trialName b,
+.mapCards article > a {
+  color: var(--accent);
+  background: var(--tint);
+  padding: 6px 10px;
+  border-radius: 10px;
+  font-size: 15px;
+}
+.mapGallery .trialName button {
+  margin-left: auto;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  width: 44px;
+  border: none;
+  background: var(--paper);
+}
+.mapGallery button.favourite[aria-pressed="true"] {
+  color: #c62e61;
+  background: #fff0f6;
+}
+.trialShot {
+  position: relative;
+  overflow: hidden;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+}
+.trialShot > a {
+  position: absolute;
+  inset: 0;
+  justify-content: center;
+  background: transparent;
+}
+.trialShot > a span {
+  opacity: 0;
+  display: flex;
+  align-items: center;
+  background: #252343dd;
+  border-radius: 12px;
+  color: white;
+  padding: 10px;
+}
+.trialShot > a:is(:hover, :focus-visible) span {
+  opacity: 1;
+}
+.mapPreview {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  pointer-events: none;
+}
+.mapPreview > div {
+  position: absolute;
+  inset: 0;
+  width: 1024px;
+  height: 768px;
+  transform-origin: 0 0;
+  transform: scale(var(--size, 0));
+}
+.mapPreview .mapLab {
+  height: 768px;
+}
+.mapGallery article > p {
+  font-size: 14px;
+  flex: 1;
+}
+.mapCards article > a {
+  gap: 8px;
+}
+.mapCards article > a svg:last-child {
+  margin-left: auto;
+}
+.mapGallery main > p.challenge {
+  background: white;
+  border: 1px solid var(--border);
+  margin-top: 20px;
+  padding: 16px;
+  border-radius: 16px;
+}
+.mapGallery .challenge strong {
+  margin-right: 10px;
+  color: #302952;
+}
+@media (max-width: 900px) {
+  .mapCards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+}
+@media (max-width: 610px) {
+  .mapCards,
+  .mapCards[data-pair="true"] {
+    grid-template-columns: 1fr;
+  }
+  .mapGallery nav button {
+    padding-inline: 10px;
+    font-size: 13px;
+  }
+}
+.mapLab .spacer {
+  flex: 1;
+}
+.mapLab
+  :is(
+    .labTop,
+    .contextBar,
+    .mapTools,
+    .levelTabs,
+    .menuRow,
+    .modeSwitch,
+    .overlayTitle,
+    .toolHint,
+    .treeRow,
+    .sceneRow,
+    .outlineTree,
+    .toolFly,
+    .subTools
+  )
+  svg {
+  width: 19px;
+  height: 19px;
+  flex: none;
+}
+.mapLab
+  :is(
+    .labTop,
+    .contextBar,
+    .mapTools,
+    .levelTabs,
+    .menuRow,
+    .modeSwitch,
+    .overlayTitle,
+    .toolHint,
+    .treeRow,
+    .sceneRow,
+    .outlineTree,
+    .toolFly,
+    .subTools
+  )
+  button {
+  font-size: 14px;
+  font-weight: 650;
+  gap: 6px;
+  white-space: nowrap;
+  padding: 0 10px;
+  min-height: 44px;
+  flex: none;
+}
+.mapLab button.square {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+}
+.mapLab .labTop {
+  flex: none;
+  background: #262542;
+  color: white;
+  padding: 8px 14px;
+  gap: 5px;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.labTop .roundHome {
+  padding-right: 10px;
+  font-weight: 760;
+  font-size: 16px;
+  white-space: nowrap;
+}
+.labTop .switchTrials {
+  gap: 0;
+  padding: 2px;
+  border-radius: 12px;
+  background: #15152b;
+  flex: none;
+}
+.labTop a {
+  font-weight: 650;
+  min-height: 44px;
+  min-width: 44px;
+  justify-content: center;
+}
+.switchTrials a {
+  color: #cbcae1;
+  border-radius: 10px;
+  font-size: 14px;
+}
+.switchTrials a[aria-current] {
+  background: white;
+  color: var(--accent);
+}
+.mapLab .labTop button.plain {
+  color: white;
+  background: transparent;
+  min-width: 44px;
+}
+.mapLab .labTop button:disabled {
+  opacity: 0.47;
+}
+.mapLab .labTop .playNow {
+  background: #e0fc89;
+  color: #252540;
+  padding: 0 16px;
+}
+.mapLab .labTop .tuning {
+  background: #ffffff13;
+}
+.mapLab .labTop button.favourite[aria-pressed="true"] {
+  background: #543457;
+  color: #ff91bb;
+}
+.mapLab .mapWork {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  grid-template-columns: minmax(0, 1fr) clamp(340px, 32cqw, 435px);
+  grid-template-rows: minmax(0, 1fr);
+  margin: 12px;
+  gap: 12px;
+}
+.mapLab .mapWork[data-side="false"] {
+  grid-template-columns: minmax(0, 1fr);
+}
+.stagePanel,
+.outlineTree,
+.mapLab .overMap,
+.mapLab .itemProperties {
+  min-height: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  background: white;
+  border-radius: 19px;
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+.stagePanel {
+  container: stage / inline-size;
+}
+.mapLab .contextBar,
+.mapLab .levelTabs,
+.mapLab .mapTools,
+.mapLab .subTools {
+  flex: none;
+  border-bottom: 1px solid var(--border);
+  padding: 7px 10px;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.contextBar {
+  gap: 3px;
+}
+.mapLab .contextBar button {
+  max-width: 32%;
+  text-align: left;
+}
+.contextBar button span,
+.outlineTree :is(span, b) {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.contextBar button:first-child {
+  justify-content: flex-start;
+  font-size: 15px;
+  font-weight: 760;
+}
+.contextBar i {
+  display: block;
+  background: #eb782e;
+  width: 9px;
+  height: 9px;
+  border-radius: 6px;
+}
+.mapLab .contextBar .lucide-gamepad-2 {
+  color: var(--accent);
+  width: 24px;
+  height: 24px;
+}
+.mapLab .mapTools {
+  gap: 5px;
+  justify-content: space-between;
+}
+.mapLab .mapTools button {
+  flex: 1 0 auto;
+  gap: 5px;
+  background: #f5f5fa;
+}
+.mapLab .mapTools button[aria-pressed="true"] {
+  color: white;
+  background: var(--accent);
+}
+.mapLab .mapTools button .lucide-chevron-down,
+.mapLab .contextBar button .lucide-chevron-down {
+  width: 15px;
+}
+.mapLab .levelTabs {
+  padding-block: 4px;
+}
+.mapLab .stagePanel .worldColumn .board {
+  margin: 10px 14px;
+}
+.toolHint {
+  flex: none;
+  min-height: 44px;
+  justify-content: center;
+  color: var(--accent);
+  background: var(--tint);
+  font-size: 14px;
+  font-weight: 650;
+  overflow: auto;
+  white-space: nowrap;
+}
+.toolHint button {
+  color: inherit;
+  text-decoration: underline;
+}
+.mapLab .overMap {
+  position: absolute;
+  inset: 11px;
+  z-index: 4;
+  box-shadow:
+    0 0 0 14px #25223c42,
+    0 12px 40px #25223c3b;
+}
+.mapLab .overMap[hidden] {
+  display: none;
+}
+.mapLab .mapWork[data-cover="false"][data-side="true"] .overMap {
+  right: calc(clamp(340px, 32cqw, 435px) + 23px);
+}
+.mapLab .overlayTitle {
+  padding: 5px 10px 5px 15px;
+  border-bottom: 1px solid var(--border);
+  flex: none;
+}
+.overlayTitle strong {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 16px;
+}
+.mapLab .overlayTitle .square {
+  color: var(--accent);
+}
+.mapLab .overMap .pixelStudio {
+  min-height: 100%;
+  padding: 13px;
+}
+.mapLab .overMap .pixelStudio .palette {
+  padding: 12px;
+}
+.mapLab .overMap .pixelMode {
+  min-height: 0;
+}
+.mapLab .propertyColumn {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  min-height: 0;
+  gap: 12px;
+}
+.propertyColumn[data-split="true"] {
+  grid-template-rows: minmax(155px, 34%) minmax(0, 1fr);
+}
+.mapLab .itemProperties .scopeHead {
+  padding: 9px 10px 9px 14px;
+  flex: none;
+}
+.mapLab .itemProperties .objectScroll,
+.mapLab .treeScroll {
+  overflow: auto;
+  scrollbar-width: thin;
+  overscroll-behavior: contain;
+  min-height: 0;
+}
+.mapLab .treeScroll {
+  flex: 1;
+}
+.mapLab .itemProperties .scopeHead button {
+  min-width: 44px;
+}
+.mapLab .sharedLink {
+  margin-top: 5px;
+}
+.mapLab .objectScroll .trigger > button[aria-expanded="true"] {
+  color: var(--tone);
+}
+.mapLab .objectScroll .fixedActions {
+  display: flex;
+  gap: 4px;
+  padding: 9px;
+  flex-wrap: wrap;
+}
+.mapLab .objectScroll .fixedActions button {
+  font-size: 13px;
+  flex: auto;
+}
+.outlineTree .treeTitle,
+.outlineTree .sceneRow {
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+}
+.mapLab .outlineTree .treeTitle {
+  font-size: 16px;
+  padding: 3px 13px;
+  justify-content: flex-start;
+  gap: 10px;
+}
+.outlineTree small {
+  margin-left: auto;
+  flex: none;
+}
+.mapLab .outlineTree :is(.treeRow, .sceneRow) {
+  gap: 0;
+}
+.mapLab .outlineTree :is(.treeRow, .sceneRow) button:last-child {
+  flex: 1;
+  justify-content: flex-start;
+}
+.outlineTree .sceneRow[data-current="true"] {
+  background: #f6f6fa;
+}
+.mapLab .outlineTree svg:not(.lucide-chevron-right, .lucide-chevron-down) {
+  color: var(--accent);
+}
+.mapLab .outlineTree .branches {
+  margin: 4px 6px 4px 20px;
+  border-left: 2px solid var(--border);
+  padding-left: 6px;
+}
+.mapLab .treeRow button:last-child {
+  padding-left: 3px;
+}
+.mapLab .outlineTree button[aria-current="true"] {
+  color: var(--accent);
+  background: var(--tint);
+  box-shadow: inset 3px 0 var(--accent);
+}
+.outlineTree .leaves {
+  margin: 1px 3px 5px 26px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+}
+.mapLab .outlineTree .leaves button {
+  background: #f6f6fa;
+  font-size: 13px;
+  justify-content: flex-start;
+  gap: 7px;
+}
+.mapLab .outlineTree canvas.thumb {
+  max-width: 28px;
+  max-height: 28px;
+}
+.mapLab .leaves canvas.thumb {
+  max-width: 23px;
+  max-height: 23px;
+}
+.outlineTree p {
+  padding: 12px;
+  font-size: 14px;
+  color: var(--quiet);
+}
+.toolFly .lineRow {
+  flex: none;
+}
+.mapLab .menuRow {
+  gap: 5px;
+  flex: none;
+}
+.mapLab .toolFly .menuRow button:not(.square) {
+  flex: 1;
+  white-space: normal;
+}
+.mapLab .toolFly .flyList.tileBar {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+.mapLab .toolFly .tileBar button:last-child {
+  grid-column: auto;
+  justify-content: flex-start;
+}
+.mapLab .toolFly .flyList button {
+  padding: 6px;
+  min-height: 53px;
+}
+.mapLab .toolFly .levelKey {
+  flex: 1;
+}
+.mapLab .toolFly .stepOrder {
+  padding: 0;
+}
+.mapLab .toolFly .typeGrid span {
+  min-width: 0;
+  text-overflow: ellipsis;
+}
+.mapLab .toolFly .backdrops {
+  overflow: auto;
+  min-height: 120px;
+}
+.mapLab .toolFly .inspector {
+  display: block;
+  width: 100%;
+  min-height: 0;
+  overflow: auto;
+}
+.mapLab .toolFly .inspector .inspectBody {
+  overflow: visible;
+}
+.mapLab .toolFly .inspector button {
+  white-space: normal;
+}
+.mapLab .toolFly .lineRow button {
+  min-width: 44px;
+}
+.mapLab .subTools {
+  max-height: min(215px, 30cqh);
+  align-items: flex-start;
+  background: #fafafe;
+}
+.choices {
+  min-width: 0;
+  flex: 1;
+}
+.subTools :is(.menuRow, .typeGrid, .tileBar, .catalog) {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.mapLab .choices .menuRow {
+  min-width: 0;
+  flex: 1;
+}
+.mapLab .choices .typeGrid,
+.mapLab .choices .tileBar {
+  min-height: 0;
+  margin: 4px 0;
+}
+.mapLab .choices :is(.typeGrid, .tileBar) button {
+  flex: none;
+  min-height: 49px;
+  padding: 5px 9px;
+}
+.mapLab .choices .moreChoices {
+  margin-top: 4px;
+}
+.choices .backdrops .catalog button {
+  flex: 0 0 114px;
+  display: flex;
+  flex-direction: column;
+  padding: 3px 6px;
+  min-height: 74px;
+}
+.choices .backdrops .catalog span {
+  max-height: 54px;
+}
+.choices .backdrops .search {
+  display: block;
+  margin: 4px 0;
+}
+.choices .backdrops .search input {
+  width: 100%;
+}
+.choices p {
+  font-size: 13px;
+  color: var(--quiet);
+  margin: 4px;
+}
+.mapLab .choices > p {
+  display: none;
+}
+.choices .backdrops .pair {
+  display: flex;
+  gap: 5px;
+}
+.mapLab .compareOptions {
+  display: grid;
+  gap: 12px;
+  max-width: 520px;
+  padding: 12px 4px;
+}
+.compareOptions fieldset {
+  min-width: 0;
+  border: 1px solid var(--border);
+  padding: 7px;
+  border-radius: 13px;
+}
+.compareOptions legend {
+  font-weight: 700;
+  font-size: 14px;
+  padding-inline: 5px;
+}
+.mapLab .compareOptions .menuRow button {
+  flex: 1;
+  white-space: normal;
+}
+@media (hover: hover) {
+  .mapLab .plain:not([aria-pressed="true"]):hover {
+    background: #eeeef6;
+    color: var(--accent);
+  }
+  .mapLab .labTop a:hover {
+    color: #e1fb85;
+  }
+  .mapLab .switchTrials a[aria-current]:hover {
+    color: var(--accent);
+  }
+}
+@container stage (max-width: 690px) {
+  .mapLab .mapTools button {
+    padding: 0 6px;
+    gap: 4px;
+    font-size: 13px;
+  }
+  .mapLab .mapTools {
+    gap: 3px;
+    padding: 6px;
+  }
+  .mapLab .contextBar button {
+    padding-inline: 7px;
+  }
+}
+@container stage (max-width: 580px) {
+  .mapLab .mapTools button {
+    flex-direction: column;
+    gap: 1px;
+    font-size: 12px;
+    min-height: 54px;
+  }
+  .mapLab .mapTools button .lucide-chevron-down {
+    display: none;
+  }
+  .mapLab .contextBar {
+    gap: 0;
+    padding: 4px;
+  }
+  .mapLab .contextBar button {
+    font-size: 13px;
+    max-width: 28%;
+    padding-inline: 6px;
+    gap: 4px;
+  }
+  .mapLab .contextBar button svg:not(.lucide-gamepad-2) {
+    display: none;
+  }
+}
+@container lab (max-width: 1010px) {
+  .mapLab .labTop :is(.roundHome span, button[aria-label="Files"] span) {
+    display: none;
+  }
+  .mapLab .labTop {
+    padding-inline: 6px;
+    gap: 1px;
+  }
+  .mapLab .labTop .playNow {
+    padding-inline: 8px;
+  }
+  .mapLab .labTop button {
+    font-size: 13px;
+    padding: 0 7px;
+  }
+  .mapLab .mapWork {
+    margin: 7px;
+    gap: 7px;
+    grid-template-columns: minmax(0, 1fr) 310px;
+  }
+  .mapLab .mapWork[data-cover="false"][data-side="true"] .overMap {
+    right: 328px;
+  }
+}
+@container lab (max-width: 900px) {
+  .mapLab .switchTrials a:not([aria-current]) {
+    display: none;
+  }
+  .mapLab .mapWork[data-cover="false"][data-side="true"] .overMap {
+    right: 11px;
+  }
+  .mapLab .labTop .roundHome span {
+    display: block;
+  }
+}
+@container lab ((max-width: 880px) and (min-height: 805px)) or (max-width: 735px) {
+  .mapLab .labLayout.mapWork[data-side="true"] {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1.4fr) minmax(0, 1fr);
+  }
+  .mapLab .propertyColumn[data-split="true"] {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+    grid-template-rows: minmax(0, 1fr);
+    gap: 7px;
+  }
+  .mapLab .mapWork[data-cover="false"][data-side="true"] .overMap {
+    right: 11px;
+  }
+}
+@container lab (max-width: 735px) {
+  .mapLab .labTop .roundHome span {
+    display: none;
+  }
+  .mapLab .propertyColumn[data-split="true"] {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+  }
+  .mapLab .propertyColumn[data-split="true"] .outlineTree {
+    display: none;
+  }
+  .mapLab .overlayTitle small {
+    display: none;
+  }
+  .mapLab .compareOptions .menuRow button {
+    padding-inline: 5px;
+    font-size: 12px;
+  }
+  .mapLab .mapTools button {
+    padding-inline: 4px;
+  }
+}
+
+.mapLab .labTop .roundHome {
+  color: white;
+}
+.mapLab .labTop .switchTrials a[aria-current] {
+  color: var(--accent);
+}
+.mapLab .labTop .spacer {
+  min-width: 0;
+}
+.mapLab .labTop a,
+.mapLab .labTop .switchTrials {
+  color: white;
+}
+.mapLab .itemProperties .sharedNote {
+  font-weight: 650;
+}
+.mapLab .outlineTree .sceneRow {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: white;
+}
+.mapLab .outlineTree .sceneRow[data-current="true"] {
+  background: #f5f4fc;
+}
+
+.mapLab .toolFly .backdrops .catalog {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+}
+.mapLab .toolFly .backdrops .catalog button {
+  flex-direction: column;
+  white-space: normal;
+  padding: 4px;
+  line-height: 1.15;
+  gap: 5px;
+  font-size: 13px;
+  justify-content: flex-start;
+}
+.mapLab .toolFly .backdrops .catalog button span {
+  width: 100%;
+}
+.mapLab .toolFly .backdrops .catalog canvas.thumb {
+  width: 100%;
+  height: auto;
+}
+.mapLab .toolFly .backdrops .search input {
+  width: 100%;
+}
+.mapLab .toolFly .backdrops .pair {
+  display: flex;
+  gap: 6px;
+}
+.mapLab .toolFly .backdrops .pair button {
+  flex: 1;
+}
+.mapGallery .mapPreview .labTop a {
+  padding: 0;
+  font-size: 14px;
+  gap: 3px;
+}
+.mapGallery .mapPreview .labTop button {
+  font-size: 14px;
+}
+.mapLab .labTop .roundHome {
+  font-size: 15px;
+}
+.mapLab .choices .backdrops .catalog + p {
+  display: none;
+}
+.mapLab .choices .backdrops .catalog {
+  scroll-padding: 4px;
+}
+.mapLab .itemProperties .sharedNote small {
+  white-space: normal;
+}
+@container stage (max-width: 490px) {
+  .mapLab .contextBar button {
+    max-width: 25%;
+    font-size: 12px;
+    gap: 3px;
+    padding: 0 4px;
+  }
+  .mapLab .contextBar button:first-child svg {
+    display: none;
+  }
+  .mapLab .contextBar button span {
+    max-width: 100px;
+  }
+}
+
+@media (max-height: 675px) {
+  .mapLab .sheet:has(.compareOptions) {
+    padding: 10px 18px;
+  }
+  .mapLab .sheet:has(.compareOptions) .sheetTitle {
+    margin-bottom: 0;
+  }
+  .mapLab .compareOptions {
+    gap: 5px;
+    padding: 4px;
+  }
+  .mapLab .compareOptions fieldset {
+    padding: 4px;
+  }
+  .mapLab .compareOptions p {
+    font-size: 13px;
+  }
+  .mapLab .overMap .pixelStudio .palette {
+    padding: 6px 10px;
+  }
+}

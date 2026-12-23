@@ -188,7 +188,7 @@ export function TypeList() {
   );
 }
 type Part = Role | Effect;
-const short: Record<string, string> = {
+export const short: Record<string, string> = {
   power: "Bounce height",
   range: "Patrol distance",
   speed: "Speed",
@@ -197,7 +197,7 @@ const short: Record<string, string> = {
   healing: "Shields",
   ...driftLabels,
 };
-function Defaults({ part }: { part: Part }) {
+export function Defaults({ part }: { part: Part }) {
   const { def: d, redefine } = useLab();
   if (!d) return null;
   return (

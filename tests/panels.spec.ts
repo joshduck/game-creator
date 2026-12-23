@@ -44,14 +44,14 @@ test("game and level panels edit independent properties and jump to their own Py
     const dialog = page.getByRole("dialog");
     await dialog.getByLabel("Property name").fill("stars");
     await dialog.getByLabel("Starting value").fill(initial);
-    await expect(dialog.locator("code")).toHaveText(title.toLowerCase() + ".stars");
+    await expect(dialog.locator("p code")).toHaveText(title.toLowerCase() + ".stars");
     await tap("Create property");
     await expect(field("stars")).toHaveValue(initial);
     await tap("Open Python");
     await expect(page.locator(".scriptTitle")).toContainText(title + " · " + scope);
     await script.click();
     await page.keyboard.press("ControlOrMeta+a");
-    await page.keyboard.insertText("# " + scope + "\n\ndef on_start():\n    log(self.stars)");
+    await page.keyboard.insertText("# " + scope + "\n\ndef on_start(self):\n    log(self.stars)");
     await tap("Canvas");
     await expect(field("stars")).toHaveValue(initial);
     await panel.getByRole("button", { name: /When I start.*Line 3/ }).click();

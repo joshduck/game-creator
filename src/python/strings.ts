@@ -29,10 +29,16 @@ function messages(
   const names = new Map<string, string>();
   for (const owner of owners) {
     const scan = inspect(owner.id === scope.id ? doc : owner.code);
-    if (!timer && scan.handlers.some((h) => h.name === "message")) {
+    if (timer || method === "message") {
+      for (const l of scan.literals)
+        if (l.receiver === "self" && ["after", "every"].includes(l.method) && l.index === 1)
+          names.set(l.value, owner.name + " · Timer");
+    }
+    if (scan.handlers.some((h) => h.name === "message")) {
       for (const name of scan.messageNames) names.set(name, owner.name + " · on_message");
       continue;
     }
+    if (game.scriptVersion === 5) continue;
     for (const h of scan.handlers) {
       if (!h.name || Object.hasOwn(triggers, h.name)) continue;
       if (timer && !/^\(\s*\)$/.test(h.params)) continue;
@@ -80,7 +86,10 @@ export function slot(
             : subject === "other.name"
               ? "touching"
               : "";
-      const menu = choices(method, 0, game);
+      const menu =
+        subject === "message"
+          ? messages("message", "self", game, level, scope, doc)
+          : choices(method, 0, game);
       const quote = doc[node.from];
       if (menu && (quote === "'" || quote === '"'))
         return { menu, from: node.from, to: node.to, quote, prefix: node.from + 1, suffix: "" };

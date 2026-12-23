@@ -16,7 +16,8 @@ export function inspect(source: string) {
   const messageNames = new Set<string>();
   const seen = new Set<string>();
   const notes: Note[] = [];
-  const literals: (Origin & { method: string; value: string; index: number })[] = [];
+  const literals: (Origin & { method: string; receiver: string; value: string; index: number })[] =
+    [];
   let syntaxLine: number | undefined;
   let line = 1,
     offset = 0;
@@ -62,16 +63,6 @@ export function inspect(source: string) {
             message: "Two functions named " + label + ". Python uses the last one.",
           });
         seen.add(name);
-        const hint = Object.hasOwn(triggers, name) ? triggers[name as Trigger] : undefined;
-        if (
-          hint &&
-          /^\([\w,\s]*\)$/.test(params) &&
-          params.split(/\w+/).length !== hint[2].split(/\w+/).length
-        )
-          notes.push({
-            ...origin,
-            message: "Try " + label + "(" + hint[2] + "). Check how many inputs this event takes.",
-          });
         handlers.push({ ...origin, name, params, to: n.to });
       }
       if (n.name !== "CallExpression") return;
@@ -81,10 +72,15 @@ export function inspect(source: string) {
       const args = n.getChild("ArgList");
       if (!args) return;
       const origin = { from: n.from, line: number(n.from) };
+      if (callee.includes(".") && (method === "show_message" || method === "play_sound"))
+        notes.push({
+          ...origin,
+          message: "Use " + method + "() on its own. Remove " + callee.split(".")[0] + ".",
+        });
       if (method === "finish" && args.lastChild?.name === ")" && read(args).slice(1, -1).trim()) {
         notes.push({
           ...origin,
-          message: 'Use game.show_message("You did it!") for text, then game.finish() to stop.',
+          message: 'Use show_message("You did it!") for text, then game.finish() to stop.',
         });
       }
       if (["add_behavior", "remove_behavior", "run_behavior", "has_behavior"].includes(method))
@@ -107,7 +103,14 @@ export function inspect(source: string) {
           const raw = read(token);
           const value = raw.match(/^(['"])([^\\\n]*?)\1$/)?.[2];
           if (value !== undefined) {
-            literals.push({ ...origin, from: token.from + 1, method, value, index });
+            literals.push({
+              ...origin,
+              from: token.from + 1,
+              method,
+              receiver: callee.split(".")[0] ?? "",
+              value,
+              index,
+            });
           }
         }
       }
@@ -123,7 +126,7 @@ export function check(scan: Scan, game: Game, object?: Definition) {
   if (edge && object && object.behavior !== "Drift")
     warnings.push({
       ...edge,
-      message: "Choose Drift in Behaviours to run on_edge(side) at a level edge.",
+      message: "Choose Drift in Behaviours to run on_edge(self, side) at a level edge.",
     });
   const collision = scan.handlers.find((h) => h.name === "collision");
   if (collision && object?.contact)
@@ -132,12 +135,46 @@ export function check(scan: Scan, game: Game, object?: Definition) {
       message:
         "This older object uses its saved touch rule. Editing the code or behaviours switches to this event.",
     });
-  if (game.scriptVersion === 4) {
+  for (const h of scan.handlers) {
+    const hint = Object.hasOwn(triggers, h.name) ? triggers[h.name as Trigger] : undefined;
+    if (!hint) {
+      if (game.scriptVersion === 5 && h.name !== "collect")
+        warnings.push({
+          ...h,
+          message:
+            "For “" +
+            h.name +
+            '”, use on_message(self, message, value) and check if message == "' +
+            h.name +
+            '". Or call a function directly.',
+        });
+      continue;
+    }
+    if (!/^\([\w,\s]*\)$/.test(h.params)) continue;
+    const args = h.params.match(/\w+/g) ?? [];
+    const expected = hint[2].split(", ").length;
+    const explicit = args[0] === "self";
+    if (
+      (game.scriptVersion === 5 && !explicit) ||
+      args.length !== (explicit ? expected : expected - 1)
+    )
+      warnings.push({
+        ...h,
+        message:
+          "Try on_" +
+          h.name +
+          "(" +
+          hint[2] +
+          "). self is the object, level or game running this code.",
+      });
+  }
+  if ((game.scriptVersion ?? 1) >= 4) {
     const old = scan.handlers.find((h) => h.name === "collect");
     if (old)
       warnings.push({
         ...old,
-        message: "Use on_collision(other) on the object or player to run code when they touch.",
+        message:
+          "Use on_collision(self, other) on the object or player to run code when they touch.",
       });
   }
   const sets = new Map<string, ReturnType<typeof choices>>();

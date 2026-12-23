@@ -29,7 +29,6 @@ import {
   Redo2,
   Scan,
   ScrollText,
-  Search,
   Settings2,
   Shapes,
   Trash2,
@@ -60,7 +59,7 @@ import {
   tileSettings,
   uid,
 } from "./model";
-import { matchesObject, ObjectLibrary } from "./ObjectLibrary";
+import { ObjectLibrary } from "./ObjectLibrary";
 import { OrientationTools } from "./Orientation";
 import { type Drawing, Pixel } from "./Pixel";
 import { ProjectSettings } from "./ProjectSettings";
@@ -116,7 +115,6 @@ export function Editor() {
   const [line, jumpTo] = useState(0);
   const [playing, play] = useState("");
   const [files, showFiles] = useState(false);
-  const [query, search] = useState("");
   const [clipboard, copy] = useState<Item>();
   const [browse, browseAll] = useState(false);
   const drag = useRef<{ x: number; y: number } | null>(null);
@@ -196,7 +194,7 @@ export function Editor() {
     : 0;
   const owner = def ?? (panel === "Levels" ? level : game);
   function code(id: string, n = 0) {
-    if (id !== owner.id) {
+    if (id !== owner.id || (!def && id === game.id && panel !== "Game")) {
       const obj = game.objects[id];
       if (obj) {
         section("Objects");
@@ -229,8 +227,32 @@ export function Editor() {
     activate(id);
     switchTo("Canvas");
   }
+  function unavailable(next: View) {
+    if (next === "Canvas" || next === view) return;
+    if (panel === "Backdrops") return "Choose an object, a level or Game first.";
+    if (next === "Log") {
+      if (panel === "Map") return "Open Objects, Levels or Game to see the log.";
+      if (!lastRun) return "Play your game and stop to see the log.";
+    }
+    if (
+      next === "Python" &&
+      panel !== "Levels" &&
+      panel !== "Game" &&
+      !(panel === "Objects" && def)
+    )
+      return "Select an object, a level or Game to edit its code.";
+    if (
+      next === "Pixels" &&
+      panel !== "Map" &&
+      !(
+        panel === "Objects" &&
+        ((def && !["Label", "Button"].includes(def.behavior)) || (dirty && art && !("tile" in art)))
+      )
+    )
+      return "Select a picture or a map tile to draw.";
+  }
   const switchView = (next: View) => {
-    if (view === next) return;
+    if (view === next || unavailable(next)) return;
     if (next === "Python") code(owner.id);
     else if (next === "Pixels") {
       if (dirty && art) draw(art);
@@ -295,9 +317,9 @@ export function Editor() {
   function section(p: Panel) {
     setPanel(p);
     jumpTo(0);
-    if (view !== "Python" || p === "Map" || p === "Backdrops") switchTo("Canvas");
+    if (view !== "Python" || p === "Map" || p === "Backdrops" || p === "Objects")
+      switchTo("Canvas");
 
-    search("");
     activate(p === "Map" ? "Grass" : "Select");
   }
   function addLevel() {
@@ -328,8 +350,6 @@ export function Editor() {
     activate("Select");
     select(next.id);
     browseAll(false);
-
-    search("");
   }
   function paste(obj: Item, duplicate = false) {
     const next = {
@@ -401,13 +421,11 @@ export function Editor() {
   const inUse = new Set(game.levels.flatMap((l) => l.items.map((i) => i.object)));
   const inGame = (o: Definition) => inUse.has(o.id) || !!o.code.trim() || !!o.pixels || !!o.inGame;
   const catalog = Object.values(game.objects);
-  const mine = catalog.filter(inGame);
-  const filtered = mine
-    .filter((o) => matchesObject(o, query))
+  const mine = catalog
+    .filter(inGame)
     .sort((a, b) => Number(present.has(b.id)) - Number(present.has(a.id)));
   function addFromLibrary(o: Definition) {
     browseAll(false);
-    search("");
     if (!inGame(o))
       edit((g) => {
         const d = g.objects[o.id];
@@ -607,7 +625,10 @@ export function Editor() {
           close={(result, showLog) => {
             report(result);
             play("");
-            if (showLog) switchTo("Log");
+            if (showLog) {
+              if (panel === "Map" || panel === "Backdrops") section("Levels");
+              switchTo("Log");
+            }
           }}
           fix={code}
         />
@@ -649,22 +670,8 @@ export function Editor() {
                     Add from library
                   </button>
                 </div>
-                {mine.length > 0 && (
-                  <label className="search">
-                    <Search size={18} />
-                    <input
-                      aria-label="Search objects"
-                      type="search"
-                      placeholder="Search objects"
-                      value={query}
-                      onChange={(e) => {
-                        search(e.target.value);
-                      }}
-                    />
-                  </label>
-                )}
                 <div className="catalog typeList">
-                  {filtered.map((o) => (
+                  {mine.map((o) => (
                     <Fragment key={o.id}>
                       <button
                         type="button"
@@ -707,13 +714,7 @@ export function Editor() {
                     </Fragment>
                   ))}
                 </div>
-                {!filtered.length && (
-                  <p>
-                    {mine.length
-                      ? "No objects match. Try a shorter name."
-                      : "Draw your first object or pick one from the library."}
-                  </p>
-                )}
+                {!mine.length && <p>Draw your first object or pick one from the library.</p>}
               </>
             )}
             {panel === "Map" && (
@@ -769,6 +770,8 @@ export function Editor() {
                     type="button"
                     key={name}
                     aria-pressed={view === name}
+                    disabled={!!unavailable(name)}
+                    title={unavailable(name)}
                     onClick={() => switchView(name)}
                   >
                     <Icon size={18} />
@@ -836,6 +839,7 @@ export function Editor() {
                     const target = game.objects[id];
                     if (target) {
                       section("Objects");
+                      switchTo("Python");
                       browseAll(false);
                       const scene = game.levels.find((l) => l.id === levelKey);
                       if (copy && scene) {
@@ -963,7 +967,6 @@ export function Editor() {
                       if (v) {
                         browseAll(false);
 
-                        search("");
                         setBrush("");
                       }
                       select(v);
@@ -1155,8 +1158,6 @@ export function Editor() {
                         onClick={() => {
                           redefine({ inGame: true });
                           browseAll(false);
-
-                          search("");
                         }}
                       >
                         <Plus size={16} /> Add to game

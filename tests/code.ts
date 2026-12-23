@@ -12,4 +12,4 @@ export async function writeScript(page: Page, source: string) {
   await page.keyboard.insertText(source);
 }
 export const sendPoints =
-  'def on_start():\n    self.send("points", 4)\n\ndef on_message(message, value):\n    if message == "points":\n        game.score += value';
+  'def on_start(self):\n    self.send("points", 4)\n\ndef on_message(self, message, value):\n    if message == "points":\n        game.stars += value';

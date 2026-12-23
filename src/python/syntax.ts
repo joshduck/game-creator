@@ -35,7 +35,7 @@ export function syntaxProblem(source: string, error: string, fallback = 1): Prob
     if (n === line && row.split(")").length > row.split("(").length)
       return at(n, "Check for an extra ) or a missing opening (.");
     if (/^def\s+\w+\s*:?$/.test(row))
-      return at(n, "Put parentheses after the function name, like def on_start():");
+      return at(n, "Put parentheses after the function name, like def on_start(self):");
     if (/^(if|elif|while)\b/.test(row) && /(^|[^=<>!])=($|[^=])/.test(row))
       return at(n, "Use == to compare two values. A single = changes a value.");
     if (

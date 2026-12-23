@@ -18,7 +18,7 @@ test("one workspace follows object types and copies without losing the left menu
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(b("Wizard")).toBeVisible();
   await tap("Security Bot");
-  for (const name of ["Pixels", "Log", "Python"]) {
+  for (const name of ["Pixels", "Python"]) {
     await tap(name);
     await expect(nav).toBeVisible();
     await expect(b("Security Bot")).toBeVisible();
@@ -68,7 +68,7 @@ test("canvas shortcuts edit numbered copies, respect text editing and stop play"
   const script = page.locator(".cm-content");
   await script.click();
   await press("ControlOrMeta+a");
-  await page.keyboard.insertText('def on_start():\n    log("1234")');
+  await page.keyboard.insertText('def on_start(self):\n    log("1234")');
   await press("End");
   await press("1");
   await press("Backspace");

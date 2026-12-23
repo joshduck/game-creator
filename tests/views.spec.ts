@@ -18,9 +18,8 @@ test("four workspaces preserve the object, drawing and script across switches", 
   const script = page.locator(".cm-content");
   await script.click();
   await page.keyboard.press("ControlOrMeta+a");
-  await page.keyboard.insertText("def on_collision(other):\n    game.cells += 10");
-  await choose("Log");
-  await expect(page.locator(".emptyLog")).toContainText("Play");
+  await page.keyboard.insertText("def on_collision(self, other):\n    game.cells += 10");
+  await expect(b("Log")).toBeDisabled();
   await choose("Pixels");
   await expect(page.getByText("Frame 3 / 3")).toBeVisible();
   await choose("Save artwork");
@@ -47,10 +46,11 @@ test("after stopping, the log can reopen a failed line and clears on a new proje
 }) => {
   const b = (name: string) => page.getByRole("button", { name, exact: true });
   await page.goto("/?starter=signals");
+  await b("Game").click();
   await b("Python").click();
   await page.locator(".cm-content").click();
   await page.keyboard.press("ControlOrMeta+a");
-  await page.keyboard.insertText("def on_start():\n    missing()");
+  await page.keyboard.insertText("def on_start(self):\n    missing()");
   await b("Run").click();
   await expect(b("Fix line 2")).toBeVisible();
   await b("Stop").click();
@@ -60,6 +60,5 @@ test("after stopping, the log can reopen a failed line and clears on a new proje
   await expect(page.locator(".codeHint")).toContainText("line 2");
   await b("Files").click();
   await b("Blank game").click();
-  await b("Log").click();
-  await expect(page.locator(".emptyLog")).toBeVisible();
+  await expect(b("Log")).toBeDisabled();
 });

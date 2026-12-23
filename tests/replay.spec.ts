@@ -23,7 +23,7 @@ test("a copy, its camera, properties and call animation share a pause point", as
   await tap("Python");
   await writeScript(
     page,
-    'def on_start():\n    self.after(0.6, "freeze")\n\ndef on_freeze():\n    self.speed = 7\n    self.pause_patrol()\n    for i in range(6):\n        log(i)\n    game.show_message("Frozen")',
+    'def on_start(self):\n    self.after(0.6, "freeze")\n\ndef on_message(self, message, value):\n    self.speed = 7\n    self.pause_patrol()\n    for i in range(6):\n        log(i)\n    show_message("Frozen")',
   );
   await tap("Run");
   await expect(page.locator(".gameMessage")).toHaveText("Frozen", { timeout: 9000 });
@@ -149,7 +149,7 @@ test("two pickups in the same tick each keep their own touch, Collect and score"
     await expect(group.locator(".eventRow")).toContainText([
       "Cat 1 touched Star " + n,
       "Star " + n + " used behaviour Collect",
-      "Cozy Cats changed score → " + n,
+      "Cozy Cats changed stars → " + n,
     ]);
     await expect(group.locator(".eventRow")).toHaveCount(3);
     await expect(group.locator("time")).toHaveText("0.0s");

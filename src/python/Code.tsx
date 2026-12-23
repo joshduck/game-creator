@@ -203,7 +203,6 @@ function Writer({
         keymap.of([indentWithTab]),
         basicSetup,
         indentUnit.of("    "),
-        EditorView.lineWrapping,
         placeholder(example),
         python(),
         completion,
@@ -321,12 +320,12 @@ function Writer({
     const before = doc.sliceString(0, cursor.from);
     const statement = method && !/^(is_pressed|\w+\.touching)\(/.test(text);
     const code = statement ? text : "log(" + text + ")";
-    if (text.startsWith("other.") && !/def on_collision\(other\)/.test(before)) {
-      add("def on_collision(other):\n    " + code);
+    if (text.startsWith("other.") && !/def on_collision\((?:self,\s*)?other\)/.test(before)) {
+      add("def on_collision(self, other):\n    " + code);
       return;
     }
     if (!doc.toString().trim()) {
-      add("def on_start():\n    " + code);
+      add("def on_start(self):\n    " + code);
       return;
     }
     const line = doc.lineAt(cursor.from);
@@ -354,7 +353,15 @@ function Writer({
       return;
     }
     setTip(triggers[name][1]);
-    add(eventCode(name));
+    const example = eventCode(name);
+    const timer = scan.literals.find(
+      (l) => l.receiver === "self" && ["after", "every"].includes(l.method) && l.index === 1,
+    );
+    add(
+      name === "message" && timer
+        ? example.replace('"hello"', () => JSON.stringify(timer.value))
+        : example,
+    );
   }
   const defined = new Set(scan.handlers.map((h) => h.name));
   const methods =
@@ -477,11 +484,7 @@ function Writer({
                       className="lesson written"
                       onClick={() => {
                         show(undefined);
-                        reveal(
-                          h.from,
-                          known?.[1] ??
-                            "This event runs when it receives a message or a timer ends.",
-                        );
+                        reveal(h.from, known?.[1] ?? "Use on_message for messages and timers.");
                       }}
                     >
                       <code>
@@ -489,7 +492,7 @@ function Writer({
                         {h.params}
                       </code>
                       <small>
-                        <Check size={16} /> {known?.[0] ?? "Message or timer"} · Line {h.line}
+                        <Check size={16} /> {known?.[0] ?? "Custom function"} · Line {h.line}
                       </small>
                     </button>
                   );
@@ -544,7 +547,7 @@ function Writer({
                   ))}
                 </select>
                 {choices.length > 0 && (
-                  <h4>Tap to insert{root === "other" ? " in on_collision(other)" : ""}</h4>
+                  <h4>Tap to insert{root === "other" ? " in on_collision(self, other)" : ""}</h4>
                 )}
                 {choices.map(({ m, text }) => (
                   <button

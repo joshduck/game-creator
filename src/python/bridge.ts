@@ -218,6 +218,15 @@ export class Bridge {
       );
       return;
     }
+    if (message) {
+      this.run.log(
+        name + " received timer message “" + event + "”",
+        receiver,
+        detail,
+        "on_message()",
+      );
+      return;
+    }
     const key =
       input === "action" ? "Z" : input === "extra" ? "X" : input === "jump" ? "Space" : input;
     const text = new Map([

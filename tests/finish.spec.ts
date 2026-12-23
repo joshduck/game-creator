@@ -17,7 +17,7 @@ test("show_message keeps controls active, finish takes no text and clears a stal
   await editor.click();
   await page.keyboard.press("ControlOrMeta+a");
   await page.keyboard.insertText(
-    'def on_start():\n    game.show_message("Ready!")\n\ndef on_key_press(key):\n    if key == "action":\n        game.cells += 1\n        game.finish()',
+    'def on_start(self):\n    show_message("Ready!")\n\ndef on_key_press(self, key):\n    if key == "action":\n        game.cells += 1\n        game.finish()',
   );
   await b("Run").click();
   await expect(page.locator(".gameMessage")).toHaveText("Ready!", { timeout: 10000 });
@@ -30,9 +30,9 @@ test("show_message keeps controls active, finish takes no text and clears a stal
   await b("Stop").click();
   await editor.click();
   await page.keyboard.press("ControlOrMeta+a");
-  await page.keyboard.insertText('def on_start():\n    game.finish("Hi")');
+  await page.keyboard.insertText('def on_start(self):\n    game.finish("Hi")');
 
-  await expect(page.locator(".note")).toContainText("game.show_message");
+  await expect(page.locator(".note")).toContainText("show_message");
 });
 
 test("old projects with finish(text) keep playing without rewriting source", async ({ page }) => {

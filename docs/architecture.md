@@ -14,20 +14,22 @@ Declare number, text and boolean properties on any scope. Reject names that shad
 
 A function call is immediate and can return a value. Prefer it for a known operation like jumping or asking about the ground. Behaviors contribute methods and events with collision checks on names. Only objects with the relevant behavior offer jump. Hearts are a learner property. Keep platformer knowledge out of the base object API.
 
+Script version 5 passes the receiver explicitly as the first event argument. Built-in events have fixed names. Direct sends, broadcasts and timer expiries deliver data to `on_message(self, message, value)`. A message never chooses an event by name in a new project. Ordinary Python functions handle immediate local calls. `show_message` and `play_sound` are standalone functions. Saved versions 1–4 retain their older event calling convention and methods without rewriting user code.
+
 A message schedules a handler call. Use it when the sender should be able to finish even if nobody listens. Direct sends target one game, level or placement by ID. Level broadcasts fan out only to subscribed objects in that level. No implicit bubbling or cross-level delivery. Show the sender, event name, value and receivers in the debugger. Example scripts for two different scopes follow.
 
 ```python
 # Player object. The script can read and change the hearts property.
-def on_collision(other):
+def on_collision(self, other):
     if other.name == "Fish":
         game.send("fish_bonus", self.hearts)
 ```
 
 ```python
 # Game. The runtime binds self to the current receiver.
-def on_message(message, value):
+def on_message(self, message, value):
     if message == "fish_bonus":
-        self.score += value
+        self.stars += value
 ```
 
 Dispatch in FIFO order at the next simulation tick, with receivers in stable creation order. Snapshot recipients and simple payloads on send. Drop deleted targets and stale level generations. New sends wait for the following tick. Stop and explain event storms with a trace and a bounded backlog. Resolve competing transitions once per tick. Trigger collision entry once per contact. Test ordering, level changes, missing listeners and cycles. Compile shared code once and keep each receiver's state isolated.
@@ -50,4 +52,4 @@ Commit autosaves atomically in IndexedDB. Keep previous known-good snapshots, re
 
 Only the editor records a run. A replay holds the original editor revision, each level visit, initial values and changes by copy ID. A 60 Hz tick index spans visits. Replay reads recorded data without executing Python, making sounds, running physics or changing a project. The inspector shows end-of-tick values. Repeated writes to one property in the same tick share a sample. Visits keep separate camera and sprite state. The editor discards the recording on project change or reload. Backups and exported games contain no recordings.
 
-The live log keeps 200 entries. The replay retains the most recent 2,000 events plus up to 200 between trims. Property changes last for the full run. Movement is recorded only when positions change. Above 400,000 samples, progressively thin paths, preserving their endpoints. A long, busy game can show coarser movement. This budget covers motion, not total memory. More spawned copies, visits and property writes still cost memory.
+The live log and replay group events with the same cause on the same tick. The Python bridge returns that cause with each command. Two contacts in one tick stay separate. The live log keeps 200 entries. The replay retains the most recent 2,000 events plus up to 200 between trims. Property changes last for the full run. Movement is recorded only when positions change. Above 400,000 samples, progressively thin paths, preserving their endpoints. A long, busy game can show coarser movement. This budget covers motion, not total memory. More spawned copies, visits and property writes still cost memory.

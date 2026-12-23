@@ -73,14 +73,11 @@ export function CodeSection({ scan, open }: { scan: ScriptInfo; open: OpenScript
         const label = Object.hasOwn(triggers, name) ? triggers[name as Trigger][0] : "on_" + name;
         return (
           <button type="button" key={from} className="plain eventLink" onClick={() => open(line)}>
-            <span>
-              <code>
-                on_{name}
-                {params}
-              </code>
-              <br />
-              {label}
-            </span>
+            <code title={"on_" + name + params}>
+              on_{name}
+              {params}
+            </code>
+            <span>{label}</span>
             <small>Line {line}</small>
           </button>
         );

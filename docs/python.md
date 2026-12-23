@@ -1,10 +1,10 @@
 # Your first script
 
-Open Cozy Cats. Choose Cat in Objects, then Python. Tap **+ Event** and choose `on_jump()`. Replace the sound line with the one below. Tap Run, wait for the cat to land and tap Jump. Can you change the bonus to five?
+Open Cozy Cats. Choose Cat in Objects, then Python. Tap **+ Event** and choose `on_jump(self)`. Replace the sound line with the one below. Tap Run, wait for the cat to land and tap Jump. Can you change the bonus to five?
 
 ```python
-def on_jump():
-    game.score += 2
+def on_jump(self):
+    game.stars += 2
 ```
 
 Use Suggest for names and the shortcut row for punctuation. An event is a function Python calls when something happens. Event looks for an existing function before inserting a new one. Keep one function per event. Python uses indentation to group lines. Use four spaces for the lines inside a function. Press Tab to indent a line or selection and Shift+Tab to move it back. On a touch screen, use Indent. To leave the editor using the keyboard, press Escape then Tab.
@@ -13,42 +13,44 @@ After a pause in typing, Python checks your script without running it. A red und
 
 ## Who owns a script?
 
-- Game keeps values such as score across levels.
+- Game keeps values such as `stars` across levels. Add number properties named `stars` and `shields` to count points and protection automatically. Collect adds the pickup’s points to stars. Each hazard hit or fall costs a shield. Healing restores shields. Both numbers appear in the game when present. Choose other names for values you control in your script.
 - Level owns the current scene. Changing levels creates fresh local values.
-- Each object has a shared script. Each copy gets a separate namespace and property values. Tap All in the inspector to add a property, then This one to override its starting value.
+- Each object has a shared script. Each copy gets a separate namespace and property values. Use Edit Type to add a property, then choose one numbered copy to override its starting value.
+
+Write `self` first in an event definition. Game Studio supplies it for you. When you call `self.jump(400)`, Python supplies `self` too. Ordinary functions like `play_sound("win")` and `show_message("Ready!")` need no object.
 
 Use `self` for the receiver, `game` for the project, `level` for this scene and `player` for the controlled object. A menu can have no player. Check for that before using it. Put durable state in properties. The runtime rebuilds script namespaces on level change.
 
 ## Events and messages
 
-- Use on_start() to set up a game, level or placement. Game gets this once per run.
-- Use on_jump() on a platform player. An object can respond to on_tap() or on_collision(other). The built-in behaviors still apply. Use Still to implement your own rules.
-- Use `on_collision(other)` on a pickup. Check `if other is player:` before giving the player a reward.
-- Use on_update() sparingly. It runs on every simulation step. Prefer an event for a specific action.
+- Use on_start(self) to set up a game, level or placement. Game gets this once per run.
+- Use on_jump(self) on a platform player. An object can respond to on_tap(self) or on_collision(self, other). The built-in behaviors still apply. Use Still to implement your own rules.
+- Use `on_collision(self, other)` on a pickup. Check `if other is player:` before giving the player a reward.
+- Use on_update(self) sparingly. It runs on every simulation step. Prefer an event for a specific action.
 - Call self.jump(400) for the Player behavior, play_sound("win"), self.destroy(), level.spawn("Star", 120, 80), level.restart() or game.load_level("Sunset Grove") to request an action.
 
-Use `game.send("points", 4)` for one receiver or `level.broadcast("party", 8)` for objects in this level. Add **When I get a message**. The message name is yours to choose. The second input is None for no value, a single value for one input or a tuple for several.
+Use `game.send("points", 4)` for one receiver or `level.broadcast("party", 8)` for objects in this level. Add **When I get a message**. The message name is yours to choose. The last input is None for no value, a single value for one input or a tuple for several.
 
 On Game in Cozy Cats, try this script.
 
 ```python
-def on_start():
+def on_start(self):
     level.broadcast("party", 8)
 
-def on_message(message, value):
+def on_message(self, message, value):
     if message == "points":
-        self.score += value
+        self.stars += value
 ```
 
 Select Cat to write a reply.
 
 ```python
-def on_message(message, value):
+def on_message(self, message, value):
     if message == "party":
         game.send("points", value + 1)
 ```
 
-The game receives nine points. A receiver with an on_message handler uses that for every message. Projects without it still use their existing named functions. Timers and built-in events continue to call their own functions.
+The game receives nine points. Direct messages, broadcasts and timers go to `on_message`. Check `message` to decide what to do. To call a function you wrote, use its name and parentheses, like `check_answer("Z")`. Older saves keep working with their original event names.
 
 Pause to inspect properties and recent events. Message entries show the sender, recipient, event and values. A send accepts simple values like numbers, text and booleans. Each reply runs on a later simulation step. The runtime stops a chain after 120 replies or more than 512 queued deliveries in a step. An independent send on every update starts a new chain. Stop returns to your design. Changes made while playing never change saved starting values.
 
@@ -63,37 +65,39 @@ The editor runs a separate compile-only instance to find syntax mistakes. Only e
 Choose Files → Cozy Cats, then Objects → Bunny → Python. The example runs once when the cat reaches the bunny.
 
 ```python
-def on_collision(other):
+def on_collision(self, other):
     if other is player:
-        game.score += 5
+        game.stars += 5
         play_sound("win")
         self.destroy()
 ```
 
-Here `self` is Bunny. The other object may be the player, a slime or another object. Try changing 5 to 8 and running right. With the first star your score should reach 9. In Garden Trail the turtle changes `other.hearts` instead.
+Here `self` is Bunny. The other object may be the player, a slime or another object. Try changing 5 to 8 and running right. With the first star your score should reach 9. In Garden Trail the turtle changes `game.shields` instead.
 
-Choose **Add behaviour** on an object type to make it bounce the player, give a reward or hurt the player. Remove a behaviour to stop that action. Adding a collision event keeps all the selected behaviours. To handle contact entirely in Python, remove those behaviours and write the rules in `on_collision(other)`. Each side of a collision gets its own response. A new event needs separation and contact again. All world objects can receive contact events. Fixed screen items receive taps.
+Choose **Add behaviour** on an object type to make it bounce the player, give a reward or hurt the player. Remove a behaviour to stop that action. Adding a collision event keeps all the selected behaviours. To handle contact entirely in Python, remove those behaviours and write the rules in `on_collision(self, other)`. Each side of a collision gets its own response. A new event needs separation and contact again. All world objects can receive contact events. Fixed screen items receive taps.
 
 Event settings and code apply to every copy. Use Make unique on a single placement to change just that one. Open Edit Type → Artwork for the player’s Look setting. This changes the shared artwork while keeping the player’s name, behavior and properties.
 
 ## Controls, timers and behaviors
 
-Use `on_key_press(key)` and `on_key_release(key)` for a single press and release. Test `is_pressed("right")` inside `on_update()` to keep moving while held. Arrow keys and WASD give left, right, up and down. Space gives jump. Z and X give action and extra. Other letters arrive in lowercase. Key handlers also enable Z and X on touch screens. Use `on_screen_tap(x, y)` for screen coordinates, or `on_tap()` on one object.
+Use `on_key_press(self, key)` and `on_key_release(self, key)` for a single press and release. Test `is_pressed("right")` inside `on_update(self)` to keep moving while held. Arrow keys and WASD give left, right, up and down. Space gives jump. Z and X give action and extra. Other letters arrive in lowercase. Key handlers also enable Z and X on touch screens. Use `on_screen_tap(self, x, y)` for screen coordinates, or `on_tap(self)` on one object.
 
-Use `on_second()` for a repeating game clock. Use `self.after(2, "alarm")` with `def on_alarm():` for a one-off callback. The timer belongs to the current level. A non-player object can call `self.fly(120, 0, 3)` to travel right for three seconds and disappear. Check `player.touching("Door")` for current player contact.
+Use `on_second(self)` for a repeating clock. `self.after(2, "alarm")` sends one message to `self` after two seconds. `self.every(1.5, "drop")` repeats a message every 1.5 seconds. Start it once in `on_start(self)`. Starting the same repeating timer again replaces it. Use `self.cancel_timer("drop")` to stop pending timers with that name. Timers pause with play and reset on level change. They use game time in steps of 1/60 second.
 
-Use `self.every(1.5, "drop")` to run `on_drop()` repeatedly. Start it once in `on_start()`. A second call with the same name on the same object replaces its timer. Use `self.cancel_timer("drop")` to stop that object's pending calls, including ones made with `after`. Timers pause with play and reset when you change levels. Times round to game steps of 1/60 second. Choose a name with no inputs from the timer suggestions.
+A non-player object can call `self.fly(120, 0, 3)` to travel right for three seconds and disappear. Check `player.touching("Door")` for current player contact.
 
 Try this in **Levels → Python** with an Asteroid object in the project.
 
 ```python
 import random
 
-def on_start():
+def on_start(self):
     self.every(1.5, "drop")
 
-def on_drop():
-    level.spawn("Asteroid", random.randint(40, 344), 22)
+def on_message(self, message, value):
+    if message == "drop":
+        x = random.randint(40, 344)
+        level.spawn("Asteroid", x, 22)
 ```
 
 ### Moving objects with Drift
@@ -105,20 +109,20 @@ Drift ignores tiles and moves through the whole level, even outside the camera. 
 Here is a script for a bouncing Star. Tap to change speed. On a corner hit, the horizontal edge arrives first. You can check for `"left"`, `"right"`, `"top"` or `"bottom"`. The edge event sees the speed after the bounce.
 
 ```python
-def on_tap():
+def on_tap(self):
     self.set_velocity(80, -20)
 
-def on_edge(side):
+def on_edge(self, side):
     if side == "top":
         play_sound("jump")
 ```
 
 Try changing `self.vx`, `self.vy`, `self.ax` and `self.ay` directly in a script. The Python hints show which properties come from Drift. Open Log after playing to see how a speed changed.
 
-Use `game.show_message("Ready!")` to show text for three seconds while play continues. A new message replaces the last one. Use `game.finish()` to stop without a message. To show a result, put both calls together.
+Use `show_message("Ready!")` to show text for three seconds while play continues. A new message replaces the last one. Use `game.finish()` to stop without a message. To show a result, put both calls together.
 
 ```python
-game.show_message("Solved!")
+show_message("Solved!")
 game.finish()
 ```
 
@@ -127,12 +131,13 @@ Choose an object in Canvas and use **Behaviours** to set up movement and touch a
 Python can use the names supplied by those settings. For example, try this on a type that has Patrol.
 
 ```python
-def on_tap():
+def on_tap(self):
     self.pause_patrol()
     self.after(2, "walk")
 
-def on_walk():
-    self.resume_patrol()
+def on_message(self, message, value):
+    if message == "walk":
+        self.resume_patrol()
 ```
 
 Open What happened? for a recent history of collisions, events, messages, behaviors, changes and your own `log("ready")` calls. The most recent event appears first. See values and full log shows property values and coordinates. Fix line jumps back to the script when Python reports a source location.
@@ -143,12 +148,12 @@ In Canvas, choose Game, a level or an object type. Its Code section opens Python
 
 In Outpost Dash, choose Security Bot in the Objects list. Its type has Patrol, Hazard and Stomp. Change speed from 26 to 50 on the Patrol card and play to see all three bots move faster. Choose Undo to restore the original speed. Open the Power Cell script to see a collision custom to the game.
 
-**+ Event** lists the active script’s top-level `on_...` functions, including custom messages and timers. Tap an entry to find it. **Add an event** offers unused events for this object. Choose a game, level, object type or copy on the left to switch scripts.
+**+ Event** lists the active script’s top-level `on_...` functions, including the shared message handler. Tap an entry to find it. **Add an event** offers unused events for this object. Choose a game, level, object type or copy on the left to switch scripts.
 
 Use **Search methods** above the script (Ctrl or Cmd + Shift + F) to look up methods, properties and functions. Try “Security Bot 2 pause”, “Power Cell on_collision” and “level spawn”. Selecting a function jumps to its line. Selecting a tool opens its explanation. A numbered copy uses the shared script for its type.
 
 **Search methods** and autocomplete show which behavior supplies a name. For instance, Patrol gives you `self.speed`, `self.range`, `self.pause_patrol()` and `self.resume_patrol()`. Pausing holds the current position along the path. Resuming continues from that point. **From Patrol** means Patrol is configured on the type. Its settings stay visible on the right as you code.
 
-Try typing `play_sound("`, `level.spawn("` or `game.load_level("`. Choose from the suggestions or tap inside an existing name and use the picker below the code. It keeps the surrounding arguments. A new spawn call starts at x = 120, y = 80 when coordinates are missing. Use the same picker for level names, key names, `other.name`, and touching checks. When suitable handlers exist, send, broadcast and timer calls offer their names. Check the handler’s inputs before sending a message.
+Try typing `play_sound("`, `level.spawn("` or `game.load_level("`. Choose from the suggestions or tap inside an existing name and use the picker below the code. It keeps the surrounding arguments. A new spawn call starts at x = 120, y = 80 when coordinates are missing. Use the same picker for level names, key names, `other.name`, and touching checks. Send, broadcast and timer calls suggest names from message checks on the receiver.
 
-The Python parser reads source without executing it. It can spot duplicate events, familiar events with the wrong input count, unknown names and calls to retired methods. After playing, open Log and tap an event to pause at that moment. Search for a numbered copy or tap it in the replay to see its properties. Use the frame arrows to see the values before and after a change. Several calls can happen in the same frame. The replay shows the values at the end of that frame.
+The Python parser reads source without executing it. It can spot duplicate events, familiar events with the wrong input count, unknown names and calls to retired methods. After playing, open Log and tap an event to pause at that moment. Tap a name in the log to follow one copy. Tap the replay to clear your selection. Drag the timeline or use the arrow keys on it to compare values. Several calls can happen in the same frame. The replay shows the values at the end of that frame.

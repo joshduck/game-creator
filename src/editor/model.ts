@@ -151,7 +151,7 @@ const legacyRules = z.object({
 });
 export const manifest = scope.extend({
   version: z.literal(1),
-  scriptVersion: z.union([z.literal(2), z.literal(3), z.literal(4)]).optional(),
+  scriptVersion: z.union([z.literal(2), z.literal(3), z.literal(4), z.literal(5)]).optional(),
   objects: z.record(id, definition),
   tileTypes: z.partialRecord(tileId, tileType).optional(),
   levels: z.array(level).min(1),
@@ -188,6 +188,21 @@ export function linkedProperty(scope: Scope, change: "damage" | "reward") {
     ([, settings]) => settings.change === change,
   )?.[0];
 }
+// New projects resolve conventions on the play copy. Older versions opt in
+// only for a newly created property, leaving saved labels and game rules alone.
+export function applyPropertyConventions(game: Game, added?: string) {
+  if (game.scriptVersion !== 5 && !added) return;
+  for (const [name, label, change] of [
+    ["stars", "★", "reward"],
+    ["shields", "Shields", "damage"],
+  ] as const) {
+    if (added && name !== added) continue;
+    if (typeof game.props[name] !== "number" || linkedProperty(game, change)) continue;
+    game.propertySettings ??= {};
+    game.propertySettings[name] = { label, change };
+  }
+}
+
 export const uid = () => crypto.randomUUID();
 // Preserve every old tile key. Reserve a disjoint range above the
 // maximum legacy column for rows that need more than four bits.
@@ -294,7 +309,7 @@ export function fresh(starter: boolean): Game {
   addPack(objects);
   const game: Game = {
     version: 1,
-    scriptVersion: 4,
+    scriptVersion: 5,
     id: uid(),
     name: starter ? "Cozy Cats" : "My game",
     props: {},
@@ -335,7 +350,7 @@ export function fresh(starter: boolean): Game {
     if (objects.Bunny) {
       objects.Bunny.behavior = "Still";
       objects.Bunny.code =
-        'def on_collision(other):\n    if other is player:\n        game.score += 5\n        play_sound("win")\n        self.destroy()';
+        'def on_collision(self, other):\n    if other is player:\n        game.stars += 5\n        play_sound("win")\n        self.destroy()';
       level.items.push(createItem("Bunny", 148, 176));
     }
     const second = emptyLevel("Sunset Grove");
@@ -426,6 +441,11 @@ export function fresh(starter: boolean): Game {
 }
 
 function catProperties(game: Game) {
+  if (game.scriptVersion === 5) {
+    game.props.stars = 0;
+    game.props.shields = 3;
+    return;
+  }
   game.props.score ??= 0;
   game.propertySettings = {
     score: { label: game.controls?.hideScore ? undefined : "★", change: "reward" },
@@ -552,7 +572,7 @@ export function garden(): Game {
   if (game.objects.Turtle) {
     game.objects.Turtle.behavior = "Still";
     game.objects.Turtle.code =
-      'def on_collision(other):\n    if other is player:\n        other.hearts += 1\n        play_sound("collect")\n        self.destroy()';
+      'def on_collision(self, other):\n    if other is player:\n        game.shields += 1\n        play_sound("collect")\n        self.destroy()';
     l.items.push(createItem("Turtle", 90, 64));
   }
   l.width = 768;

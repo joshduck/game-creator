@@ -44,9 +44,9 @@ See [the native motion interface](native/README.md) to build Rust libraries for 
 
 ## Build your first platformer
 
-Open Files → Blank game. In Objects → Add from library, choose Cat, tap the canvas to place it and choose Add grass floor. Add Star from the library. Select Game → Add property, name the number `gems`, then choose Show during play and Add points from objects. Pick up a Star to raise the number.
+Open Files → Blank game. In Objects → Add from library, choose Cat, tap the canvas to place it and choose Add grass floor. Add Star from the library. Select Game → Add property and create a number called `stars`. Pick up a Star to raise it. Add a second number, `shields`, starting at 3 if you want the player to survive three hits.
 
-Choose Cat in Objects, then Python → + Event → `on_jump()`. Replace the sound line with `game.gems += 2`, keeping the four spaces at the start. Press Run and jump.
+Choose Cat in Objects, then Python → + Event → `on_jump(self)`. Replace the sound line with `game.stars += 2`, keeping the four spaces at the start. Press Run and jump.
 
 Open Game → Touch controls to move or enlarge the buttons. Choose Levels to reorder scenes with Move up and Move down. In a game with several levels, Play level tests the selected level. Play from start and exported games begin at the top of the list. With a single level, just choose Play.
 
@@ -76,17 +76,17 @@ Choose **Map → Create new**. Name the tile and draw on the 16 × 16 grid. Choo
 
 Choose Levels and select a level on the left. In Level settings on the right, enter Width and Height. A faint grid shows each 16 × 16 tile while editing. Enable Snap to grid to align objects with it. The grid disappears during play. Use the hand tool, a two-finger drag at 100% or the scroll bars to travel around the map. A mini-map appears at the top right as you scroll or zoom. Its white box marks the part you can see. Choose Hand (H) to keep it open and tap or drag there to jump around. Switch tools to edit underneath it. The camera follows the player on both axes. The screen layer stays pinned to the viewport. Pause to see the player and camera coordinates. Try climbing Sunset Grove on springs or walking all four directions in Garden Trail.
 
-Tap an object in the library to see its behaviors before placing it. Add behaviour → Patrol makes it walk back and forth. Add Hazard too to hurt the player on contact. Remove just Hazard to keep a friendly moving object. Select a numbered copy in the sidebar or tap it on the map to set its position and override default properties. Reset an override to follow the type again. Open **Edit Type** for artwork, behaviors, code and default values shared across levels. Choose **Back to** to return to that copy. Select a placed object and choose Make unique to change it independently. Choose Python to see the selected object's events and code. Use `on_collision(other)` to react to a touch in Python. Remove any built-in touch behaviours you no longer want.
+Tap an object in the library to see its behaviors before placing it. Add behaviour → Patrol makes it walk back and forth. Add Hazard too to hurt the player on contact. Remove just Hazard to keep a friendly moving object. Select a numbered copy in the sidebar or tap it on the map to set its position and override default properties. Reset an override to follow the type again. Open **Edit Type** for artwork, behaviors, code and default values shared across levels. Choose **Back to** to return to that copy. Select a placed object and choose Make unique to change it independently. Choose Python to see the selected object's events and code. Use `on_collision(self, other)` to react to a touch in Python. Remove any built-in touch behaviours you no longer want.
 
 Open Backdrops to choose a scene. Search by scene or layer name. Try Village with the windmill and cottage, Ruins with the rune gate, Wilds with a waterfall, Space with the rover, Foundry with Security Bot, Crystal cave with amethyst, Volcano with lava vents or Lagoon with the canoe. The eight scenes and their 24 original layers are drawn in `src/pack/scenes.ts`. Mix layers lets each level combine a sky, a far scene, a near scene and a repeating picture. Choose anything you drew in Objects. Change its size, height, spacing and scroll speed. Background pictures are visual only. Paint platforms in Map.
 
-Use Add property on a game, level or object to give it a number, text or a yes/no value. You can show a property during play, give it a label and choose which numbers change on pickup or damage. Try Python events with the keyboard or screen controls. During play choose What happened? to read recent activity, or add a log call in Python. Script errors link to their source line when available.
+Use Add property on a game, level or object to give it a number, text or a yes/no value. Two optional Game numbers have automatic rules. Collect adds points to `stars`. Hazards and falls cost one `shields`, and healing pickups restore them. Reaching zero ends the run. Both numbers appear during play when present. Other properties are available to your code. Try Python events with the keyboard or screen controls. During play choose What happened? to read recent activity, or add a log call in Python. Script errors link to their source line when available.
 
 ## Make an object chase the player
 
 Select Slime or Security Bot under Objects. In Add behaviour choose **Walk towards player** to replace Patrol. Set Speed in pixels per second. In a platformer, the walker lands on the ground and turns towards the player. It stops at a wall or ledge and cannot jump. In a top-down game it moves on both axes and stops at solid tiles. It follows the player directly, so it can get stuck behind obstacles.
 
-Choose **Fly towards player** to cross gaps and pass through walls. Both choices keep other behaviours such as Hazard and Stomp. Turn off Screen layer on a placed copy to let it move. The level needs a Player or Explorer. In Python use `self.speed` to change speed or `on_collision(other)` to react to contact. Check Log to see why a walker stopped.
+Choose **Fly towards player** to cross gaps and pass through walls. Both choices keep other behaviours such as Hazard and Stomp. Turn off Screen layer on a placed copy to let it move. The level needs a Player or Explorer. In Python use `self.speed` to change speed or `on_collision(self, other)` to react to contact. Check Log to see why a walker stopped.
 
 ## Playtest starters
 
@@ -122,3 +122,5 @@ Objects shows types used anywhere in this project, including scripted objects th
 ## Keyboard shortcuts
 
 Use 1–4 for Canvas, Python, Pixels and Log. Use Ctrl or Command with Enter to run, or Shift as well to start from the opening level. Escape stops play. In Canvas, V selects, H pans, E erases and G switches grid snapping. Arrow keys nudge the selected copy and Shift moves ten pixels. Use Ctrl or Command with C, X, V or D to copy, cut, paste or duplicate. Delete removes the selected copy. Ctrl or Command with Z undoes, Shift Z redoes and S saves a pixel draft. Project edits save automatically. In Python press Tab or Shift+Tab to indent or outdent. Use Ctrl or Command with Shift and F to search methods. Press Escape before Tab to leave the script with the keyboard.
+
+Choose an object, level or Game to edit Python. The editor keeps one horizontal line for each line of Python. Events receive `self` first. For instance, `on_collision(self, other)` receives the two objects. Timers and messages use `on_message(self, message, value)`. Call `play_sound("jump")` or `show_message("Go!")` directly. See the [Python guide](docs/python.md) for examples.

@@ -10,6 +10,7 @@ import {
   togglePart,
 } from "../editor/behaviors";
 import {
+  applyPropertyConventions,
   copyName,
   type Definition,
   decodeCell,
@@ -194,7 +195,7 @@ export class Session {
       throw Error("Use a positive number of seconds, like 0.5.");
     if (repeat) this.cancelTimer(target, event);
     if (this.timers.length >= 512)
-      throw Error("Too many timers. Start a repeating timer once in on_start().");
+      throw Error("Too many timers. Start a repeating timer once in on_start(self).");
     const delay = Math.max(1, Math.round(seconds * 60));
     this.timers.push({ at: this.time + delay, interval: repeat ? delay : 0, target, event });
   }
@@ -299,6 +300,7 @@ export class Session {
     public replay?: Replay,
   ) {
     this.game = structuredClone(source);
+    applyPropertyConventions(this.game);
     this.load(first);
   }
   private displays: { name: string; key: string; label: string; owner: Game | Level | Item }[] = [];
@@ -515,9 +517,11 @@ export class Session {
     }
   }
   changeProperty(kind: "reward" | "damage", delta: number) {
-    const scope = kind === "damage" ? this.player && this.definition(this.player) : this.game;
-    const key = scope && linkedProperty(scope, kind);
-    const obj = kind === "damage" ? this.player : this.game;
+    // A saved player-local health setting can supply the rule in older games.
+    const gameKey = linkedProperty(this.game, kind);
+    const obj = gameKey ? this.game : this.player;
+    const hero = !gameKey && kind === "damage" && this.player && this.definition(this.player);
+    const key = gameKey ?? (hero && linkedProperty(hero, kind));
     if (!key || !obj || typeof obj.props[key] !== "number") return;
     obj.props[key] += delta;
     this.replay?.set(obj.id, key, obj.props[key]);
@@ -533,7 +537,7 @@ export class Session {
   damage(reset = false) {
     const p = this.player;
     if (!p || (!reset && this.immunity > 0)) return;
-    this.scripts?.event(p, "hurt");
+    if ((this.game.scriptVersion ?? 1) < 5) this.scripts?.event(p, "hurt");
     this.sound.play("hurt");
     const remaining = this.changeProperty("damage", -1);
     if (remaining !== undefined && remaining <= 0) {
@@ -573,7 +577,7 @@ export class Session {
       this.timers = this.timers.filter((t) => {
         if (this.hidden.has(t.target.id)) return false;
         if (t.at > this.time) return true;
-        this.scripts?.event(t.target, t.event);
+        this.scripts?.event(t.target, "@timer", undefined, t.event);
         t.at += t.interval;
         return t.interval > 0;
       });

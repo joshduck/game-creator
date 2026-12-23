@@ -24,28 +24,30 @@ import { blank, useLab } from "../panels/model";
 import { Icon } from "../panels/objects";
 
 type Props = ToolState & { bar: boolean };
-export function GameTools({ bar, swap }: { bar: boolean; swap: () => void }) {
+export function GameTools({ bar, swap }: { bar?: boolean; swap?: () => void }) {
   const c = useLab();
   return (
     <>
-      <div className="demoChoice">
-        <button
-          type="button"
-          aria-label="A · Flyout"
-          aria-pressed={!bar}
-          onClick={() => bar && swap()}
-        >
-          A<span>Flyout</span>
-        </button>
-        <button
-          type="button"
-          aria-label="B · Tool bar"
-          aria-pressed={bar}
-          onClick={() => !bar && swap()}
-        >
-          B<span>Tool bar</span>
-        </button>
-      </div>
+      {swap && (
+        <div className="demoChoice">
+          <button
+            type="button"
+            aria-label="A · Flyout"
+            aria-pressed={!bar}
+            onClick={() => bar && swap()}
+          >
+            A<span>Flyout</span>
+          </button>
+          <button
+            type="button"
+            aria-label="B · Tool bar"
+            aria-pressed={bar}
+            onClick={() => !bar && swap()}
+          >
+            B<span>Tool bar</span>
+          </button>
+        </div>
+      )}
       <button
         className="gameTitle plain"
         type="button"
@@ -73,7 +75,7 @@ export function GameTools({ bar, swap }: { bar: boolean; swap: () => void }) {
     </>
   );
 }
-function Objects({ stamp }: { stamp: (id: string) => void }) {
+export function Objects({ stamp }: { stamp: (id: string) => void }) {
   const c = useLab();
   return (
     <>
@@ -112,7 +114,7 @@ function Objects({ stamp }: { stamp: (id: string) => void }) {
     </>
   );
 }
-function Tiles({ bar, choose }: Props) {
+export function Tiles({ bar, choose }: Pick<Props, "bar" | "choose">) {
   const c = useLab();
   const custom = (Object.keys(c.game.tileTypes ?? {}) as Tile[]).filter((id) => !builtinTile(id));
   return (

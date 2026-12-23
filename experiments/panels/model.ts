@@ -37,12 +37,12 @@ export function blank(): Definition {
     pixels: Array(576).fill(""),
   };
 }
-export function useWorkspace(demo: Demo, project: Project) {
+export function useWorkspace(demo: Demo, project: Project, initialPanel?: Panel) {
   const { edit } = project;
   const { game } = project.history!;
   const [levelId, setLevel] = useState(game.levels[0]!.id);
   const [panel, setPanel] = useState<Panel>(
-    demo.pair === 4 ? "Map" : demo.pair === 5 ? "Levels" : "Objects",
+    initialPanel ?? (demo.pair === 4 ? "Map" : demo.pair === 5 ? "Levels" : "Objects"),
   );
   const [scope, scopeTo] = useState<"type" | "instance">("type");
   const [type, setType] = useState(demo.pair === 2 ? "Star" : "Slime");
@@ -466,7 +466,7 @@ export function useWorkspace(demo: Demo, project: Project) {
     record(undefined);
     setType("Slime");
     select("");
-    goTo("Objects");
+    goTo(initialPanel ?? "Objects");
     scopeTo("type");
   }
   return {

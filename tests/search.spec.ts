@@ -90,10 +90,11 @@ test("a new Patrol supplies speed immediately and can pause and resume", async (
 
 def on_message(self, message, value):
     self.resume_patrol()
-    log("walking", self.speed)`);
+    log("walking", self.speed)
+    show_message("Patrol resumed")`);
   await button("Run").click();
   await expect(page.locator(".hud")).toBeVisible();
-  await page.waitForTimeout(1300);
+  await expect(page.locator(".gameMessage")).toHaveText("Patrol resumed", { timeout: 10000 });
   await button("Stop").click();
   await button("Log").click();
   const log = page.locator(".runLog");

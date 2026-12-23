@@ -13,7 +13,13 @@ import {
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { fresh, type Game, NewerProject, parseProject } from "./model";
-import { findCopies, privateFiles, type Recovery, recover, useRecoveryFailure } from "./recovery";
+import {
+  findCopies,
+  type Recovery,
+  recover,
+  usePrivateFiles,
+  useRecoveryFailure,
+} from "./recovery";
 import { starters } from "./starters";
 import {
   bundle,
@@ -50,6 +56,7 @@ export function Files({
   open: (r: Revision) => void;
   close: () => void;
 }) {
+  const privateFiles = usePrivateFiles();
   const recoveryFailed = useRecoveryFailure(game.id);
   const [saved, setSaved] = useState<Revision[]>([]);
   const [past, setPast] = useState<Revision[]>([]);
@@ -475,6 +482,12 @@ export function Files({
         )}
         {persistence === "backup" && (
           <p>This browser may remove data to free up space. Export backups often.</p>
+        )}
+        {privateFiles === false && (
+          <p>
+            Extra recovery files are unavailable in this browser session. Choose Back up all games
+            before leaving.
+          </p>
         )}
         {privateFiles && (
           <>

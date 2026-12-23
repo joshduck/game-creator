@@ -1,10 +1,29 @@
-import { useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { type Game, parseProject } from "./model";
 
 // These copies can recover from a damaged IndexedDB. Like IndexedDB, the
 // origin-private file system cannot follow someone to a different URL.
-export const privateFiles =
+const privateFiles =
   !import.meta.env.PANEL_LAB && typeof navigator.storage?.getDirectory === "function";
+// WebKit can expose getDirectory in temporary sessions while refusing to
+// open the directory. Check once per session before offering recovery.
+const access = (async () => {
+  if (!privateFiles) return false;
+  try {
+    await navigator.storage.getDirectory();
+    return true;
+  } catch {
+    return false;
+  }
+})();
+export function usePrivateFiles() {
+  const [available, setAvailable] = useState<boolean>();
+  useEffect(() => {
+    access.then(setAvailable);
+  }, []);
+  return available;
+}
+
 // Report failure independently of the primary save indicator.
 const failures = new Set<string>();
 const listeners = new Set<() => void>();
@@ -54,8 +73,8 @@ function flush(id: string) {
     // files that can actually be read.
   }
 }
-export function snapshot(game: Game, stamp: number) {
-  if (!privateFiles) return;
+export async function snapshot(game: Game, stamp: number) {
+  if (!(await access)) return;
   const id = game.id;
   const current = pending.get(id);
   if (current) clearTimeout(current.timer);

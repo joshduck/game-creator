@@ -187,56 +187,90 @@ test("one backup transfers multiple editable games to an independent browser wit
   }
 });
 
-test("private recovery files can restore a missing browser project offline", async ({
+test("an unavailable private directory leaves browser saves and portable backups available", async ({
   page,
-  context,
-  browserName,
 }) => {
-  test.skip(
-    browserName !== "chromium",
-    "Exercise Chromium service worker control and origin-private files",
-  );
-  const { press, saved } = studio(page);
-  await page.goto("/?starter=outpost");
-  await saved();
-  await page.waitForFunction(() => !!navigator.serviceWorker.controller);
-  await press("New level");
-  await saved();
-  await expect
-    .poll(
-      () =>
-        page.evaluate(async () => {
-          try {
-            const dir = await (await navigator.storage.getDirectory()).getDirectoryHandle(
-              "studio-recovery",
-            );
-            for await (const entry of dir.values()) {
-              if (
-                entry.kind === "file" &&
-                JSON.parse(await (await entry.getFile()).text()).levels.length === 2
-              )
-                return true;
-            }
-          } catch {
-            return false;
-          }
-          return false;
-        }),
-      { timeout: 12000 },
-    )
-    .toBeTruthy();
-  await stored(page, "clear");
-  await context.setOffline(true);
-  await page.reload();
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator.storage, "getDirectory", {
+      value: async () => {
+        throw new DOMException("Temporary session", "UnknownError");
+      },
+    });
+  });
+  const { press, saved, button, read } = studio(page);
+  await page.goto("/");
   await saved();
   await press("Files");
-  await press("Find recovery copies");
-  await page
-    .getByRole("button", { name: /Recover Outpost Dash/ })
-    .first()
-    .click();
-  await expect(page.locator(".gameTitle b")).toHaveText("Outpost Dash copy");
-  await expect(page.getByRole("button", { name: "Open level Level 2" })).toBeVisible();
+  await expect(page.getByRole("dialog")).toContainText("Extra recovery files are unavailable");
+  await expect(button("Find recovery copies")).toHaveCount(0);
+  expect(manifest(await read("Back up all games"), "games.json").games[0].name).toBe("Cozy Cats");
+});
+
+test("private recovery files can restore a missing browser project offline", async ({
+  page: regularPage,
+  context: regularContext,
+  browserName,
+  playwright,
+  baseURL,
+}) => {
+  // Temporary WebKit sessions cannot open private files. Test a real
+  // persistent profile, like a regular Safari session, in a fresh directory.
+  const persistent =
+    browserName === "webkit"
+      ? await playwright.webkit.launchPersistentContext("", {
+          baseURL,
+          hasTouch: true,
+          isMobile: true,
+          viewport: { width: 1024, height: 768 },
+        })
+      : undefined;
+  try {
+    const context = persistent ?? regularContext;
+    const page = persistent ? await persistent.newPage() : regularPage;
+    const { press, saved } = studio(page);
+    await page.goto("/?starter=outpost");
+    await saved();
+    await page.waitForFunction(() => !!navigator.serviceWorker.controller);
+    await press("New level");
+    await saved();
+    await expect
+      .poll(
+        () =>
+          page.evaluate(async () => {
+            try {
+              const dir = await (await navigator.storage.getDirectory()).getDirectoryHandle(
+                "studio-recovery",
+              );
+              for await (const entry of dir.values()) {
+                if (
+                  entry.kind === "file" &&
+                  JSON.parse(await (await entry.getFile()).text()).levels.length === 2
+                )
+                  return true;
+              }
+            } catch {
+              return false;
+            }
+            return false;
+          }),
+        { timeout: 12000 },
+      )
+      .toBeTruthy();
+    await stored(page, "clear");
+    await context.setOffline(true);
+    await page.reload();
+    await saved();
+    await press("Files");
+    await press("Find recovery copies");
+    await page
+      .getByRole("button", { name: /Recover Outpost Dash/ })
+      .first()
+      .click();
+    await expect(page.locator(".gameTitle b")).toHaveText("Outpost Dash copy");
+    await expect(page.getByRole("button", { name: "Open level Level 2" })).toBeVisible();
+  } finally {
+    await persistent?.close();
+  }
 });
 
 test("two tabs keep conflicting changes separate and preserve the first save", async ({

@@ -4,7 +4,11 @@ export class Soundtrack {
   unlock() {
     try {
       this.context ??= new AudioContext();
-      void this.context.resume();
+      if (this.context.state !== "running" && this.context.state !== "closed") {
+        // The device can deny playback or close the player during startup.
+        // Leave the context available to retry on the next gesture.
+        void this.context.resume().catch(() => {});
+      }
     } catch {
       this.enabled = false;
     }
@@ -39,6 +43,8 @@ export class Soundtrack {
     osc.stop(now + 0.55);
   }
   dispose() {
-    void this.context?.close();
+    const context = this.context;
+    this.context = undefined;
+    if (context && context.state !== "closed") void context.close().catch(() => {});
   }
 }

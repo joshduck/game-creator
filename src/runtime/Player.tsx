@@ -237,7 +237,11 @@ export function Player({
         e.preventDefault();
         stop();
       }}
-      onPointerDown={() => sound.unlock()}
+      onPointerDown={(event) => {
+        // Closing a playtest must not start a new audio session.
+        if (event.target instanceof Element && event.target.closest("[data-exit]")) return;
+        sound.unlock();
+      }}
     >
       <div className="playerBar">
         <strong>{status?.name ?? "Starting…"}</strong>
@@ -275,7 +279,7 @@ export function Player({
           </button>
         )}
         {close && (
-          <button type="button" className="stop" onClick={() => stop()}>
+          <button type="button" className="stop" data-exit onClick={() => stop()}>
             <Square fill="currentColor" size={16} />
             Stop
           </button>
@@ -318,6 +322,7 @@ export function Player({
               {fault && error && fix && (
                 <button
                   type="button"
+                  data-exit
                   onClick={() => {
                     stop();
                     fix(fault.id, fault.line);
@@ -364,7 +369,7 @@ export function Player({
                     </pre>
                   </details>
                   {close && (
-                    <button type="button" onClick={() => stop(true)}>
+                    <button type="button" data-exit onClick={() => stop(true)}>
                       Stop &amp; open log
                     </button>
                   )}

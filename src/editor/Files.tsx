@@ -12,21 +12,31 @@ import {
   Upload,
 } from "lucide-react";
 import { useEffect, useState } from "react";
-import { fresh, type Game, parseProject } from "./model";
+import { fresh, type Game, NewerProject, parseProject } from "./model";
+import {
+  findCopies,
+  type Recovery,
+  recover,
+  usePrivateFiles,
+  useRecoveryFailure,
+} from "./recovery";
 import { starters } from "./starters";
 import {
   bundle,
   canLink,
   canSaveToFiles,
+  collection,
   copy,
   disconnect,
   download,
+  importBackup,
   linkExisting,
   linked,
   linkNew,
   listProjects,
   type Revision,
-  readBundle,
+  restoreCollection,
+  resumeSync,
   saveToFiles,
   standalone,
   versions,
@@ -36,17 +46,25 @@ import "./files.css";
 export function Files({
   game,
   unsaved,
+  clearSyncWarning,
   open,
   close,
 }: {
   game: Game;
   unsaved: boolean;
+  clearSyncWarning: () => void;
   open: (r: Revision) => void;
   close: () => void;
 }) {
+  const privateFiles = usePrivateFiles();
+  const recoveryFailed = useRecoveryFailure(game.id);
   const [saved, setSaved] = useState<Revision[]>([]);
   const [past, setPast] = useState<Revision[]>([]);
-  const [handle, setHandle] = useState("");
+  const [link, setLink] = useState<Awaited<ReturnType<typeof linked>>>();
+  const handle = link?.handle.name;
+  const [loaded, loadedList] = useState(false);
+  const [recovery, setRecovery] = useState<Recovery[]>();
+  const [downloadAll, setDownloadAll] = useState(false);
   const [offline, ready] = useState(false);
   const [error, setError] = useState("");
   const [sharing] = useState(canSaveToFiles);
@@ -78,13 +96,36 @@ export function Files({
       prepare(false);
     }
   }
+  async function backupAll() {
+    notify("");
+    setError("");
+    const name = "Game Studio games " + new Date().toISOString().slice(0, 10);
+    try {
+      const data = collection(game, saved, unsaved);
+      if (sharing && !downloadAll) await saveToFiles(data, name);
+      else download(data, name + ".gamestudio.zip");
+      notify(
+        "Check that the ZIP is in Files. To move your games, choose Import project on the new site.",
+      );
+    } catch (e) {
+      if (e instanceof Error && e.name === "AbortError") return;
+      if (e instanceof RangeError)
+        setError("These games are too large for one ZIP. Export each game separately.");
+      else {
+        setDownloadAll(true);
+        setError("Couldn’t share your games. Try Download all games instead.");
+      }
+    }
+  }
   async function backup(useShare: boolean) {
     notify("");
     setError("");
     try {
       const data = bundle(game);
-      if (useShare) await saveToFiles(data, game.name);
-      else {
+      if (useShare) {
+        await saveToFiles(data, game.name);
+        notify("Check for your copy in Files. Save again after making changes.");
+      } else {
         download(data, game.name + ".gamestudio");
         notify("Keep the .gamestudio file somewhere safe. Use Import project to edit a copy.");
       }
@@ -110,11 +151,12 @@ export function Files({
         .catch(() => {});
     if (navigator.serviceWorker) navigator.serviceWorker.ready.then(() => ready(true));
     linked(game.id)
-      .then((link) => setHandle(link?.handle.name ?? ""))
+      .then(setLink)
       .catch(() => {});
     Promise.all([listProjects(), versions(game.id)])
       .then(([list, versions]) => {
         setSaved(list);
+        loadedList(true);
         setPast(versions);
       })
       .catch(() =>
@@ -144,6 +186,132 @@ export function Files({
         {unsaved && (
           <p role="alert">Your latest edits are unsaved. Export a project backup before leaving.</p>
         )}
+        {recoveryFailed && (
+          <p role="alert">
+            Couldn’t make an extra recovery copy on this device. Keep a backup in Files.
+          </p>
+        )}
+        <div role="status">{notice && <p className="fileNotice">{notice}</p>}</div>
+        {error && <p role="alert">{error}</p>}
+        {canLink && (
+          <div className="linkBox">
+            <h3>Sync to a file</h3>
+            <p>
+              {handle
+                ? "Linked to " + handle + ". If file access stops, choose Resume sync."
+                : "Link a new file to save edits there automatically. Open & sync also saves changes back to the file you open."}
+            </p>
+            <div className="options">
+              {handle ? (
+                <>
+                  <button
+                    type="button"
+                    className="soft"
+                    disabled={busy}
+                    onClick={async () => {
+                      if (!link) return;
+                      setBusy(true);
+                      setError("");
+                      notify("");
+                      try {
+                        await resumeSync(game, link.handle);
+                        setLink(await linked(game.id));
+                        clearSyncWarning();
+                        notify("File updated. New edits will save to " + handle + ".");
+                      } catch (e) {
+                        setError(
+                          e instanceof Error ? e.message : "Couldn’t update the linked file.",
+                        );
+                      } finally {
+                        setBusy(false);
+                      }
+                    }}
+                  >
+                    Resume sync
+                  </button>
+                  <button
+                    type="button"
+                    className="soft"
+                    disabled={busy}
+                    onClick={() =>
+                      disconnect(game.id)
+                        .then(() => {
+                          setLink(undefined);
+                          clearSyncWarning();
+                          notify("");
+                          setError("");
+                        })
+                        .catch(() => setError("Couldn’t unlink. Try again."))
+                    }
+                  >
+                    <Unlink />
+                    Unlink
+                  </button>
+                </>
+              ) : (
+                <button
+                  type="button"
+                  className="soft"
+                  onClick={() =>
+                    linkNew(game)
+                      .then(() => linked(game.id))
+                      .then((v) => {
+                        setLink(v);
+                        setError("");
+                        clearSyncWarning();
+                      })
+                      .catch((e) => {
+                        if (e.name !== "AbortError") setError("Could not link this file.");
+                      })
+                  }
+                >
+                  <Link />
+                  Link new file
+                </button>
+              )}
+              <button
+                type="button"
+                className="soft"
+                onClick={() =>
+                  linkExisting()
+                    .then((project) => load(project))
+                    .catch((e) => {
+                      if (e.name !== "AbortError")
+                        setError("Choose a valid .gamestudio file and allow editing.");
+                    })
+                }
+              >
+                Open &amp; sync
+              </button>
+            </div>
+          </div>
+        )}
+        <div className="backupHelp">
+          <strong>Keep an editable backup</strong>
+          <p>
+            {sharing
+              ? "Choose Save to Files, then pick iCloud Drive or On My iPad. Save another copy after editing."
+              : canLink
+                ? "Link a file above for automatic saves. Export project makes a separate backup."
+                : "Choose Export project, then move the download to a safe folder in Files."}
+          </p>
+          <p>
+            Browser saves stay at this web address. Before changing sites or devices, back up all
+            games and use Import project at the new address.
+          </p>
+          <div className="backupChoices">
+            {sharing && (
+              <button type="button" onClick={() => backup(true)}>
+                <Share size={18} />
+                Save to Files
+              </button>
+            )}
+            <button type="button" className="soft" disabled={!loaded} onClick={backupAll}>
+              <Download size={18} />
+              {downloadAll ? "Download all games" : "Back up all games"}
+            </button>
+          </div>
+        </div>
         <div className="downloads">
           <button
             type="button"
@@ -181,8 +349,6 @@ export function Files({
             </span>
           </button>
         </div>
-        <div role="status">{notice && <p className="fileNotice">{notice}</p>}</div>
-        {error && <p role="alert">{error}</p>}
         <p className="sharingNote">
           Downloads include your artwork and code. Check for private details before sharing.
         </p>
@@ -190,11 +356,6 @@ export function Files({
           <button type="button" className="soft" onClick={() => load(copy(game), 0, true)}>
             <Copy size={18} /> Save a copy
           </button>
-          {sharing && (
-            <button type="button" className="soft" onClick={() => backup(true)}>
-              <Share size={18} /> Save to Files
-            </button>
-          )}
           <label className="file">
             <Upload size={18} />
             Import project
@@ -206,9 +367,39 @@ export function Files({
                 if (!file) return;
                 e.currentTarget.value = "";
                 notify("");
+                setError("");
                 try {
-                  load(copy(await readBundle(file)));
-                } catch {
+                  const value = await importBackup(file);
+                  if (!Array.isArray(value)) load(copy(value));
+                  else {
+                    if (
+                      !confirm(
+                        "Open " +
+                          value.length +
+                          " games as new copies? Your existing games will stay here.",
+                      )
+                    )
+                      return;
+                    if (
+                      unsaved &&
+                      !confirm("Your latest edits are unsaved. Leave this game anyway?")
+                    )
+                      return;
+                    try {
+                      const first = await restoreCollection(value);
+                      open(first);
+                      close();
+                    } catch {
+                      setError(
+                        "Couldn’t store all the games. Check the space on this device and keep the original ZIP.",
+                      );
+                    }
+                  }
+                } catch (error) {
+                  if (error instanceof NewerProject) {
+                    setError(error.message);
+                    return;
+                  }
                   setError(
                     /-website\.zip$|\.html?$/i.test(file.name)
                       ? "That file is for playing. To edit your game, choose the backup from Export project (.gamestudio) or Save to Files (.gamestudio.zip)."
@@ -261,66 +452,6 @@ export function Files({
             </button>
           ))}
         </div>
-        <div className="backupHelp">
-          <strong>Back up to a folder</strong>
-          <p>
-            {sharing
-              ? "Tap Save to Files, then choose iCloud Drive or another folder. Use Import project to open a copy from the .gamestudio.zip file."
-              : "Choose Export project. On iPad, move the download to iCloud Drive in Files. Use Import project to open a copy."}
-          </p>
-        </div>
-        {canLink && (
-          <>
-            <h3>Sync to a file</h3>
-            <p>
-              {handle
-                ? "Linked to " + handle + ". Edits also save here until you unlink."
-                : "Link a new file to save edits there automatically. Open & sync also saves changes back to the file you open."}
-            </p>
-            <div className="options">
-              {handle ? (
-                <button
-                  type="button"
-                  className="soft"
-                  onClick={() => disconnect(game.id).then(() => setHandle(""))}
-                >
-                  <Unlink />
-                  Unlink
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  className="soft"
-                  onClick={() =>
-                    linkNew(game)
-                      .then(() => linked(game.id))
-                      .then((v) => setHandle(v?.handle.name ?? ""))
-                      .catch((e) => {
-                        if (e.name !== "AbortError") setError("Could not link this file.");
-                      })
-                  }
-                >
-                  <Link />
-                  Link new file
-                </button>
-              )}
-              <button
-                type="button"
-                className="soft"
-                onClick={() =>
-                  linkExisting()
-                    .then((project) => load(project))
-                    .catch((e) => {
-                      if (e.name !== "AbortError")
-                        setError("Choose a valid .gamestudio file and allow editing.");
-                    })
-                }
-              >
-                Open &amp; sync
-              </button>
-            </div>
-          </>
-        )}
         <h3>Storage</h3>
         <p>
           {offline
@@ -351,6 +482,58 @@ export function Files({
         )}
         {persistence === "backup" && (
           <p>This browser may remove data to free up space. Export backups often.</p>
+        )}
+        {privateFiles === false && (
+          <p>
+            Extra recovery files are unavailable in this browser session. Choose Back up all games
+            before leaving.
+          </p>
+        )}
+        {privateFiles && (
+          <>
+            <h3>Device recovery</h3>
+            <p>
+              Look for recent copies in this site’s private storage. Clearing website data can
+              remove these too. Keep a backup in Files.
+            </p>
+            <button
+              type="button"
+              className="soft wide"
+              onClick={async () => {
+                try {
+                  setRecovery(await findCopies());
+                } catch {
+                  setError("This browser couldn’t check for recovery files.");
+                }
+              }}
+            >
+              Find recovery copies
+            </button>
+            {recovery?.length === 0 && <p>No readable recovery copies on this device yet.</p>}
+            <div className="recoveryList">
+              {recovery?.map((entry) => (
+                <button
+                  className="fileRow"
+                  type="button"
+                  key={entry.file.name}
+                  onClick={async () => {
+                    try {
+                      load(copy(await recover(entry)));
+                    } catch (error) {
+                      setError(
+                        error instanceof NewerProject
+                          ? error.message
+                          : "That copy could not be opened. Try another one.",
+                      );
+                    }
+                  }}
+                >
+                  Recover {entry.name}
+                  <small>{new Date(entry.stamp).toLocaleString()}</small>
+                </button>
+              ))}
+            </div>
+          </>
         )}
         {past.length > 0 && (
           <>

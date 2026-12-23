@@ -18,7 +18,7 @@ test("moving levels keeps the selection, supports undo and starts play at the sa
   await tap("Undo");
   await expect(meadow).toHaveAttribute("aria-pressed", "true");
   await expect(meadow).toContainText("1 · Sunny Meadow");
-  await expect(page.locator(".gameTitle small")).toHaveText("Saved");
+  await expect(page.locator(".gameTitle small")).toHaveText("Saved on device");
   await page.reload();
   await tap("Open level Title screen");
   await tap("Play game");

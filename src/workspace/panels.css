@@ -1538,11 +1538,11 @@ a {
 .labEditor .typeChip[draggable="true"] {
   cursor: grab;
 }
-.labEditor .files .activeFile:after {
+.labEditor:not([data-live]) .files .activeFile:after {
   content: " · This demo only";
   font-size: 13px;
   color: var(--quiet);
 }
-.labEditor .files > h3:last-of-type + p {
+.labEditor:not([data-live]) .files > h3:last-of-type + p {
   display: none;
 }

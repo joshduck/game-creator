@@ -44,6 +44,7 @@ function Thumbnail({ trial }: { trial: Trial }) {
             history: { game: seed, past: [], future: [] },
             status: "Saved",
             failure: "",
+            clearSyncWarning: noop,
             edit: noop,
             open: noop,
             undo: noop,

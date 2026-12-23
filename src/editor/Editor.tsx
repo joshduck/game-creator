@@ -96,7 +96,7 @@ function blankArt(): Definition {
 }
 type Panel = keyof typeof panels;
 export function Editor() {
-  const { history, open, edit, status, undo, redo, failure } = useProject();
+  const { history, open, edit, status, undo, redo, failure, clearSyncWarning } = useProject();
   const [panel, setPanel] = useState<Panel>("Objects");
   const [levelId, choose] = useState("");
   const [selection, select] = useState("");
@@ -1348,6 +1348,7 @@ export function Editor() {
       </div>
       {files && (
         <Files
+          clearSyncWarning={clearSyncWarning}
           game={game}
           unsaved={dirty || status === "Unsaved"}
           open={(r) => {

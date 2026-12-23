@@ -1,9 +1,10 @@
 import { produce } from "immer";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { fresh, type Game, parseProject } from "./model";
-import { type Revision, recent, save, sync } from "./storage";
+import { fresh, type Game, NewerProject, parseProject } from "./model";
+import { snapshot } from "./recovery";
+import { type Revision, recent, remember, save, sync } from "./storage";
 
-type History = { game: Game; past: Game[]; future: Game[] };
+type History = { game: Game; past: Game[]; future: Game[]; opening?: boolean; blocked?: string };
 export type Edit = (change: (draft: Game) => void) => void;
 export function useProject() {
   const [history, set] = useState<History>();
@@ -12,19 +13,26 @@ export function useProject() {
   const [result, report] = useState<{ revision: History; status: string }>();
   const status = !history ? "Opening…" : result?.revision === history ? result.status : "Saving…";
   const [failure, fail] = useState("");
-  const expectedSaves = useRef(new Set<string>());
+  const checkpoints = useRef(new Set<string>());
   const stamps = useRef(new Map<string, number>());
   const pending = useRef(Promise.resolve());
   const open = useCallback(({ game, stamp }: Revision) => {
+    const checked = parseProject(game);
     stamps.current.set(game.id, stamp);
-    set({ game: parseProject(game), past: [], future: [] });
+    if (stamp) checkpoints.current.add(game.id);
+    set({ game: checked, past: [], future: [], opening: true });
   }, []);
   useEffect(() => {
     recent()
       .then(open)
-      .catch(() => {
-        open({ game: fresh(false), stamp: 0 });
-        fail("Unable to open local saves. Export a backup before leaving.");
+      .catch((error) => {
+        // Never replace the last open project or its pointer with an empty
+        // autosave if the format is too new or the database cannot be read.
+        const message =
+          error instanceof NewerProject
+            ? error.message
+            : "Couldn’t open local saves. Look for recovery copies in Files. Export a backup before leaving.";
+        set({ game: fresh(false), past: [], future: [], blocked: message });
       });
   }, [open]);
   useEffect(() => {
@@ -33,11 +41,17 @@ export function useProject() {
     let active = true;
     pending.current = pending.current.then(async () => {
       try {
-        const expectedInitial = !expectedSaves.current.has(game.id);
-        const stamp = await save(game, stamps.current.get(game.id) ?? 0);
-        expectedSaves.current.add(game.id);
-        stamps.current.set(game.id, stamp);
-        const warning = expectedInitial ? "" : await sync(game);
+        if (history.blocked) throw Error(history.blocked);
+        const expected = stamps.current.get(game.id) ?? 0;
+        if (history.opening && expected) {
+          await remember(game.id);
+        } else {
+          const stamp = await save(game, expected, checkpoints.current.has(game.id));
+          checkpoints.current.delete(game.id);
+          stamps.current.set(game.id, stamp);
+          snapshot(game, stamp);
+        }
+        const warning = await sync(game, !!history.opening);
         if (active) {
           report({ revision: history, status: "Saved" });
           fail(warning);
@@ -46,9 +60,10 @@ export function useProject() {
         if (active) {
           report({ revision: history, status: "Unsaved" });
           fail(
-            e instanceof Error && e.message.startsWith("Another tab")
-              ? e.message
-              : "Local save failed. Export a backup before leaving.",
+            history.blocked ??
+              (e instanceof Error && e.message.startsWith("Another tab")
+                ? e.message
+                : "Local save failed. Export a backup before leaving."),
           );
         }
       }
@@ -94,5 +109,16 @@ export function useProject() {
       return { game: next, past: [...h.past, h.game], future: h.future.slice(1) };
     });
   }
-  return { history, edit, open, status, failure, undo, redo };
+  return {
+    history,
+    edit,
+    open,
+    status,
+    failure,
+    undo,
+    redo,
+    clearSyncWarning: () => {
+      if (status === "Saved") fail("");
+    },
+  };
 }

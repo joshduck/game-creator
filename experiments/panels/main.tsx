@@ -35,6 +35,7 @@ function Preview({ d }: { d: Demo }) {
               history: { game: seed, past: [], future: [] },
               status: "Saved",
               failure: "",
+              clearSyncWarning: noop,
               undo: noop,
               redo: noop,
               edit: noop,

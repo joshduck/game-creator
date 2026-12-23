@@ -39,7 +39,7 @@ test("a stopped drifter changes direction in on_edge and replays its velocity", 
   const field = page.getByLabel("Right (vx)", { exact: true });
   await field.fill("-220");
   await field.press("Enter");
-  await expect(page.locator(".gameTitle small")).toHaveText("Saved");
+  await expect(page.locator(".gameTitle small")).toHaveText("Saved on device");
   await page.reload();
   await b("Object").click();
   await b("Add Security Bot").click();

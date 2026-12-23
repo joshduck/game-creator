@@ -26,6 +26,7 @@ export function ProjectDialogs() {
   if (modal === "files")
     return (
       <Files
+        clearSyncWarning={c.project.clearSyncWarning}
         game={c.game}
         unsaved={c.dirty || c.project.status === "Unsaved"}
         close={close}

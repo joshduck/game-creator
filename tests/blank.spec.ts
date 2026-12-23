@@ -67,7 +67,7 @@ test("control preferences survive a reload and keep directions in order", async 
   await b("Edit property shields").click();
   await page.getByLabel("Starting value").fill("8");
   await b("Save property").click();
-  await expect(page.locator(".gameTitle small")).toHaveText("Saved");
+  await expect(page.locator(".gameTitle small")).toHaveText("Saved on device");
   await page.reload();
   await b("Play level").click();
   await expect(page.locator(".hud")).toContainText("Shields 8");

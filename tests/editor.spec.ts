@@ -31,7 +31,7 @@ test("place, override and persist a shared object across levels", async ({ page 
   await expect(lives).toHaveValue("3");
   await b("Undo").click();
   await expect(lives).toHaveValue("7");
-  await expect(page.locator(".gameTitle small")).toHaveText("Saved");
+  await expect(page.locator(".gameTitle small")).toHaveText("Saved on device");
   await page.reload();
   await expect(b("Open level Level 2")).toBeVisible();
 });

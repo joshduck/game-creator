@@ -88,7 +88,7 @@ test("the live workspace edits behaviours on types and keeps numbered instances 
     await press("Close editor");
     await expect(canvas).toBeVisible();
   }
-  await expect(saved).toHaveText("Saved");
+  await expect(saved).toHaveText("Saved on device");
   await page.reload();
   await press("Close properties");
   await press("Edit Security Bot type in Launch district");

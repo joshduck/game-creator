@@ -41,7 +41,15 @@ export function GameTools({ bar, swap }: { bar?: boolean; swap?: () => void }) {
         <Gamepad2 />
         <span>
           <b>{c.game.name}</b>
-          <small>{c.dirty && c.project.status === "Saved" ? "Art draft" : c.project.status}</small>
+          <small>
+            {c.project.status !== "Saved"
+              ? c.project.status
+              : c.dirty
+                ? "Art draft"
+                : import.meta.env.PANEL_LAB
+                  ? "Saved"
+                  : "Saved on device"}
+          </small>
         </span>
       </button>
       {c.dirty && c.art && c.mode !== "Pixels" && (

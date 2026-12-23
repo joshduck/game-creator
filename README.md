@@ -2,7 +2,9 @@
 
 A touch-first 2D game maker for learning Python by building games. Start with a blank canvas or remix a Cozy Cats level. A playable platformer should need no code. Code should let you change the rules.
 
-[Open Game Studio](https://studio-dev.game-creator-4gb.pages.dev/) to edit Cozy Cats or start with Files → Blank game. Use Object to choose a type, then tap the map once for each instance. Tap Done when you finish. Select an instance to change its position or choose Edit type to change how every instance behaves. Paint terrain, add levels, undo changes and export a .gamestudio backup in Files. Autosave is local to each site and browser.
+[Open Game Studio](https://studio.game-creator-4gb.pages.dev/) to edit Cozy Cats or start with Files → Blank game. Use Object to choose a type, then tap the map once for each instance. Tap Done when you finish. Select an instance to change its position or choose Edit type to change how every instance behaves. Paint terrain, add levels, undo changes and export a .gamestudio backup in Files. Autosave is local to each site and browser.
+
+On iPad, open the link in Safari and choose Share → Add to Home Screen before starting a project. Always launch from that icon. Use Files → Back up all games and save the ZIP to iCloud Drive after each session. Moving from another address? Back up there first, then choose Files → Import project here. See [saving and recovery](docs/projects.md#back-up-to-icloud-drive).
 
 Open the [performance lab](https://studio-dev.game-creator-4gb.pages.dev/?lab) to play Sunny Meadow using the arrow keys and Space or the on-screen controls. Collect stars, switch level size, scrub to the far end or add 400 butterflies. Read [how the measurements work](docs/performance.md). See the [delivery plan](docs/product.md).
 
@@ -90,12 +92,12 @@ Choose **Fly towards player** to cross gaps and pass through walls. Both choices
 
 Choose Files to create an editable starter or use a direct link. Direct links reopen that browser’s saved example. Files creates a fresh copy. Tap Play to start and Stop to edit.
 
-- [Outpost Dash](https://studio-dev.game-creator-4gb.pages.dev/?starter=outpost) · Hold right to reach the gate. Try Z to fire. Select Bouncing Pad to change its power in Behaviours. Open Power Cell → Python to see a custom collision.
-- [Mini Sudoku](https://studio-dev.game-creator-4gb.pages.dev/?starter=sudoku) · Tap teal squares to cycle 1–4 and blank. Open Square → Python to see how every copy sends its own position and value.
-- [Star Sweep](https://studio-dev.game-creator-4gb.pages.dev/?starter=sweep) · Fly to catch three stars. Tap Z to blast rocks and tap the satellite to reverse it. Choose Star in Objects to try Drift. Change how fast it moves or what happens at the level edge. Open Levels → Python to adjust how often rocks fall.
-- [Relay Hunt](https://studio-dev.game-creator-4gb.pages.dev/?starter=relay) · Collect five crystals. Each one resets the clock and changes position.
-- [Signal Shift](https://studio-dev.game-creator-4gb.pages.dev/?starter=signals) · Repeat the sequence on a static screen using taps, Z or X.
-- [Cozy Cats](https://studio-dev.game-creator-4gb.pages.dev/?starter=cats) and [Garden Trail](https://studio-dev.game-creator-4gb.pages.dev/?starter=garden) · Try different player movement and collision rules.
+- [Outpost Dash](https://studio.game-creator-4gb.pages.dev/?starter=outpost) · Hold right to reach the gate. Try Z to fire. Select Bouncing Pad to change its power in Behaviours. Open Power Cell → Python to see a custom collision.
+- [Mini Sudoku](https://studio.game-creator-4gb.pages.dev/?starter=sudoku) · Tap teal squares to cycle 1–4 and blank. Open Square → Python to see how every copy sends its own position and value.
+- [Star Sweep](https://studio.game-creator-4gb.pages.dev/?starter=sweep) · Fly to catch three stars. Tap Z to blast rocks and tap the satellite to reverse it. Choose Star in Objects to try Drift. Change how fast it moves or what happens at the level edge. Open Levels → Python to adjust how often rocks fall.
+- [Relay Hunt](https://studio.game-creator-4gb.pages.dev/?starter=relay) · Collect five crystals. Each one resets the clock and changes position.
+- [Signal Shift](https://studio.game-creator-4gb.pages.dev/?starter=signals) · Repeat the sequence on a static screen using taps, Z or X.
+- [Cozy Cats](https://studio.game-creator-4gb.pages.dev/?starter=cats) and [Garden Trail](https://studio.game-creator-4gb.pages.dev/?starter=garden) · Try different player movement and collision rules.
 
 [The tutorial comparison and playtest notes](docs/tutorials.md) cover the GameMaker and MakeCode Arcade concepts exercised in these examples.
 

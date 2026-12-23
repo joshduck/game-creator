@@ -13,7 +13,7 @@ test("message delivery, real Python and project persistence", async ({ page }) =
   await expect(page.locator("pre")).toContainText('on_message("points", 4)');
   await b("Stop").click();
   await b("Close editor").click();
-  await expect(page.locator(".gameTitle small")).toHaveText("Saved");
+  await expect(page.locator(".gameTitle small")).toHaveText("Saved on device");
   await page.reload();
   await b("Play level").click();
   await expect(page.locator(".hud")).toContainText("★ 4", { timeout: 10000 });

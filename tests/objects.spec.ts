@@ -23,7 +23,7 @@ test("library opens settings, combines patrol with hazard, and keeps the event o
   await tap("Edit Code");
   await expect(page.locator(".scriptTitle")).toHaveText("Mushroom");
   await tap("Close editor");
-  await expect(page.locator(".gameTitle small")).toHaveText("Saved");
+  await expect(page.locator(".gameTitle small")).toHaveText("Saved on device");
   await page.reload();
   await tap("Object");
   await tap("Add Mushroom");

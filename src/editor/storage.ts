@@ -41,7 +41,12 @@ export async function versions(id: string): Promise<Revision[]> {
   return (await (await connect()).get("versions", id)) ?? [];
 }
 
-export async function save(game: Game, expected: number) {
+// Opening is read-only for the project. Upgrading a save in memory should
+// never replace the original until there is a real edit.
+export async function remember(id: string) {
+  await (await connect()).put("prefs", id, "recent");
+}
+export async function save(game: Game, expected: number, checkpoint = false) {
   const d = await connect();
   const tx = d.transaction(["projects", "versions", "prefs"], "readwrite");
   const projects = tx.objectStore("projects");
@@ -52,7 +57,7 @@ export async function save(game: Game, expected: number) {
   const stamp = Math.max(Date.now(), expected + 1);
   if (prev) {
     const old = (await history.get(game.id)) ?? [];
-    if (!old.length || old[0].stamp + 60000 < prev.stamp)
+    if (checkpoint || !old.length || old[0].stamp + 60000 < prev.stamp)
       await history.put([prev, ...old.slice(0, 9)], game.id);
   }
   await projects.put({ game, stamp }, game.id);
@@ -81,11 +86,10 @@ export function bundle(game: Game) {
   if (data.size > archiveLimit) throw new RangeError("Archive exceeds 32 MiB");
   return data;
 }
-export async function readBundle(file: Blob) {
-  if (file.size > archiveLimit) throw Error("Archive exceeds 32 MiB");
+function archive(bytes: Uint8Array) {
   const seen = new Set();
-  let remaining = file.size;
-  const files = unzipSync(new Uint8Array(await file.arrayBuffer()), {
+  let remaining = bytes.length;
+  return unzipSync(bytes, {
     filter: (f) => {
       remaining -= f.originalSize;
       if (
@@ -93,19 +97,76 @@ export async function readBundle(file: Blob) {
         seen.has(f.name) ||
         f.compression !== 0 ||
         f.size !== f.originalSize ||
-        !/^(game\.json|scripts\/[\w-]+\.py)$/.test(f.name)
+        !/^(games?\.json|scripts\/[\w-]+\.py)$/.test(f.name)
       )
         throw Error("Invalid archive");
       seen.add(f.name);
       return true;
     },
   });
+}
+function single(files: Record<string, Uint8Array>) {
+  if (files["games.json"]) throw Error("Use Import project for a collection");
   const json = files["game.json"];
   if (!json) throw Error("Missing manifest");
   return parseProject(JSON.parse(strFromU8(json)), (id) => {
     const code = files[`scripts/${id}.py`];
     return code && strFromU8(code);
   });
+}
+export async function readBundle(file: Blob) {
+  if (file.size > archiveLimit) throw new RangeError("Archive exceeds 32 MiB");
+  return single(archive(new Uint8Array(await file.arrayBuffer())));
+}
+
+// A collection contains editable snapshots only. File handles, browser
+// preferences, the undo stack and device paths never leave this browser.
+const collectionLimit = 96 * 1024 * 1024;
+export function collection(current: Game, saved: Revision[], keepConflict = false) {
+  const games = [
+    current,
+    ...saved.map((r) => r.game).filter((g) => keepConflict || g.id !== current.id),
+  ];
+  if (games.length > 1000) throw new RangeError("Library too large");
+  const body = strToU8(JSON.stringify({ format: "GameStudioLibrary", version: 1, games }));
+  if (body.length > collectionLimit - 256) throw new RangeError("Library too large");
+  return new Blob([new Uint8Array(zipSync({ "games.json": body }, { level: 0 }))], {
+    type: "application/zip",
+  });
+}
+export async function importBackup(file: Blob): Promise<Game | Game[]> {
+  if (file.size > collectionLimit) throw new RangeError("Library too large");
+  const files = archive(new Uint8Array(await file.arrayBuffer()));
+  const body = files["games.json"];
+  if (!body) {
+    if (file.size > archiveLimit) throw new RangeError("Archive exceeds 32 MiB");
+    return single(files);
+  }
+  const data = JSON.parse(strFromU8(body));
+  if (
+    Object.keys(files).length !== 1 ||
+    data?.format !== "GameStudioLibrary" ||
+    data.version !== 1 ||
+    !Array.isArray(data.games) ||
+    !data.games.length ||
+    data.games.length > 1000
+  )
+    throw Error("Invalid library");
+  return data.games.map((game: unknown) => parseProject(game));
+}
+export async function restoreCollection(games: Game[]): Promise<Revision> {
+  const db = await connect();
+  const now = Date.now();
+  const restored = games.map((game, i) => ({ game: copy(game), stamp: now - i }));
+  const tx = db.transaction(["projects", "prefs"], "readwrite");
+  const first = restored[0];
+  if (!first) throw Error("Empty library");
+  await Promise.all([
+    ...restored.map((r) => tx.objectStore("projects").add(r, r.game.id)),
+    tx.objectStore("prefs").put(first.game.id, "recent"),
+    tx.done,
+  ]);
+  return first;
 }
 // The share sheet accepts ZIP on devices that reject unknown extensions.
 // Both extensions contain exactly the same editable project.
@@ -148,6 +209,7 @@ interface Link {
   handle: LinkedHandle;
   size: number;
   modified: number;
+  digest?: string;
 }
 const picker = window as Window & {
   showOpenFilePicker?: () => Promise<LinkedHandle[]>;
@@ -160,10 +222,16 @@ export async function linked(id: string): Promise<Link | undefined> {
 export async function disconnect(id: string) {
   await (await connect()).delete("prefs", "file:" + id);
 }
-async function recordLink(id: string, handle: LinkedHandle, file: File) {
+async function fingerprint(data: Blob) {
+  const digest = await crypto.subtle.digest("SHA-256", await data.arrayBuffer());
+  return Array.from(new Uint8Array(digest)).join(".");
+}
+async function recordLink(id: string, handle: LinkedHandle, file: File, expected?: string) {
+  const digest = await fingerprint(file);
+  if (expected && digest !== expected) throw Error("File changed while saving");
   await (await connect()).put(
     "prefs",
-    { handle, size: file.size, modified: file.lastModified },
+    { handle, size: file.size, modified: file.lastModified, digest },
     "file:" + id,
   );
 }
@@ -178,29 +246,46 @@ export async function linkExisting() {
 }
 async function writeFile(game: Game, handle: LinkedHandle) {
   const data = bundle(game);
+  const expected = await fingerprint(data);
   const writable = await handle.createWritable();
-  await writable.write(data);
-  await writable.close();
-  await recordLink(game.id, handle, await handle.getFile());
+  try {
+    await writable.write(data);
+    await writable.close();
+  } catch (error) {
+    await writable.abort().catch(() => {});
+    throw error;
+  }
+  await recordLink(game.id, handle, await handle.getFile(), expected);
 }
 export async function linkNew(game: Game) {
   const handle = await picker.showSaveFilePicker?.({ suggestedName: game.name + ".gamestudio" });
-  if (handle) await writeFile(game, handle);
+  if (!handle) throw Error("No file selected");
+  await writeFile(game, handle);
 }
-export async function sync(game: Game) {
-  const link = await linked(game.id);
-  if (!link) return "";
+export async function sync(game: Game, checkOnly = false) {
   try {
+    const link = await linked(game.id);
+    if (!link) return "";
     if ((await link.handle.queryPermission({ mode: "readwrite" })) !== "granted")
-      return "Saved locally. Reopen the linked file to renew access.";
+      return "Saved on this device. Open Files and choose Resume sync to allow file access.";
     const file = await link.handle.getFile();
-    if (file.lastModified !== link.modified || file.size !== link.size)
+    if (
+      file.lastModified !== link.modified ||
+      file.size !== link.size ||
+      (link.digest && (await fingerprint(file)) !== link.digest)
+    )
       return "The file changed outside Game Studio. Both copies are safe. Use Files to open the other version.";
-    await writeFile(game, link.handle);
+    if (!checkOnly) await writeFile(game, link.handle);
     return "";
   } catch {
     return "Saved locally. File sync paused. Check access in Files.";
   }
+}
+export async function resumeSync(game: Game, handle: LinkedHandle) {
+  if ((await handle.requestPermission({ mode: "readwrite" })) !== "granted")
+    throw Error("Allow file access to resume sync.");
+  const warning = await sync(game);
+  if (warning) throw Error(warning);
 }
 export async function standalone(game: Game, format: "html" | "website") {
   const response = await fetch("/bin/player.txt");

@@ -458,8 +458,65 @@ function catProperties(game: Game) {
     };
   }
 }
+export class NewerProject extends Error {
+  constructor() {
+    super(
+      "This game needs a newer Game Studio. Keep the original and update the app before opening it.",
+    );
+  }
+}
+
+// Keep optional additions from newer builds of the same file format. Never
+// replace a field the schema has already validated or revive retired fields.
+function additions(from: object, to: object, retired?: string) {
+  for (const [key, value] of Object.entries(from)) {
+    if (key === retired || key in to || key === "prototype" || value === undefined) continue;
+    Object.defineProperty(to, key, {
+      value: z.json().parse(value),
+      writable: true,
+      enumerable: true,
+      configurable: true,
+    });
+  }
+}
+function retainAdditions(source: Game, game: Game) {
+  additions(source, game, "rules");
+  if (source.controls && game.controls) additions(source.controls, game.controls);
+  for (const [key, d] of Object.entries(game.objects)) {
+    const previous = source.objects[key];
+    if (!previous) continue;
+    additions(previous, d);
+    if (previous.orientation && d.orientation) additions(previous.orientation, d.orientation);
+  }
+  for (const [key, tile] of Object.entries(game.tileTypes ?? {})) {
+    const original = source.tileTypes?.[key as Tile];
+    if (original && tile) additions(original, tile);
+  }
+  game.levels.forEach((level, index) => {
+    const old = source.levels[index];
+    if (!old) return;
+    additions(old, level, "music");
+    if (old.backdrop && level.backdrop) additions(old.backdrop, level.backdrop);
+    level.items.forEach((item, i) => {
+      const saved = old.items[i];
+      if (!saved) return;
+      additions(saved, item);
+      if (saved.orientation && item.orientation) additions(saved.orientation, item.orientation);
+    });
+  });
+}
 export function parseProject(input: unknown, script?: (id: string) => string | undefined) {
+  if (input && typeof input === "object") {
+    if (
+      ("version" in input && typeof input.version === "number" && input.version > 1) ||
+      ("scriptVersion" in input &&
+        typeof input.scriptVersion === "number" &&
+        input.scriptVersion > 5)
+    )
+      throw new NewerProject();
+  }
   const game = manifest.parse(input);
+  retainAdditions(input as Game, game);
   // Restore the separate .py files before recognizing old sample scripts.
   if (script)
     for (const owner of [game, ...game.levels, ...Object.values(game.objects)]) {

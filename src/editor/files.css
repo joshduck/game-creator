@@ -107,7 +107,8 @@
   font-weight: 700;
   padding: 0 12px;
 }
-.savedList {
+.savedList,
+.recoveryList {
   max-height: 204px;
   overflow: auto;
 }
@@ -183,4 +184,38 @@
   .files .startCard svg {
     display: none;
   }
+}
+
+.files .backupChoices {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+.files .backupChoices > button {
+  flex: 1 0 auto;
+  min-height: 44px;
+  font-size: 14px;
+}
+.files .linkBox {
+  border: 1px solid var(--border, #dddbe7);
+  border-radius: 12px;
+  padding: 12px;
+  margin: 10px 0;
+}
+.files .linkBox h3 {
+  margin-top: 0;
+}
+.files .linkBox .options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.files .linkBox button {
+  min-height: 44px;
+  flex: auto;
+  font-size: 14px;
+}
+.files .linkBox p {
+  overflow-wrap: anywhere;
 }

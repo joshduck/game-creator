@@ -29,7 +29,7 @@ function Editor({ project }: { project: Project }) {
   const { workspace, root, overlay, menu, choose, visible, tree, clear, close } = useInteraction(c);
   return (
     <Context.Provider value={workspace}>
-      <div ref={root} className="editor labEditor mapLab" data-trial="AddFlow">
+      <div ref={root} className="editor labEditor mapLab" data-trial="AddFlow" data-live>
         <header className="labTop">
           <GameTools />
           <GameActions />

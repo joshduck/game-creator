@@ -50,6 +50,8 @@ Separate design, play session and saved progress. Use a versioned JSON manifest 
 
 Commit autosaves atomically in IndexedDB. Keep previous known-good snapshots, request persistent storage where available and visibly report quota failures. Never claim a successful save without transaction completion. Safari may evict data. Offer explicit export to Files and import on every platform. Where filesystem handles are supported, reopen with permission, detect competing edits and preserve both versions on conflict. Keep storage adapters independent of a future sync provider. Cache app assets for offline use separately from projects.
 
+Open existing projects without rewriting them. Checkpoint the original on the first edit. Preserve optional format additions and reject unsupported versions before writing. Keep secondary recovery files in origin-private storage when available. The local database and private files share a site boundary. For a browser or domain change use the [portable library backup](projects.md#back-up-to-icloud-drive). Validate the complete library and import as new projects in one transaction.
+
 ## Replay a playtest
 
 Only the editor records a run. A replay holds the original editor revision, each level visit, initial values and changes by copy ID. A 60 Hz tick index spans visits. Replay reads recorded data without executing Python, making sounds, running physics or changing a project. The inspector shows end-of-tick values. Repeated writes to one property in the same tick share a sample. Visits keep separate camera and sprite state. The editor discards the recording on project change or reload. Backups and exported games contain no recordings.

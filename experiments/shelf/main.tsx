@@ -8,19 +8,19 @@ import "../../src/editor/views.css";
 import "../../src/editor/inspector.css";
 import { listProjects, save } from "../../src/editor/storage";
 import { useProject } from "../../src/editor/useProject";
+import { Panel } from "../../src/workspace/panel";
+import { StampPreview } from "../../src/workspace/preview";
 import { trials } from "../map/design";
 import { Studio } from "../map/studio";
 import { island } from "../panels/design";
 import { Icon } from "../panels/objects";
 import { Scene } from "../panels/world";
-import { Panel } from "./panel";
-import { StampPreview } from "./preview";
 import { GameTools, Toolbar } from "./toolbar";
-import "../panels/panels.css";
-import "../panels/stack.css";
-import "../map/map.css";
-import "../add/add.css";
-import "./shelf.css";
+import "../../src/workspace/panels.css";
+import "../../src/workspace/stack.css";
+import "../../src/workspace/map.css";
+import "../../src/workspace/add.css";
+import "../../src/workspace/shelf.css";
 
 const initial = new URL(location.href).searchParams.get("demo");
 const trial = {

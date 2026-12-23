@@ -6,7 +6,7 @@ test("one workspace follows object types and copies without losing the left menu
 }) => {
   const b = (name: string) => page.getByRole("button", { name, exact: true });
   const tap = (name: string) => (isMobile ? b(name).tap() : b(name).click());
-  await page.goto("/?starter=outpost");
+  await page.goto("/?classic=1&starter=outpost");
   const nav = page.getByRole("navigation");
   await expect(nav).not.toContainText(/Events|Guide/);
   await expect(b("In game")).toHaveCount(0);
@@ -45,7 +45,7 @@ test("canvas shortcuts edit numbered copies, respect text editing and stop play"
   const b = (name: string) => page.getByRole("button", { name, exact: true });
   const press = (key: string) => page.keyboard.press(key);
   const title = page.locator(".inspector h2");
-  await page.goto("/?starter=outpost");
+  await page.goto("/?classic=1&starter=outpost");
   await b("Security Bot").click();
   await b("Security Bot 2").click();
   await press("ControlOrMeta+d");

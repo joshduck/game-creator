@@ -6,7 +6,7 @@ test("turn and mirror the type or just one copy without changing its source pixe
 }) => {
   const b = (name: string) => page.getByRole("button", { name, exact: true });
   const tap = (name: string) => (isMobile ? b(name).tap() : b(name).click());
-  const thumb = page.locator(".inspectIcon canvas");
+  const thumb = page.locator(".scopeHead canvas");
   const pixels = () =>
     thumb.evaluate((c: HTMLCanvasElement) => {
       const data = c.getContext("2d")?.getImageData(0, 0, c.width, c.height).data;
@@ -17,12 +17,14 @@ test("turn and mirror the type or just one copy without changing its source pixe
       );
     });
   await page.goto("/?starter=outpost");
-  await tap("Security Bot");
+  await tap("Close properties");
+  await tap("Edit Security Bot type in Launch district");
   const original = await pixels();
   const flipped = original.map((row) => [...row].reverse());
   await tap("Flip left to right");
   await expect.poll(pixels).toEqual(flipped);
-  await tap("Security Bot 1");
+  await tap("Close properties");
+  await tap("Inspect Security Bot 1 in Launch district");
   await expect.poll(pixels).toEqual(flipped);
   await tap("Rotate clockwise 90 degrees");
   const rotated = flipped[0]?.map((_, i) => flipped.map((row) => row[i]).reverse());
@@ -31,15 +33,17 @@ test("turn and mirror the type or just one copy without changing its source pixe
   await expect.poll(pixels).toEqual(rotated?.slice().reverse());
   await tap("Undo");
   await expect.poll(pixels).toEqual(rotated);
-  await expect(page.locator(".saved")).toHaveText("Saved");
+  await expect(page.locator(".gameTitle small")).toHaveText("Saved");
   await page.reload();
-  await tap("Security Bot");
+  await tap("Close properties");
+  await tap("Edit Security Bot type in Launch district");
   await expect.poll(pixels).toEqual(flipped);
-  await tap("Security Bot 1");
+  await tap("Close properties");
+  await tap("Inspect Security Bot 1 in Launch district");
   await expect.poll(pixels).toEqual(rotated);
   await tap("Use type’s direction");
   await expect.poll(pixels).toEqual(flipped);
-  await tap("Edit Type");
+  await tap("Edit type");
   await tap("Reset direction");
   await expect.poll(pixels).toEqual(original);
 });
@@ -47,12 +51,12 @@ test("turn and mirror the type or just one copy without changing its source pixe
 test("turned buttons use the taller hit area in play", async ({ page, isMobile }) => {
   const b = (name: string) => page.getByRole("button", { name, exact: true });
   await page.goto("/");
-  await b("Levels").click();
-  await b("1. Title screen").click();
-  await b("Objects").click();
-  await b("Button").click();
+  await b("Open level Title screen").click();
+  await b("Object").click();
+  await b("Add Button").click();
+  await b("Done").click();
   await b("Rotate clockwise 90 degrees").click();
-  await b("Play from start").click();
+  await b("Play game").click();
   const c = page.locator(".view canvas");
   const box = await c.boundingBox();
   if (!box) throw Error("No game screen");

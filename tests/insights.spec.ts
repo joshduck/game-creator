@@ -22,7 +22,7 @@ test("complete strings while typing, including a partial name and an existing cl
   isMobile,
 }) => {
   const { script, tap, replace, choose } = useStudio(page, isMobile);
-  await page.goto("/?starter=outpost");
+  await page.goto("/?classic=1&starter=outpost");
   await tap("Game");
   await tap("Python");
   await replace("def on_start(self):\n    play_sound");
@@ -47,7 +47,7 @@ test("removed behaviour calls point back to settings and cannot change new games
   isMobile,
 }) => {
   const { tap, replace } = useStudio(page, isMobile);
-  await page.goto("/?starter=outpost");
+  await page.goto("/?classic=1&starter=outpost");
   await tap("Power Cell");
   await tap("Python");
   await replace('def on_start(self):\n    self.add_behavior("Patrol")');
@@ -60,7 +60,7 @@ test("removed behaviour calls point back to settings and cannot change new games
 });
 test("changing Patrol values does not rewrite an object script", async ({ page, isMobile }) => {
   const { tap, script, replace } = useStudio(page, isMobile);
-  await page.goto("/?starter=outpost");
+  await page.goto("/?classic=1&starter=outpost");
   await tap("Security Bot");
   await tap("Python");
   const text = 'def on_tap(self):\n    log("Still here", self.speed)';
@@ -83,7 +83,7 @@ test("discover active custom events, jump to one and avoid duplicate handlers", 
   isMobile,
 }) => {
   const { script, tap, replace } = useStudio(page, isMobile);
-  await page.goto("/?starter=signals");
+  await page.goto("/?classic=1&starter=signals");
   await tap("Game");
   await tap("Python");
   const handlers = page.locator(".inspector .eventLink");
@@ -111,7 +111,7 @@ test("keys, level names and comparison strings keep surrounding Python intact", 
   isMobile,
 }) => {
   const { script, tap, replace } = useStudio(page, isMobile);
-  await page.goto("/");
+  await page.goto("/?classic=1");
   await tap("Game");
   await tap("Python");
   await replace('def on_key_press(self, key):\n    if key == "');
@@ -133,7 +133,7 @@ test("message choices follow the receiver and timers use the same messages", asy
   isMobile,
 }) => {
   const { tap, replace, script } = useStudio(page, isMobile);
-  await page.goto("/?starter=signals");
+  await page.goto("/?classic=1&starter=signals");
   await tap("Game");
   await tap("Python");
   await replace('def on_start(self):\n    level.broadcast("');
@@ -153,7 +153,7 @@ test("message choices follow the receiver and timers use the same messages", asy
 });
 test("collision code needs no separate contact setting", async ({ page, isMobile }) => {
   const { tap, replace } = useStudio(page, isMobile);
-  await page.goto("/");
+  await page.goto("/?classic=1");
   await tap("Spring");
   await expect(page.getByLabel("On contact")).toHaveCount(0);
   await tap("Python");
@@ -166,7 +166,7 @@ test("opening a configured patrol and inserting sounds keeps its settings and tr
   isMobile,
 }) => {
   const { tap, script, replace } = useStudio(page, isMobile);
-  await page.goto("/?starter=outpost");
+  await page.goto("/?classic=1&starter=outpost");
   await tap("Security Bot");
   await tap("Open Python");
   await replace('def on_start(self):\n    log("hello")');
@@ -202,7 +202,7 @@ test("insert a sound from Tools by touch, change it, then work in a short viewpo
   isMobile,
 }) => {
   const { tap, script, choose, replace } = useStudio(page, isMobile);
-  await page.goto("/?starter=outpost");
+  await page.goto("/?classic=1&starter=outpost");
   await tap("Game");
   await tap("Python");
   await page.getByLabel("Search methods").click();

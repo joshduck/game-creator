@@ -10,8 +10,7 @@ test("website ZIP plays from the root or a nested folder with no editor or exter
 }) => {
   const button = (name: string) => page.getByRole("button", { name, exact: true });
   await page.goto("/?starter=outpost");
-  await button("Game").click();
-  await button("Python").click();
+  await button("Edit Code").click();
   await writeScript(
     page,
     'def on_start(self):\n    game.cells = 42\n    show_message("</script> & 🔑")',

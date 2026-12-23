@@ -5,7 +5,7 @@ test("extend a blank map in both directions, paint below row 16 and save", async
   isMobile,
 }) => {
   const b = (name: string) => page.getByRole("button", { name, exact: true });
-  await page.goto("/");
+  await page.goto("/?classic=1");
   await b("Files").click();
   await b("Blank game").click();
   await b("Levels").click();
@@ -56,7 +56,7 @@ test("extend a blank map in both directions, paint below row 16 and save", async
 
 test("climb a two-axis world from the bottom up to its door", async ({ page }) => {
   const b = (name: string) => page.getByRole("button", { name, exact: true });
-  await page.goto("/");
+  await page.goto("/?classic=1");
   await b("Levels").click();
   await b("3. Sunset Grove").click();
   await expect(page.getByLabel("Scroll vertically")).toHaveValue("216");
@@ -69,7 +69,7 @@ test("climb a two-axis world from the bottom up to its door", async ({ page }) =
 
 test("Garden Trail scrolls down and returns to the start", async ({ page }) => {
   const b = (name: string) => page.getByRole("button", { name, exact: true });
-  await page.goto("/");
+  await page.goto("/?classic=1");
   await b("Files").click();
   await b("Garden Trail").click();
   await b("Play").click();
@@ -97,7 +97,7 @@ test("Garden Trail scrolls down and returns to the start", async ({ page }) => {
 
 test("level settings follow the level on the right, with an edit-only grid", async ({ page }) => {
   const b = (name: string) => page.getByRole("button", { name, exact: true });
-  await page.goto("/");
+  await page.goto("/?classic=1");
   await b("Levels").click();
   const settings = page.getByRole("complementary", { name: "Level settings" });
   await expect(page.locator(".library")).not.toContainText("Level settings");

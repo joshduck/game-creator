@@ -1,8 +1,8 @@
 import { useLayoutEffect, useRef } from "react";
-import { dimensions, paintItem, tileImage } from "../../src/editor/art";
-import { bound, coords } from "../../src/editor/Canvas";
-import { createItem } from "../../src/editor/model";
-import { useLab } from "../panels/model";
+import { dimensions, paintItem, tileImage } from "../editor/art";
+import { bound, coords } from "../editor/Canvas";
+import { createItem } from "../editor/model";
+import { useStudio } from "./model";
 
 function cursor(content: string, hotspot: string) {
   const svg =
@@ -22,7 +22,7 @@ const paint = cursor(
 
 // The canvas handles placement. This sibling layer only draws the next target.
 export function StampPreview() {
-  const c = useLab();
+  const c = useStudio();
   const layer = useRef<HTMLCanvasElement>(null);
   useLayoutEffect(() => {
     const ghost = layer.current;

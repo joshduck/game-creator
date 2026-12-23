@@ -4,7 +4,7 @@ test("a scripted bunny can use a property to decide how many points to give", as
   page,
   isMobile,
 }) => {
-  await page.goto("/");
+  await page.goto("/?classic=1");
   const b = (name: string) => page.getByRole("button", { name, exact: true });
   if (isMobile) await b("Bunny").tap();
   else await b("Bunny").click();
@@ -43,7 +43,7 @@ test("a scripted bunny can use a property to decide how many points to give", as
 test("try the turtle in Garden Trail, then change the first star into a hazard", async ({
   page,
 }) => {
-  await page.goto("/");
+  await page.goto("/?classic=1");
   const b = (name: string) => page.getByRole("button", { name, exact: true });
   await b("Files").click();
   await b("Garden Trail").click();

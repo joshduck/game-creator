@@ -1,16 +1,16 @@
 import { CodeXml, Layers3, Palette, Ruler, X } from "lucide-react";
-import { tileImage } from "../../src/editor/art";
-import { Section } from "../../src/editor/Inspector";
-import { tileSettings } from "../../src/editor/model";
-import { TileSettings } from "../../src/editor/Tiles";
-import { Thumb } from "../../src/editor/ui";
-import { Inspector } from "../map/inspector";
-import { LevelActions, Size } from "../map/tools";
-import { ManageLevels } from "../panels/flyouts";
-import { useLab } from "../panels/model";
+import { tileImage } from "../editor/art";
+import { Section } from "../editor/Inspector";
+import { tileSettings } from "../editor/model";
+import { TileSettings } from "../editor/Tiles";
+import { Thumb } from "../editor/ui";
+import { Inspector } from "./inspector";
+import { ManageLevels } from "./levels";
+import { LevelActions, Size } from "./menus";
+import { useStudio } from "./model";
 
 export function Panel({ close, gameFirst = false }: { close: () => void; gameFirst?: boolean }) {
-  const c = useLab(),
+  const c = useStudio(),
     d = c.def;
   const tile = c.panel === "Map";
   const pixels = tile || (d && d.behavior !== "Label" && d.behavior !== "Button");
@@ -43,7 +43,7 @@ export function Panel({ close, gameFirst = false }: { close: () => void; gameFir
           </button>
         )}
       </div>
-      {d && c.item && (
+      {d && c.item && !gameFirst && (
         <small className="editScope">
           {pixels ? "Code and pixels are" : "Code is"} shared by every {d.name}.
         </small>

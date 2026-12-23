@@ -7,8 +7,7 @@ test("show_message keeps controls active, finish takes no text and clears a stal
 }) => {
   const b = (name: string) => page.getByRole("button", { name, exact: true });
   await page.goto("/?starter=outpost");
-  await b("Game").click();
-  await b("Open Python").click();
+  await b("Edit Code").click();
   await page.getByLabel("Search methods").click();
   await expect(page.locator(".reference")).toContainText("finish()");
   await expect(page.locator(".reference")).toContainText("show_message(");
@@ -19,7 +18,7 @@ test("show_message keeps controls active, finish takes no text and clears a stal
   await page.keyboard.insertText(
     'def on_start(self):\n    show_message("Ready!")\n\ndef on_key_press(self, key):\n    if key == "action":\n        game.cells += 1\n        game.finish()',
   );
-  await b("Run").click();
+  await b("Play level").click();
   await expect(page.locator(".gameMessage")).toHaveText("Ready!", { timeout: 10000 });
   await expect(page.locator(".overlay")).toHaveCount(0);
   await b("action").click();
@@ -51,10 +50,9 @@ test("old projects with finish(text) keep playing without rewriting source", asy
     mimeType: "application/zip",
     buffer: Buffer.from(zipSync(files, { level: 0 })),
   });
-  await expect(page.locator(".projectName")).toContainText("Cozy Cats copy");
-  await b("Game").click();
-  await b("Open Python").click();
+  await expect(page.locator(".gameTitle")).toContainText("Cozy Cats copy");
+  await b("Edit Code").click();
   await expect(page.locator(".cm-content")).toContainText('game.finish("Old result")');
-  await b("Run").click();
+  await b("Play level").click();
   await expect(page.locator(".overlay h2")).toHaveText("Old result", { timeout: 10000 });
 });

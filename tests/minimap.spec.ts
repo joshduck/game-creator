@@ -5,7 +5,7 @@ test("navigate a two-axis world with the Hand mini-map, then edit through it", a
   isMobile,
 }) => {
   const b = (name: string) => page.getByRole("button", { name, exact: true });
-  await page.goto("/");
+  await page.goto("/?classic=1");
   const mini = page.locator(".miniMap");
   await expect(mini).toHaveCount(0);
   await b("Levels").click();
@@ -51,7 +51,7 @@ test("navigate a two-axis world with the Hand mini-map, then edit through it", a
 
 test("mini-map stays compact on a long level and can drag to the end", async ({ page }) => {
   const b = (name: string) => page.getByRole("button", { name, exact: true });
-  await page.goto("/");
+  await page.goto("/?classic=1");
   await b("Levels").click();
   const width = page.getByLabel("Width", { exact: true });
   await width.fill("10000000");

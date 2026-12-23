@@ -19,9 +19,9 @@ import { island } from "../panels/design";
 import { HeartButton } from "../panels/workshop";
 import { current, link, type Trial, trials } from "./design";
 import { colors, Studio } from "./studio";
-import "../panels/panels.css";
-import "../panels/stack.css";
-import "./map.css";
+import "../../src/workspace/panels.css";
+import "../../src/workspace/stack.css";
+import "../../src/workspace/map.css";
 
 const seed = island();
 const noop = () => {};

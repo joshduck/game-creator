@@ -15,14 +15,12 @@ import {
   Undo2,
 } from "lucide-react";
 import { type CSSProperties, useEffect, useRef, useState } from "react";
-import { Files } from "../../src/editor/Files";
 import { copyName } from "../../src/editor/model";
-import { ObjectLibrary } from "../../src/editor/ObjectLibrary";
 import { Pixel } from "../../src/editor/Pixel";
 import { RunLog } from "../../src/editor/RunLog";
 import { Modal } from "../../src/editor/ui";
 import { Code } from "../../src/python/Code";
-import { Player } from "../../src/runtime/Player";
+import { ProjectDialogs } from "../../src/workspace/dialogs";
 import { type Demo, demos, home, read, url, write } from "./design";
 import { Flyout } from "./flyouts";
 import { blank, Context, type Project, useLab, useWorkspace } from "./model";
@@ -97,41 +95,7 @@ export function Dialogs() {
       c.nextBatch("single");
       open(undefined);
     };
-  if (c.playing)
-    return (
-      <Player
-        game={c.game}
-        start={c.playing}
-        close={(result, log) => {
-          c.play("");
-          c.record(result);
-          if (log) c.view("Log");
-        }}
-        fix={c.code}
-      />
-    );
-  if (!modal) return null;
-  if (modal === "files")
-    return (
-      <Files
-        game={c.game}
-        unsaved={c.dirty || c.project.status === "Unsaved"}
-        close={close}
-        open={(r) => {
-          c.project.open(r);
-          c.opened();
-        }}
-      />
-    );
-  if (modal === "library")
-    return (
-      <ObjectLibrary
-        objects={Object.values(c.game.objects)}
-        inGame={c.inGame}
-        choose={c.addToLibrary}
-        close={close}
-      />
-    );
+  if (c.playing || !modal || modal === "files" || modal === "library") return <ProjectDialogs />;
   if (modal === "compare") return <Rate />;
   if (modal === "types" || modal === "levels") return <Flyout />;
   if (modal === "reset")

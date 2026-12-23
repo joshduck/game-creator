@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 test("draw a sprite, add a second frame, place it and reload", async ({ page, isMobile }) => {
   const b = (name: string) => page.getByRole("button", { name, exact: true });
-  await page.goto("/");
+  await page.goto("/?classic=1");
   await b("Create new").click();
   await page.getByLabel("Artwork name").fill("Peach");
   const canvas = page.getByLabel("Draw pixels");
@@ -32,7 +32,7 @@ test("browse a new family, keep its native grid and recover animation frames", a
   page,
   isMobile,
 }) => {
-  await page.goto("/");
+  await page.goto("/?classic=1");
   const b = (name: string) => page.getByRole("button", { name, exact: true });
   await b("Add from library").click();
   await page.getByLabel("Category").selectOption("Cats");

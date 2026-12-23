@@ -20,14 +20,12 @@ import {
   Settings2,
   Shapes,
 } from "lucide-react";
-import { useLayoutEffect, useRef } from "react";
-import { dimensions, paintItem, scenery, terrain, tileImage } from "../../src/editor/art";
+import { dimensions, tileImage } from "../../src/editor/art";
 import { Backdrops } from "../../src/editor/Backdrops";
 import { bound, Canvas, coords } from "../../src/editor/Canvas";
 import {
   builtinTile,
   copyName,
-  type Game,
   type Level,
   type Tile,
   tileSettings,
@@ -36,25 +34,13 @@ import {
 import { ProjectSettings } from "../../src/editor/ProjectSettings";
 import { TileSettings } from "../../src/editor/Tiles";
 import { Thumb } from "../../src/editor/ui";
+import { Scene } from "../../src/workspace/levels";
 import { MapBar } from "./flyouts";
 import { panels, useLab } from "./model";
 import { Icon, InstanceKey, Objects, TypeButton } from "./objects";
 
-export function Scene({ game, level }: { game: Game; level: Level }) {
-  const ref = useRef<HTMLCanvasElement>(null);
-  useLayoutEffect(() => {
-    const ctx = ref.current?.getContext("2d");
-    if (!ctx) return;
-    ctx.imageSmoothingEnabled = false;
-    scenery(ctx, level.theme, 0, level.backdrop, game.objects);
-    terrain(ctx, game, level, 0, 0);
-    for (const i of level.items) {
-      const d = game.objects[i.object];
-      if (d && i.x < 420 && i.y < 270) paintItem(ctx, i, d, 0);
-    }
-  }, [game, level]);
-  return <canvas className="scene" ref={ref} width="384" height="216" />;
-}
+export { Scene };
+
 function LevelButton({ l, n, outline = false }: { l: Level; n: number; outline?: boolean }) {
   const c = useLab();
   return (

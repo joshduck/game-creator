@@ -6,7 +6,7 @@ test("start screen opens the playable project and crossing the door loads anothe
 }) => {
   await page.goto("/");
   const b = (name: string) => page.getByRole("button", { name, exact: true });
-  await b("Play from start").click();
+  await b("Play game").click();
   const bar = page.locator(".playerBar strong");
   await expect(bar).toHaveText("Title screen");
   const canvas = page.locator(".view canvas");
@@ -21,7 +21,7 @@ test("start screen opens the playable project and crossing the door loads anothe
   await expect(bar).toHaveText("Sunset Grove", { timeout: 10000 });
   await page.keyboard.up("ArrowRight");
   await b("Stop").click();
-  await b("Play").click();
+  await b("Play level").click();
   await expect(bar).toHaveText("Sunny Meadow");
   await expect(page.locator(".hud")).toContainText("★ 0");
   await expect(page.locator(".hud")).toContainText("Shields 3");
@@ -34,7 +34,8 @@ test("a custom level uses edited player properties", async ({ page }) => {
   const b = (name: string) => page.getByRole("button", { name, exact: true });
   await b("Files").click();
   await b("Blank game").click();
-  await b("Add from library").click();
+  await b("Object").click();
+  await b("Library").click();
   await b("Cat").click();
   await b("Add property").click();
   await page.getByLabel("Property name").fill("hearts");
@@ -42,12 +43,16 @@ test("a custom level uses edited player properties", async ({ page }) => {
   await expect(page.getByLabel("Show during play")).toHaveCount(0);
   await b("Create property").click();
   await page.locator("[data-stage]").click({ position: { x: 50, y: 60 } });
+  await b("Done").click();
+  await b("Close properties").click();
+  await b("Inspect Cat 1 in Level 1").click();
   await page.getByLabel("hearts", { exact: true }).fill("8");
   await page.getByLabel("hearts", { exact: true }).press("Enter");
-  await b("Python").click();
+  await b("Edit type").click();
+  await b("Edit Code").click();
   await page.locator(".cm-content").click();
   await page.keyboard.insertText("def on_start(self):\n    show_message(str(self.hearts))");
-  await b("Run").click();
+  await b("Play level").click();
   await expect(page.locator(".gameMessage")).toHaveText("8");
   await expect(page.locator(".hud")).toBeEmpty();
   await b("Pause").click();

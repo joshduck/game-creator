@@ -4,8 +4,8 @@ Game Studio is a web app for a beginner who already knows Scratch and wants to b
 
 ## First experience
 
-1. Tap or drag a cat from Objects. Paint a floor and platforms. Tap Play. Movement, forgiving jumps, camera, touch controls and collision come with the platformer behavior.
-2. Add a hazard, a collectible and an exit. Adjust their settings. Duplicate a slime, change one speed, then edit the shared art. Make the scope of each action obvious.
+1. Choose a cat from Object → Library and tap to place it. Paint a floor and platforms. Tap Play level. Movement, forgiving jumps, camera, touch controls and collision come with the platformer behavior.
+2. Add a hazard, a collectible and an exit. Adjust their settings. Duplicate a slime, change the new instance’s position, then edit the shared speed and art on the object type. Make the scope of each action obvious.
 3. Try an event example, change a number and test instantly. Offer optional challenges and editable equivalents of built-in behaviors. Show the failing line, a short explanation, current values and a way to undo. Never require code to finish the starter adventure.
 4. Make another level, copy objects between them and link a door. Create title and win screens with text and buttons on a screen layer. Test just this level or start at the title.
 5. Reopen the project, recover an earlier version or export a backup. A later export should make a standalone game without the editor.

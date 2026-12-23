@@ -1,9 +1,8 @@
-import { Editor } from "./editor/Editor";
 import "@fontsource-variable/dm-sans";
 import "@fontsource-variable/nunito";
 import "./studio.css";
 import { CheckCircle2, CircleAlert, Gamepad2, MonitorCheck, RefreshCw, X } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { checks } from "./device";
 import { Playtest } from "./Playtest";
@@ -90,7 +89,22 @@ function Studio() {
 }
 
 const root = document.getElementById("root");
-if (root) createRoot(root).render(location.search.includes("lab") ? <Studio /> : <Editor />);
+const query = new URLSearchParams(location.search);
+const Editor = lazy(() =>
+  query.get("classic") === "1"
+    ? import("./editor/Editor").then(({ Editor }) => ({ default: Editor }))
+    : import("./workspace/Workspace"),
+);
+if (root)
+  createRoot(root).render(
+    query.has("lab") ? (
+      <Studio />
+    ) : (
+      <Suspense fallback={<div className="loading">Opening your project…</div>}>
+        <Editor />
+      </Suspense>
+    ),
+  );
 
 if (import.meta.env.PROD && "serviceWorker" in navigator) {
   navigator.serviceWorker.register("/sw.js").catch(() => console.warn("Offline mode unavailable"));

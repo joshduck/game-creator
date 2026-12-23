@@ -370,6 +370,13 @@ export function Files({
             ))}
           </>
         )}
+        {location.pathname === "/" &&
+          !unsaved &&
+          (new URLSearchParams(location.search).get("classic") === "1" ? (
+            <a href="/">Open the new editor</a>
+          ) : (
+            <a href="/?classic=1">Open the classic editor</a>
+          ))}
         <a href="?lab">Performance lab and device check</a>
       </div>
     </Modal>

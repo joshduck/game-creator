@@ -6,19 +6,19 @@ import "../../src/editor/views.css";
 import "../../src/editor/inspector.css";
 import { listProjects, save } from "../../src/editor/storage";
 import { useProject } from "../../src/editor/useProject";
+import { Panel } from "../../src/workspace/panel";
+import { StampPreview } from "../../src/workspace/preview";
+import { MapTools } from "../../src/workspace/tools";
 import { trials } from "../map/design";
 import { Studio } from "../map/studio";
 import { island } from "../panels/design";
-import { Panel } from "../shelf/panel";
-import { StampPreview } from "../shelf/preview";
 import { GameTools } from "../shelf/toolbar";
-import { MapTools } from "./tools";
-import "../panels/panels.css";
-import "../panels/stack.css";
-import "../map/map.css";
-import "../add/add.css";
-import "../shelf/shelf.css";
-import "./flow.css";
+import "../../src/workspace/panels.css";
+import "../../src/workspace/stack.css";
+import "../../src/workspace/map.css";
+import "../../src/workspace/add.css";
+import "../../src/workspace/shelf.css";
+import "../../src/workspace/flow.css";
 
 const trial = {
   ...trials[2]!,

@@ -1,0 +1,246 @@
+import {
+  CodeXml,
+  FolderOpen,
+  Map as MapIcon,
+  Palette,
+  Play,
+  Redo2,
+  ScrollText,
+  Undo2,
+  X,
+} from "lucide-react";
+import type { ReactNode } from "react";
+import { bound, Canvas } from "../editor/Canvas";
+import { copyName } from "../editor/model";
+import { Pixel } from "../editor/Pixel";
+import { RunLog } from "../editor/RunLog";
+import { Code } from "../python/Code";
+import { useStudio } from "./model";
+export function GameActions() {
+  const c = useStudio(),
+    p = c.project;
+  return (
+    <>
+      {" "}
+      <div className="spacer" />
+      <button type="button" className="plain" aria-label="Files" onClick={() => c.open("files")}>
+        <FolderOpen />
+        <span>Files</span>
+      </button>
+      <button
+        type="button"
+        className="plain"
+        aria-label="Undo"
+        title="Undo"
+        disabled={!p.history?.past.length || c.mode === "Pixels"}
+        onClick={p.undo}
+      >
+        <Undo2 />
+      </button>
+      <button
+        type="button"
+        className="plain"
+        aria-label="Redo"
+        title="Redo"
+        disabled={!p.history?.future.length || c.mode === "Pixels"}
+        onClick={p.redo}
+      >
+        <Redo2 />
+      </button>
+      <button
+        type="button"
+        className="plain"
+        aria-label="Replay"
+        title="Replay the last run"
+        disabled={!c.report}
+        onClick={() => c.view("Log")}
+      >
+        <ScrollText />
+      </button>
+      <button type="button" className="plain" onClick={() => c.playtest(c.game.levels[0]!.id)}>
+        Play game
+      </button>
+      <button type="button" className="playNow" onClick={() => c.playtest(c.level.id)}>
+        <Play fill="currentColor" />
+        Play level
+      </button>
+    </>
+  );
+}
+export function MapBoard({
+  visible,
+  clear,
+  eraseObjects,
+  cursor,
+}: {
+  cursor?: ReactNode;
+  visible: boolean;
+  clear: () => void;
+  eraseObjects: boolean;
+}) {
+  const c = useStudio();
+  const { game, level, cam, top, zoom, corner } = c;
+  const screen = c.def && ["Button", "Label"].includes(c.def.behavior);
+  return (
+    <div className="worldColumn">
+      <div className="worldView">
+        <fieldset className="board" aria-label="Map and objects">
+          <Canvas
+            key={level.id}
+            game={game}
+            level={level}
+            tool={c.rectangle ? "Select" : c.tool}
+            selected={visible ? (c.item?.id ?? "") : ""}
+            brush={c.brush}
+            grid={c.grid}
+            zoom={zoom}
+            cam={cam}
+            top={top}
+            setTop={(v) => c.raise(bound(v, level.height - 216))}
+            setCam={(v) => c.pan(bound(v, level.width - 384))}
+            setZoom={(v) => {
+              if (!c.rectangle && c.batch !== "row") c.scale(Math.max(100, bound(v, 400)));
+            }}
+            select={(id) => {
+              if (!id) clear();
+              else c.pick(id);
+            }}
+            place={c.place}
+            update={(edit) =>
+              c.change((l) => {
+                edit(l);
+                if (
+                  eraseObjects &&
+                  c.tool === "Erase" &&
+                  l.controller &&
+                  !l.items.some((i) => i.id === l.controller)
+                )
+                  delete l.controller;
+              })
+            }
+            pickTile={c.panel === "Map" && !eraseObjects ? c.pickTile : undefined}
+          />
+          {cursor}
+          {corner && (
+            <div className="startPoint">
+              <b
+                style={{
+                  left: ((corner.x - (screen ? 0 : cam) + (c.rectangle ? 8 : 0)) / 384) * 100 + "%",
+                  top: ((corner.y - (screen ? 0 : top) + (c.rectangle ? 8 : 0)) / 216) * 100 + "%",
+                }}
+              >
+                1
+              </b>
+            </div>
+          )}
+        </fieldset>
+      </div>
+    </div>
+  );
+}
+export function Editors({ close, tabs }: { close: () => void; tabs: boolean }) {
+  const c = useStudio(),
+    { mode, art } = c;
+  const isPixel = mode === "Pixels";
+  const heading =
+    mode === "Python"
+      ? "Python · " + c.owner.name
+      : mode === "Log"
+        ? "Replay"
+        : art
+          ? "Pixels · " + art.name
+          : "";
+  return (
+    <section
+      className="overMap viewArea"
+      hidden={mode === "Canvas"}
+      data-editor={mode}
+      aria-label={heading}
+    >
+      <div className="overlayTitle">
+        {tabs && (
+          <div className="modeSwitch">
+            <button type="button" className="plain" onClick={close}>
+              <MapIcon />
+              Map
+            </button>
+            <button
+              type="button"
+              aria-pressed={mode === "Python"}
+              className="plain"
+              disabled={!c.def && c.panel !== "Game" && c.panel !== "Levels"}
+              onClick={() => c.view("Python")}
+            >
+              <CodeXml />
+              Python
+            </button>
+            <button
+              type="button"
+              aria-pressed={isPixel}
+              className="plain"
+              disabled={!art && (!c.def || ["Label", "Button"].includes(c.def.behavior))}
+              onClick={() => {
+                if (art) c.draw(art);
+                else if (c.def) c.draw(c.def);
+              }}
+            >
+              <Palette />
+              Pixels
+            </button>
+          </div>
+        )}
+        <strong>{heading}</strong>
+        {isPixel && (
+          <>
+            <small>
+              {c.dirty ? "Draft kept until you save or discard" : "Save to apply your changes"}
+            </small>
+            <button
+              type="button"
+              className="plain"
+              onClick={() => {
+                if (c.dirty && !confirm("Discard this drawing?")) return;
+                c.drawing(undefined);
+                c.mark(false);
+                close();
+              }}
+            >
+              Discard
+            </button>
+          </>
+        )}
+        {!tabs && (
+          <button
+            type="button"
+            className="soft square"
+            aria-label="Close editor"
+            title="Back to map"
+            onClick={close}
+          >
+            <X />
+          </button>
+        )}
+      </div>
+      {mode === "Python" && (
+        <div className="mode">
+          <Code
+            edit={c.edit}
+            target={c.owner.id}
+            line={c.line}
+            level={c.level}
+            game={c.game}
+            active={!c.playing}
+            instance={c.item && c.def ? copyName(c.item, c.def) : undefined}
+            navigate={c.navigate}
+          />
+        </div>
+      )}
+      {art && (
+        <div className="mode pixelMode" hidden={!isPixel}>
+          <Pixel key={art.id} object={art} save={c.saveArt} active={isPixel} mark={c.mark} />
+        </div>
+      )}
+      {mode === "Log" && <RunLog run={c.report} game={c.game} code={c.code} />}
+    </section>
+  );
+}

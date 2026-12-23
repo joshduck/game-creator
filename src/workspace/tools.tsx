@@ -10,15 +10,15 @@ import {
   Paintbrush,
 } from "lucide-react";
 import { useLayoutEffect, useRef } from "react";
-import { scenery, tileImage } from "../../src/editor/art";
-import { type Theme, themes } from "../../src/editor/model";
-import { Thumb } from "../../src/editor/ui";
-import type { ToolState } from "../map/studio";
-import { type Menu, Popup } from "../map/tools";
-import { ManageLevels } from "../panels/flyouts";
-import { useLab } from "../panels/model";
-import { Icon } from "../panels/objects";
-import { Objects, Tiles } from "../shelf/toolbar";
+import { scenery, tileImage } from "../editor/art";
+import { type Theme, themes } from "../editor/model";
+import { Thumb } from "../editor/ui";
+import { Icon } from "./fields";
+import { ManageLevels } from "./levels";
+import type { ToolState } from "./menus";
+import { type Menu, Popup } from "./menus";
+import { useStudio } from "./model";
+import { Objects, Tiles } from "./pickers";
 
 function ScenePicture({ theme }: { theme: Theme }) {
   const picture = useRef<HTMLCanvasElement>(null);
@@ -29,7 +29,7 @@ function ScenePicture({ theme }: { theme: Theme }) {
   return <canvas ref={picture} width="384" height="216" />;
 }
 function Presets({ close }: { close: () => void }) {
-  const c = useLab();
+  const c = useStudio();
   return (
     <div className="sceneGrid">
       {themes.map((theme) => (
@@ -53,7 +53,7 @@ function Presets({ close }: { close: () => void }) {
   );
 }
 export function MapTools({ menu, choose }: ToolState) {
-  const c = useLab();
+  const c = useStudio();
   const painting = c.tool === c.tile;
   const busy = !!c.batch || painting || c.tool === "Erase";
   function open(name: Menu) {

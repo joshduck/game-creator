@@ -45,8 +45,11 @@ export function ManageLevels() {
                   {n + 1} · {l.name}
                 </b>
                 <small>
-                  {n === 0 ? "Starts here · " : ""}
-                  {l.items.length} instances
+                  {n === 0
+                    ? "Starts here"
+                    : l.items.length === 1
+                      ? "1 instance"
+                      : l.items.length + " instances"}
                 </small>
               </span>
             </button>

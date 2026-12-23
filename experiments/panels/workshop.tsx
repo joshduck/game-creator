@@ -418,7 +418,21 @@ export function Workshop({
 }) {
   const model = useWorkspace(demo, project);
   return (
-    <Context.Provider value={model}>
+    <Context.Provider
+      value={{
+        ...model,
+        // This earlier inspector experiment compares instance overrides.
+        // Keep those edits local to the lab's own project and design.
+        redefine(patch) {
+          const id = model.def?.id;
+          if (!id) return;
+          model.edit((game) => {
+            const type = game.objects[id];
+            if (type) Object.assign(type, patch);
+          });
+        },
+      }}
+    >
       <Shell mini={mini} />
     </Context.Provider>
   );

@@ -103,3 +103,28 @@ test("Studio Lab freezes the tapped object for editing", async ({ page }) => {
   await press(page, "Star 1");
   await expect(button(page, "Bounce")).toHaveAttribute("aria-pressed", "true");
 });
+
+test("Studio Lab can stop a playtest when sound is unavailable", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.addInitScript(() => {
+    class UnavailableAudio {
+      state = "suspended";
+      resume() {
+        return Promise.reject(new DOMException("Output unavailable", "InvalidStateError"));
+      }
+      close() {
+        return Promise.reject(new DOMException("Output closed", "InvalidStateError"));
+      }
+    }
+    Object.defineProperty(window, "AudioContext", { value: UnavailableAudio });
+  });
+  await page.goto("/ux/#3B");
+  await press(page, "Play");
+  await expect(page.locator(".hud")).toContainText("Shields 3");
+  await press(page, "jump");
+  await press(page, "Stop");
+  await press(page, "Patrol");
+  await expect(button(page, "Patrol")).toHaveAttribute("aria-pressed", "true");
+  expect(errors).toEqual([]);
+});

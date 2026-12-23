@@ -10,8 +10,8 @@ import {
 } from "react";
 import { dimensions, image, paintItem, scenery, terrain } from "../../src/editor/art";
 import type { Definition, Game, Item, Theme } from "../../src/editor/model";
-import { Soundtrack } from "../../src/runtime/audio";
 import { physics, Session } from "../../src/runtime/session";
+import { Soundtrack } from "./audio";
 import { useLab } from "./editor";
 
 const urls = new WeakMap<HTMLCanvasElement, string>();

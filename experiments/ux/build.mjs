@@ -1,10 +1,22 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
 import { build } from "vite";
 
 // Standalone, portable file. Run after the editor has finished its own offline manifest.
 const [result] = await build({
   configFile: false,
   publicDir: false,
+  // Use the lab's sound lifecycle only in the embedded player.
+  plugins: [
+    {
+      name: "lab-player-audio",
+      enforce: "pre",
+      resolveId(id, importer) {
+        if (id === "./audio" && importer?.endsWith("/src/runtime/Player.tsx"))
+          return fileURLToPath(new URL("./audio.ts", import.meta.url));
+      },
+    },
+  ],
   logLevel: "error",
   define: { "process.env.NODE_ENV": JSON.stringify("production") },
   build: {

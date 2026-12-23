@@ -1,0 +1,199 @@
+.mapLab .quickTools.flowTools {
+  grid-template-columns: minmax(100px, 1.65fr) repeat(5, minmax(50px, 1fr)) minmax(90px, 1.5fr);
+}
+.mapLab .quickTools.flowTools[data-busy="true"] {
+  grid-template-columns: minmax(90px, 1.55fr) repeat(5, minmax(49px, 1fr)) minmax(88px, 1.5fr) minmax(
+      46px,
+      0.9fr
+    );
+}
+.mapLab .flowTools .toolKey[aria-expanded="true"] {
+  background: var(--tint);
+  color: var(--accent);
+}
+.mapLab .flowTools:has([aria-expanded="true"]) .toolKey[aria-pressed="true"] {
+  background: #f5f5fa;
+  color: #403d57;
+}
+.mapLab .sceneGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: max-content;
+  gap: 8px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.mapLab .sceneGrid button {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  background: #f3f4f9;
+  color: var(--ink);
+  height: auto;
+  grid-template-rows: 86px auto;
+  padding: 6px;
+  gap: 4px;
+  min-width: 0;
+  border: 1px solid transparent;
+}
+.mapLab .sceneGrid button[aria-pressed="true"] {
+  background: var(--tint);
+  color: var(--accent);
+  border-color: var(--accent);
+}
+.sceneGrid canvas {
+  width: 100%;
+  height: 86px;
+  object-fit: cover;
+  image-rendering: pixelated;
+  border-radius: 7px;
+}
+.gameLevels {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.gameLevels .flyList {
+  min-height: 0;
+  display: grid;
+  gap: 4px;
+  max-height: 280px;
+}
+.gameLevels .flyRow {
+  padding: 0;
+  gap: 1px;
+}
+.gameLevels .flyRow button.levelKey {
+  min-width: 0;
+  flex: 1;
+  padding: 6px;
+  gap: 7px;
+  min-height: 58px;
+}
+.gameLevels .flyRow button.stepOrder {
+  min-width: 44px;
+  width: 44px;
+}
+.gameLevels .flyRow button.stepOrder:disabled {
+  opacity: 0.25;
+}
+.gameLevels .levelKey :is(span, b) {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.gameLevels .flyRow .scene {
+  width: 52px;
+}
+.gameLevels .flyFoot {
+  padding: 0;
+  border: none;
+}
+.gameLevels .flyFoot .wide {
+  width: 100%;
+}
+.gameLevels p {
+  color: var(--quiet);
+  font-size: 13px;
+}
+.mapLab[data-trial="AddFlow"] .mapWork:has([data-editor="Pixels"]) .stagePanel {
+  display: none;
+}
+.mapLab[data-trial="AddFlow"] .mapWork .overMap[data-editor="Pixels"] {
+  position: relative;
+  inset: auto;
+  grid-column: 1;
+  grid-row: 1;
+  box-shadow: none;
+  border: none;
+  border-radius: 0;
+  z-index: auto;
+}
+.mapLab[data-trial="AddFlow"] .overMap[data-editor="Pixels"] .overlayTitle {
+  min-height: 54px;
+}
+.mapLab[data-trial="AddFlow"] .overlayTitle small {
+  overflow-wrap: anywhere;
+}
+.mapLab[data-trial="AddFlow"] .pixelMode {
+  container: pixels / size;
+}
+.mapLab[data-trial="AddFlow"] .overMap .pixelStudio {
+  height: 100%;
+  min-height: 0;
+  gap: 12px;
+  padding: 10px;
+  grid-template-columns: minmax(0, 1fr) 318px;
+  grid-template-rows: minmax(0, 1fr);
+}
+.mapLab[data-trial="AddFlow"] .pixelStudio .palette {
+  max-height: 100%;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border-radius: 12px;
+  gap: 8px;
+}
+.mapLab[data-trial="AddFlow"] .pixelStudio .paintGrid {
+  width: min(100%, 90cqh);
+}
+.mapLab[data-trial="AddFlow"] .pixelStudio [data-save-art] {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  box-shadow: 0 6px 0 6px white;
+}
+@container pixels (max-width: 565px) {
+  .mapLab[data-trial="AddFlow"] .overMap .pixelStudio {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) minmax(180px, 46%);
+    gap: 8px;
+  }
+  .mapLab[data-trial="AddFlow"] .pixelStudio .paintGrid {
+    width: min(100%, 46cqh);
+  }
+  .mapLab[data-trial="AddFlow"] .pixelStudio .palette {
+    gap: 6px;
+    padding: 7px;
+  }
+  .mapLab[data-trial="AddFlow"] .pixelStudio .palette .artName {
+    order: 1;
+  }
+  .mapLab[data-trial="AddFlow"] .pixelStudio [data-save-art] {
+    order: 2;
+  }
+  .mapLab[data-trial="AddFlow"] .pixelStudio .swatches {
+    grid-template-columns: repeat(auto-fit, minmax(44px, 1fr));
+  }
+}
+@container stage (max-width: 600px) {
+  .mapLab .quickTools.flowTools,
+  .mapLab .quickTools.flowTools[data-busy="true"] {
+    grid-template-columns: minmax(76px, 1.5fr) repeat(5, minmax(46px, 1fr)) minmax(78px, 1.55fr);
+    padding-inline: 3px;
+    gap: 2px;
+  }
+  .mapLab .quickTools.flowTools[data-busy="true"] {
+    grid-template-columns: minmax(76px, 1.5fr) repeat(5, minmax(46px, 1fr)) minmax(78px, 1.55fr) minmax(
+        44px,
+        1fr
+      );
+  }
+}
+@container stage (max-width: 475px) {
+  .mapLab .quickTools.flowTools,
+  .mapLab .quickTools.flowTools[data-busy="true"] {
+    grid-template-columns: repeat(4, minmax(66px, 1fr));
+    overflow: auto;
+  }
+  .mapLab .quickTools.flowTools .levelFirst {
+    grid-column: auto;
+  }
+}
+
+.mapLab[data-trial="AddFlow"] .objectScroll .fixedActions {
+  position: sticky;
+  bottom: 0;
+  background: white;
+  border-top: 1px solid var(--line);
+  z-index: 1;
+}

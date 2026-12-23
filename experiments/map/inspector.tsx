@@ -134,17 +134,19 @@ function Events({ d }: { d: Definition }) {
     </div>
   );
 }
-function TypeFields({ d }: { d: Definition }) {
+function TypeFields({ d, simple }: { d: Definition; simple: boolean }) {
   const c = useLab();
   return (
     <>
-      <div className="sharedNote">
-        <Boxes />
-        <span>
-          Shared by {c.total} {c.total === 1 ? "instance" : "instances"} across {c.groups.length}{" "}
-          {c.groups.length === 1 ? "level" : "levels"}
-        </span>
-      </div>
+      {!simple && (
+        <div className="sharedNote">
+          <Boxes />
+          <span>
+            Shared by {c.total} {c.total === 1 ? "instance" : "instances"} across {c.groups.length}{" "}
+            {c.groups.length === 1 ? "level" : "levels"}
+          </span>
+        </div>
+      )}
       <Events d={d} />
       <Section title="Type properties" icon={Braces}>
         <Field
@@ -167,7 +169,7 @@ function TypeFields({ d }: { d: Definition }) {
     </>
   );
 }
-function InstanceFields({ d, i }: { d: Definition; i: Item }) {
+function InstanceFields({ d, i, simple }: { d: Definition; i: Item; simple: boolean }) {
   const c = useLab();
   return (
     <>
@@ -255,21 +257,25 @@ function InstanceFields({ d, i }: { d: Definition; i: Item }) {
             </button>
           )}
       </Section>
-      <Section title="Make unique" icon={Box}>
-        <p>Create a separate type for this instance.</p>
-        <button type="button" className="soft wide" onClick={c.unique}>
-          Make unique
-        </button>
-      </Section>
+      {!simple && (
+        <Section title="Make unique" icon={Box}>
+          <p>Create a separate type for this instance.</p>
+          <button type="button" className="soft wide" onClick={c.unique}>
+            Make unique
+          </button>
+        </Section>
+      )}
       <div className="fixedActions">
         <button type="button" onClick={() => c.paste(i, true)}>
           <CopyPlus />
           Duplicate
         </button>
-        <button type="button" className="soft" onClick={() => c.copy(i)}>
-          <Copy />
-          {c.clipboard?.id === i.id ? "Copied" : "Copy"}
-        </button>
+        {!simple && (
+          <button type="button" className="soft" onClick={() => c.copy(i)}>
+            <Copy />
+            {c.clipboard?.id === i.id ? "Copied" : "Copy"}
+          </button>
+        )}
         <button type="button" className="soft danger" onClick={c.remove}>
           <Trash2 />
           Delete
@@ -339,10 +345,14 @@ function ProjectFields() {
 export function Inspector({
   close,
   actions,
+  before,
+  simple = false,
   children,
 }: {
   close: () => void;
   actions?: ReactNode;
+  before?: ReactNode;
+  simple?: boolean;
   children?: ReactNode;
 }) {
   const c = useLab(),
@@ -374,7 +384,16 @@ export function Inspector({
       </div>
       {actions}
       <div className="objectScroll" key={i?.id ?? c.owner.id}>
-        {d ? i ? <InstanceFields d={d} i={i} /> : <TypeFields d={d} /> : <ProjectFields />}
+        {before}
+        {d ? (
+          i ? (
+            <InstanceFields d={d} i={i} simple={simple} />
+          ) : (
+            <TypeFields d={d} simple={simple} />
+          )
+        ) : (
+          <ProjectFields />
+        )}
         {children}
       </div>
     </section>

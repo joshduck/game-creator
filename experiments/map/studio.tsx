@@ -102,10 +102,12 @@ function MapBoard({
   );
 }
 function Header({
+  home,
   trial,
   compare,
   links,
 }: {
+  home?: string;
   trial: Trial;
   compare: () => void;
   links?: ReactNode;
@@ -118,7 +120,7 @@ function Header({
   }
   return (
     <header className="labTop">
-      <a className="roundHome" aria-label="All demos" onClick={leave} href="./">
+      <a className="roundHome" aria-label="All demos" onClick={leave} href={home ?? "./"}>
         <ArrowLeft />
         <span>Studio Lab</span>
       </a>
@@ -485,6 +487,7 @@ export function Studio({
   mini = false,
   links,
   controls,
+  gameFirst = false,
   panel,
   cursor,
 }: {
@@ -493,6 +496,7 @@ export function Studio({
   mini?: boolean;
   links?: ReactNode;
   controls?: (args: ToolState) => ReactNode;
+  gameFirst?: boolean;
   panel?: (close: () => void) => ReactNode;
   cursor?: ReactNode;
 }) {
@@ -511,9 +515,11 @@ export function Studio({
     history.replaceState(null, "", url);
   }
   // Start every comparison from the same event-first configuration.
-  const c = useWorkspace(demos[4]!, project);
+  const c = useWorkspace(demos[4]!, project, gameFirst ? "Game" : undefined);
   const id = selection(c);
-  const [closed, hide] = useState<string | undefined>(trial.index === 0 ? undefined : id);
+  const [closed, hide] = useState<string | undefined>(
+    gameFirst || trial.index === 0 ? undefined : id,
+  );
   const [menu, choose] = useState<Menu | undefined>(
     mini && trial.shelf ? (trial.index === 1 ? "Draw map" : "Place object") : undefined,
   );
@@ -626,7 +632,7 @@ export function Studio({
         choose(undefined);
       } else if (k === "h") {
         c.setTool("Hand");
-        choose("Pan");
+        choose(gameFirst ? undefined : "Pan");
       } else if (k === "g") c.snap(!c.grid);
       else if (k === "e") {
         c.setTool("Erase");
@@ -653,6 +659,7 @@ export function Studio({
         data-trial={trial.id}
       >
         <Header
+          home={gameFirst ? "/ux5/" : undefined}
           links={links}
           trial={trial}
           compare={() => {
@@ -681,13 +688,18 @@ export function Studio({
                 <Toolbox trial={trial} menu={menu} choose={choose} />
               </>
             )}
-            <MapBoard visible={visible} clear={clear} eraseObjects={!!controls} cursor={cursor} />
+            <MapBoard
+              visible={visible}
+              clear={gameFirst ? () => workspace.section("Game") : clear}
+              eraseObjects={!!controls}
+              cursor={cursor}
+            />
           </div>
           {(tree || visible) && (
             <div
               className="propertyColumn"
               data-split={tree && visible}
-              inert={overlay && c.mode !== "Python"}
+              inert={overlay && c.mode !== "Python" && !(gameFirst && c.mode === "Pixels")}
             >
               {tree && <LevelTree compact={visible} all={trial.index === 0} />}
               {visible && (panel ? panel(clear) : <Inspector close={clear} />)}

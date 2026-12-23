@@ -1,4 +1,4 @@
-import { CodeXml, Palette, Ruler, X } from "lucide-react";
+import { CodeXml, Layers3, Palette, Ruler, X } from "lucide-react";
 import { tileImage } from "../../src/editor/art";
 import { Section } from "../../src/editor/Inspector";
 import { tileSettings } from "../../src/editor/model";
@@ -6,9 +6,10 @@ import { TileSettings } from "../../src/editor/Tiles";
 import { Thumb } from "../../src/editor/ui";
 import { Inspector } from "../map/inspector";
 import { LevelActions, Size } from "../map/tools";
+import { ManageLevels } from "../panels/flyouts";
 import { useLab } from "../panels/model";
 
-export function Panel({ close }: { close: () => void }) {
+export function Panel({ close, gameFirst = false }: { close: () => void; gameFirst?: boolean }) {
   const c = useLab(),
     d = c.def;
   const tile = c.panel === "Map";
@@ -85,7 +86,21 @@ export function Panel({ close }: { close: () => void }) {
       </section>
     );
   return (
-    <Inspector close={close} actions={actions}>
+    <Inspector
+      simple={gameFirst}
+      close={close}
+      actions={gameFirst && c.item ? null : actions}
+      before={
+        gameFirst &&
+        c.panel === "Game" && (
+          <Section title="Levels" icon={Layers3} tone="blue">
+            <div className="gameLevels">
+              <ManageLevels />
+            </div>
+          </Section>
+        )
+      }
+    >
       {c.panel === "Levels" && (
         <>
           <Section title="Level size" icon={Ruler} tone="teal">

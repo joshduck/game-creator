@@ -41,7 +41,10 @@ for (const [id, steps] of Object.entries(paths)) {
 test("Studio Lab navigation, ratings and projects are independent", async ({ page }, info) => {
   await page.goto("/ux/");
   await page.screenshot({ path: info.outputPath("gallery.png") });
+  // The gallery thumbnails also contain Patrol. Wait for the actual
+  // editor after each hash change before checking this demo's controls.
   await page.getByRole("link", { name: "Open Side panels" }).click();
+  await expect(page.locator(".editorNav [aria-current]")).toContainText("Side panels");
   await press(page, "Patrol");
   await press(page, "Favourite Side panels");
   await press(page, "Rate");
@@ -49,12 +52,14 @@ test("Studio Lab navigation, ratings and projects are independent", async ({ pag
   await page.locator(".modal textarea").fill("I found Patrol easily");
   await press(page, "Save rating");
   await page.getByRole("link", { name: /Bottom dock/ }).click();
+  await expect(page.locator(".editorNav [aria-current]")).toContainText("Bottom dock");
   await expect(button(page, "Patrol")).toHaveAttribute("aria-pressed", "false");
   await page.getByRole("link", { name: "All demos" }).click();
   await page.getByRole("link", { name: /Compare/ }).click();
   await page.reload();
   await expect(page.locator(".compareRow").first()).toContainText("I found Patrol easily");
   await page.getByRole("link", { name: "Open Side panels" }).click();
+  await expect(page.locator(".editorNav [aria-current]")).toContainText("Side panels");
   await expect(button(page, "Patrol")).toHaveAttribute("aria-pressed", "true");
   await press(page, "Reset");
   await press(page, "Reset demo");

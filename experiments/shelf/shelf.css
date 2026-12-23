@@ -1,0 +1,531 @@
+/* Game actions stay across the page. Canvas controls belong to the map column. */
+.demoChoice,
+.pickBar,
+.pickActions,
+.launchEditors {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.mapLab .labTop .gameTitle {
+  overflow: hidden;
+  min-width: 90px;
+  flex: 0 1 auto;
+  text-align: left;
+  justify-content: flex-start;
+  font-size: 16px;
+}
+.gameTitle span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.gameTitle small {
+  color: #c6c8dc;
+  font-size: 12px;
+}
+.demoChoice {
+  background: #16162d;
+  border-radius: 12px;
+  padding: 2px;
+  gap: 0;
+}
+.mapLab .demoChoice button {
+  min-width: 44px;
+  background: none;
+  color: #dbdbed;
+}
+.mapLab .demoChoice button[aria-pressed="true"] {
+  background: white;
+  color: var(--accent);
+  border-radius: 10px;
+}
+.mapLab .labTop .draftKey.plain {
+  color: #ffd18b;
+}
+.mapLab .shelfTools button {
+  color: #403d57;
+}
+.mapLab .shelfTools[data-busy="true"] {
+  grid-template-columns: minmax(90px, 1.5fr) 0.8fr 0.95fr minmax(122px, 1.9fr) 0.86fr 0.86fr minmax(
+      86px,
+      1.35fr
+    ) 0.85fr;
+}
+.mapLab .shelfTools .toolKey.doneKey {
+  background: var(--tint);
+  color: var(--accent);
+}
+.mapLab .shelfTools canvas.thumb {
+  max-height: 22px;
+  max-width: 22px;
+}
+.mapLab .shelfTools .addSplit[data-active="true"] button {
+  background: var(--accent);
+  color: white;
+  border-color: #ffffff5e;
+}
+.mapLab .shelfTools .addSplit button[aria-pressed="true"] {
+  font-size: 14px;
+}
+.mapLab .shelfTools .toolKey[aria-pressed="true"] {
+  color: white;
+}
+.pickBar button,
+.launchEditors button,
+.pickItems button,
+.pickActions button {
+  font-weight: 700;
+  min-width: 44px;
+  min-height: 44px;
+  font-size: 14px;
+}
+.pickBar svg,
+.pickActions svg,
+.launchEditors svg {
+  width: 20px;
+  height: 20px;
+  flex: none;
+}
+.pickActions button {
+  background: var(--tint);
+  color: var(--accent);
+}
+.pickBar {
+  background: white;
+  flex: none;
+  gap: 9px;
+  min-width: 0;
+  padding: 8px 12px;
+  box-shadow: 0 2px 5px #1518310f;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.pickBar .menuRow,
+.pickBar .pickItems,
+.pickBar .backdrops .catalog {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  flex: 1;
+  min-width: 0;
+  overscroll-behavior: contain;
+}
+.pickBar .closeBar {
+  padding: 0;
+  background: #f3f4f8;
+  color: #444860;
+  width: 44px;
+}
+.pickBar .menuRow {
+  flex: 1;
+  overflow: auto;
+}
+.pickBar .menuRow small {
+  white-space: nowrap;
+}
+.pickBar .menuRow button[aria-pressed="true"] {
+  background: var(--tint);
+  color: var(--accent);
+}
+.pickBar .backdrops {
+  display: flex;
+  flex: 1;
+  gap: 8px;
+  align-items: center;
+  min-width: 0;
+  overflow: auto;
+  max-height: 22vh;
+  padding: 0;
+}
+.pickBar .backdrops .pair {
+  display: flex;
+  gap: 4px;
+}
+.pickBar .backdrops .pair button {
+  padding: 0 10px;
+}
+.pickBar .backdrops .search {
+  width: 138px;
+  margin: 0;
+  padding: 0;
+  flex: none;
+}
+.pickBar .backdrops .search input {
+  width: 100%;
+}
+.pickBar .backdrops p {
+  display: none;
+}
+.pickBar .backdrops .catalog button {
+  flex: none;
+  width: 104px;
+  padding: 4px;
+  display: grid;
+  gap: 2px;
+  font-size: 12px;
+}
+.pickBar .backdrops .catalog span {
+  height: 42px;
+}
+.pickBar .backdrops .field {
+  flex: none;
+  min-width: 165px;
+}
+.pickBar .backdrops .field select {
+  width: 100%;
+}
+.pickBar .pickActions {
+  border-left: 1px solid var(--line);
+  padding-left: 10px;
+}
+.pickBar .pickActions button {
+  min-height: 54px;
+}
+.pickItems button {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  min-height: 66px;
+  background: #f2f4f8;
+  color: #282a46;
+  padding: 4px 10px;
+  border: 1px solid transparent;
+}
+.pickItems button[aria-pressed="true"] {
+  background: var(--tint);
+  border-color: var(--accent);
+}
+.pickItems button span {
+  max-width: 100%;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.pickBar .pickItems button {
+  min-width: 80px;
+  max-width: 152px;
+  flex: none;
+  font-size: 13px;
+}
+.pickItems canvas.thumb {
+  max-width: 38px;
+  max-height: 32px;
+}
+.toolFly .pickItems {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+  overflow: auto;
+  min-height: 84px;
+}
+.toolFly .pickItems button {
+  min-height: 86px;
+  min-width: 0;
+}
+.toolFly .pickItems small {
+  grid-column: 1 / -1;
+}
+.toolFly .pickActions {
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+}
+.toolFly .pickActions button,
+.levelActions button {
+  flex: 1;
+}
+.toolFly[data-which="Pan"] .menuRow,
+.toolFly[data-which="Select"] .menuRow {
+  flex-wrap: wrap;
+}
+.toolFly[data-which="Pan"] small {
+  width: 100%;
+  text-align: center;
+}
+.launchEditors {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line);
+  flex: none;
+  gap: 8px;
+}
+.launchEditors button {
+  flex: 1;
+  min-height: 53px;
+  font-size: 15px;
+  padding: 0 4px;
+  background: #006f60;
+  color: white;
+}
+.launchEditors button[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+.launchEditors button:last-child:not([aria-pressed]) {
+  background: #ece8ff;
+  color: #5438bd;
+}
+.levelActions {
+  padding: 14px 12px;
+  border-top: 1px solid var(--line);
+}
+.levelActions .menuRow {
+  gap: 10px;
+}
+.shelfTile .objectScroll .inspector {
+  display: block;
+  overflow: visible;
+  width: 100%;
+}
+.shelfTile .inspector .inspectTitle,
+.shelfTile .inspectorActions button.full {
+  display: none;
+}
+.shelfTile .inspector .inspectBody {
+  overflow: visible;
+}
+.stampPreview {
+  border-radius: 12px;
+}
+.stampPreview canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+
+@container lab (max-width: 1090px) {
+  .mapLab .demoChoice button:not([aria-pressed="true"]) span {
+    display: none;
+  }
+}
+@container lab (max-width: 930px) {
+  .mapLab .demoChoice button span,
+  .mapLab .labTop .roundHome span {
+    display: none;
+  }
+  .mapLab .labTop .gameTitle {
+    font-size: 14px;
+  }
+}
+@container lab (max-width: 760px) {
+  .mapLab .labTop .gameTitle svg,
+  .mapLab .labTop .favourite {
+    display: none;
+  }
+}
+@container stage (max-width: 850px) {
+  .pickBar {
+    padding: 6px;
+    gap: 5px;
+  }
+  .pickBar .pickItems {
+    gap: 4px;
+  }
+  .pickBar .pickActions {
+    padding-left: 5px;
+    gap: 4px;
+  }
+  .pickBar .pickActions button {
+    flex-direction: column;
+    font-size: 12px;
+    min-height: 62px;
+    gap: 3px;
+    padding-inline: 9px;
+    white-space: nowrap;
+  }
+  .pickBar .pickItems button {
+    min-width: 13%;
+    flex: 1 0 62px;
+    padding-inline: 3px;
+    max-width: 98px;
+    font-size: 12px;
+    min-height: 62px;
+  }
+  .pickBar .backdrops .pair {
+    flex-direction: column;
+  }
+  .pickBar .backdrops .pair button {
+    font-size: 12px;
+    min-height: 44px;
+  }
+  .pickBar .backdrops .search {
+    width: 98px;
+  }
+  .pickBar .backdrops .search input {
+    font-size: 12px;
+    padding-inline: 3px;
+  }
+}
+@container stage (max-width: 640px) {
+  .mapLab .shelfTools[data-busy="true"] {
+    grid-template-columns: minmax(76px, 1.6fr) minmax(44px, 1fr) minmax(46px, 1fr) minmax(94px, 2fr) minmax(
+        44px,
+        1fr
+      ) minmax(44px, 1fr) minmax(78px, 1.5fr) minmax(44px, 1fr);
+    gap: 1px;
+    padding-inline: 3px;
+  }
+  .mapLab .shelfTools .addSplit canvas.thumb {
+    display: none;
+  }
+  .mapLab .shelfTools .addSplit button[aria-pressed="true"] {
+    font-size: 12px;
+  }
+}
+@container stage (max-width: 560px) {
+  .pickBar .pickItems button {
+    min-width: 44px;
+    flex-basis: 44px;
+    padding-inline: 1px;
+  }
+  .pickBar .pickActions button {
+    padding-inline: 5px;
+  }
+  .pickBar .backdrops .search {
+    display: none;
+  }
+}
+@container stage (max-width: 480px) {
+  .mapLab .shelfTools[data-busy="true"] {
+    grid-template-columns: repeat(7, minmax(44px, 1fr));
+  }
+  .mapLab .shelfTools[data-busy="true"] .levelFirst {
+    grid-column: span 3;
+    grid-row: 1;
+  }
+  .mapLab .shelfTools[data-busy="true"] .addSplit {
+    grid-row: 1;
+    grid-column: 4 / 8;
+  }
+  .mapLab .shelfTools[data-busy="true"] [data-menu="Background"] {
+    grid-column: span 2;
+  }
+  .mapLab .shelfTools[data-busy="true"] .doneKey {
+    grid-column: span 1;
+  }
+}
+.mapLab .levelActions button {
+  flex: 1;
+}
+.itemProperties .editScope {
+  text-align: center;
+  padding: 0 8px 8px;
+  color: var(--quiet);
+  overflow-wrap: anywhere;
+}
+.launchEditors:has(+ .editScope) {
+  border-bottom: 0;
+  padding-bottom: 5px;
+}
+/* Menu comparison gallery */
+.shelfGallery main {
+  max-width: 1100px;
+}
+.shelfGallery .menuCards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  margin: 26px 0;
+}
+.shelfGallery .menuCards a {
+  display: block;
+  border-radius: 20px;
+  padding: 15px;
+  background: white;
+  color: #24243c;
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
+}
+.shelfGallery .menuCards h2 {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 21px;
+  letter-spacing: -0.5px;
+  margin: 16px 4px 7px;
+}
+.shelfGallery .menuCards p {
+  margin: 4px;
+  line-height: 1.5;
+  color: var(--quiet);
+  font-weight: 500;
+}
+.menuSketch {
+  position: relative;
+  border-radius: 13px;
+  overflow: hidden;
+  aspect-ratio: 1.55;
+  background: #e6f3f7;
+  container-type: inline-size;
+}
+.menuSketch > div,
+.menuSketch section,
+.menuSketch b,
+.menuSketch section span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.menuSketch > div {
+  color: white;
+  background: #22253f;
+  gap: 6cqw;
+  font-size: 3.1cqw;
+  height: 11cqw;
+}
+.menuSketch b {
+  padding: 1.4cqw 3cqw;
+  border-radius: 2cqw;
+  gap: 4px;
+  background: #90efcc;
+  color: #004138;
+}
+.menuSketch section {
+  background: white;
+  gap: 1cqw;
+  padding: 1.5cqw;
+  font-size: 2.4cqw;
+}
+.menuSketch section span {
+  gap: 1cqw;
+  flex-direction: column;
+  width: 15cqw;
+  height: 13cqw;
+  background: #f2f4f8;
+  border-radius: 1.5cqw;
+}
+.menuSketch .thumb {
+  max-height: 7cqw;
+  max-width: 8cqw;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+.menuSketch .scene {
+  width: 100%;
+  height: auto;
+  image-rendering: pixelated;
+}
+.menuSketch[data-bar="true"] .scene {
+  transform: translateY(-11cqw);
+  position: relative;
+  z-index: -1;
+}
+.menuSketch[data-bar="true"] {
+  isolation: isolate;
+}
+.menuSketch[data-bar="false"] section {
+  position: absolute;
+  top: 12cqw;
+  left: 34cqw;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  border-radius: 2cqw;
+  box-shadow: 0 7px 18px #19163640;
+}
+@media (max-width: 670px) {
+  .shelfGallery .menuCards {
+    grid-template-columns: 1fr;
+  }
+}

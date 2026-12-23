@@ -34,7 +34,9 @@ function MapBoard({
   visible,
   clear,
   eraseObjects,
+  cursor,
 }: {
+  cursor?: ReactNode;
   visible: boolean;
   clear: () => void;
   eraseObjects: boolean;
@@ -81,6 +83,7 @@ function MapBoard({
             }
             pickTile={c.panel === "Map" && !eraseObjects ? c.pickTile : undefined}
           />
+          {cursor}
           {corner && (
             <div className="startPoint">
               <b
@@ -475,18 +478,23 @@ function Comparison({
     </Modal>
   );
 }
+export type ToolState = { visible: boolean; menu?: Menu; choose: (name?: Menu) => void };
 export function Studio({
   trial: base,
   project,
   mini = false,
   links,
   controls,
+  panel,
+  cursor,
 }: {
   trial: Trial;
   project: Project;
   mini?: boolean;
   links?: ReactNode;
-  controls?: (args: { visible: boolean; menu?: Menu; choose: (name?: Menu) => void }) => ReactNode;
+  controls?: (args: ToolState) => ReactNode;
+  panel?: (close: () => void) => ReactNode;
+  cursor?: ReactNode;
 }) {
   const [options, setOptions] = useState<Preferences>(() =>
     mini || controls ? base : initial(base),
@@ -510,7 +518,12 @@ export function Studio({
     mini && trial.shelf ? (trial.index === 1 ? "Draw map" : "Place object") : undefined,
   );
   const root = useRef<HTMLDivElement>(null);
-  const visible = closed !== id && !!(c.def || c.panel === "Levels" || c.panel === "Game");
+  const tileOpen =
+    panel &&
+    c.panel === "Map" &&
+    (c.tool === c.tile || (c.art && "tile" in c.art && c.art.id === c.tile && c.mode === "Pixels"));
+  const visible =
+    !!tileOpen || (closed !== id && !!(c.def || c.panel === "Levels" || c.panel === "Game"));
   const tree = trial.index === 0 || (trial.index === 1 && !visible);
   const overlay = c.mode !== "Canvas";
   function clear() {
@@ -523,6 +536,8 @@ export function Studio({
     choose(undefined);
   }
   function close() {
+    if (panel && c.mode === "Pixels" && c.panel === "Map" && c.art?.id === c.tile)
+      c.pickTile(c.tile);
     if (c.mode === "Pixels" && !c.dirty) c.drawing(undefined);
     c.view("Canvas");
     choose(undefined);
@@ -666,7 +681,7 @@ export function Studio({
                 <Toolbox trial={trial} menu={menu} choose={choose} />
               </>
             )}
-            <MapBoard visible={visible} clear={clear} eraseObjects={!!controls} />
+            <MapBoard visible={visible} clear={clear} eraseObjects={!!controls} cursor={cursor} />
           </div>
           {(tree || visible) && (
             <div
@@ -675,7 +690,7 @@ export function Studio({
               inert={overlay && c.mode !== "Python"}
             >
               {tree && <LevelTree compact={visible} all={trial.index === 0} />}
-              {visible && <Inspector close={clear} />}
+              {visible && (panel ? panel(clear) : <Inspector close={clear} />)}
             </div>
           )}
           <Editors close={close} tabs={trial.exitTabs} />

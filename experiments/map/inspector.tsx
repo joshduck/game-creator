@@ -16,7 +16,7 @@ import {
   Trash2,
   X,
 } from "lucide-react";
-import { useLayoutEffect, useRef, useState } from "react";
+import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import {
   acceptsTouch,
   effectsOf,
@@ -336,7 +336,15 @@ function ProjectFields() {
     </>
   );
 }
-export function Inspector({ close }: { close: () => void }) {
+export function Inspector({
+  close,
+  actions,
+  children,
+}: {
+  close: () => void;
+  actions?: ReactNode;
+  children?: ReactNode;
+}) {
   const c = useLab(),
     { def: d, item: i } = c,
     game = c.panel === "Game";
@@ -364,8 +372,10 @@ export function Inspector({ close }: { close: () => void }) {
           </button>
         </div>
       </div>
+      {actions}
       <div className="objectScroll" key={i?.id ?? c.owner.id}>
         {d ? i ? <InstanceFields d={d} i={i} /> : <TypeFields d={d} /> : <ProjectFields />}
+        {children}
       </div>
     </section>
   );

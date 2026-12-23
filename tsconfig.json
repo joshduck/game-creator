@@ -19,6 +19,7 @@
     "experiments/panels",
     "experiments/map",
     "experiments/add",
+    "experiments/shelf",
     "tests",
     "playwright.config.ts"
   ]

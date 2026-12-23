@@ -36,6 +36,7 @@ import {
 import { ProjectSettings } from "../../src/editor/ProjectSettings";
 import { TileSettings } from "../../src/editor/Tiles";
 import { Thumb } from "../../src/editor/ui";
+import { MapBar } from "./flyouts";
 import { panels, useLab } from "./model";
 import { Icon, InstanceKey, Objects, TypeButton } from "./objects";
 
@@ -125,11 +126,11 @@ function Outline() {
 function Settings() {
   const c = useLab();
   const levels = c.panel === "Levels";
-  const outline = c.demo.id === "5B" && levels;
+  const outline = c.collapsed && c.demo.id === "5B" && levels;
   if (outline && c.showList) return <Outline />;
   return (
     <div className="sectionPage">
-      {levels && (
+      {levels && c.collapsed && (
         <div className="levelSwitch">
           {outline ? (
             <button type="button" className="soft" onClick={() => c.list(true)}>
@@ -258,23 +259,25 @@ export function RightPanel() {
   const c = useLab();
   return (
     <div className="propertiesPanel">
-      <div className="panelTabs">
-        {panels.map((p) => {
-          const Glyph = tabIcons[p];
-          return (
-            <button
-              type="button"
-              className="plain"
-              key={p}
-              aria-pressed={c.panel === p}
-              onClick={() => c.section(p)}
-            >
-              <Glyph />
-              {p}
-            </button>
-          );
-        })}
-      </div>
+      {c.collapsed && (
+        <div className="panelTabs">
+          {panels.map((p) => {
+            const Glyph = tabIcons[p];
+            return (
+              <button
+                type="button"
+                className="plain"
+                key={p}
+                aria-pressed={c.panel === p}
+                onClick={() => c.section(p)}
+              >
+                <Glyph />
+                {p}
+              </button>
+            );
+          })}
+        </div>
+      )}
       <div className="detail" key={c.panel}>
         {c.panel === "Objects" ? (
           <Objects />
@@ -296,7 +299,7 @@ export function RightPanel() {
 function Tray() {
   const c = useLab();
   const d = c.def;
-  if (c.demo.id === "5A")
+  if (c.demo.id === "5A" && c.batch !== "row")
     return (
       <div className="tray film">
         <Levels />
@@ -309,7 +312,7 @@ function Tray() {
       </div>
     );
   if (c.panel !== "Objects") return null;
-  if (c.demo.id === "2B" && d && c.batch === "row")
+  if (d && c.batch === "row")
     return (
       <div className="tray rowBuilder">
         <Icon def={d} />
@@ -340,6 +343,8 @@ function Tray() {
         </div>
       </div>
     );
+  // The B layouts keep the map clear and rely on the Add object flyout.
+  if (c.demo.id.endsWith("B") && !c.collapsed) return null;
   if (c.demo.id === "1A" && d && !c.showList)
     return (
       <div className="tray">
@@ -424,7 +429,7 @@ function Tools() {
           Paste
         </button>
       )}
-      <div className="spacer" />
+      <Hint />
       <button
         type="button"
         className="plain"
@@ -506,7 +511,7 @@ export function World() {
   const screen = c.def && ["Button", "Label"].includes(c.def.behavior);
   return (
     <div className="worldColumn">
-      <Tools />
+      <MapBar />
       <div className="worldView">
         <fieldset
           className="board"
@@ -611,7 +616,9 @@ export function World() {
           onChange={(e) => c.pan(Number(e.target.value))}
         />
       )}
-      <Hint />
+      <div className="toolLine">
+        <Tools />
+      </div>
       <Tray />
     </div>
   );

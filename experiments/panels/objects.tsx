@@ -118,7 +118,7 @@ export function InstanceKey({ i, l }: { i: Item; l: Level }) {
 }
 export function TypeList() {
   const c = useLab();
-  const tree = c.demo.id === "1B";
+  const tree = c.collapsed && c.demo.id === "1B";
   return (
     <div className="indexPane">
       <div className="lineRow">
@@ -582,7 +582,7 @@ export function Objects() {
   const twin = c.demo.id === "1A";
   const inCode = c.mode === "Python";
   return (
-    <div className="objectPanel">
+    <div className="objectPanel" key={i?.id ?? d.id}>
       <div className="scopeHead" data-scope={i ? "instance" : "type"}>
         <div className="lineRow">
           <button
@@ -669,7 +669,7 @@ export function Objects() {
             <p>{c.instances.length} on this level</p>
           </div>
         )}
-        {!i && c.instances.length > 0 && (
+        {!i && c.collapsed && c.instances.length > 0 && (
           <div className="instanceStrip">
             {c.instances.map((obj) => (
               <InstanceKey key={obj.id} i={obj} l={c.level} />

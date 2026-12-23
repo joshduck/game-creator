@@ -43,11 +43,7 @@ for (const id of ids) {
       await press(page, "Reset speed");
       await expect(page.getByLabel("Speed", { exact: true })).toHaveValue("57");
     } else if (id === "1B") {
-      await page
-        .locator(".tree .children")
-        .getByRole("button", { name: "Slime 2" })
-        .first()
-        .click();
+      await press(page, "Inspect Slime 2 in Sunrise Bay");
       await press(page, "Duplicate");
       await expect(page.locator(".scopeHead strong")).toHaveText("Slime 3");
       await press(page, "Edit type");
@@ -62,11 +58,17 @@ for (const id of ids) {
       await map(page, 140, 66);
       if (id === "2A") await press(page, "Done placing");
       else await press(page, "Edit type");
-      await expect(page.locator(".instanceStrip .instKey")).toHaveCount(id === "2A" ? 5 : 7);
+      await expect(page.locator('.onLevel [aria-label^="Inspect Star "]:not(.family)')).toHaveCount(
+        id === "2A" ? 5 : 7,
+      );
       await press(page, "Undo");
-      await expect(page.locator(".instanceStrip .instKey")).toHaveCount(id === "2A" ? 4 : 3);
+      await expect(page.locator('.onLevel [aria-label^="Inspect Star "]:not(.family)')).toHaveCount(
+        id === "2A" ? 4 : 3,
+      );
       await press(page, "Redo");
-      await expect(page.locator(".instanceStrip .instKey")).toHaveCount(id === "2A" ? 5 : 7);
+      await expect(page.locator('.onLevel [aria-label^="Inspect Star "]:not(.family)')).toHaveCount(
+        id === "2A" ? 5 : 7,
+      );
     } else if (id === "3A" || id === "3B") {
       await press(page, id === "3A" ? "When the player touches me" : "Choose actions");
       await press(page, "Bounce");
@@ -97,18 +99,20 @@ for (const id of ids) {
       await expect.poll(pixels).toBe(before);
       await press(page, "Redo");
       await expect.poll(pixels).not.toBe(before);
-      await press(page, "Backdrops");
+      await press(page, "Background");
       await press(page, "Twilight");
       await expect(button(page, "Twilight")).toHaveAttribute("aria-pressed", "true");
     } else {
-      await press(page, "Level Frost Ridge");
-      if (id === "5B") await press(page, "Level settings");
+      await press(page, id === "5B" ? "Inspect level Frost Ridge" : "Level Frost Ridge");
       await press(page, "Copy level");
-      await expect(button(page, "Review levels")).toContainText("Frost Ridge copy");
-      for (let i = 0; i < 3; i++) await press(page, "Move up");
+      await expect(page.locator(".currentLevel")).toContainText("Frost Ridge copy");
+      await press(page, "Levels");
+      for (let i = 0; i < 3; i++) await press(page, "Move Frost Ridge copy up");
+      await expect(page.locator(".flyRow .levelKey").first()).toContainText("Starts here");
+      await press(page, "Open level Frost Ridge copy");
       await press(page, "Game");
       await change(page, "Name", "My Island");
-      await press(page, "Review levels");
+      await press(page, "Levels");
       await expect(page.locator("dialog .levelKey").first()).toContainText("Frost Ridge copy");
       await press(page, "Close");
       await expect(button(page, "Game settings")).toContainText("My Island");
@@ -147,8 +151,8 @@ test("Copy between levels keeps shared events and an independent instance", asyn
   await map(page, 144, 166);
   await change(page, "Speed", "68");
   await press(page, "Copy");
-  await press(page, "Review levels");
-  await press(page, "Level Frost Ridge");
+  await press(page, "Levels");
+  await press(page, "Open level Frost Ridge");
   await press(page, "Paste");
   await expect(page.locator(".scopeHead strong")).toHaveText("Slime 3");
   await expect(page.getByLabel("Speed", { exact: true })).toHaveValue("68");
@@ -163,8 +167,8 @@ test("Copy between levels keeps shared events and an independent instance", asyn
   await press(page, "Log");
   await expect(page.locator(".replayLayout")).toBeVisible();
   await press(page, "Canvas");
-  await press(page, "Review levels");
-  await press(page, "Level Sunrise Bay");
+  await press(page, "Levels");
+  await press(page, "Open level Sunrise Bay");
   await map(page, 260, 166);
   await expect(page.getByLabel("Speed", { exact: true })).toHaveValue("26");
   await expect(page.getByLabel("Bounce height", { exact: true })).toBeVisible();
@@ -178,8 +182,8 @@ test("Portrait map, custom artwork and library", async ({ page }) => {
   await press(page, "Save tile");
   await expect(button(page, "Limestone")).toHaveAttribute("aria-pressed", "true");
   await map(page, 78, 50);
-  await press(page, "Objects");
-  await page.locator(".indexPane").getByRole("button", { name: "Library" }).click();
+  await press(page, "Add object");
+  await press(page, "From library");
   await page.getByLabel("Search library").fill("Bee");
   await press(page, "Bee");
   await map(page, 222, 60);
@@ -189,7 +193,7 @@ test("Portrait map, custom artwork and library", async ({ page }) => {
   await page.getByLabel("Draw pixels").click();
   await press(page, "Save artwork");
   await expect(page.locator(".scopeHead strong")).toHaveText("Bee");
-  await press(page, "Map");
+  await press(page, "Draw map");
   await expect(button(page, "Limestone")).toBeVisible();
 });
 
@@ -207,4 +211,44 @@ test("Drag a type from the tray and save a project backup", async ({ page }) => 
   const download = page.waitForEvent("download");
   await press(page, "Export project");
   expect((await download).suggestedFilename()).toContain("Island Run");
+});
+
+test("Map toolbar, object tree and level order work together", async ({ page }, info) => {
+  await page.goto("/ux2/?demo=1B");
+  await press(page, "Add object");
+  await page.screenshot({ path: info.outputPath("add-object.png") });
+  await page.getByRole("dialog").getByRole("button", { name: "Stamp", exact: true }).click();
+  await press(page, "Add Star");
+  await map(page, 32, 70);
+  await map(page, 64, 70);
+  await press(page, "Done");
+  await press(page, "Inspect Star 5 in Sunrise Bay");
+  await expect(page.locator(".scopeHead strong")).toHaveText("Star 5");
+  await press(page, "Levels");
+  await press(page, "Move Frost Ridge up");
+  await page.screenshot({ path: info.outputPath("choose-level.png") });
+  await expect(button(page, "Open level Frost Ridge")).toContainText("Starts here");
+  await expect(button(page, "Open level Sunrise Bay")).toHaveAttribute("aria-pressed", "true");
+  await press(page, "Close");
+  await expect(page.locator(".scopeHead strong")).toHaveText("Star 5");
+  await press(page, "Toggle Frost Ridge");
+  await press(page, "Instances of Slime in Frost Ridge");
+  await press(page, "Inspect Slime 2 in Frost Ridge");
+  await expect(page.locator(".currentLevel")).toHaveText("Frost Ridge");
+  await expect(page.locator(".scopeHead strong")).toHaveText("Slime 2");
+  await press(page, "Levels");
+  await press(page, "New level");
+  await expect(button(page, "Inspect level Level 4")).toHaveAttribute("aria-current", "true");
+  await press(page, "Add object");
+  await page.getByRole("dialog").getByRole("button", { name: "Row", exact: true }).click();
+  await press(page, "Add Slime");
+  await map(page, 32, 100);
+  await map(page, 185, 100);
+  await expect(page.locator(".scopeHead strong")).toHaveText("Slime 4");
+  await press(page, "Enlarge tree");
+  await press(page, "Shrink tree");
+  await press(page, "Hide tree");
+  await expect(page.locator(".objectTree")).toHaveCount(0);
+  await press(page, "Show object tree");
+  await expect(button(page, "Inspect Slime 4 in Level 4")).toHaveAttribute("aria-current", "true");
 });

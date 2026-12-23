@@ -1,6 +1,5 @@
 import {
   ArrowLeft,
-  ChevronDown,
   ClipboardCheck,
   CodeXml,
   FolderOpen,
@@ -25,8 +24,10 @@ import { Modal } from "../../src/editor/ui";
 import { Code } from "../../src/python/Code";
 import { Player } from "../../src/runtime/Player";
 import { type Demo, demos, home, read, url, write } from "./design";
+import { Flyout } from "./flyouts";
 import { blank, Context, type Project, useLab, useWorkspace } from "./model";
-import { Levels, RightPanel, World } from "./world";
+import { Inspectors } from "./tree";
+import { World } from "./world";
 
 export const theme = (d: Demo) =>
   ({ "--tint": d.group.tint, "--accent": d.group.accent }) as CSSProperties;
@@ -92,7 +93,10 @@ function Rate() {
 function Dialogs() {
   const c = useLab(),
     { modal, open, demo } = c,
-    close = () => open(undefined);
+    close = () => {
+      c.nextBatch("single");
+      open(undefined);
+    };
   if (c.playing)
     return (
       <Player
@@ -129,12 +133,7 @@ function Dialogs() {
       />
     );
   if (modal === "compare") return <Rate />;
-  if (modal === "levels")
-    return (
-      <Modal title="Levels" close={close}>
-        <Levels />
-      </Modal>
-    );
+  if (modal === "types" || modal === "levels") return <Flyout />;
   if (modal === "reset")
     return (
       <Modal title="Start a fresh Island Run?" close={close}>
@@ -257,16 +256,10 @@ function Header() {
           <Redo2 />
         </button>
         <div className="spacer" />
-        <button
-          type="button"
-          className="soft"
-          aria-label="Review levels"
-          onClick={() => open("levels")}
-        >
+        <span className="currentLevel">
           <Layers3 />
-          <b>{c.level.name}</b>
-          <ChevronDown />
-        </button>
+          {c.level.name}
+        </span>
         <button type="button" className="soft run" onClick={() => c.playtest(c.game.levels[0]!.id)}>
           Play game
         </button>
@@ -444,7 +437,7 @@ function Shell({ mini }: { mini: boolean }) {
           <Views />
           <EditorViews />
         </div>
-        {(c.mode === "Canvas" || c.mode === "Python") && <RightPanel />}
+        {(c.mode === "Canvas" || c.mode === "Python") && <Inspectors />}
       </div>
       {!mini && <Dialogs />}
     </div>

@@ -23,7 +23,7 @@ export const groups = [
       ],
       [
         "Object tree",
-        "Open a type to see its instances grouped by level. Pick one to jump straight to it.",
+        "Expand a level, then a type. Tap Slime to edit them all or Slime 2 to change just one.",
       ],
     ],
   },
@@ -35,10 +35,10 @@ export const groups = [
     question: "How would you place a group of stars?",
     goal: "Place four more stars. Move one and flip another, then change the points on their type.",
     demos: [
-      ["Stamp tray", "Pick a type once and keep tapping the map until you’re done."],
+      ["Stamp tray", "Stamp several copies. Find each one by its picture in the tree."],
       [
         "Place a row",
-        "Set a count, then mark the start and end of a row. Adjust each instance afterwards.",
+        "Set a count, then tap both ends of a row. Pick a number in the tree to edit that instance.",
       ],
     ],
   },
@@ -52,11 +52,11 @@ export const groups = [
     demos: [
       [
         "Event first",
-        "Open a “When” card and choose what the object does. Combine several touch effects.",
+        "See what each instance does in the tree. Open a “When” card to add touch effects.",
       ],
       [
         "Action first",
-        "Choose an action from a shelf. Its card shows when it runs and what you can change.",
+        "Browse instances by action. Add an action to see when it happens and what you can change.",
       ],
     ],
   },
@@ -70,11 +70,11 @@ export const groups = [
     demos: [
       [
         "Brush tray",
-        "Keep tiles under the canvas. Tap or drag to paint and inspect the active tile on the right.",
+        "Paint with the tile tray below the map. The tree lists objects from left to right with their positions.",
       ],
       [
         "Two corners",
-        "Tap opposite corners to create solid rectangles or outlines. Switch to the brush for details.",
+        "Draw a platform by tapping opposite corners. Find map and background layers inside each level.",
       ],
     ],
   },

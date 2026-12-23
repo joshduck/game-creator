@@ -40,13 +40,14 @@ export function blank(): Definition {
 export function useWorkspace(demo: Demo, project: Project) {
   const { edit } = project;
   const { game } = project.history!;
-  const [levelId, setLevel] = useState("");
+  const [levelId, setLevel] = useState(game.levels[0]!.id);
   const [panel, setPanel] = useState<Panel>(
     demo.pair === 4 ? "Map" : demo.pair === 5 ? "Levels" : "Objects",
   );
   const [scope, scopeTo] = useState<"type" | "instance">("type");
   const [type, setType] = useState(demo.pair === 2 ? "Star" : "Slime");
   const [selection, select] = useState("");
+  const [reveal, requestReveal] = useState(0);
   const [placing, setPlacing] = useState<Batch | undefined>(
     demo.id === "2A" ? "repeat" : demo.id === "2B" ? "row" : undefined,
   );
@@ -62,15 +63,22 @@ export function useWorkspace(demo: Demo, project: Project) {
   const [trigger, expand] = useState<"movement" | "contact" | "actions" | null>(null);
   const [mode, view] = useState<Mode>("Canvas");
   const [art, drawing] = useState<Drawing>();
+  const [placeAfterDrawing, setPlacement] = useState<Batch>();
   const [dirty, mark] = useState(false);
   const [clipboard, copy] = useState<Item>();
-  const [modal, open] = useState<"library" | "files" | "compare" | "help" | "reset" | "levels">();
+  const [collapsed, collapse] = useState(false);
+  const [libraryBatch, nextBatch] = useState<Batch>("single");
+  const [modal, open] = useState<
+    "types" | "library" | "files" | "compare" | "help" | "reset" | "levels"
+  >();
   const [playing, play] = useState("");
   const [report, record] = useState<Report>();
   const [line, jump] = useState(0);
-  const [showList, list] = useState(demo.id === "1B" || demo.id === "5B");
+  const [showList, list] = useState(false);
   const [fold, unfold] = useState("Slime");
   const level = game.levels.find((l) => l.id === levelId) ?? game.levels[0]!;
+  // Keep the selected level by ID, including after a file change or undo.
+  if (level.id !== levelId) setLevel(level.id);
   const cam = bound(horizontal, level.width - 384),
     top = bound(vertical, level.height - 216);
   const valid = (t: Tile) => builtinTile(t) || !!game.tileTypes?.[t];
@@ -132,7 +140,7 @@ export function useWorkspace(demo: Demo, project: Project) {
     setPanel(p);
     view("Canvas");
     jump(0);
-    list(p === "Objects" || (p === "Levels" && demo.id === "5B"));
+    list(p === "Objects" || (collapsed && p === "Levels" && demo.id === "5B"));
     if (p === "Map") {
       activate(tile);
       if (shape !== "Brush") scale(100);
@@ -168,7 +176,9 @@ export function useWorkspace(demo: Demo, project: Project) {
     }
   }
   function newLevel() {
-    const next = emptyLevel(`Level ${game.levels.length + 1}`);
+    let number = game.levels.length + 1;
+    while (game.levels.some((l) => l.name === "Level " + number)) number++;
+    const next = emptyLevel(`Level ${number}`);
     edit((g) => {
       g.levels.push(next);
     });
@@ -180,6 +190,7 @@ export function useWorkspace(demo: Demo, project: Project) {
     setPanel("Objects");
     list(false);
     unfold(id);
+    requestReveal((n) => n + 1);
     setType(id);
     expand(null);
     scopeTo("type");
@@ -214,7 +225,8 @@ export function useWorkspace(demo: Demo, project: Project) {
       const t = g.objects[d.id];
       if (t) t.inGame = true;
     });
-    stamp(d.id, demo.id === "2A" ? "repeat" : "single");
+    stamp(d.id, libraryBatch);
+    nextBatch("single");
   }
   function pickTile(t: Tile) {
     goTo("Map");
@@ -375,11 +387,12 @@ export function useWorkspace(demo: Demo, project: Project) {
     scopeTo("type");
     open(undefined);
   }
-  function draw(d: Drawing) {
+  function draw(d: Drawing, placement?: Batch) {
     if (art?.id !== d.id && dirty && !confirm("Discard your unfinished drawing?")) return;
     if (art?.id !== d.id) {
       mark(false);
       drawing(d);
+      setPlacement(placement);
     }
     stop();
     open(undefined);
@@ -414,7 +427,8 @@ export function useWorkspace(demo: Demo, project: Project) {
           inGame: true,
         };
       });
-      chooseType(id);
+      if (placeAfterDrawing) stamp(id, placeAfterDrawing);
+      else chooseType(id);
     }
     mark(false);
     drawing(undefined);
@@ -461,6 +475,7 @@ export function useWorkspace(demo: Demo, project: Project) {
     game,
     edit,
     level,
+    reveal,
     go,
     newLevel,
     panel,
@@ -486,6 +501,9 @@ export function useWorkspace(demo: Demo, project: Project) {
     instances,
     scope,
     showList,
+    collapsed,
+    collapse,
+    nextBatch,
     list,
     fold,
     unfold,

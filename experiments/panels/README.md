@@ -4,11 +4,15 @@ Open `/ux2/` on the Pages deployment or built preview. Choose one of the ten edi
 
 ## Compare one decision at a time
 
-All ten start from Island Run. Each one has the same three initial levels, with the same Slime type used five times. In landscape there is a canvas and one inspector to the right. In portrait the inspector moves below the canvas. Python replaces the canvas. Pixels and replay use the full workspace.
+All ten start from Island Run. Each one has the same three initial levels, with the same Slime type used five times. In landscape the game tree sits above the property panel to the right of the canvas. In tablet portrait the tree and properties sit side by side below the canvas. Tap the game, a level or a numbered instance to inspect it. Drag the divider, tap it, or use the resize button. Hide the tree to compare against a single inspector.
+
+The toolbar above the map is shared by all ten editors. **Add object** opens the types in this game. Pick One, Stamp or Row, choose a type and tap the map. There are also options for the library and new art. **Draw map** opens brushes, shape tools and tile settings. **Background** opens the backdrop picker. **Levels** opens a list with previews, a new level button and reorder arrows. Moving a level to the top changes where Play game begins. Play level always starts in the current level.
+
+In each pair the A editor keeps a tray below the canvas for quick access. The B editor leaves more room for the map and uses the toolbar, with a temporary count control when building rows. Python replaces the canvas. Pixels and replay use the full workspace.
 
 | Focus      | A                                                   | B                                      | Try it                                                                                    |
 | ---------- | --------------------------------------------------- | -------------------------------------- | ----------------------------------------------------------------------------------------- |
-| Scope      | 1A Scope tabs with labelled instances on the canvas | 1B Object tree with instances by level | Set a type speed. Override Slime 2. Edit the shared speed again, then reset the override. |
+| Scope      | 1A Scope tabs with labelled instances on the canvas | 1B Instances grouped by type per level | Set a type speed. Override Slime 2. Edit the shared speed again, then reset the override. |
 | Placement  | 2A Repeat stamps                                    | 2B A row between two taps              | Place four stars, move one, then change the points for the type.                          |
 | Behaviours | 3A Events reveal relevant actions                   | 3B Actions create event cards          | Give the slimes Patrol and Bounce. Change one bounce height and test by running right.    |
 | Terrain    | 4A Brush and persistent tile tray                   | 4B Two corners for blocks and outlines | Draw a bridge, erase a section, make a custom tile and change the backdrop.               |

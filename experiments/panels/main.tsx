@@ -11,6 +11,7 @@ import { useProject } from "../../src/editor/useProject";
 import { active, type Demo, demos, groups, home, island, query, read, url, write } from "./design";
 import { HeartButton, theme, Workshop } from "./workshop";
 import "./panels.css";
+import "./stack.css";
 
 const seed = island();
 const noop = () => {};
@@ -119,7 +120,7 @@ function Gallery() {
         <div className="center">
           <div className="galleryHeading lineRow">
             <div>
-              <h1>One canvas, one inspector</h1>
+              <h1>Object tree & properties</h1>
               <p>
                 Try ten full editors with the same three-level game. Each demo saves separately.
               </p>
@@ -142,7 +143,7 @@ function Gallery() {
                   <ChevronRight />
                 </a>
               ))}
-              <a href="./../ux/" className="oldLab">
+              <a href="/ux/" className="oldLab">
                 <ArrowLeft />
                 Round 1
               </a>

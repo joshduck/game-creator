@@ -15,7 +15,7 @@ import {
   Undo2,
   X,
 } from "lucide-react";
-import { type CSSProperties, useEffect, useRef, useState } from "react";
+import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from "react";
 import { bound, Canvas } from "../../src/editor/Canvas";
 import { copyName } from "../../src/editor/model";
 import { Pixel } from "../../src/editor/Pixel";
@@ -30,7 +30,15 @@ import { Inspector, LevelTree } from "./inspector";
 import { type Menu, Toolbox } from "./tools";
 export const colors = (t: Trial) => ({ "--accent": t.color, "--tint": t.tint }) as CSSProperties;
 
-function MapBoard({ visible, clear }: { visible: boolean; clear: () => void }) {
+function MapBoard({
+  visible,
+  clear,
+  eraseObjects,
+}: {
+  visible: boolean;
+  clear: () => void;
+  eraseObjects: boolean;
+}) {
   const c = useLab();
   const { game, level, cam, top, zoom, corner } = c;
   const screen = c.def && ["Button", "Label"].includes(c.def.behavior);
@@ -59,8 +67,19 @@ function MapBoard({ visible, clear }: { visible: boolean; clear: () => void }) {
               else c.pick(id);
             }}
             place={c.place}
-            update={c.change}
-            pickTile={c.panel === "Map" ? c.pickTile : undefined}
+            update={(edit) =>
+              c.change((l) => {
+                edit(l);
+                if (
+                  eraseObjects &&
+                  c.tool === "Erase" &&
+                  l.controller &&
+                  !l.items.some((i) => i.id === l.controller)
+                )
+                  delete l.controller;
+              })
+            }
+            pickTile={c.panel === "Map" && !eraseObjects ? c.pickTile : undefined}
           />
           {corner && (
             <div className="startPoint">
@@ -79,7 +98,15 @@ function MapBoard({ visible, clear }: { visible: boolean; clear: () => void }) {
     </div>
   );
 }
-function Header({ trial, compare }: { trial: Trial; compare: () => void }) {
+function Header({
+  trial,
+  compare,
+  links,
+}: {
+  trial: Trial;
+  compare: () => void;
+  links?: ReactNode;
+}) {
   const c = useLab(),
     p = c.project;
   function leave(e: React.MouseEvent) {
@@ -92,23 +119,32 @@ function Header({ trial, compare }: { trial: Trial; compare: () => void }) {
         <ArrowLeft />
         <span>Studio Lab</span>
       </a>
-      <div className="switchTrials">
-        {trials.map((t) => (
-          <a
-            key={t.id}
-            aria-current={t.id === trial.id ? "page" : undefined}
-            onClick={(e) => (t.id === trial.id ? e.preventDefault() : leave(e))}
-            title={t.name + " · " + t.label}
-            href={link(t)}
+      {links ?? (
+        <>
+          <div className="switchTrials">
+            {trials.map((t) => (
+              <a
+                key={t.id}
+                aria-current={t.id === trial.id ? "page" : undefined}
+                onClick={(e) => (t.id === trial.id ? e.preventDefault() : leave(e))}
+                title={t.name + " · " + t.label}
+                href={link(t)}
+              >
+                {t.id}
+              </a>
+            ))}
+          </div>
+          <button
+            type="button"
+            className="plain tuning"
+            aria-label="Compare layouts"
+            onClick={compare}
           >
-            {t.id}
-          </a>
-        ))}
-      </div>
-      <button type="button" className="plain tuning" aria-label="Compare layouts" onClick={compare}>
-        <SlidersHorizontal />
-        Compare
-      </button>
+            <SlidersHorizontal />
+            Compare
+          </button>
+        </>
+      )}
       <HeartButton key={trial.id} id={"map-" + trial.id} />
       <div className="spacer" />
       <button type="button" className="plain" aria-label="Files" onClick={() => c.open("files")}>
@@ -443,12 +479,18 @@ export function Studio({
   trial: base,
   project,
   mini = false,
+  links,
+  controls,
 }: {
   trial: Trial;
   project: Project;
   mini?: boolean;
+  links?: ReactNode;
+  controls?: (args: { visible: boolean; menu?: Menu; choose: (name?: Menu) => void }) => ReactNode;
 }) {
-  const [options, setOptions] = useState<Preferences>(() => (mini ? base : initial(base)));
+  const [options, setOptions] = useState<Preferences>(() =>
+    mini || controls ? base : initial(base),
+  );
   const trial = { ...base, ...options };
   const [compare, config] = useState(false);
   function change(v: Preferences) {
@@ -487,6 +529,10 @@ export function Studio({
   }
   const workspace: Workspace = {
     ...c,
+    pick(itemId) {
+      if (controls) show();
+      c.pick(itemId);
+    },
     open(name) {
       if (name === "levels") {
         choose("Levels");
@@ -592,6 +638,7 @@ export function Studio({
         data-trial={trial.id}
       >
         <Header
+          links={links}
           trial={trial}
           compare={() => {
             choose(undefined);
@@ -610,10 +657,16 @@ export function Studio({
           data-open={overlay}
         >
           <div className="stagePanel" inert={overlay}>
-            <ContextBar trial={trial} selected={visible} show={show} />
-            {trial.levelTabs && <LevelTabs />}
-            <Toolbox trial={trial} menu={menu} choose={choose} />
-            <MapBoard visible={visible} clear={clear} />
+            {controls ? (
+              controls({ visible, menu, choose })
+            ) : (
+              <>
+                <ContextBar trial={trial} selected={visible} show={show} />
+                {trial.levelTabs && <LevelTabs />}
+                <Toolbox trial={trial} menu={menu} choose={choose} />
+              </>
+            )}
+            <MapBoard visible={visible} clear={clear} eraseObjects={!!controls} />
           </div>
           {(tree || visible) && (
             <div

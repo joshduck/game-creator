@@ -46,7 +46,17 @@ const commands = [
 type ToolName = (typeof commands)[number][0];
 export type Menu = ToolName | "Map size" | "Tile properties" | "Levels" | "Object types";
 type Pick = (name?: Menu) => void;
-function Popup({ name, choose, children }: { name: Menu; choose: Pick; children: ReactNode }) {
+export function Popup({
+  name,
+  choose,
+  children,
+  title = name,
+}: {
+  name: Menu;
+  choose: Pick;
+  children: ReactNode;
+  title?: string;
+}) {
   const inner = useRef<HTMLDialogElement>(null);
   useLayoutEffect(() => {
     const el = inner.current!;
@@ -74,7 +84,7 @@ function Popup({ name, choose, children }: { name: Menu; choose: Pick; children:
     <dialog
       className="flyout toolFly"
       ref={inner}
-      aria-label={name}
+      aria-label={title}
       data-which={name}
       onCancel={() => choose()}
       onPointerDown={(e) => {
@@ -91,7 +101,7 @@ function Popup({ name, choose, children }: { name: Menu; choose: Pick; children:
       }}
     >
       <div className="lineRow">
-        <h2>{name}</h2>
+        <h2>{title}</h2>
         <button
           type="button"
           className="plain square"
@@ -259,7 +269,7 @@ function Pan() {
     </div>
   );
 }
-function Select({ choose }: { choose: Pick }) {
+function Select({ choose, selected }: { choose: Pick; selected: boolean }) {
   const c = useLab();
   return (
     <div className="menuRow">
@@ -271,7 +281,7 @@ function Select({ choose }: { choose: Pick }) {
         <Boxes />
         Object types
       </button>
-      {c.item && (
+      {selected && c.item && (
         <button
           type="button"
           className="plain"
@@ -489,13 +499,23 @@ function Drawing({ shelf, choose }: { shelf: boolean; choose: Pick }) {
     </>
   );
 }
-function Options({ name, choose, shelf }: { name: Menu; choose: Pick; shelf: boolean }) {
+export function Options({
+  name,
+  choose,
+  shelf,
+  selected = true,
+}: {
+  name: Menu;
+  choose: Pick;
+  shelf: boolean;
+  selected?: boolean;
+}) {
   const c = useLab();
   switch (name) {
     case "Pan":
       return <Pan />;
     case "Select":
-      return <Select choose={choose} />;
+      return <Select choose={choose} selected={selected} />;
     case "Place object":
     case "Object types":
       return <Place key={name} choose={choose} shelf={shelf} browse={name === "Object types"} />;

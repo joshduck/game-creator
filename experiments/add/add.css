@@ -1,0 +1,282 @@
+.addGallery .mapCards {
+  margin-top: 24px;
+}
+.addGallery .challenge strong {
+  white-space: nowrap;
+}
+@media (min-width: 750px) {
+  .addGallery .mapCards {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.addGallery article {
+  padding: 18px;
+}
+.addGallery .addExample {
+  background:
+    radial-gradient(circle, #9696b338 1px, transparent 1px) 0 0 / 16px 16px,
+    var(--tint);
+  height: 120px;
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  color: var(--accent);
+}
+.addExample span {
+  font-size: 32px;
+  letter-spacing: 4px;
+  font-weight: 800;
+}
+.addExample svg {
+  height: 44px;
+  width: 44px;
+}
+.mapLab .addTrials a {
+  padding: 0 10px;
+  gap: 7px;
+  white-space: nowrap;
+}
+.mapLab .addTrials a b {
+  font-weight: 810;
+}
+.mapLab .labTop .addTrials a {
+  display: flex;
+}
+.mapLab .placementHint {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: var(--quiet);
+  margin-left: 8px;
+}
+.placementHint canvas.thumb {
+  max-width: 26px;
+  max-height: 26px;
+}
+.mapLab .quickTools {
+  display: grid;
+  grid-template-columns: minmax(88px, 1.6fr) 0.8fr 0.89fr minmax(120px, 1.7fr) 0.85fr 0.85fr 1.45fr;
+  gap: 4px;
+  padding: 6px 8px;
+}
+.mapLab .quickTools > button,
+.mapLab .quickTools .addSplit button {
+  min-width: 44px;
+  min-height: 53px;
+  gap: 3px;
+  padding: 0 4px;
+  font-size: 13px;
+}
+.mapLab .quickTools > button {
+  flex-direction: column;
+}
+.mapLab .quickTools button span {
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mapLab .quickTools button.levelFirst {
+  position: relative;
+  background: var(--tint);
+  color: var(--accent);
+}
+.mapLab .quickTools button.levelFirst .lucide-chevron-down {
+  display: block;
+  position: absolute;
+  right: 5px;
+  top: 6px;
+}
+.mapLab .quickTools .addSplit {
+  display: flex;
+  align-items: stretch;
+  min-width: 0;
+}
+.mapLab .quickTools .addSplit button {
+  background: var(--tint);
+  color: var(--accent);
+  border-radius: 12px 0 0 12px;
+  min-width: 0;
+  flex: 1;
+  gap: 4px;
+  flex-direction: row;
+  font-size: 15px;
+}
+.mapLab .quickTools .addSplit button.changeType {
+  border-radius: 0 12px 12px 0;
+  flex: 0 0 44px;
+  border-left: 1px solid color-mix(in srgb, var(--accent) 25%, transparent);
+  min-width: 44px;
+}
+.mapLab .quickTools .addSplit button:active,
+.mapLab .quickTools .addSplit:has([aria-pressed="true"]) button {
+  background: var(--accent);
+  color: #fff;
+  border-color: #ffffff66;
+}
+.mapLab .contextBar .toolHint {
+  flex: 1 1 auto;
+  min-width: 0;
+  justify-content: space-between;
+  padding-left: 10px;
+  margin: 0 4px;
+  border-radius: 10px;
+  gap: 4px;
+}
+.mapLab .contextBar .toolHint span {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.1;
+}
+.mapLab .contextBar .toolHint button {
+  flex: none;
+  max-width: none;
+  font-size: 14px;
+  text-decoration: none;
+}
+@container stage (max-width: 722px) {
+  .mapLab .contextBar[data-hint="true"] > button:first-child {
+    display: none;
+  }
+  .mapLab .contextBar .toolHint {
+    font-size: 13px;
+  }
+}
+.mapLab .quickTools .addSplit button span {
+  min-width: 0;
+}
+.mapLab .quickTools .changeType svg.lucide-chevron-down {
+  display: block;
+  width: 18px;
+}
+.mapLab .quickTools button:has(.lucide-eraser)[aria-pressed="true"] {
+  background: #be3453;
+  color: white;
+}
+.mapLab[data-trial="AddB"] .toolFly[data-which="Place object"] .typeGrid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.mapLab[data-trial="AddB"] .toolFly[data-which="Place object"] .typeChip {
+  flex-direction: column;
+  min-height: 94px;
+  text-align: center;
+}
+.mapLab[data-trial="AddC"] .toolFly[data-which="Place object"] .typeGrid {
+  grid-template-columns: 1fr;
+}
+.mapLab[data-trial="AddC"] .toolFly[data-which="Place object"] .typeChip span {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.mapLab[data-trial^="Add"] .mapWork[data-open="true"]:has([data-editor="Python"]) .stagePanel {
+  display: none;
+}
+.mapLab[data-trial^="Add"] .mapWork .overMap[data-editor="Python"] {
+  position: relative;
+  inset: auto;
+  grid-column: 1;
+  grid-row: 1;
+  box-shadow: none;
+  border: 0;
+  border-radius: 0;
+  z-index: auto;
+}
+.mapLab[data-trial^="Add"] .overMap[data-editor="Python"] .overlayTitle {
+  position: absolute;
+  right: 6px;
+  top: 4px;
+  z-index: 2;
+  min-height: 44px;
+  padding: 0;
+  border: none;
+}
+.mapLab[data-trial^="Add"] .overMap[data-editor="Python"] .overlayTitle strong {
+  display: none;
+}
+.mapLab[data-trial^="Add"] .overMap[data-editor="Python"] .overlayTitle button {
+  color: var(--quiet);
+  background: white;
+}
+.mapLab[data-trial^="Add"] .codeBar {
+  min-height: 53px;
+  padding-right: 58px;
+}
+.mapLab[data-trial^="Add"] .codeSheet {
+  border: 0;
+  box-shadow: none;
+}
+@container lab (max-width: 1160px) {
+  .mapLab .addTrials a svg {
+    display: none;
+  }
+}
+@container lab (max-width: 1050px) {
+  .mapLab .addTrials a:not([aria-current]) span {
+    display: none;
+  }
+}
+@container lab (max-width: 790px) {
+  .mapLab .addTrials a span {
+    display: none;
+  }
+}
+@container stage (min-width: 869px) {
+  .mapLab .quickTools > button {
+    flex-direction: row;
+    gap: 6px;
+    min-height: 48px;
+    font-size: 14px;
+  }
+  .mapLab .quickTools button.levelFirst .lucide-chevron-down {
+    position: static;
+  }
+}
+@container stage (max-width: 574px) {
+  .mapLab .quickTools {
+    grid-template-columns: minmax(65px, 1.45fr) 1fr 1fr minmax(108px, 1.85fr) 1fr 1fr minmax(
+        78px,
+        1.5fr
+      );
+    gap: 2px;
+    padding: 5px 3px;
+  }
+  .mapLab .quickTools > button,
+  .mapLab .quickTools .addSplit button {
+    font-size: 12px;
+    padding-inline: 2px;
+  }
+  .mapLab .placementHint {
+    font-size: 12px;
+    gap: 4px;
+    margin-left: 0;
+  }
+}
+@container stage (max-width: 435px) {
+  .mapLab .placementHint span {
+    display: none;
+  }
+  .mapLab .quickTools {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .mapLab .quickTools .levelFirst,
+  .mapLab .quickTools .addSplit {
+    grid-column: span 3;
+  }
+  .mapLab .quickTools .levelFirst {
+    grid-row: 1;
+    flex-direction: row;
+  }
+  .mapLab .quickTools .addSplit {
+    grid-row: 1;
+    grid-column: 4 / 7;
+  }
+  .mapLab .quickTools > button:last-child {
+    grid-column: span 2;
+  }
+}

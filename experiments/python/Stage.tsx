@@ -13,6 +13,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Bridge } from "../../src/python/bridge";
 import type { Soundtrack } from "../../src/runtime/audio";
 import { physics, Session } from "../../src/runtime/session";
+import { isPath } from "./paths";
 import {
   type Book,
   example,
@@ -24,7 +25,7 @@ import {
   scenes,
   world,
 } from "./rules";
-import { SceneArt, sense } from "./stageArt";
+import { SceneArt, sense, senseFloor } from "./stageArt";
 
 type Input = string;
 type Run = { trial?: Owner };
@@ -98,6 +99,7 @@ export function Stage({
     key(k, true);
     key(k, false);
   }
+  const needsCode = mode === "Starter" && !book[owner]?.text?.trim();
   const running = !!run && !state.end;
   function begin(trial?: Owner) {
     fail(undefined);
@@ -211,6 +213,13 @@ export function Stage({
               }
               if (trial && started && !attempted) {
                 attempted = true;
+                // Quick trials skip collecting the two stars. Wait until on_start has run.
+                if (
+                  isPath(mode) &&
+                  (trial === "Door" || trial === "Game") &&
+                  game.game.props.stars === 0
+                )
+                  game.game.props.stars = 2;
                 if (shooting || trial === "Hero" || trial === "Ghost") {
                   key("action", true);
                   key("action", false);
@@ -242,6 +251,7 @@ export function Stage({
                 release = 0;
               }
               if (patrol) sense(game);
+              if (isPath(mode)) senseFloor(game);
               if (game.game.props.opening) {
                 game.input.clear();
                 game.jump = false;
@@ -260,7 +270,7 @@ export function Stage({
                 )
                 .slice(-5);
               show({
-                stars: Number(game.game.props.stars),
+                stars: Number(game.game.props.stars ?? 0),
                 health: Math.max(
                   0,
                   Number(
@@ -294,7 +304,7 @@ export function Stage({
       window.removeEventListener("keyup", keyboard);
       window.removeEventListener("blur", clear);
     };
-  }, [run, model, key, shooting, patrol, vault]);
+  }, [run, model, key, shooting, patrol, vault, mode]);
   return (
     <section className="stage" aria-label="Playground">
       <div className="window">
@@ -354,7 +364,7 @@ export function Stage({
               Play
             </button>
           )}
-          <button type="button" className="trial" onClick={() => begin(owner)}>
+          <button type="button" className="trial" disabled={needsCode} onClick={() => begin(owner)}>
             {running ? <RotateCcw size={17} /> : <CirclePlay size={18} />}Try {owner}
           </button>
           <div className="pad">
@@ -460,9 +470,15 @@ export function Stage({
             </>
           ) : (
             <>
-              <p>{rules[owner].try}</p>
+              <p>
+                {needsCode
+                  ? "Tap Add starter code to give " +
+                    owner +
+                    " an event. Then try it and change a line."
+                  : rules[owner].try}
+              </p>
               <small>
-                {prompt} Tap Try {owner} for a quick test.
+                {prompt} {!needsCode && "Tap Try " + owner + " for a quick test."}
               </small>
             </>
           )}

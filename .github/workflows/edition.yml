@@ -1,0 +1,106 @@
+name: Publish Game Studio edition
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Next permanent edition (v1, v2, v3…)
+        required: true
+        type: string
+
+permissions:
+  actions: read
+  contents: write
+concurrency:
+  group: studio-editions
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: Dev
+      url: ${{ steps.publish.outputs.url }}
+    env:
+      PROJECT: game-studio-4gb
+      VERSION: ${{ inputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - name: Prepare release tools
+        run: |
+          set -euo pipefail
+          [[ "$VERSION" =~ ^v[1-9][0-9]{0,2}$ ]]
+          npm ci --ignore-scripts
+          npm install --prefix "$RUNNER_TEMP/publisher" --ignore-scripts wrangler@4.176.2
+      - name: Read the live production inventory
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_APP_ID || vars.CLOUDFLARE_APP_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_KEY || secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          : "${CLOUDFLARE_ACCOUNT_ID:?Missing account ID}" "${CLOUDFLARE_API_TOKEN:?Missing Pages token}"
+          api="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/$PROJECT"
+          auth="Authorization: Bearer $CLOUDFLARE_API_TOKEN"
+          status=$(curl -sS -o project.json -w '%{http_code}' -H "$auth" "$api")
+          if [[ "$status" == 404 ]] && jq -e 'any(.errors[]; .code == 8000007)' project.json; then
+            "$RUNNER_TEMP/publisher/node_modules/.bin/wrangler" pages project create "$PROJECT" --production-branch editions
+            curl -fsS -H "$auth" "$api" -o project.json
+          else
+            test "$status" = 200
+          fi
+          jq -e '.success and .result.production_branch == "editions"' project.json
+          origin="https://$(jq -er .result.subdomain project.json)"
+          echo "ORIGIN=$origin" >> "$GITHUB_ENV"
+          if jq -e '.result.canonical_deployment != null' project.json; then
+            curl -fsS --retry 3 "$origin/editions.json?run=$GITHUB_RUN_ID" -o previous.json
+            jq -e 'type == "array" and length > 0' previous.json
+          else
+            echo '[]' >previous.json
+          fi
+      - name: Archive the tested build and assemble every saved edition
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/publish-edition.mjs
+      - name: Publish and verify the numbered addresses
+        id: publish
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_APP_ID || vars.CLOUDFLARE_APP_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_KEY || secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          "$RUNNER_TEMP/publisher/node_modules/.bin/wrangler" pages deploy editions --project-name "$PROJECT" --branch editions --commit-hash "$GITHUB_SHA"
+          for attempt in {1..20}; do
+            if curl -fsS "$ORIGIN/editions.json?run=$GITHUB_RUN_ID-$attempt" -o live.json && cmp editions/editions.json live.json; then break; fi
+            sleep 4
+          done
+          cmp editions/editions.json live.json
+          for dir in editions/v*/; do
+            for file in index.html sw.js; do
+              path="${dir#editions/}"
+              [[ "$file" = index.html ]] || path+="sw.js"
+              curl -fsS --retry 4 --retry-all-errors "$ORIGIN/$path" -o live
+              cmp "${dir}${file}" live
+            done
+          done
+          echo "url=$ORIGIN/$VERSION/" >> "$GITHUB_OUTPUT"
+          echo "[Game Studio $VERSION]($ORIGIN/$VERSION/)" >> "$GITHUB_STEP_SUMMARY"
+      - name: Keep existing Home Screen installations on v1
+        if: inputs.version == 'v1'
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_APP_ID || vars.CLOUDFLARE_APP_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_KEY || secrets.CLOUDFLARE_API_TOKEN }}
+          ORIGINAL: ${{ vars.CLOUDFLARE_PAGES_PROJECT || 'game-creator' }}
+        run: |
+          set -euo pipefail
+          [[ "$ORIGINAL" =~ ^[a-z0-9-]+$ ]]
+          curl -fsS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+            "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/$ORIGINAL" |
+            jq -e '.success and .result.production_branch != "studio"'
+          "$RUNNER_TEMP/publisher/node_modules/.bin/wrangler" pages deploy editions/v1 --project-name "$ORIGINAL" --branch studio --commit-hash "$GITHUB_SHA"

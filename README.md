@@ -4,6 +4,8 @@ A touch-first 2D game maker for learning Python by building games. Start with a 
 
 [Open Game Studio](https://studio.game-creator-4gb.pages.dev/) to edit Cozy Cats or start with Files → Blank game. Use Object to choose a type, then tap the map once for each instance. Tap Done when you finish. Select an instance to change its position or choose Edit type to change how every instance behaves. Paint terrain, add levels, undo changes and export a .gamestudio backup in Files. Autosave is local to each site and browser.
 
+**Keep your version.** The original Game Studio link stays on v1. For a new installation use the numbered production link from the [edition workflow](https://github.com/joshduck/game-creator/actions/workflows/edition.yml). Save the complete address including the version. Opening another version is optional. [Publishing and restoring editions](CONTRIBUTING.md#numbered-ipad-releases).
+
 On iPad, open the link in Safari and choose Share → Add to Home Screen before starting a project. Always launch from that icon. Use Files → Back up all games and save the ZIP to iCloud Drive after each session. Moving from another address? Back up there first, then choose Files → Import project here. See [saving and recovery](docs/projects.md#back-up-to-icloud-drive).
 
 Open the [performance lab](https://studio-dev.game-creator-4gb.pages.dev/?lab) to play Sunny Meadow using the arrow keys and Space or the on-screen controls. Collect stars, switch level size, scrub to the far end or add 400 butterflies. Read [how the measurements work](docs/performance.md). See the [delivery plan](docs/product.md).

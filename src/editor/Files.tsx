@@ -56,6 +56,7 @@ export function Files({
   open: (r: Revision) => void;
   close: () => void;
 }) {
+  const edition = /^\/(v[1-9]\d*)\/$/.exec(location.pathname)?.[1];
   const privateFiles = usePrivateFiles();
   const recoveryFailed = useRecoveryFailure(game.id);
   const [saved, setSaved] = useState<Revision[]>([]);
@@ -453,6 +454,7 @@ export function Files({
           ))}
         </div>
         <h3>Storage</h3>
+        {edition && <p>Game Studio {edition} · This link keeps opening this version.</p>}
         <p>
           {offline
             ? "You can use Game Studio offline on this device."
@@ -553,12 +555,12 @@ export function Files({
             ))}
           </>
         )}
-        {location.pathname === "/" &&
+        {(location.pathname === "/" || edition) &&
           !unsaved &&
           (new URLSearchParams(location.search).get("classic") === "1" ? (
-            <a href="/">Open the new editor</a>
+            <a href="./">Open the new editor</a>
           ) : (
-            <a href="/?classic=1">Open the classic editor</a>
+            <a href="./?classic=1">Open the classic editor</a>
           ))}
         <a href="?lab">Performance lab and device check</a>
       </div>

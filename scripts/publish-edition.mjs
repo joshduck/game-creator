@@ -1,0 +1,75 @@
+import { execFileSync } from "node:child_process";
+import { readFileSync, writeFileSync } from "node:fs";
+import { assemble, digest, editionNumber, packEditor } from "./editions.mjs";
+
+// Only run on trusted main in the numbered release workflow. Do not
+// execute anything downloaded from a release or deployment.
+const { VERSION, GITHUB_REPOSITORY, GITHUB_SHA } = process.env;
+const gh = (...args) => execFileSync("gh", args, { encoding: "utf8" }).trim();
+const n = editionNumber(VERSION);
+const tag = (v) => `studio-${v}`;
+const filename = (v) => `Game-Studio-${v}.zip`;
+const existing = JSON.parse(gh("release", "list", "--limit", "1000", "--json", "tagName")).filter(
+  (entry) => /^studio-v\d+$/.test(entry.tagName),
+);
+if (existing.some((entry) => editionNumber(entry.tagName.slice(7)) > n))
+  throw Error("A newer edition already exists");
+const previous = JSON.parse(readFileSync("previous.json", "utf8"));
+const archives = [];
+const published = existing.some((entry) => entry.tagName === tag(VERSION));
+for (let i = 1; i <= n; i++) {
+  const version = `v${i}`;
+  if (i === n && !published) {
+    const run = gh(
+      "run",
+      "list",
+      "--workflow",
+      "studio.yml",
+      "--branch",
+      "main",
+      "--event",
+      "push",
+      "--commit",
+      GITHUB_SHA,
+      "--status",
+      "success",
+      "--limit",
+      "1",
+      "--json",
+      "databaseId",
+      "--jq",
+      ".[0].databaseId",
+    );
+    if (!/^\d+$/.test(run)) throw Error("Wait for the matching Studio main run to succeed");
+    gh("run", "download", run, "--name", "site", "--dir", "tested");
+    const bytes = packEditor("tested");
+    writeFileSync(filename(version), bytes, { flag: "wx" });
+    archives.push({ version, bytes });
+  } else {
+    const url = `repos/${GITHUB_REPOSITORY}/releases/tags/${tag(version)}`;
+    const release = JSON.parse(gh("api", url));
+    if (i === n && release.target_commitish !== GITHUB_SHA)
+      throw Error("This version is already taken. Choose the next number.");
+    const asset = release.assets.find((a) => a.name === filename(version));
+    if (!asset) throw Error(`Missing archive for ${version}`);
+    gh("release", "download", tag(version), "--pattern", asset.name);
+    const bytes = readFileSync(asset.name);
+    if (asset.digest !== `sha256:${digest(bytes)}`) throw Error("Damaged release download");
+    archives.push({ version, bytes });
+  }
+}
+assemble("editions", VERSION, archives, previous);
+if (!published) {
+  gh(
+    "release",
+    "create",
+    tag(VERSION),
+    filename(VERSION),
+    "--target",
+    GITHUB_SHA,
+    "--title",
+    `Game Studio ${VERSION}`,
+    "--notes",
+    `The tested static editor for ${VERSION}. This archive contains no player projects. Keep the URL for this version to stay on it.`,
+  );
+}

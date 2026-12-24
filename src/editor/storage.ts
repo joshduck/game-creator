@@ -288,7 +288,7 @@ export async function resumeSync(game: Game, handle: LinkedHandle) {
   if (warning) throw Error(warning);
 }
 export async function standalone(game: Game, format: "html" | "website") {
-  const response = await fetch("/bin/player.txt");
+  const response = await fetch("./bin/player.txt");
   if (!response.ok) throw Error("Cannot load player");
   const base = await response.text();
   if (!base.includes("GAME_DATA")) throw Error("Missing player template");

@@ -18,11 +18,17 @@ Use a trusted private repository. Review workflow changes before giving anyone w
 
 The workflow also accepts the standard secret name `CLOUDFLARE_API_TOKEN`. A global API key and a Pages project ID are different credentials. The workflow creates a missing Pages project only on a confirmed project-not-found response. It leaves the production branch alone. Check the project name and scope before deploying. Preview URLs may be public even for a private repo. Never embed private projects or personal data in sample files.
 
-## Stable iPad release
+## Numbered iPad releases
 
-The stable editor is [Game Studio](https://studio.game-creator-4gb.pages.dev/). Keep the same address for future releases so existing iPad saves remain accessible. Branch previews and automatic main deployments use separate origins. A release updates only the named Pages branch, leaving the production branch alone.
+Use the versioned production link for new installations. The [original iPad address](https://studio.game-creator-4gb.pages.dev/) stays on v1, including the scrolling fix. Keep the same icon for access to its existing local saves.
 
-After checking the merged version on studio-dev, run `gh workflow run studio.yml --ref main -f publish_stable=true`. Verify the run succeeded at the intended commit. Compare index.html and sw.js with the tested assets and open the stable site. The editor should also reopen offline. No game data travels with a deployment. Have players back up their games in Files before switching sites.
+1. Verify the main push run, the studio-dev URL and the browser checks at the exact commit. Within the three-day lifetime of the tested artifact, run `gh workflow run edition.yml --ref main -f version=v1` for the first release. Use v2, v3 and so on for subsequent releases. If the build artifact has expired, rerun the matching successful main workflow first.
+2. The release workflow runs only from main. It uses the tested main site, excludes the UX labs, records the source commit in the studio-vN tag and saves the editor ZIP in a GitHub release. It retrieves each earlier ZIP, verifies the GitHub digest, checks the live editions.json inventory and refuses to replace or omit a version. Never retag, overwrite or delete an edition. The workflow can retry the current edition from the same source after an interrupted publication.
+3. A dedicated Pages project named game-studio-4gb serves every edition in its current production deployment. The original development project's production branch is untouched. Verify the edition link in the run summary online, then reopen it offline. Check an older version too. Each folder has its own manifest and offline cache. All versions on one origin share browser projects. Keep a backup before editing a project in a different edition.
+
+Cloudflare [removes old deployments](https://developers.cloudflare.com/pages/platform/limits/#deployments) after 30 days outside the most recent 100, except for current production. Never hand out a deployment hash as a permanent address. The root of the new production site remains v1. Historical editions stay live because each production upload includes all of them. The release ZIPs provide an independent recovery source if the Pages project is damaged. The workflow refuses to publish a partial set or exceed the 20,000-file free plan limit.
+
+The original studio address is a branch alias. The regular Pages workflow checks recent deployments and republishes the archived v1 if necessary to keep it within the retention window. This assumes deployments pass through this workflow. Manual deletion, account changes and outside deployments are beyond that protection. A different hostname has different local storage. Use Files → Back up all games before moving and Files → Import project to restore.
 
 ## Restricted updates
 

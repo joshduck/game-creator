@@ -107,5 +107,5 @@ if (root)
   );
 
 if (import.meta.env.PROD && "serviceWorker" in navigator) {
-  navigator.serviceWorker.register("/sw.js").catch(() => console.warn("Offline mode unavailable"));
+  navigator.serviceWorker.register("./sw.js").catch(() => console.warn("Offline mode unavailable"));
 }

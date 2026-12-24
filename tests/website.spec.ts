@@ -73,7 +73,7 @@ test("a missing player gives a retry and leaves editable backups available", asy
   await page.evaluate(() => {
     const fetchPlayer = window.fetch;
     window.fetch = (input, init) =>
-      input === "/bin/player.txt"
+      typeof input === "string" && new URL(input, location.href).pathname === "/bin/player.txt"
         ? Promise.resolve(new Response("Missing", { status: 503 }))
         : fetchPlayer(input, init);
   });

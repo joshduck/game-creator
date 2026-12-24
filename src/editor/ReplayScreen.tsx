@@ -56,7 +56,7 @@ export function ReplayScreen({
     const { level, tracks } = visit;
     const { flags } = cameraAt(visit, tick);
     g.imageSmoothingEnabled = false;
-    scenery(g, level.theme, cam, level.backdrop, game.objects);
+    scenery(g, level.theme, cam, level.backdrop, game.objects, top);
     terrain(g, game, level, cam, top);
 
     const hero = visit.player ? tracks.get(visit.player) : undefined;

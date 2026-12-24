@@ -20,7 +20,7 @@ The workflow also accepts the standard secret name `CLOUDFLARE_API_TOKEN`. A glo
 
 ## Numbered iPad releases
 
-Use the versioned production link for new installations. The [original iPad address](https://studio.game-creator-4gb.pages.dev/) stays on v1, including the scrolling fix. Keep the same icon for access to its existing local saves.
+Only run the edition workflow on an explicit release request. Routine PR and main previews do not publish numbered editions. Once an edition exists, use the versioned production link for new installations. The [original iPad address](https://studio.game-creator-4gb.pages.dev/) stays on v1, including the scrolling fix. Keep the same icon for access to its existing local saves.
 
 1. Verify the main push run, the studio-dev URL and the browser checks at the exact commit. Within the three-day lifetime of the tested artifact, run `gh workflow run edition.yml --ref main -f version=v1` for the first release. Use v2, v3 and so on for subsequent releases. If the build artifact has expired, rerun the matching successful main workflow first.
 2. The release workflow runs only from main. It uses the tested main site, excludes the UX labs, records the source commit in the studio-vN tag and saves the editor ZIP in a GitHub release. It retrieves each earlier ZIP, verifies the GitHub digest, checks the live editions.json inventory and refuses to replace or omit a version. Never retag, overwrite or delete an edition. The workflow can retry the current edition from the same source after an interrupted publication.

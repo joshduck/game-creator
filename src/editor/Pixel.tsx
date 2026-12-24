@@ -15,6 +15,12 @@ import type { Definition, Tile, TileType } from "./model";
 
 import "./pixel.css";
 
+// Each number is the reach on either side of the center pixel, one row
+// at a time. Odd diameters keep every tap centered on a single pixel.
+const roundBrushes = [[0], [0, 1, 0], [1, 2, 2, 2, 1], [1, 2, 3, 3, 3, 2, 1]].map((rows) => ({
+  diameter: rows.length,
+  rows: rows.map((reach, y) => ({ reach, dy: y - Math.floor(rows.length / 2) })),
+}));
 const colors = [
   "#4c334e",
   "#ffffff",
@@ -98,6 +104,8 @@ export function Pixel({
   const [name, rename] = useState(object.name);
   const [color, select] = useState("#fc9448");
   const [tool, choose] = useState<"Draw" | "Fill" | "Erase">("Draw");
+  const [brush, setBrush] = useState(roundBrushes[0]!);
+  const tip = useRef<HTMLDivElement>(null);
   const [past, remember] = useState<Snapshot[]>([]);
   const [future, ahead] = useState<Snapshot[]>([]);
   const canvas = useRef<HTMLCanvasElement>(null),
@@ -139,6 +147,15 @@ export function Pixel({
       y = Math.floor(((e.clientY - r.top) * height) / r.height);
     return x < 0 || x >= width || y < 0 || y >= height ? -1 : x + width * y;
   }
+  function previewBrush(e: PointerEvent<HTMLCanvasElement>) {
+    const box = tip.current;
+    if (!box) return;
+    const cell = at(e);
+    box.hidden = cell < 0 || tool === "Fill" || e.pointerType === "touch";
+    if (box.hidden) return;
+    box.style.left = ((cell % width) * 100) / width + "%";
+    box.style.top = (Math.floor(cell / width) * 100) / height + "%";
+  }
   function paint(e: PointerEvent<HTMLCanvasElement>) {
     const line = stroke.current,
       to = at(e);
@@ -147,9 +164,17 @@ export function Pixel({
     const dx = (to % width) - (from % width),
       dy = Math.floor(to / width) - Math.floor(from / width);
     const steps = Math.max(1, Math.abs(dx), Math.abs(dy));
-    for (let i = 0; i <= steps; i++)
-      pixels[from + Math.round((dx * i) / steps) + width * Math.round((dy * i) / steps)] =
-        tool === "Erase" ? "" : color;
+    for (let i = 0; i <= steps; i++) {
+      const center = from + Math.round((dx * i) / steps) + width * Math.round((dy * i) / steps);
+      const x = center % width;
+      for (const { dy, reach } of brush.rows) {
+        const y = Math.floor(center / width) + dy;
+        if (y < 0 || y >= height) continue;
+        const start = y * width + Math.max(0, x - reach),
+          end = y * width + Math.min(width, x + reach + 1);
+        pixels.fill(tool === "Erase" ? "" : color, start, end);
+      }
+    }
     line.from = to;
     draw(canvas.current, pixels);
   }
@@ -185,6 +210,7 @@ export function Pixel({
             aspectRatio: width + "/" + height,
             maxWidth: "calc(65svh * " + width + " / " + height + ")",
             backgroundSize: 200 / width + "% " + 200 / height + "%",
+            "--pixel-ratio": width / height,
             "--cell-width": 100 / width + "%",
             "--cell-height": 100 / height + "%",
           } as React.CSSProperties
@@ -197,13 +223,31 @@ export function Pixel({
           height={height}
           onPointerDown={start}
           onPointerMove={(e) => {
-            if (e.isPrimary) paint(e);
+            if (e.isPrimary) {
+              previewBrush(e);
+              paint(e);
+            }
+          }}
+          onPointerLeave={() => {
+            if (tip.current) tip.current.hidden = true;
           }}
           onLostPointerCapture={() => {
             if (stroke.current) replace(stroke.current.pixels);
             stroke.current = null;
           }}
         />
+        <div className="brushTip" ref={tip} hidden>
+          {brush.rows.map(({ dy, reach }) => (
+            <span
+              key={dy}
+              style={{
+                left: -100 * reach + "%",
+                top: dy * 100 + "%",
+                width: (2 * reach + 1) * 100 + "%",
+              }}
+            />
+          ))}
+        </div>
       </div>
       <div className="palette">
         <label className="artName">
@@ -272,6 +316,28 @@ export function Pixel({
             <Redo2 size={18} />
             Redo
           </button>
+        </div>
+        <div className="brushSizes">
+          <span>Brush size</span>
+          {roundBrushes.map((option) => {
+            const side = option.diameter;
+            const label = side + (side === 1 ? " pixel" : " pixels");
+            return (
+              <button
+                key={side}
+                type="button"
+                className="soft"
+                title={label}
+                aria-label={"Brush size " + label}
+                aria-pressed={brush === option}
+                disabled={tool === "Fill"}
+                onClick={() => setBrush(option)}
+              >
+                <span style={{ width: 3 * side, height: 3 * side }} />
+                {side}
+              </button>
+            );
+          })}
         </div>
         <div className="swatches">
           {colors.map((c) => (

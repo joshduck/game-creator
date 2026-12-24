@@ -6,6 +6,8 @@ Coordinates are logical pixels measured from the upper left. Object positions re
 
 Map cells refer to a built-in tile name or a stable custom tile ID. Optional game-wide `tileTypes` entries hold a display name, a collision choice and custom artwork. A custom tile needs exactly 256 pixels in row order. An empty string is transparent. The collision choice applies to the full cell. Unmodified built-ins keep their existing appearance and physics.
 
+New palette designs use stable custom tile IDs. Painting a design stores its 256 pixels and collision rule with the game in the same edit. Earlier editors can play these tiles. A top-down preset adds an optional `backdrop.floor` with a blank sky and no parallax layers. Older builds render the plain background and preserve the floor for the next time the game opens in a newer editor. Choosing a different preset replaces that background.
+
 The editor draws the tile grid in world coordinates. Grid lines and the Snap to grid preference stay out of saved levels and exported games. Earlier projects may have a top-level `music` flag on each level. The editor ignores it on load and omits it when saving again. A custom property named `music` inside `props` still works. Keep the original backup if you need to open the project in an older build that required the flag.
 
 The studio-projects database commits the current snapshot and a recent-project pointer atomically. Opening a saved game changes only the pointer. The first edit keeps the original snapshot before replacing it. Studio keeps up to ten prior snapshots, normally about a minute apart. Recovering a snapshot creates a copy. The current revision timestamp guards against concurrent overwrites. After a save conflict, choose Save a copy to keep both games.

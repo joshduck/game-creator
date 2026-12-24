@@ -1,11 +1,22 @@
 import { useState } from "react";
+import { floors } from "../pack/floors";
 import { image, scenery } from "./art";
-import { distant, type Layers, nearby, presets, skies } from "./landscape";
-import { type Game, type Level, type Theme, themes } from "./model";
+import {
+  activeScene,
+  distant,
+  isFloor,
+  type Layers,
+  nearby,
+  presets,
+  type Scene,
+  selectScene,
+  skies,
+} from "./landscape";
+import { type Game, type Level, themes } from "./model";
 import { Thumb } from "./ui";
 
-const samples = new Map<Theme, HTMLCanvasElement>();
-function sample(theme: Theme) {
+const samples = new Map<Scene, HTMLCanvasElement>();
+function sample(theme: Scene) {
   const old = samples.get(theme);
   if (old) return old;
   const c = document.createElement("canvas");
@@ -27,16 +38,21 @@ export function Backdrops({
 }) {
   const config: Layers = level.backdrop ?? presets[level.theme];
   const [query, search] = useState("");
-  const [mix, show] = useState(!!level.backdrop);
+  const [mix, show] = useState(!!level.backdrop && !level.backdrop.floor);
   function update(patch: Partial<Layers>) {
     change((l) => {
       l.backdrop = { ...config, ...patch };
     });
   }
   const def = game.objects[config.stamp ?? ""];
-  const matches = themes.filter((t) =>
-    [t, ...Object.values(presets[t])].join(" ").toLowerCase().includes(query.toLowerCase().trim()),
-  );
+  const matches = [...themes, ...floors]
+    .sort()
+    .filter((t) =>
+      [t, ...(isFloor(t) ? ["top down"] : Object.values(presets[t]))]
+        .join(" ")
+        .toLowerCase()
+        .includes(query.toLowerCase().trim()),
+    );
   return (
     <div className="backdrops">
       <div className="pair">
@@ -63,13 +79,8 @@ export function Backdrops({
               <button
                 type="button"
                 key={t}
-                aria-pressed={!level.backdrop && level.theme === t}
-                onClick={() =>
-                  change((l) => {
-                    l.theme = t;
-                    delete l.backdrop;
-                  })
-                }
+                aria-pressed={activeScene(level) === t}
+                onClick={() => change((l) => selectScene(l, t))}
               >
                 <span>
                   <Thumb img={sample(t)} />
@@ -96,7 +107,17 @@ export function Backdrops({
           ).map(([key, title, choices]) => (
             <label key={key}>
               {title}
-              <select value={config[key]} onChange={(e) => update({ [key]: e.target.value })}>
+              <select
+                value={key === "sky" && config.floor ? "" : config[key]}
+                onChange={(e) =>
+                  update({ [key]: e.target.value, ...(key === "sky" ? { floor: undefined } : {}) })
+                }
+              >
+                {key === "sky" && config.floor && (
+                  <option value="" disabled>
+                    {config.floor}
+                  </option>
+                )}
                 {choices.map((name) => (
                   <option key={name}>{name}</option>
                 ))}

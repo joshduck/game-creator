@@ -3,11 +3,13 @@ import { tileImage } from "./art";
 import { Inspector, Section } from "./Inspector";
 import {
   builtinTile,
+  defaultTile,
   type Game,
+  includeTile,
+  paletteTiles,
   type Tile,
   type TileType,
   tileSettings,
-  tiles,
   uid,
 } from "./model";
 import { readPixels } from "./Pixel";
@@ -32,7 +34,6 @@ type Props = {
   draw: (source?: Tile, copy?: boolean) => void;
 };
 export function TilePalette({ game, select, draw, selected }: Props & { selected?: Tile }) {
-  const custom = (Object.keys(game.tileTypes ?? {}) as Tile[]).filter((id) => !builtinTile(id));
   return (
     <>
       <button type="button" className="wide" onClick={() => draw()}>
@@ -41,7 +42,7 @@ export function TilePalette({ game, select, draw, selected }: Props & { selected
       </button>
       <p>Pick a tile, then tap or drag to paint.</p>
       <div className="catalog tilePalette">
-        {[...custom, ...tiles].map((id) => (
+        {paletteTiles(game).map((id) => (
           <button type="button" key={id} aria-pressed={selected === id} onClick={() => select(id)}>
             <span>
               <Thumb img={tileImage(game, id)} />
@@ -62,6 +63,15 @@ const options = [
 export function TileSettings({ game, select, draw, id, edit }: Props & { id: Tile; edit: Edit }) {
   const settings = tileSettings(game, id);
   const original = builtinTile(id);
+  const initial = defaultTile(id);
+  const unchanged =
+    original &&
+    settings.name === initial.name &&
+    settings.collision === initial.collision &&
+    (settings.pixels === initial.pixels ||
+      (settings.pixels &&
+        initial.pixels &&
+        settings.pixels.every((p, i) => p === initial.pixels?.[i])));
   function update(values: Partial<TileType>) {
     edit((g) => {
       g.tileTypes ??= {};
@@ -73,7 +83,8 @@ export function TileSettings({ game, select, draw, id, edit }: Props & { id: Til
       return;
     edit((g) => {
       if (g.tileTypes) delete g.tileTypes[id];
-      if (!original)
+      if (original) includeTile(g, id);
+      else
         for (const level of g.levels) {
           for (const [key, tile] of Object.entries(level.ground))
             if (tile === id) delete level.ground[key];
@@ -99,7 +110,7 @@ export function TileSettings({ game, select, draw, id, edit }: Props & { id: Til
           <button
             type="button"
             className={original ? "soft" : "danger soft"}
-            disabled={!game.tileTypes?.[id]}
+            disabled={!!unchanged}
             onClick={remove}
           >
             {original ? <RotateCcw size={16} /> : <Trash2 size={16} />}

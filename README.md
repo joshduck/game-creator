@@ -4,7 +4,7 @@ A touch-first 2D game maker for learning Python by building games. Start with a 
 
 [Open Game Studio](https://studio.game-creator-4gb.pages.dev/) to edit Cozy Cats or start with Files → Blank game. Use Object to choose a type, then tap the map once for each instance. Tap Done when you finish. Select an instance to change its position or choose Edit type to change how every instance behaves. Paint terrain, add levels, undo changes and export a .gamestudio backup in Files. Autosave is local to each site and browser.
 
-**Keep your version.** The original Game Studio link stays on v1. For a new installation use the numbered production link from the [edition workflow](https://github.com/joshduck/game-creator/actions/workflows/edition.yml). Save the complete address including the version. Opening another version is optional. [Publishing and restoring editions](CONTRIBUTING.md#numbered-ipad-releases).
+**Keep your version.** The original Game Studio link stays on the familiar build. Development previews are separate. Numbered editions are published only on request. For a new installation use the numbered production link from the [edition workflow](https://github.com/joshduck/game-creator/actions/workflows/edition.yml). Save the complete address including the version. Opening another version is optional. [Publishing and restoring editions](CONTRIBUTING.md#numbered-ipad-releases).
 
 On iPad, open the link in Safari and choose Share → Add to Home Screen before starting a project. Always launch from that icon. Use Files → Back up all games and save the ZIP to iCloud Drive after each session. Moving from another address? Back up there first, then choose Files → Import project here. See [saving and recovery](docs/projects.md#back-up-to-icloud-drive).
 
@@ -40,7 +40,7 @@ Choose a placed object on the map. In **Flip & rotate** use **Left/right**, **Up
 
 ## Make your own art
 
-Choose **Object → Draw New**. Paint on the 24 × 24 grid or import a PNG, JPEG or WebP. Copy the current frame and edit the new one to animate. Save artwork, then tap the level to place it. Select a placement → Edit type → Edit Pixels to change all copies. Close with × to return to the map. Resume an unfinished drawing from the palette icon in the top bar before closing the tab.
+Choose **Object → Draw New**. Paint on the 24 × 24 grid or import a PNG, JPEG or WebP. **Brush size** gives Draw and Erase a round tip 1, 3, 5 or 7 pixels across. Undo reverses a whole stroke. Fill colors a connected area at any brush size. Copy the current frame and edit the new one to animate. Save artwork, then tap the level to place it. Select a placement → Edit type → Edit Pixels to change all copies. Close with × to return to the map. Resume an unfinished drawing from the palette icon in the top bar before closing the tab.
 
 Files → Garden Trail is a top-down starter using the same engine and object system. Explore with four directional buttons instead of gravity and jumping. Find the fish and reach the door.
 
@@ -72,9 +72,15 @@ Use Category in Object → Library to pick a family or search across the library
 
 ## Draw map tiles
 
+Choose **Map** for 24 ready-made tiles. Each one shows how it works. Make a maze with Hedge and Path, a town with Brick and Crossing, or a space station with Steel and Girder. Tap a tile to change how it works or use **Edit Pixels** to change its art.
+
 Choose **Map → Draw New**. Name the tile and draw on the 16 × 16 grid. Choose **Save tile**, then tap or drag across the canvas to paint. Choose a tile in Map to open its settings. Each tile has its own settings. **Solid** blocks every side, **Platform** lets you jump through from below, and **Scenery** lets you walk through it. In a top-down level, platforms are solid.
 
 **Edit Pixels** changes every use of that tile across levels. **Copy tile** starts a separate design with the same pixels and settings. You can reset a built-in tile or delete a custom one. Undo restores erased tiles and their artwork.
+
+## Make a top-down game
+
+Try **Files → Garden Trail**. Choose **Background** and try Garden grass, Sand dunes, Shallows, Snowfield, Dungeon, Cabin floor, Space deck or Game board. These backgrounds scroll with the map and never block the player. Use **Map** for walls and paths. To move in four directions, give the player object the **Explorer** behaviour.
 
 ## Scroll in every direction
 

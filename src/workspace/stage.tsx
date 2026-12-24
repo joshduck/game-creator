@@ -107,8 +107,8 @@ export function MapBoard({
             }}
             place={c.place}
             update={(edit) =>
-              c.change((l) => {
-                edit(l);
+              c.change((l, draft) => {
+                edit(l, draft);
                 if (
                   eraseObjects &&
                   c.tool === "Erase" &&

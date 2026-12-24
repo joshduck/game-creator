@@ -1,6 +1,6 @@
 import { Gamepad2, LibraryBig, Palette } from "lucide-react";
 import { tileImage } from "../editor/art";
-import { builtinTile, type Tile, tileSettings, tiles } from "../editor/model";
+import { paletteTiles, tileSettings } from "../editor/model";
 import { Thumb } from "../editor/ui";
 import { Icon } from "./fields";
 import type { ToolState } from "./menus";
@@ -107,11 +107,11 @@ export function Objects({ stamp }: { stamp: (id: string) => void }) {
 }
 export function Tiles({ bar, choose }: Pick<Props, "bar" | "choose">) {
   const c = useStudio();
-  const custom = (Object.keys(c.game.tileTypes ?? {}) as Tile[]).filter((id) => !builtinTile(id));
+
   return (
     <>
       <section className="pickItems" aria-label="Tiles">
-        {[...tiles, ...custom].map((id) => (
+        {paletteTiles(c.game).map((id) => (
           <button
             type="button"
             aria-pressed={c.tool === id}
@@ -123,6 +123,15 @@ export function Tiles({ bar, choose }: Pick<Props, "bar" | "choose">) {
           >
             <Thumb img={tileImage(c.game, id)} />
             <span>{tileSettings(c.game, id).name}</span>
+            {!bar && (
+              <small aria-hidden="true">
+                {
+                  { wall: "Solid", platform: "Platform", scenery: "Scenery" }[
+                    tileSettings(c.game, id).collision
+                  ]
+                }
+              </small>
+            )}
           </button>
         ))}
       </section>

@@ -3,17 +3,19 @@ import { fileURLToPath } from "node:url";
 import { build } from "vite";
 
 // Build an independent site after the editor's offline manifest and the first lab.
-const [dir, out, title] = process.argv.includes("--python")
-  ? ["python", "dist/ux7", "Python playground"]
-  : process.argv.includes("--flow")
-    ? ["flow", "dist/ux6", "Game properties"]
-    : process.argv.includes("--shelf")
-      ? ["shelf", "dist/ux5", "Tool menus"]
-      : process.argv.includes("--add")
-        ? ["add", "dist/ux4", "Quick add"]
-        : process.argv.includes("--map")
-          ? ["map", "dist/ux3", "Map tools"]
-          : ["panels", "dist/ux2", "The inspector"];
+const [dir, out, title] = process.argv.includes("--sheet")
+  ? ["sheet", "dist/ux8", "Event sheets"]
+  : process.argv.includes("--python")
+    ? ["python", "dist/ux7", "Python playground"]
+    : process.argv.includes("--flow")
+      ? ["flow", "dist/ux6", "Game properties"]
+      : process.argv.includes("--shelf")
+        ? ["shelf", "dist/ux5", "Tool menus"]
+        : process.argv.includes("--add")
+          ? ["add", "dist/ux4", "Quick add"]
+          : process.argv.includes("--map")
+            ? ["map", "dist/ux3", "Map tools"]
+            : ["panels", "dist/ux2", "The inspector"];
 const [result] = await build({
   configFile: false,
   publicDir: false,

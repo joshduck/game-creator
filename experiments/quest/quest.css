@@ -1,0 +1,256 @@
+.quest {
+  max-width: 1250px;
+  padding: 0 18px 30px;
+}
+.top,
+.line,
+.buttons,
+.switcher,
+.second {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.top {
+  padding: 16px 0;
+  gap: 12px;
+}
+.top > svg {
+  color: var(--primary);
+  width: 32px;
+  height: 32px;
+}
+.top h1 {
+  font-size: 23px;
+  margin-right: auto;
+}
+.switcher {
+  padding: 4px;
+  background: #e5e4f5;
+  border-radius: 14px;
+  gap: 2px;
+}
+.switcher button {
+  background: transparent;
+  color: #484665;
+}
+.switcher [aria-pressed="true"] {
+  color: #4733b8;
+  background: white;
+  box-shadow: 0 2px 4px #201c5c20;
+}
+.leftPanel {
+  position: sticky;
+  top: 12px;
+  min-width: 0;
+}
+.questStage,
+.paper,
+.second {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  box-shadow: 0 4px 12px #21234208;
+  min-width: 0;
+  padding: 15px;
+}
+.line {
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+.line strong {
+  font-size: 18px;
+}
+.quest canvas {
+  width: 100%;
+  display: block;
+  image-rendering: pixelated;
+  border-radius: 12px;
+}
+.questStage .buttons {
+  flex-wrap: nowrap;
+  gap: 5px;
+}
+.questStage .buttons button {
+  flex: 1;
+  display: grid;
+  gap: 0;
+  touch-action: none;
+  user-select: none;
+  padding: 6px 4px;
+  min-height: 54px;
+  background: #eceafb;
+  color: #3d308a;
+}
+.questStage .buttons button:nth-child(-n + 2) {
+  font-size: 23px;
+}
+.questStage .buttons small {
+  font-weight: 500;
+  font-size: 12px;
+}
+.questStage .buttons button:active {
+  color: white;
+  background: var(--primary);
+}
+.questStage form {
+  margin: 12px 0 0;
+}
+.questStage input {
+  font: inherit;
+  min-width: 0;
+  flex: 1;
+  width: 90px;
+  border-radius: 10px;
+  border: 1px solid #afaccb;
+  padding: 11px;
+}
+.quest .clue,
+.explain,
+.fine {
+  font-size: 14px;
+  line-height: 1.45;
+  color: #575674;
+  margin: 10px 0;
+}
+.quest .clue {
+  font-weight: 700;
+  color: #00675b;
+}
+.questStage h3 {
+  margin-top: 14px;
+}
+.quest ol {
+  list-style: none;
+  padding: 0;
+  margin: 4px 0;
+  font-size: 14px;
+}
+.quest li {
+  padding: 3px 0;
+}
+.quest li:first-child {
+  color: var(--primary);
+  font-weight: 750;
+}
+.second {
+  margin-top: 10px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  font-weight: 650;
+}
+.second input {
+  width: 21px;
+  height: 21px;
+  accent-color: var(--primary);
+}
+.quest h2 {
+  font-size: 21px;
+}
+.quest .primary {
+  background: var(--primary);
+  color: white;
+}
+.card {
+  margin-top: 8px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  overflow: hidden;
+}
+.rowTitle {
+  border-radius: 0;
+  width: 100%;
+  justify-content: start;
+  min-height: 52px;
+  background: #fafafe;
+  gap: 12px;
+}
+.rowTitle span {
+  font-size: 13px;
+  color: #666488;
+}
+.rowTitle svg {
+  margin-left: auto;
+}
+.rowTitle[aria-expanded="true"] {
+  background: #edeaff;
+  color: #4433aa;
+}
+.rowTitle[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+.edit {
+  padding: 10px 12px 0;
+}
+.edit .buttons {
+  margin-bottom: 10px;
+}
+.edit select:first-child {
+  background: #ddf7ef;
+  border-color: #a1d9ce;
+  color: #006452;
+}
+.quest .remove {
+  margin-left: auto;
+  background: transparent;
+  color: #625b78;
+  font-size: 13px;
+}
+.explain code {
+  background: #eeeafa;
+  border-radius: 5px;
+  padding: 2px 4px;
+  color: #453293;
+}
+.quest .script:not(:focus-within) .keys,
+.quest .script:not(:focus-within) .hints {
+  display: none;
+}
+.quest pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: #9d2447;
+  font-size: 14px;
+}
+@media (max-width: 760px) {
+  .leftPanel {
+    position: static;
+  }
+  .quest {
+    padding: 0 8px 20px;
+  }
+  .switcher {
+    order: 4;
+  }
+  .top {
+    gap: 5px;
+  }
+  .top h1 {
+    font-size: 18px;
+  }
+  .questStage,
+  .paper {
+    padding: 10px;
+  }
+  .quest .workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.quest select {
+  min-width: 0;
+  padding: 0 9px;
+}
+.quest .edit select {
+  flex: auto;
+}
+.quest .edit select:only-child {
+  flex: none;
+}
+.quest .explain[role="alert"] {
+  color: #9d2447;
+}
+.quest .questStage ol {
+  max-height: 125px;
+  overflow: auto;
+}

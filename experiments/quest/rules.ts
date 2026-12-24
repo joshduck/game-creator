@@ -1,0 +1,165 @@
+import { pythonLanguage } from "@codemirror/lang-python";
+export const places = ["Orchard", "Moon Gate"];
+export const types = ["Cat", "Key", "Guard", "Door", "Sword", "Keypad"];
+export const keys = ["Jump", "Attack", "Drop"];
+export const triggers = {
+  key: ["Key pressed", "on_key_press"],
+  touch: ["Touches", "on_touch"],
+  enter: ["Code entered", "on_code_entered"],
+  start: ["Level starts", "on_level_start"],
+};
+export type Trigger = keyof typeof triggers;
+export type Rule = {
+  id: string;
+  when: Trigger;
+  target: string;
+  other: string;
+  key: string;
+  code: string;
+};
+export function parameter(r: Rule) {
+  return r.when === "start" ? "level" : r.target.split("_")[0]!.toLowerCase();
+}
+export function args(r: Rule) {
+  return [
+    parameter(r),
+    ...(r.when === "touch" ? [r.other.toLowerCase()] : r.when === "enter" ? ["code"] : []),
+  ];
+}
+export function header(r: Rule) {
+  return "def " + triggers[r.when][1] + "(" + args(r).join(", ") + "):";
+}
+export function make(
+  when: Trigger,
+  body = "pass",
+  target = "Cat",
+  other = "Key",
+  key = "Jump",
+): Rule {
+  const r = {
+    id: crypto.randomUUID(),
+    when,
+    target: when === "enter" ? "Keypad" : target,
+    other,
+    key,
+    code: "",
+  };
+  r.code = header(r) + "\n    " + body.replaceAll("\n", "\n    ");
+  return r;
+}
+export function title(r: Rule) {
+  const who = display(r.target);
+  return r.when === "key"
+    ? r.key + " → " + who
+    : r.when === "touch"
+      ? r.target + " touches " + r.other
+      : r.when === "enter"
+        ? "Keypad · Code entered"
+        : "Level starts";
+}
+export function display(target: string) {
+  return target.includes("_") ? target.replace("_", " ") : "Each " + target;
+}
+export function defaults() {
+  return [
+    make(
+      "key",
+      `if cat.is_on_platform():
+    cat.jump(9)`,
+      "Cat_1",
+    ),
+    make(
+      "key",
+      `sword = level.create_object("Sword", cat.x, cat.y)
+sword.follow(cat, 20, 0)
+sword.swing()`,
+      "Cat_1",
+      "Key",
+      "Attack",
+    ),
+    make("touch", `guard.destroy()`, "Sword", "Guard"),
+    make(
+      "touch",
+      `cat.health -= 1
+cat.bounce_back()
+if cat.health <= 0:
+    game.restart_level()`,
+      "Cat",
+      "Guard",
+    ),
+    make(
+      "touch",
+      `if cat.carrying is None:
+    cat.carrying = key
+    key.follow(cat, 0, -28)`,
+    ),
+    make(
+      "key",
+      `if cat.carrying is not None:
+    cat.carrying.stop_following()
+    cat.carrying = None`,
+      "Cat_1",
+      "Key",
+      "Drop",
+    ),
+    make(
+      "enter",
+      `if code == level.pin:
+    level.door_1.locked = False
+    show_message("Unlocked! Walk to the door.")
+else:
+    show_message("Try again")`,
+    ),
+    make(
+      "touch",
+      `if not cat.carrying:
+    show_message("Bring the key")
+elif door.locked:
+    show_message("Use the keypad first")
+else:
+    door.open()
+    cat.enter(door)
+    game.next_level()`,
+      "Cat",
+      "Door",
+    ),
+  ];
+}
+export function initial() {
+  return [defaults(), defaults().filter((r) => r.when !== "enter"), defaults()];
+}
+
+export function issue(r: Rule) {
+  const root = pythonLanguage.parser.parse(r.code).topNode;
+  const fn = root.getChild("FunctionDefinition");
+  const id = fn?.getChild("VariableName");
+  const params = fn?.getChild("ParamList");
+  const names =
+    params?.getChildren("VariableName").map((node) => r.code.slice(node.from, node.to)) ?? [];
+  for (let n = root.firstChild; n; n = n.nextSibling)
+    if (n.name !== "Comment" && n.from !== fn?.from) return "Keep one function in this event.";
+  if (
+    !id ||
+    !params ||
+    r.code.slice(id.from, id.to) !== triggers[r.when][1] ||
+    names.length !== args(r).length ||
+    new Set(names).size !== names.length ||
+    r.code.slice(params.from, params.to).replace(/\s/g, "") !== "(" + names.join(",") + ")"
+  )
+    return "Try " + header(r);
+  return "";
+}
+export function rename(r: Rule, n: Rule) {
+  const names = args(n);
+  let code = header(n) + r.code.slice(header(r).length);
+  const edits: { from: number; to: number; name: string }[] = [];
+  pythonLanguage.parser.parse(code).iterate({
+    enter(node) {
+      if (node.name !== "VariableName" || node.from < header(n).length) return;
+      const name = names[args(r).indexOf(code.slice(node.from, node.to))];
+      if (name) edits.push({ from: node.from, to: node.to, name });
+    },
+  });
+  for (const e of edits.reverse()) code = code.slice(0, e.from) + e.name + code.slice(e.to);
+  return code;
+}

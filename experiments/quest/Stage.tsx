@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { image, scenery, terrain } from "../../src/editor/art";
 import { cell, fresh } from "../../src/editor/model";
 import { Sandbox } from "../../src/python/sandbox";
@@ -72,6 +72,19 @@ export function Stage({
 }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const input = useRef({ move: 0, keys: [] as string[], pin: "" });
+  const held = useRef(new Map<string, string>());
+  const press = useCallback((source: string, key: string) => {
+    if (held.current.has(source)) return;
+    held.current.set(source, key);
+    input.current.keys.push(key);
+    if (key === "Left" || key === "Right") input.current.move = key === "Left" ? -1 : 1;
+  }, []);
+  const releaseKey = useCallback((source: string) => {
+    if (!held.current.delete(source)) return;
+    input.current.move = 0;
+    for (const k of held.current.values())
+      if (k === "Left" || k === "Right") input.current.move = k === "Left" ? -1 : 1;
+  }, []);
   const [status, set] = useState({ note: "", hp: 3, log: [] as string[] });
   const [error, fail] = useState("");
   const [pin, type] = useState("");
@@ -96,6 +109,7 @@ export function Stage({
     let timer = 0,
       dead = false,
       previous = "";
+    held.current.clear();
     input.current = { move: 0, keys: [], pin: "" };
     function problem(message: string) {
       if (!dead) {
@@ -147,20 +161,30 @@ export function Stage({
     }
     box.launch(() => tick(true)).catch((e) => problem(String(e)));
     function key(e: KeyboardEvent) {
-      if ((e.target as HTMLElement)?.closest("input,select,.cm-editor") || e.metaKey || e.ctrlKey)
+      const name = e.code.startsWith("Arrow")
+        ? e.code.slice(5)
+        : e.code === "KeyA"
+          ? "A"
+          : e.code === "KeyB"
+            ? "B"
+            : "";
+      if (!keys.includes(name)) return;
+      if (e.type === "keyup") {
+        releaseKey(e.code);
         return;
-      const down = e.type === "keydown";
-      const action = ({ Space: "Jump", KeyX: "Attack", KeyD: "Drop" } as Record<string, string>)[
-        e.code
-      ];
-      if (action) {
-        if (down && !e.repeat) input.current.keys.push(action);
-      } else if (["ArrowRight", "ArrowLeft"].includes(e.code))
-        input.current.move = down ? (e.code === "ArrowRight" ? 1 : -1) : 0;
-      else return;
+      }
+      if (
+        (e.target as HTMLElement)?.closest("input,select,.cm-editor") ||
+        e.metaKey ||
+        e.ctrlKey ||
+        e.altKey
+      )
+        return;
+      if (!e.repeat) press(e.code, name);
       e.preventDefault();
     }
     function release() {
+      held.current.clear();
       input.current.move = 0;
     }
     window.addEventListener("keydown", key);
@@ -174,7 +198,7 @@ export function Stage({
       window.removeEventListener("keyup", key);
       window.removeEventListener("blur", release);
     };
-  }, [place, active, rules, two, play, next]);
+  }, [place, active, rules, two, play, next, press, releaseKey]);
   return (
     <div className="questStage">
       <div className="line">
@@ -195,38 +219,31 @@ export function Stage({
               : "Pick up the key. Swing early or jump over the guard."}
       </p>
       <div className="buttons">
-        {[-1, 1].map((n) => (
-          <button
-            key={n}
-            type="button"
-            disabled={!active}
-            aria-label={n === 1 ? "Right" : "Left"}
-            onPointerDown={(e) => {
-              e.currentTarget.setPointerCapture(e.pointerId);
-              input.current.move = n;
-            }}
-            onPointerUp={() => {
-              input.current.move = 0;
-            }}
-            onLostPointerCapture={() => {
-              input.current.move = 0;
-            }}
-          >
-            {n === 1 ? "→" : "←"}
-          </button>
-        ))}
         {keys.map((k, i) => (
           <button
-            key={k}
             type="button"
+            key={k}
+            aria-label={k}
             disabled={!active}
-            onClick={() => input.current.keys.push(k)}
+            onPointerDown={(e) => {
+              e.currentTarget.setPointerCapture(e.pointerId);
+              press(String(e.pointerId), k);
+            }}
+            onLostPointerCapture={(e) => releaseKey(String(e.pointerId))}
+            onPointerUp={(e) => releaseKey(String(e.pointerId))}
+            onPointerCancel={(e) => releaseKey(String(e.pointerId))}
+            onClick={(e) => {
+              if (e.detail === 0) input.current.keys.push(k);
+            }}
           >
-            {k}
-            <small>{["Space", "X", "D"][i]}</small>
+            {["←", "→", "↑", "↓", "A", "B"][i]}
           </button>
         ))}
       </div>
+      <p className="fine">
+        Left and Right move Cat 1. In the starter game, A jumps, B swings the sword and Down drops
+        the key.
+      </p>
       {!!place && (
         <form
           className="line"
@@ -263,9 +280,7 @@ export function Stage({
           </ol>
         </>
       ) : (
-        <p className="fine">
-          Arrows move Cat 1. Try targeting both Cats with Jump. Press Play to test your changes.
-        </p>
+        <p className="fine">Press Play to see which objects run your code.</p>
       )}
     </div>
   );

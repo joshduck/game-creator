@@ -1,7 +1,7 @@
 import { pythonLanguage } from "@codemirror/lang-python";
 export const places = ["Orchard", "Moon Gate"];
 export const types = ["Cat", "Key", "Guard", "Door", "Sword", "Keypad"];
-export const keys = ["Jump", "Attack", "Drop"];
+export const keys = ["Left", "Right", "Up", "Down", "A", "B"];
 export const triggers = {
   key: ["Key pressed", "on_key_press"],
   touch: ["Touches", "on_touch"],
@@ -18,7 +18,7 @@ export type Rule = {
   code: string;
 };
 export function parameter(r: Rule) {
-  return r.when === "start" ? "level" : r.target.split("_")[0]!.toLowerCase();
+  return r.when === "start" ? "level" : r.target.toLowerCase();
 }
 export function args(r: Rule) {
   return [
@@ -29,13 +29,7 @@ export function args(r: Rule) {
 export function header(r: Rule) {
   return "def " + triggers[r.when][1] + "(" + args(r).join(", ") + "):";
 }
-export function make(
-  when: Trigger,
-  body = "pass",
-  target = "Cat",
-  other = "Key",
-  key = "Jump",
-): Rule {
+export function make(when: Trigger, body = "pass", target = "Cat", other = "Key", key = "A"): Rule {
   const r = {
     id: crypto.randomUUID(),
     when,
@@ -48,17 +42,13 @@ export function make(
   return r;
 }
 export function title(r: Rule) {
-  const who = display(r.target);
   return r.when === "key"
-    ? r.key + " → " + who
+    ? r.key + " → " + r.target
     : r.when === "touch"
       ? r.target + " touches " + r.other
       : r.when === "enter"
         ? "Keypad · Code entered"
         : "Level starts";
-}
-export function display(target: string) {
-  return target.includes("_") ? target.replace("_", " ") : "Each " + target;
 }
 export function defaults() {
   return [
@@ -66,16 +56,16 @@ export function defaults() {
       "key",
       `if cat.is_on_platform():
     cat.jump(9)`,
-      "Cat_1",
+      "Cat",
     ),
     make(
       "key",
       `sword = level.create_object("Sword", cat.x, cat.y)
 sword.follow(cat, 20, 0)
 sword.swing()`,
-      "Cat_1",
+      "Cat",
       "Key",
-      "Attack",
+      "B",
     ),
     make("touch", `guard.destroy()`, "Sword", "Guard"),
     make(
@@ -98,9 +88,9 @@ if cat.health <= 0:
       `if cat.carrying is not None:
     cat.carrying.stop_following()
     cat.carrying = None`,
-      "Cat_1",
+      "Cat",
       "Key",
-      "Drop",
+      "Down",
     ),
     make(
       "enter",

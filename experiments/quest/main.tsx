@@ -5,7 +5,6 @@ import { createRoot } from "react-dom/client";
 import { Script } from "../python/Script";
 import {
   args,
-  display,
   header,
   initial,
   issue,
@@ -23,10 +22,21 @@ import { Stage } from "./Stage";
 import "../python/lab.css";
 import "./quest.css";
 
-const store = "key-quest-v1";
+const store = "key-quest-v2";
 function load(): Rule[][] {
   try {
-    return JSON.parse(localStorage.getItem(store) ?? "null") ?? initial();
+    const saved = localStorage.getItem(store);
+    if (saved) return JSON.parse(saved);
+    const previous = localStorage.getItem("key-quest-v1");
+    if (!previous) return initial();
+    const oldKeys: Record<string, string> = { Jump: "A", Attack: "B", Drop: "Down" };
+    return (JSON.parse(previous) as Rule[][]).map((sheet) =>
+      sheet.map((r) => ({
+        ...r,
+        target: r.target.replace(/_\d+$/, ""),
+        key: oldKeys[r.key] ?? r.key,
+      })),
+    );
   } catch {
     return initial();
   }
@@ -46,23 +56,13 @@ function Picker({
     <select aria-label={label} value={value} onChange={(e) => set(e.target.value)}>
       {list.map((t) => (
         <option key={t} value={t}>
-          {label === "Target" ? display(t) : t}
+          {t}
         </option>
       ))}
     </select>
   );
 }
-function Editor({
-  r,
-  change,
-  remove,
-  two,
-}: {
-  r: Rule;
-  change: (r: Rule) => void;
-  remove: () => void;
-  two: boolean;
-}) {
+function Editor({ r, change, remove }: { r: Rule; change: (r: Rule) => void; remove: () => void }) {
   function update(p: Partial<Rule>) {
     const n = { ...r, ...p };
     if (n.when === "touch" && n.other === n.target) n.other = n.target === "Cat" ? "Key" : "Cat";
@@ -108,9 +108,9 @@ function Editor({
           <>
             <Picker label="Key" value={r.key} list={keys} set={(key) => update({ key })} />
             <Picker
-              label="Target"
+              label="Object type"
               value={r.target}
-              list={["Cat_1", ...(two || r.target === "Cat_2" ? ["Cat_2"] : []), ...types]}
+              list={types}
               set={(target) => update({ target })}
             />
           </>
@@ -134,17 +134,7 @@ function Editor({
       </div>
       {r.when === "key" && (
         <p className="explain">
-          {!two && r.target === "Cat_2" ? (
-            "Add the second Cat to run this event."
-          ) : r.target.includes("_") ? (
-            <>
-              <code>{who}</code> receives {display(r.target)} only.
-            </>
-          ) : (
-            <>
-              Runs once for every {r.target}. <code>{who}</code> receives one at a time.
-            </>
-          )}
+          Runs once for each {r.target}. <code>{who}</code> receives one at a time.
         </p>
       )}
       {issue(r) && (
@@ -305,7 +295,6 @@ function Lab() {
               {open === i && (
                 <Editor
                   r={r}
-                  two={two}
                   change={(n) => edit(rules.map((v, j) => (j === i ? n : v)))}
                   remove={() => {
                     edit(rules.filter((_, j) => i !== j));

@@ -2,39 +2,48 @@ import { expect, type Page, test } from "@playwright/test";
 import { writeScript } from "./code";
 
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
-test("a key receives one instance or each Cat and sheet edits stay independent", async ({
-  page,
-}) => {
+test("a key runs once per matching instance and sheets stay independent", async ({ page }) => {
   await page.goto("/ux9/");
-  const target = page.getByLabel("Target", { exact: true });
+  const target = page.getByLabel("Object type", { exact: true });
   const level = page.getByLabel("Level", { exact: true });
-  await target.selectOption("Cat_2");
+  const key = page.getByLabel("Key", { exact: true });
+  await expect(key.locator("option")).toHaveText(["Left", "Right", "Up", "Down", "A", "B"]);
+  await expect(target.locator("option")).toHaveText([
+    "Cat",
+    "Key",
+    "Guard",
+    "Door",
+    "Sword",
+    "Keypad",
+  ]);
   await writeScript(page, "def on_key_press(hero):\n    hero.jump(8)\n    show_message(hero.name)");
   await button(page, "Play").click();
-  await page.locator(".questStage .buttons button").nth(2).click();
-  await expect(page.locator("ol")).toContainText("Cat 2 · Jump");
-  await expect(page.locator("ol")).not.toContainText("Cat 1 · Jump");
-  await expect(page.locator(".clue")).toHaveText("Cat_2");
+  await button(page, "A").click();
+  await expect(page.locator("ol")).toContainText("Cat 1 · A");
+  await expect(page.locator("ol")).toContainText("Cat 2 · A");
+  await expect(page.locator("li")).toHaveCount(2);
   await button(page, "Stop").click();
+  await key.selectOption("Up");
+  await target.selectOption("Guard");
   await level.selectOption("1");
-  await expect(target).toHaveValue("Cat_2");
-  await target.selectOption("Cat");
+  await expect(target).toHaveValue("Guard");
   await button(page, "Play").click();
-  await page.keyboard.press("Space");
-  await expect(page.locator("ol")).toContainText("Cat 1 · Jump");
-  await expect(page.locator("ol")).toContainText("Cat 2 · Jump");
+  await page.keyboard.down("ArrowUp");
+  await page.keyboard.down("ArrowUp");
+  await page.keyboard.up("ArrowUp");
+  await expect(page.locator("li")).toHaveText(["1 · Guard 1 · Up"]);
   await button(page, "Sheet per level").click();
-  await expect(target).toHaveValue("Cat_1");
-  await target.selectOption("Cat_2");
-  await level.selectOption("0");
-  await expect(target).toHaveValue("Cat_1");
-  await level.selectOption("1");
-  await expect(target).toHaveValue("Cat_2");
-  await button(page, "One game sheet").click();
   await expect(target).toHaveValue("Cat");
+  await target.selectOption("Door");
+  await level.selectOption("0");
+  await expect(target).toHaveValue("Cat");
+  await level.selectOption("1");
+  await expect(target).toHaveValue("Door");
+  await button(page, "One game sheet").click();
+  await expect(target).toHaveValue("Guard");
   await expect(page.locator(".cm-content")).toContainText("hero.jump(8)");
   await writeScript(page, "def on_key_press():\n    pass");
-  await expect(page.getByRole("alert")).toContainText("on_key_press(cat)");
+  await expect(page.getByRole("alert")).toContainText("on_key_press(guard)");
 });
 test("a sword clears the guard and the carried key opens both gates with a PIN", async ({
   page,
@@ -59,7 +68,7 @@ test("a sword clears the guard and the carried key opens both gates with a PIN",
     await page.keyboard.down("ArrowRight");
     await expect(page.locator("ol")).toContainText("Cat 1 + Key 1");
     for (let i = 0; i < 12; i++) {
-      await page.keyboard.press("x");
+      await page.keyboard.press("b");
       await page.waitForTimeout(200);
       if ((await page.locator("ol").innerText()).includes("Sword")) break;
     }
@@ -80,13 +89,37 @@ test("hold the move button, drop the key and pick it up again", async ({ page },
   await page.mouse.down();
   await expect(page.locator("ol")).toContainText("Cat 1 + Key 1");
   await page.mouse.up();
-  const drop = page.getByRole("button", { name: /^Drop/ });
+  const drop = button(page, "Down");
   if (info.project.name === "tablet") await drop.tap();
   else await drop.click();
-  await expect(page.locator("ol")).toContainText("Cat 1 · Drop");
+  await expect(page.locator("ol")).toContainText("Cat 1 · Down");
   await page.keyboard.down("ArrowRight");
   await expect(page.locator("li", { hasText: "Cat 1 + Key 1" })).toHaveCount(2);
   await page.keyboard.up("ArrowRight");
   await button(page, "Stop").click();
   await expect(page.locator("iframe")).toHaveCount(0);
+});
+
+test("old numbered targets become types and keep the original Python", async ({ page }) => {
+  const code = "def on_key_press(friend):\n    friend.jump(5)";
+  const original = JSON.stringify(
+    Array.from({ length: 3 }, () =>
+      ["Jump", "Attack", "Drop"].map((key) => ({
+        id: key,
+        when: "key",
+        target: "Cat_2",
+        key,
+        other: "Key",
+        code,
+      })),
+    ),
+  );
+  await page.addInitScript((value) => localStorage.setItem("key-quest-v1", value), original);
+  await page.goto("/ux9/");
+  await expect(page.locator(".rowTitle")).toHaveText(["1A → Cat", "2B → Cat", "3Down → Cat"]);
+  await expect(page.locator(".cm-content")).toContainText("friend.jump(5)");
+  await page.getByLabel("Key", { exact: true }).selectOption("Left");
+  await page.reload();
+  await expect(page.getByLabel("Key", { exact: true })).toHaveValue("Left");
+  expect(await page.evaluate(() => localStorage.getItem("key-quest-v1"))).toBe(original);
 });

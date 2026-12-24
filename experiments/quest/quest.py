@@ -58,7 +58,7 @@ def dispatch(kind, a, b=None):
     for idx,r,fn in handlers:
         if kind != r["when"]:
             continue
-        if kind == "key" and (b != r["key"] or r["target"] not in (a.name,a.kind)):
+        if kind == "key" and (b != r["key"] or r["target"] != a.kind):
             continue
         if kind == "touch" and (r["target"] != a.kind or r["other"] != b.kind):
             continue

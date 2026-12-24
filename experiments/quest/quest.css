@@ -69,11 +69,13 @@
   border-radius: 12px;
 }
 .questStage .buttons {
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   gap: 5px;
 }
 .questStage .buttons button {
   flex: 1;
+  min-width: 44px;
+  font-size: 19px;
   display: grid;
   gap: 0;
   touch-action: none;
@@ -83,12 +85,13 @@
   background: #eceafb;
   color: #3d308a;
 }
-.questStage .buttons button:nth-child(-n + 2) {
+.questStage .buttons button:nth-child(-n + 4) {
   font-size: 23px;
 }
-.questStage .buttons small {
-  font-weight: 500;
-  font-size: 12px;
+.questStage .buttons button:nth-child(n + 5) {
+  background: var(--primary);
+  color: white;
+  border-radius: 28px;
 }
 .questStage .buttons button:active {
   color: white;

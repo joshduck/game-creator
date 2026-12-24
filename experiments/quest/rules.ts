@@ -8,7 +8,18 @@ export const triggers = {
   enter: ["Code entered", "on_code_entered"],
   start: ["Level starts", "on_level_start"],
 };
-export type Trigger = keyof typeof triggers;
+export const events = {
+  ...triggers,
+  pressed: ["Pressed", "on_key_press"],
+  held: ["Held", "on_key_held"],
+  released: ["Released", "on_key_release"],
+  update: ["Every frame", "on_update"],
+  interval: ["Every few seconds", "on_timer"],
+  game: ["Starts", "on_game_start"],
+  created: ["Created", "on_create"],
+  tapped: ["Tapped", "on_tap"],
+};
+export type Trigger = keyof typeof events;
 export type Rule = {
   id: string;
   when: Trigger;
@@ -16,18 +27,20 @@ export type Rule = {
   other: string;
   key: string;
   code: string;
+  seconds?: number;
 };
 export function parameter(r: Rule) {
   return r.when === "start" ? "level" : r.target.toLowerCase();
 }
 export function args(r: Rule) {
+  if (!["key", "touch", "enter", "start", "created", "tapped"].includes(r.when)) return [];
   return [
     parameter(r),
     ...(r.when === "touch" ? [r.other.toLowerCase()] : r.when === "enter" ? ["code"] : []),
   ];
 }
 export function header(r: Rule) {
-  return "def " + triggers[r.when][1] + "(" + args(r).join(", ") + "):";
+  return "def " + events[r.when][1] + "(" + args(r).join(", ") + "):";
 }
 export function make(when: Trigger, body = "pass", target = "Cat", other = "Key", key = "A"): Rule {
   const r = {
@@ -131,7 +144,7 @@ export function issue(r: Rule) {
   if (
     !id ||
     !params ||
-    r.code.slice(id.from, id.to) !== triggers[r.when][1] ||
+    r.code.slice(id.from, id.to) !== events[r.when][1] ||
     names.length !== args(r).length ||
     new Set(names).size !== names.length ||
     r.code.slice(params.from, params.to).replace(/\s/g, "") !== "(" + names.join(",") + ")"

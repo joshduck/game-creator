@@ -85,6 +85,30 @@ def record(text):
 def matches(target, obj):
     return obj is player if target == "Player" else target == obj.kind
 
+def send_input(kind, key):
+    # Each object receives a single key value. Newly created objects wait for the next input.
+    receivers = objects[:]
+    for idx,rule,fn in handlers:
+        if rule["when"] != kind:
+            continue
+        if rule["target"] == "Controls":
+            invoke_input(idx,fn,kind,key,None)
+        else:
+            for obj in receivers:
+                if obj.alive and matches(rule["target"],obj):
+                    invoke_input(idx,fn,kind,key,obj)
+
+def invoke_input(idx,fn,kind,key,obj):
+    global current
+    current = idx
+    if kind != "inputHold":
+        label = obj.name.replace("_"," ") if obj else "Controls"
+        record(str(idx)+" · "+label+" · "+key+(" released" if kind=="inputRelease" else ""))
+    if obj:
+        fn(obj,key.lower())
+    else:
+        fn(key.lower())
+
 def dispatch(kind, a=None, b=None):
     global current
     for idx,r,fn in handlers:
@@ -176,13 +200,16 @@ def run_inputs(data):
         if key.lower() not in controls.down:
             controls.down.append(key.lower())
         dispatch("pressed",None,key)
+        send_input("inputPress",key)
     for key in data["down"]:
         dispatch("held",None,key)
+        send_input("inputHold",key)
     # A tap can start and end between ticks. Give it one update before release.
     dispatch("update")
     controls.down = [k.lower() for k in data["down"]]
     for key in data["released"]:
         dispatch("released",None,key)
+        send_input("inputRelease",key)
     for x,y in data["taps"]:
         for obj in reversed(objects):
             if obj.alive and abs(obj.x-x)<=16 and obj.y-36<=y<=obj.y+3:

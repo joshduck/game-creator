@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { writeScript } from "./code";
 
-test("event sheet distinguishes the touching coin from named copies and scopes events", async ({
+test("event sheet distinguishes the touching coin from named copies across levels", async ({
   page,
 }) => {
   await page.goto("/ux8/");
@@ -14,16 +14,10 @@ test("event sheet distinguishes the touching coin from named copies and scopes e
   await page.getByRole("button", { name: "Auto run" }).click();
   await expect(page.locator(".stageTop")).toContainText("Coins 50");
   await expect(page.locator(".window")).toContainText("cat_1 + coin_1");
-  await page.getByLabel("Event scope").selectOption("Orchard Lane");
+  await expect(page.getByLabel("Event scope")).toHaveCount(0);
   await level.selectOption("Moon Bridge");
-  await expect(page.locator(".rowLabel", { hasText: "coin_1" })).toHaveCount(0);
   await page.getByRole("button", { name: "Auto run" }).click();
-  await expect(page.locator(".bubble")).toHaveText("Find three coins", { timeout: 10000 });
-  await expect(page.locator(".stageTop")).toContainText("Coins 0");
-  await level.selectOption("Orchard Lane");
-  await page.locator(".rowLabel", { hasText: "coin_1" }).click();
-  await page.getByLabel("Event scope").selectOption("");
-  await level.selectOption("Moon Bridge");
+  await expect(page.locator(".stageTop")).toContainText("Coins 50");
   await expect(page.locator(".cm-content")).toContainText("level.coin_2.y");
 });
 
@@ -71,10 +65,35 @@ test("choose the interaction first and validate the editable event header", asyn
   await writeScript(page, "def on_touch(slime):\n    pass");
   await expect(page.locator(".warning")).toContainText("def on_touch(slime, coin):");
   await page.getByRole("button", { name: "Play", exact: true }).click();
-  await expect(page.locator(".fault")).toContainText("Event 6");
+  await expect(page.locator(".fault")).toContainText("Event 7");
   await writeScript(page, "def on_touch(enemy, prize):\n    prize.destroy()");
   await expect(page.locator(".warning")).toHaveCount(0);
   await page.reload();
   await page.locator(".rowLabel", { hasText: "Slime touches Coin" }).click();
   await expect(code).toContainText("def on_touch(enemy, prize):");
+});
+
+test("Level starts filters the run and shows example properties for that level", async ({
+  page,
+}) => {
+  await page.goto("/ux8/");
+  await page.locator(".rowLabel", { hasText: "Level starts" }).click();
+  const target = page.getByLabel("Which level");
+  const level = page.getByLabel("Level", { exact: true });
+  const play = page.getByRole("button", { name: "Play", exact: true });
+  await expect(page.locator(".cm-content")).toContainText("def on_level_start(level):");
+  await expect(page.locator(".editor .hint")).not.toContainText("apples");
+  await play.click();
+  await expect(page.locator(".bubble")).toHaveText("Orchard Lane");
+  await target.selectOption("Moon Bridge");
+  await expect(page.locator(".editor .hint")).toContainText("level.moonlight");
+  await writeScript(page, "def on_level_start(here):\n    game.coins = here.moonlight");
+  await play.click();
+  await expect(page.getByRole("button", { name: "Stop" })).toBeVisible();
+  await expect(page.locator(".stageTop")).toContainText("Coins 0");
+  await level.selectOption("Moon Bridge");
+  await play.click();
+  await expect(page.locator(".stageTop")).toContainText("Coins 8");
+  await target.selectOption("Orchard Lane");
+  await expect(page.locator(".editor .hint")).toContainText("here.apples");
 });

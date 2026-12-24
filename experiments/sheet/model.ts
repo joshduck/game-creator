@@ -16,11 +16,20 @@ export const pieces = (
 ).map(([type, x], i) => ({ type, x, id: type.toLowerCase() + "_" + (type === "Coin" ? i : 1) }));
 
 export const places = ["Orchard Lane", "Moon Bridge"] as const;
+// Example properties for the level picker, shared by the hint and the playable scene.
+export const common = { goal: 3 };
+export const extras: Record<string, Record<string, number>> = {
+  "Orchard Lane": { apples: 5 },
+  "Moon Bridge": { moonlight: 8 },
+};
+export function fields(place?: string) {
+  return { ...common, ...(place ? extras[place] : {}) };
+}
 export type Row = {
-  place?: string;
+  target?: string;
   a: Kind;
   b: Kind;
-  when: "collision" | "tap" | "jump" | "start";
+  when: "level" | "collision" | "tap" | "jump" | "start";
   only: string;
   code: string;
   off?: boolean;
@@ -48,10 +57,10 @@ export function initial(): Project {
   }));
   rows.push({
     ...row("Spring", "Cat"),
-    place: places[0],
     when: "tap",
     code: 'level.cat_1.jump(400)\nshow_message("Up you go!")',
   });
+  rows.push({ ...row("Cat", "Coin"), when: "level", code: "show_message(level.name)" });
   const motion = {} as Project["motion"];
   for (const t of types)
     motion[t] = {
@@ -64,9 +73,11 @@ export function initial(): Project {
 }
 export const art = fresh(false);
 export function locals(r: Row) {
+  if (r.when === "level") return ["level"];
   return (r.when === "collision" ? [r.a, r.b] : [r.a]).map((t) => t.toLowerCase());
 }
 export const triggers = {
+  level: ["Level starts", "on_level_start"],
   collision: ["Touches", "on_touch"],
   tap: ["Tapped", "on_tap"],
   start: ["Appears", "on_start"],
@@ -122,7 +133,7 @@ export function inspect(r: Row) {
         triggers[r.when][0] +
         " function with " +
         expected.length +
-        (expected.length === 1 ? " object" : " different objects") +
+        (r.when === "level" ? " level" : expected.length === 1 ? " object" : " different objects") +
         ". Try " +
         header(r);
   return { names, problem, id, params };
@@ -158,6 +169,7 @@ export function configure(r: Row, patch: Partial<Row>) {
   return next;
 }
 export function label(r: Row) {
+  if (r.when === "level") return "Level starts · " + (r.target || "Any level");
   return r.when === "collision"
     ? r.a + " touches " + (r.only || r.b)
     : r.when === "tap"
@@ -171,6 +183,7 @@ export function build(project: Project) {
   game.props = { coins: 0 };
   const level = game.levels[0]!;
   level.name = project.place;
+  level.props = fields(project.place);
   level.theme = project.place === places[0] ? "Village" : "Twilight";
   for (let x = 0; x < 384; x += 16)
     for (let y = 176; y < 216; y += 16) level.ground[cell(x, y)] = "Grass";
@@ -188,13 +201,21 @@ export function build(project: Project) {
       t === "Cat"
         ? { speed, jump_strength: jump, health: 3 }
         : { speed: left ? -speed : speed, range };
+  }
+  for (const t of [...types, "Level"] as const) {
+    const d = t === "Level" ? level : game.objects[t]!;
     // All placed receivers register before the first start event.
-    const lines = ["level._props[self._id] = self"];
+    const lines = t === "Level" ? [] : ["level._props[self._id] = self"];
     const map: Record<number, string> = {};
-    sourceMap[t] = map;
+    sourceMap[d.name] = map;
     const handlers = new Map<string, string[]>();
     project.rows.forEach((r, i) => {
-      if (r.off || r.a !== t || (r.place && r.place !== project.place)) return;
+      if (
+        r.off ||
+        (r.when === "level" ? "Level" : r.a) !== t ||
+        (r.when === "level" && r.target && r.target !== project.place)
+      )
+        return;
       const pair = r.when === "collision";
       const { problem, id } = inspect(r);
       if (problem || !id) return;
@@ -204,7 +225,8 @@ export function build(project: Project) {
         map[lines.length + 1] = "Event " + (i + 1) + " · line " + (n + 1);
         lines.push(line);
       });
-      const calls = handlers.get(r.when) ?? [];
+      const hook = r.when === "level" ? "start" : r.when;
+      const calls = handlers.get(hook) ?? [];
       const match = r.only ? 'other._id == "' + r.only + '"' : 'other.name == "' + r.b + '"';
       const prefix = pair ? "        " : "    ";
       if (pair) calls.push("    if " + match + ":");
@@ -212,7 +234,7 @@ export function build(project: Project) {
         prefix + 'log("Event ' + (i + 1) + '", self._id' + (pair ? ', "+", other._id' : "") + ")",
         prefix + "rule_" + i + (pair ? "(self, other)" : "(self)"),
       );
-      handlers.set(r.when, calls);
+      handlers.set(hook, calls);
     });
     for (const [event, calls] of handlers)
       lines.push(

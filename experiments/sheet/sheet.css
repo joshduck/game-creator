@@ -90,6 +90,8 @@ select {
   margin: 9px 0;
 }
 .hint code {
+  margin-right: 5px;
+  white-space: nowrap;
   background: #dbf5ef;
   color: #005d54;
   padding: 2px 5px;

@@ -9,6 +9,7 @@ import { Script } from "../python/Script";
 import {
   art,
   configure,
+  fields,
   initial,
   inspect,
   type Kind,
@@ -37,7 +38,7 @@ function view() {
 }
 function load(): Project {
   try {
-    const saved = localStorage.getItem("event-sheet-3");
+    const saved = localStorage.getItem("event-sheet-4") ?? localStorage.getItem("event-sheet-3");
     if (saved) return JSON.parse(saved);
     const old = localStorage.getItem("event-sheet-2");
     return old ? upgrade(JSON.parse(old)) : initial();
@@ -71,11 +72,9 @@ function Picker({
 }
 function Editor({
   r,
-  place,
   change,
   remove,
 }: {
-  place: string;
   r: Row;
   change: (p: Partial<Row>) => void;
   remove: () => void;
@@ -86,7 +85,9 @@ function Editor({
     change(configure(r, patch));
   }
   const tips: [string, string][] = [
-    ...names.map((n): [string, string] => [n + ".destroy()", "Remove this " + n + " only."]),
+    ...(r.when === "level"
+      ? []
+      : names.map((n): [string, string] => [n + ".destroy()", "Remove this " + n + " only."])),
     ["game.coins += 1", "Count a coin."],
     ["level.cat_1.jump(340)", "Launch the cat."],
     ['show_message("Hello!")', "Show words."],
@@ -105,7 +106,9 @@ function Editor({
         <select
           aria-label="Trigger"
           value={r.when}
-          onChange={(e) => set({ when: e.target.value as Row["when"], only: "" })}
+          onChange={(e) =>
+            set({ when: e.target.value as Row["when"], only: "", target: undefined })
+          }
         >
           {Object.entries(triggers).map(([id, [title]]) => (
             <option value={id} key={id}>
@@ -113,7 +116,18 @@ function Editor({
             </option>
           ))}
         </select>
-        {r.when === "jump" ? (
+        {r.when === "level" ? (
+          <select
+            aria-label="Which level"
+            value={r.target || ""}
+            onChange={(e) => change({ target: e.target.value })}
+          >
+            <option value="">Any level</option>
+            {places.map((place) => (
+              <option key={place}>{place}</option>
+            ))}
+          </select>
+        ) : r.when === "jump" ? (
           <strong>Cat</strong>
         ) : (
           <Picker
@@ -148,6 +162,16 @@ function Editor({
           </>
         )}
       </div>
+      {r.when === "level" && (
+        <p className="hint">
+          Try{" "}
+          {["name", ...Object.keys(fields(r.target))].map((key) => (
+            <code key={key}>
+              {names[0]}.{key}{" "}
+            </code>
+          ))}
+        </p>
+      )}
       {check.problem ? (
         <p role="alert" className="warning">
           {check.problem}
@@ -170,14 +194,6 @@ function Editor({
         change={(code) => change({ code })}
       />
       <div className="actions">
-        <select
-          aria-label="Event scope"
-          value={r.place || ""}
-          onChange={(e) => change({ place: e.target.value })}
-        >
-          <option value="">Whole game</option>
-          <option value={place}>This level · {place}</option>
-        </select>
         <button type="button" onClick={() => change({ off: !r.off })}>
           {r.off ? "Enable event" : "Disable event"}
         </button>
@@ -209,17 +225,17 @@ function Lab() {
     if (keep) remember(p);
     save(next);
     try {
-      localStorage.setItem("event-sheet-3", JSON.stringify(next));
+      localStorage.setItem("event-sheet-4", JSON.stringify(next));
       fail(false);
     } catch {
       fail(true);
     }
   }
-  const visible = (r: Row) => !r.place || r.place === p.place;
+
   function add(r: Row) {
     ask(false);
     select(p.rows.length);
-    commit({ ...p, rows: [...p.rows, { ...wrap(r), place: p.place }] });
+    commit({ ...p, rows: [...p.rows, wrap(r)] });
     if (mode === 0)
       requestAnimationFrame(() =>
         document.querySelector(".editor")?.parentElement?.scrollIntoView({ block: "nearest" }),
@@ -228,7 +244,6 @@ function Lab() {
   function pair(a: Kind, b: Kind, id = "") {
     const index = p.rows.findIndex(
       (r) =>
-        visible(r) &&
         r.when === "collision" &&
         ((r.a === a && r.b === b) || (r.b === a && r.a === b)) &&
         r.only === id,
@@ -253,7 +268,6 @@ function Lab() {
   }
   const selected = p.rows[active];
   function event(r: Row, i: number) {
-    if (!visible(r)) return null;
     const open = active === i;
     return (
       <section className="eventrow" key={i}>
@@ -267,16 +281,15 @@ function Lab() {
           }}
         >
           <b>{i + 1}</b>
-          <Icon type={r.a} />
+          {r.when === "level" ? <Gamepad2 size={20} /> : <Icon type={r.a} />}
           {label(r)}
           {r.when === "collision" && <Icon type={r.b} />}
           <span>
-            {r.off ? "Off" : r.place ? "Level" : "Game"} {open ? "▴" : "▾"}
+            {r.off ? "Off" : ""} {open ? "▴" : "▾"}
           </span>
         </button>
         {open && (
           <Editor
-            place={p.place}
             r={r}
             change={(part) =>
               commit({ ...p, rows: p.rows.map((e) => (e === r ? { ...e, ...part } : e)) })
@@ -303,7 +316,6 @@ function Lab() {
           onChange={(e) => {
             const place = e.target.value;
             commit({ ...p, place }, false);
-            if (selected?.place && selected.place !== place) select(-1);
             setFirst(undefined);
           }}
         >
@@ -452,7 +464,11 @@ function Lab() {
                   key={key}
                   type="button"
                   onClick={() =>
-                    add({ ...row("Cat", "Coin"), when: key as Row["when"], code: "pass" })
+                    add({
+                      ...row("Cat", "Coin"),
+                      when: key as Row["when"],
+                      code: key === "level" ? "show_message(level.name)" : "pass",
+                    })
                   }
                 >
                   {title}
@@ -471,7 +487,6 @@ function Lab() {
                 ...types.map((b) => {
                   const index = p.rows.findIndex(
                     (r) =>
-                      visible(r) &&
                       r.when === "collision" &&
                       !r.only &&
                       ((r.a === a && r.b === b) || (r.a === b && r.b === a)),
@@ -512,7 +527,7 @@ function Lab() {
           )}
           {mode !== 0 && selected && event(selected, active)}
           {p.rows.map((r, i) => (mode !== 0 && i === active ? null : event(r, i)))}
-          {!p.rows.some(visible) && <p>Tap Add event to create your first rule.</p>}
+          {!p.rows.length && <p>Tap Add event to create your first rule.</p>}
         </section>
       </div>
     </main>

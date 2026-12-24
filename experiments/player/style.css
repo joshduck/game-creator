@@ -1,0 +1,91 @@
+.playerLab .workspace {
+  grid-template-columns: minmax(0, 0.84fr) minmax(0, 1.16fr);
+}
+.playerLab .leftPanel {
+  max-height: calc(100dvh - 24px);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.roleBox {
+  margin-top: 10px;
+}
+.roleBox code,
+.globals code {
+  background: #dcf6ef;
+  color: #006052;
+  font-size: 13px;
+  border-radius: 6px;
+  padding: 3px 5px;
+}
+.roleRow {
+  display: grid;
+  grid-template-columns: 1fr 0.75fr 1fr;
+  align-items: center;
+  gap: 4px;
+  text-align: center;
+}
+.roleRow > :first-child {
+  text-align: left;
+}
+.roleRow label {
+  display: grid;
+  place-items: center;
+  min-height: 48px;
+}
+.roleRow input {
+  width: 23px;
+  height: 23px;
+  accent-color: var(--primary);
+}
+.roleBox .fine {
+  margin: 4px 0;
+}
+.conflict {
+  background: #ffebef;
+  padding: 12px;
+  border-radius: 14px;
+  margin-bottom: 8px;
+  color: #9e2446;
+  font-weight: 700;
+}
+.chooseSource {
+  background: #f1f0fe;
+  border-radius: 15px;
+  padding: 12px;
+}
+.chooseSource .buttons {
+  margin-top: 10px;
+}
+.chooseSource button {
+  background: white;
+}
+.chooseSource .buttons:first-of-type button {
+  color: #493ba4;
+}
+.playerLab .globals {
+  justify-content: flex-start;
+  font-size: 13px;
+  color: #514d75;
+  gap: 5px;
+  margin: 6px 0;
+}
+.playerLab .globals .remove {
+  padding: 0 3px;
+}
+.playerLab .edit .buttons strong {
+  padding: 0 6px;
+}
+.playerLab .edit select:first-of-type {
+  color: #006452;
+  background: #def7ef;
+  border-color: #99d7c4;
+}
+@media (max-width: 760px) {
+  .playerLab .workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .playerLab .leftPanel {
+    max-height: none;
+    overflow: visible;
+  }
+}

@@ -119,7 +119,7 @@ jobs:
           # Pages can remove a branch deployment outside the newest 100.
           # Refresh with the frozen v1 bytes only. Never point it at this build.
           curl -fsS --retry 3 -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
-            "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/$PROJECT/deployments?per_page=50" -o recent.json
+            "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/$PROJECT/deployments" -o recent.json
           jq -e '.success' recent.json
           if jq -e 'any(.result[]; .deployment_trigger.metadata.branch == "studio" and .latest_stage.status == "success")' recent.json; then exit 0; fi
           gh release list --limit 1000 --json tagName --jq '.[].tagName' > tags

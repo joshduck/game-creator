@@ -131,7 +131,7 @@ export function Script({
         autocompletion({ override: [suggest], activateOnTyping: true }),
         EditorView.editable.of(editable),
         EditorView.contentAttributes.of({
-          "aria-label": owner + " Python",
+          "aria-label": sheet ? "Event Python" : owner + " Python",
           autocorrect: "off",
           autocapitalize: "off",
           spellcheck: "false",
@@ -148,7 +148,7 @@ export function Script({
     });
     editor.current = view;
     return () => view.destroy();
-  }, [owner, editable]);
+  }, [owner, editable, sheet]);
   useEffect(() => {
     const view = editor.current;
     if (view && source !== view.state.doc.toString()) {
@@ -196,6 +196,7 @@ export function Script({
         <>
           <div className="keys">
             <button
+              onMouseDown={sheet ? (e) => e.preventDefault() : undefined}
               type="button"
               title="Insert a line after the cursor"
               aria-expanded={menu === "actions"}
@@ -223,6 +224,7 @@ export function Script({
               ] as const
             ).map(([label, Icon, fn]) => (
               <button
+                onMouseDown={sheet ? (e) => e.preventDefault() : undefined}
                 key={label}
                 type="button"
                 title={label}
@@ -238,7 +240,12 @@ export function Script({
               <b>{menu === "actions" ? "Add after the current line" : "Add an event"}</b>
               {menu === "actions"
                 ? actions.map(([code, tip]) => (
-                    <button type="button" key={code} onClick={() => append(code)}>
+                    <button
+                      onMouseDown={sheet ? (e) => e.preventDefault() : undefined}
+                      type="button"
+                      key={code}
+                      onClick={() => append(code)}
+                    >
                       <code>{code}</code>
                       <small>{tip}</small>
                     </button>
@@ -265,7 +272,7 @@ export function Script({
                     })}
             </div>
           )}
-          {numbers.length > 0 && (
+          {!sheet && numbers.length > 0 && (
             <div className="numbers">
               <Code2 size={16} /> <small>Change a number</small>
               {numbers.map(({ 0: n, index }) => (

@@ -1,3 +1,4 @@
+import { pythonLanguage } from "@codemirror/lang-python";
 import { cell, createItem, fresh } from "../../src/editor/model";
 
 export const types = ["Cat", "Coin", "Spring", "Slime", "Door"] as const;
@@ -59,11 +60,102 @@ export function initial(): Project {
       left: false,
       range: 24,
     };
-  return { place: places[0], rows, motion, overrides: {} };
+  return upgrade({ place: places[0], rows, motion, overrides: {} });
 }
 export const art = fresh(false);
 export function locals(r: Row) {
   return (r.when === "collision" ? [r.a, r.b] : [r.a]).map((t) => t.toLowerCase());
+}
+export const triggers = {
+  collision: ["Touches", "on_touch"],
+  tap: ["Tapped", "on_tap"],
+  start: ["Appears", "on_start"],
+  jump: ["Jumps", "on_jump"],
+} as const;
+export function header(r: Row, names = locals(r)) {
+  return "def " + triggers[r.when][1] + "(" + names.join(", ") + "):";
+}
+export function wrap(r: Row) {
+  return {
+    ...r,
+    code:
+      header(r) +
+      "\n" +
+      (r.code.trim() ? r.code : "pass")
+        .split("\n")
+        .map((l) => "    " + l)
+        .join("\n"),
+  };
+}
+export function upgrade(p: Project) {
+  return { ...p, rows: p.rows.map(wrap) };
+}
+
+// Keep the editor's positional parameter names. Only the event name and arity
+// belong to the trigger. A single function keeps separate rows independent.
+export function inspect(r: Row) {
+  const root = pythonLanguage.parser.parse(r.code).topNode;
+  const defs = root.getChildren("FunctionDefinition");
+  const fn = defs[0];
+  const id = fn?.getChild("VariableName");
+  const params = fn?.getChild("ParamList");
+  const names = params?.getChildren("VariableName").map((n) => r.code.slice(n.from, n.to)) ?? [];
+  const expected = locals(r);
+  const plain =
+    params &&
+    r.code.slice(params.from, params.to).replace(/\s/g, "").replace(/,\)$/, ")") ===
+      "(" + names.join(",") + ")";
+  const ok =
+    id &&
+    defs.length === 1 &&
+    r.code.slice(id.from, id.to) === triggers[r.when][1] &&
+    plain &&
+    names.length === expected.length &&
+    new Set(names).size === names.length;
+  let extra = false;
+  for (let n = root.firstChild; n; n = n.nextSibling)
+    if (n.name !== "Comment" && n.name !== "FunctionDefinition") extra = true;
+  const problem =
+    ok && !extra
+      ? ""
+      : "Use one " +
+        triggers[r.when][0] +
+        " function with " +
+        expected.length +
+        (expected.length === 1 ? " object" : " different objects") +
+        ". Try " +
+        header(r);
+  return { names, problem, id, params };
+}
+export function configure(r: Row, patch: Partial<Row>) {
+  const next = { ...r, ...patch };
+  if (next.when === "jump") next.a = "Cat";
+  if (next.a === next.b) next.b = next.a === "Cat" ? "Coin" : "Cat";
+  const { names, problem, id, params } = inspect(r);
+  if (problem || !id || !params) return next;
+  const before = locals(r);
+  const after = locals(next);
+  const args = after.map((name, i) => (names[i] && names[i] !== before[i] ? names[i]! : name));
+  const renames = new Map(names.map((n, i) => [n, args[i]]));
+  let code = r.code;
+  const edits: { from: number; to: number; word: string }[] = [];
+  pythonLanguage.parser.parse(code).iterate({
+    enter(node) {
+      if (node.from < params.to || node.name !== "VariableName") return;
+      const word = renames.get(code.slice(node.from, node.to));
+      if (word) edits.push({ from: node.from, to: node.to, word });
+    },
+  });
+  for (const { from, to, word } of edits.reverse())
+    code = code.slice(0, from) + word + code.slice(to);
+  next.code =
+    code.slice(0, id.from) +
+    triggers[next.when][1] +
+    "(" +
+    args.join(", ") +
+    ")" +
+    code.slice(params.to);
+  return next;
 }
 export function label(r: Row) {
   return r.when === "collision"
@@ -104,14 +196,14 @@ export function build(project: Project) {
     project.rows.forEach((r, i) => {
       if (r.off || r.a !== t || (r.place && r.place !== project.place)) return;
       const pair = r.when === "collision";
-      const names = locals(r);
-      lines.push("def rule_" + i + "(" + names.join(", ") + "):");
-      const body = r.code.split("\n");
+      const { problem, id } = inspect(r);
+      if (problem || !id) return;
+      // Give each handler a private name, even when several touch events share a type.
+      const body = (r.code.slice(0, id.from) + "rule_" + i + r.code.slice(id.to)).split("\n");
       body.forEach((line, n) => {
         map[lines.length + 1] = "Event " + (i + 1) + " · line " + (n + 1);
-        lines.push("    " + line);
+        lines.push(line);
       });
-      lines.push("    pass");
       const calls = handlers.get(r.when) ?? [];
       const match = r.only ? 'other._id == "' + r.only + '"' : 'other.name == "' + r.b + '"';
       const prefix = pair ? "        " : "    ";

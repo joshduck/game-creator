@@ -8,7 +8,9 @@ import { useSyntax } from "../../src/python/syntax";
 import { Script } from "../python/Script";
 import {
   art,
+  configure,
   initial,
+  inspect,
   type Kind,
   label,
   locals,
@@ -17,7 +19,10 @@ import {
   places,
   type Row,
   row,
+  triggers,
   types,
+  upgrade,
+  wrap,
 } from "./model";
 import { Play } from "./Play";
 import "../python/lab.css";
@@ -32,7 +37,10 @@ function view() {
 }
 function load(): Project {
   try {
-    return JSON.parse(localStorage.getItem("event-sheet-2") ?? "null") ?? initial();
+    const saved = localStorage.getItem("event-sheet-3");
+    if (saved) return JSON.parse(saved);
+    const old = localStorage.getItem("event-sheet-2");
+    return old ? upgrade(JSON.parse(old)) : initial();
   } catch {
     return initial();
   }
@@ -72,7 +80,11 @@ function Editor({
   change: (p: Partial<Row>) => void;
   remove: () => void;
 }) {
-  const names = locals(r);
+  const check = inspect(r);
+  const names = check.problem ? locals(r) : check.names;
+  function set(patch: Partial<Row>) {
+    change(configure(r, patch));
+  }
   const tips: [string, string][] = [
     ...names.map((n): [string, string] => [n + ".destroy()", "Remove this " + n + " only."]),
     ["game.coins += 1", "Count a coin."],
@@ -83,61 +95,41 @@ function Editor({
       (p) => ["level." + p.id + ".x += 8", "Move " + p.id + " right."] as [string, string],
     ),
   ];
-  const issue = useSyntax(
-    "def action():\n" +
-      r.code
-        .split("\n")
-        .map((l) => "    " + l)
-        .join("\n") +
-      "\n    pass",
-    true,
-  );
+  const issue = useSyntax(r.code, true);
   const missing = types
     .map((t) => t.toLowerCase())
     .find((n) => !names.includes(n) && new RegExp("\\b" + n + "\\.").test(r.code));
   return (
     <div className="editor">
-      <label className="scope">
-        Runs in
-        <select
-          aria-label="Event scope"
-          value={r.place || ""}
-          onChange={(e) => change({ place: e.target.value })}
-        >
-          <option value="">Whole game</option>
-          <option value={place}>This level · {place}</option>
-        </select>
-      </label>
       <div className="trigger">
-        <Picker
-          name="First type"
-          value={r.a}
-          choose={(a) =>
-            change({
-              a,
-              b: a === r.b ? r.a : r.b,
-              only: "",
-              when: r.when === "jump" ? "collision" : r.when,
-            })
-          }
-        />
         <select
           aria-label="Trigger"
           value={r.when}
-          onChange={(e) => change({ when: e.target.value as Row["when"], only: "" })}
+          onChange={(e) => set({ when: e.target.value as Row["when"], only: "" })}
         >
-          <option value="collision">touches</option>
-          <option value="tap">is tapped</option>
-          <option value="start">appears</option>
-          {r.a === "Cat" && <option value="jump">jumps</option>}
+          {Object.entries(triggers).map(([id, [title]]) => (
+            <option value={id} key={id}>
+              {title}
+            </option>
+          ))}
         </select>
+        {r.when === "jump" ? (
+          <strong>Cat</strong>
+        ) : (
+          <Picker
+            name="First type"
+            value={r.a}
+            choose={(a) => set({ a, b: a === r.b ? r.a : r.b, only: "" })}
+          />
+        )}
         {r.when === "collision" && (
           <>
+            <span>+</span>
             <Picker
               name="Second type"
               value={r.b}
               omit={r.a}
-              choose={(b) => change({ b, only: "" })}
+              choose={(b) => set({ b, only: "" })}
             />
             {r.b === "Coin" && (
               <select
@@ -156,27 +148,17 @@ function Editor({
           </>
         )}
       </div>
-      <p className="hint">
-        Use{" "}
-        {names.map((n, i) => (
-          <span key={n}>
-            {i ? " and " : ""}
-            <code>{n}</code>
-          </span>
-        ))}{" "}
-        for{" "}
-        {names.length === 2
-          ? "the two objects that touched."
-          : "the object that triggered this event."}
-      </p>
-      {issue ? (
+      {check.problem ? (
+        <p role="alert" className="warning">
+          {check.problem}
+        </p>
+      ) : issue ? (
         <p className="warning">
-          Line {Math.max(1, Math.min(issue.line - 1, r.code.trimEnd().split("\n").length))} ·{" "}
-          {issue.message}
+          Line {issue.line} · {issue.message}
         </p>
       ) : missing ? (
         <p className="warning">
-          This trigger has no {missing}. Choose another type or use level.{missing}_1.
+          There’s no {missing} parameter. Use {names.join(" or ")} or level.{missing}_1.
         </p>
       ) : null}
       <Script
@@ -187,25 +169,15 @@ function Editor({
         source={r.code}
         change={(code) => change({ code })}
       />
-      <details>
-        <summary>Named instances · level</summary>
-        <p className="hint">
-          Use a name to pick one copy anywhere in the level. Tap to add a line that moves it.
-        </p>
-        <div className="names">
-          {pieces.map((p) => (
-            <button
-              type="button"
-              key={p.id}
-              onClick={() => change({ code: r.code.trimEnd() + "\nlevel." + p.id + ".x += 8" })}
-            >
-              <Icon type={p.type} />
-              level.{p.id}
-            </button>
-          ))}
-        </div>
-      </details>
       <div className="actions">
+        <select
+          aria-label="Event scope"
+          value={r.place || ""}
+          onChange={(e) => change({ place: e.target.value })}
+        >
+          <option value="">Whole game</option>
+          <option value={place}>This level · {place}</option>
+        </select>
         <button type="button" onClick={() => change({ off: !r.off })}>
           {r.off ? "Enable event" : "Disable event"}
         </button>
@@ -217,6 +189,7 @@ function Editor({
   );
 }
 function Lab() {
+  const [adding, ask] = useState(false);
   const [mode, switchTo] = useState(view);
   const [p, save] = useState(load);
   const [active, select] = useState(0);
@@ -236,7 +209,7 @@ function Lab() {
     if (keep) remember(p);
     save(next);
     try {
-      localStorage.setItem("event-sheet-2", JSON.stringify(next));
+      localStorage.setItem("event-sheet-3", JSON.stringify(next));
       fail(false);
     } catch {
       fail(true);
@@ -244,8 +217,9 @@ function Lab() {
   }
   const visible = (r: Row) => !r.place || r.place === p.place;
   function add(r: Row) {
+    ask(false);
     select(p.rows.length);
-    commit({ ...p, rows: [...p.rows, { ...r, place: p.place }] });
+    commit({ ...p, rows: [...p.rows, { ...wrap(r), place: p.place }] });
     if (mode === 0)
       requestAnimationFrame(() =>
         document.querySelector(".editor")?.parentElement?.scrollIntoView({ block: "nearest" }),
@@ -287,7 +261,10 @@ function Lab() {
           type="button"
           className="rowLabel"
           aria-expanded={open}
-          onClick={() => select(open ? -1 : i)}
+          onClick={() => {
+            ask(false);
+            select(open ? -1 : i);
+          }}
         >
           <b>{i + 1}</b>
           <Icon type={r.a} />
@@ -358,7 +335,7 @@ function Lab() {
       <p className="intro">
         {
           [
-            "Choose an event, then write what happens in Python.",
+            "Choose a trigger, pick the objects and write the Python.",
             "Pick two types where their row and column meet. A number opens a rule. + creates one.",
             "Tap two different types on the map while stopped, or use the pictures below.",
           ][mode]
@@ -454,11 +431,35 @@ function Lab() {
         <section className="inspector">
           <div className="title">
             <h2>Events</h2>
-            <button className="accent" type="button" onClick={() => add(row("Cat", "Coin"))}>
+            <button
+              className="accent"
+              type="button"
+              aria-expanded={adding}
+              onClick={() => {
+                ask(!adding);
+                select(-1);
+              }}
+            >
               <Plus />
-              Add event
+              {adding ? "Cancel" : "Add event"}
             </button>
           </div>
+          {adding && (
+            <div className="choose">
+              <h3>What happens first?</h3>
+              {Object.entries(triggers).map(([key, [title]]) => (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() =>
+                    add({ ...row("Cat", "Coin"), when: key as Row["when"], code: "pass" })
+                  }
+                >
+                  {title}
+                </button>
+              ))}
+            </div>
+          )}
           {mode === 1 && (
             <div className="matrix">
               <span />

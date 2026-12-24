@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Bridge } from "../../src/python/bridge";
 import { physics, Session } from "../../src/runtime/session";
 import { SceneArt } from "../python/stageArt";
-import { build, type Project, pieces } from "./model";
+import { build, inspect, type Project, pieces } from "./model";
 
 export function Play({
   project,
@@ -143,6 +143,16 @@ export function Play({
   }, [run, project, press]);
   const playing = run && !info.end;
   function begin(mode?: "play" | "auto") {
+    if (mode) {
+      for (const [i, r] of project.rows.entries()) {
+        if (r.off || (r.place && r.place !== project.place)) continue;
+        const { problem } = inspect(r);
+        if (problem) {
+          fail("Event " + (i + 1) + " · " + problem);
+          return;
+        }
+      }
+    }
     fail("");
     start(mode ? { mode } : undefined);
     update({ health: 3, coins: 0, text: "", history: [], end: false });

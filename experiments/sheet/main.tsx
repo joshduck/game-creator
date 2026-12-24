@@ -171,7 +171,8 @@ function Editor({
       </p>
       {issue ? (
         <p className="warning">
-          Line {Math.max(1, issue.line - 1)} · {issue.message}
+          Line {Math.max(1, Math.min(issue.line - 1, r.code.trimEnd().split("\n").length))} ·{" "}
+          {issue.message}
         </p>
       ) : missing ? (
         <p className="warning">

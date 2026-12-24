@@ -209,3 +209,47 @@ header select {
     font-size: 14px;
   }
 }
+
+.editor .script:not(:focus-within) .keys,
+.editor .script:not(:focus-within) .hints {
+  display: none;
+}
+.editor .actions button,
+.editor .actions select {
+  font-size: 13px;
+  color: #575b78;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  padding: 0 5px;
+}
+.editor .actions {
+  margin-top: 3px;
+  gap: 2px;
+}
+.editor {
+  padding-bottom: 3px;
+}
+.trigger > select:first-child {
+  font-weight: 800;
+  background: #e3f7ef;
+  color: #00584c;
+  border-color: #9ed7c8;
+}
+.choose {
+  display: flex;
+  gap: 7px;
+  flex-wrap: wrap;
+  padding: 12px;
+  background: #f4f3ff;
+  border-radius: 14px;
+  margin-bottom: 12px;
+}
+.choose h3 {
+  width: 100%;
+}
+.choose button {
+  background: white;
+  color: #46399e;
+  flex: 1;
+}

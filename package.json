@@ -7,7 +7,8 @@
   },
   "scripts": {
     "dev": "npm run engine && npm run pack && vite",
-    "build": "npm run engine && tsc --noEmit && npm run pack && vite build --base=./ && node scripts/offline.mjs && npm run lab && npm run panels && npm run map-lab && npm run add-lab && npm run shelf-lab && npm run flow-lab",
+    "build": "npm run engine && tsc --noEmit && npm run pack && vite build --base=./ && node scripts/offline.mjs && npm run lab && npm run panels && npm run map-lab && npm run add-lab && npm run shelf-lab && npm run flow-lab && npm run python-lab",
+    "python-lab": "node experiments/panels/build.mjs --python",
     "flow-lab": "node experiments/panels/build.mjs --flow",
     "shelf-lab": "node experiments/panels/build.mjs --shelf",
     "add-lab": "node experiments/panels/build.mjs --add",

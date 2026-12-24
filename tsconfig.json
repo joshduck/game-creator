@@ -21,6 +21,7 @@
     "experiments/add",
     "experiments/shelf",
     "experiments/flow",
+    "experiments/python",
     "tests",
     "playwright.config.ts"
   ]

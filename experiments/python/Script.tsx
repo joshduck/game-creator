@@ -5,7 +5,7 @@ import { indentUnit } from "@codemirror/language";
 import { keymap } from "@codemirror/view";
 import { basicSetup, EditorView } from "codemirror";
 import { Code2, IndentDecrease, IndentIncrease, Plus, Redo2, Undo2 } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { type Owner, sceneFor } from "./rules";
 
 type Suggestion = [string, string];
@@ -81,7 +81,9 @@ const events = [
   ["on_update(self)", "pass", "Every step, up to 60 times per second."],
 ] as const;
 
+const none: Suggestion[] = [];
 export function Script({
+  tips = none,
   source,
   change,
   owner,
@@ -91,6 +93,7 @@ export function Script({
   change?: (s: string) => void;
   owner: Owner;
   body?: boolean;
+  tips?: Suggestion[];
 }) {
   const ref = useRef<HTMLDivElement>(null),
     editor = useRef<EditorView | null>(null);
@@ -99,7 +102,10 @@ export function Script({
   const [selected, setSelected] = useState("");
   notify.current = change;
   const editable = !!change;
-  const actions = useMemo(() => linesFor(owner), [owner]);
+  // Adding a helper changes suggestions, not the document, cursor or undo history.
+  const actions = [...tips, ...linesFor(owner)];
+  const suggestions = useRef(actions);
+  suggestions.current = actions;
   const [position, setPosition] = useState(-1);
   const initial = useRef(source);
   useEffect(() => {
@@ -109,7 +115,7 @@ export function Script({
       if (!prefix && !c.explicit) return null;
       return {
         from: prefix?.from ?? c.pos,
-        options: actions.map(([label, info]) => ({ label, info, type: "function" })),
+        options: suggestions.current.map(([label, info]) => ({ label, info, type: "function" })),
       };
     }
     const view = new EditorView({
@@ -140,7 +146,7 @@ export function Script({
     });
     editor.current = view;
     return () => view.destroy();
-  }, [owner, editable, actions]);
+  }, [owner, editable]);
   useEffect(() => {
     const view = editor.current;
     if (view && source !== view.state.doc.toString()) {

@@ -4,6 +4,15 @@ import type { Session } from "../../src/runtime/session";
 
 type G = CanvasRenderingContext2D;
 
+export function senseFloor(game: Session) {
+  const item = game.player ?? game.level.items.find((i) => i.object === "Guard");
+  if (!item) return;
+  item.props._grounded =
+    item.y % 16 === 0 &&
+    game.vy === 0 &&
+    [-5, 0, 5].some((dx) => !!game.level.ground[cell(item.x + dx, item.y)]);
+}
+
 // Sensors look at the actual front foot and the wall across the guard's height.
 // Probe far enough to cover the largest selectable stride.
 export function sense(game: Session) {

@@ -787,3 +787,132 @@ details[open] summary svg:last-child {
     position: static;
   }
 }
+
+.rounds {
+  order: 1;
+  background: var(--light);
+  color: #4935b3;
+  font-size: 14px;
+}
+.toolCard {
+  background: #edf9f7;
+  border-radius: 12px;
+  overflow: hidden;
+  margin-bottom: 5px;
+}
+.toolCard .native {
+  margin-bottom: 0;
+}
+.members {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding: 6px 10px 11px;
+}
+.members code {
+  font-size: 13px;
+  color: #005c55;
+  padding: 4px 7px;
+  border-radius: 6px;
+  background: white;
+  overflow-wrap: anywhere;
+}
+.moreTools,
+.look {
+  background: var(--light);
+  color: #4935b3;
+  width: 100%;
+  margin-bottom: 8px;
+}
+[aria-expanded="true"]:is(.moreTools, .look) svg:last-child {
+  transform: rotate(180deg);
+}
+.scaffold,
+.convert {
+  display: grid;
+  gap: 5px;
+  padding: 0 10px 10px;
+  font-size: 14px;
+}
+.scaffold label {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  gap: 6px;
+  font-weight: 600;
+}
+.scaffold input {
+  height: 21px;
+  width: 21px;
+  accent-color: var(--primary);
+}
+.convert {
+  padding: 11px;
+  background: #f5f3ff;
+  border-radius: 12px;
+  line-height: 1.5;
+}
+.convert button {
+  margin-top: 5px;
+}
+@media (max-width: 1060px) {
+  header small {
+    display: none;
+  }
+  .interaction {
+    margin-left: auto;
+  }
+}
+@media (max-width: 900px) {
+  nav a {
+    padding: 0 3px;
+    font-size: 14px;
+    gap: 5px;
+  }
+}
+@media (max-width: 750px) {
+  .rounds {
+    order: 4;
+    flex: 1;
+    font-size: 14px;
+  }
+  nav a {
+    font-size: 13px;
+    padding: 5px 1px;
+    text-align: center;
+  }
+}
+
+.members {
+  align-items: center;
+}
+.members button {
+  background: #fff;
+  color: #00685e;
+  gap: 3px;
+  padding: 0 7px;
+  border: 1px solid #bcdfdb;
+}
+.members button code {
+  padding: 0;
+}
+.members button[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+.insideMethod {
+  width: 100%;
+  min-width: 0;
+  padding: 9px;
+  background: white;
+  border-radius: 10px;
+}
+.insideMethod pre {
+  overflow: auto;
+  font: 14px / 1.5 monospace;
+  margin: 5px 0 0;
+  color: #463577;
+}
+.insideMethod button {
+  width: 100%;
+  margin-top: 8px;
+}

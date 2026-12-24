@@ -1,11 +1,14 @@
 import { cell, createItem, emptyLevel, fresh, type Game } from "../../src/editor/model";
 
+import { isPath, pathExample, paths, slots } from "./paths";
+
 export const modes = [
   ["Mix", "Choose behaviours and add Python for extra effects."],
   ["Reveal", "Change a setting. Watch the Python change, then take over the rule."],
   ["Events", "The event is ready. You write the lines that run inside it."],
   ["Helpers", "Call small Python functions. Open one to see how it works."],
   ["Python", "Write the whole rule, from the event down to the last action."],
+  ...paths,
 ] as const;
 export const scenes = {
   "Lantern Pass": ["Cat", "Spring", "Slime", "Star", "Door", "Game"],
@@ -38,7 +41,7 @@ export const challenges = [
 ] as const;
 export type Owner = (typeof objects)[number];
 export type Mode = (typeof modes)[number][0];
-type Method = {
+export type Method = {
   title: string;
   header: string;
   guard?: string;
@@ -47,7 +50,7 @@ type Method = {
   helper?: string;
 };
 type Setting = { name: string; initial: number; step: number; low: number; high: number };
-type Rule = {
+export type Rule = {
   title: string;
   tip: string;
   try: string;
@@ -407,6 +410,9 @@ export type Draft = {
   text?: string;
   bodies?: string[];
   expanded?: boolean;
+  converted?: string;
+  greeting?: boolean;
+  counter?: boolean;
 };
 export type Book = Partial<Record<Owner, Draft>>;
 export function block(method: Method, body: string) {
@@ -423,6 +429,15 @@ export function block(method: Method, body: string) {
 }
 export function example(owner: Owner, mode: Mode, draft: Draft) {
   const rule = rules[owner];
+  if (isPath(mode)) {
+    return {
+      ...pathExample(owner, rule, mode, draft),
+      native: false,
+      conflict: undefined,
+      bodies: [],
+      helpers: "",
+    };
+  }
   const value = draft.value ?? rule.knob?.initial ?? 0;
   const native = mode === "Mix" && !!rule.part;
   const short = mode === "Helpers";
@@ -524,8 +539,23 @@ export function world(mode: Mode, book: Book, scene: Scene, wall: number, trial?
     for (let x = 0; x < 384; x += 16)
       for (let y = 176; y < 216; y += 16) l.ground[cell(x, y)] = "Grass";
   }
+  if (isPath(mode)) game.props = {};
   for (const name of scenes[scene]) {
     const draft = book[name] ?? {};
+    if (isPath(mode)) {
+      const { source, props } = pathExample(name, rules[name], mode, draft);
+      const scope = name === "Game" ? game : game.objects[name]!;
+      scope.code = source;
+      scope.props = slots(source, props);
+      if ("behavior" in scope) {
+        scope.name = name;
+        scope.effects = [];
+        scope.behavior = name === "Cat" || name === "Hero" ? "Player" : "Still";
+        // The player controller supplies arrow input and gravity. Python sets its speed.
+        if (scope.behavior === "Player") scope.props.speed ??= 0;
+      }
+      continue;
+    }
     const { native, value, source } = example(name, mode, draft);
     if (name === "Game") {
       game.code = source;
@@ -562,8 +592,16 @@ export function world(mode: Mode, book: Book, scene: Scene, wall: number, trial?
   }
   if (scene === "Beacon hill") {
     const cat = game.objects.Cat!;
-    cat.code = example("Cat", mode, {}).source;
-    cat.props.speed = mode === "Mix" ? 120 : 0;
+    if (isPath(mode)) {
+      const defaults = pathExample("Cat", rules.Cat, "Full", {});
+      cat.code = defaults.source;
+      cat.props = slots(defaults.source, {});
+      cat.behavior = "Player";
+      cat.effects = [];
+    } else {
+      cat.code = example("Cat", mode, {}).source;
+      cat.props.speed = mode === "Mix" ? 120 : 0;
+    }
   }
   for (const [name, x, y] of positions[scene]) {
     const walking = name === "Cat" || name === "Hero";

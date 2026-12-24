@@ -343,7 +343,9 @@ export function Stage({
             ref={canvas}
           />
           {state.message && run && <strong className="bubble">{state.message}</strong>}
-          {running && !ready && <strong className="bubble">Starting Python…</strong>}
+          {running && !ready && !state.message && (
+            <strong className="bubble">Starting Python…</strong>
+          )}
         </div>
         <div className="controls">
           {running ? (

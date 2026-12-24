@@ -130,3 +130,40 @@ test("legacy instance settings survive opening and an undoable type edit replace
   await press("Undo");
   expect(await values()).toEqual({ speed: 8, range: 12, energy: 6 });
 });
+
+test("properties scroll past the level list on phones and tablets without moving the map", async ({
+  page,
+  isMobile,
+}, info) => {
+  await page.goto("/");
+  const { press, scope } = tools(page, isMobile);
+  const panel = page.getByRole("region", { name: "Selected item properties" });
+  const last = page.getByLabel("Bigger buttons", { exact: true });
+  const canvas = page.getByLabel("Level canvas");
+  await expect(scope).toHaveText("Cozy Cats");
+  for (const [width, height] of [
+    [390, 844],
+    [667, 375],
+    [768, 1024],
+    [1024, 768],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await panel.evaluate((el) => {
+      el.scrollTop = 0;
+    });
+    const start = await canvas.boundingBox();
+    await expect(panel).toHaveCSS("overflow-y", "auto");
+    await expect(panel.locator(".flyList")).toHaveCSS("overflow-y", "visible");
+    await panel.evaluate((el) => {
+      el.scrollTop = el.scrollHeight;
+    });
+    await expect(last).toBeInViewport({ ratio: 0.9 });
+    expect(await panel.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+    expect(await canvas.boundingBox()).toEqual(start);
+    if (width === 390 || width === 768)
+      await page.screenshot({ path: info.outputPath(`properties-${width}.png`) });
+  }
+  await press("Open level Sunset Grove");
+  await expect(scope).toHaveText("Sunset Grove");
+  await expect.poll(() => panel.evaluate((el) => el.scrollTop)).toBe(0);
+});

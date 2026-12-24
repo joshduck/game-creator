@@ -221,3 +221,37 @@
   overflow-wrap: anywhere;
   line-height: 1.14;
 }
+
+/* Give a swipe anywhere in the inspector to the same scroll area.
+   The level list in the map's separate flyout still scrolls on its own. */
+.mapLab[data-live] .propertyColumn {
+  container: inspector / size;
+}
+.mapLab[data-live] .itemProperties {
+  display: block;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  scroll-padding-block: 8px;
+}
+.mapLab[data-live] .itemProperties .objectScroll,
+.mapLab[data-live] .gameLevels .flyList {
+  max-height: none;
+  overflow: visible;
+  overscroll-behavior: auto;
+}
+@container inspector (min-height: 250px) {
+  .mapLab[data-live] .itemProperties {
+    scroll-padding-top: 80px;
+  }
+  .mapLab[data-live] .itemProperties .scopeHead {
+    position: sticky;
+    top: 0;
+    background: white;
+    z-index: 2;
+  }
+}
+@container inspector (max-height: 420px) {
+  .mapLab[data-live] .objectScroll .fixedActions {
+    position: static;
+  }
+}

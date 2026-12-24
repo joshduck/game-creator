@@ -1,0 +1,211 @@
+nav {
+  grid-template-columns: repeat(3, 1fr);
+}
+.back {
+  order: 3;
+  margin-left: auto;
+}
+.inspector,
+.motion {
+  background: white;
+  padding: 14px;
+  border-radius: 18px;
+  border: 1px solid var(--line);
+}
+.title,
+.trigger,
+.actions,
+.names,
+.motion label,
+.scope {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+.title,
+.actions,
+.motion label,
+.scope {
+  justify-content: space-between;
+}
+.trigger,
+.title,
+.motion h3 {
+  margin-bottom: 10px;
+}
+.editor {
+  padding: 12px;
+}
+.eventrow {
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  margin-bottom: 8px;
+  overflow: hidden;
+}
+.rowLabel {
+  width: 100%;
+  justify-content: flex-start;
+  gap: 10px;
+  min-height: 54px;
+  background: #fafaff;
+}
+.rowLabel span {
+  margin-left: auto;
+  color: var(--primary);
+  font-size: 13px;
+}
+.rowLabel[aria-expanded="true"] {
+  background: #edeaff;
+  color: #392892;
+  border-radius: 0;
+  margin-bottom: 3px;
+}
+.rowLabel b {
+  color: #63607a;
+}
+.picker {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.picker canvas,
+.rowLabel canvas,
+.names canvas {
+  width: 29px;
+  height: 29px;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+select {
+  min-width: 0;
+  padding: 0 6px;
+  font-size: 14px;
+  width: auto;
+}
+.hint {
+  font-size: 14px;
+  line-height: 1.5;
+  color: #525676;
+  margin: 9px 0;
+}
+.hint code {
+  background: #dbf5ef;
+  color: #005d54;
+  padding: 2px 5px;
+  border-radius: 4px;
+}
+.actions {
+  margin-top: 9px;
+}
+.actions button {
+  font-size: 14px;
+}
+.motion input {
+  min-height: 44px;
+  flex: 1;
+  accent-color: var(--primary);
+}
+.motion label,
+.scope {
+  font-size: 14px;
+  font-weight: 700;
+}
+.names {
+  margin: 10px 0;
+}
+.names button {
+  padding: 0 8px;
+  font-size: 14px;
+}
+.matrix {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 4px;
+  align-items: center;
+  text-align: center;
+  font-size: 13px;
+  margin: 12px 0;
+}
+.matrix button {
+  background: #eff7f6;
+  color: #05675e;
+}
+.matrix button[aria-pressed="true"],
+.names button[aria-pressed="true"] {
+  background: var(--primary);
+  color: white;
+}
+.scope {
+  margin-bottom: 8px;
+  color: #006e62;
+}
+@media (max-width: 900px) {
+  .inspector,
+  .editor {
+    padding: 7px;
+  }
+  .matrix {
+    font-size: 11px;
+  }
+  .rowLabel {
+    padding: 6px;
+    gap: 5px;
+  }
+  .rowLabel span {
+    font-size: 12px;
+  }
+  .controls {
+    flex-wrap: wrap;
+  }
+}
+@media (max-width: 750px) {
+  .intro {
+    padding: 10px 2px;
+  }
+  .stage {
+    position: static;
+  }
+  .matrix {
+    overflow: auto;
+    grid-template-columns: repeat(6, minmax(44px, 1fr));
+  }
+}
+
+.tag {
+  position: absolute;
+  top: 59%;
+  transform: translateX(-50%);
+  background: #292445;
+  color: white;
+  border-radius: 50%;
+  font-weight: 800;
+  width: 20px;
+  text-align: center;
+  pointer-events: none;
+}
+main .picker canvas,
+main .rowLabel canvas,
+main .names canvas {
+  max-height: 30px;
+  max-width: 30px;
+  object-fit: contain;
+}
+.pad button {
+  font-size: 22px;
+}
+header select {
+  margin-left: auto;
+}
+@media (max-width: 900px) {
+  .motion input {
+    max-width: 58%;
+  }
+  .stageTop strong {
+    font-size: 15px;
+  }
+  .rowLabel {
+    gap: 4px;
+    font-size: 14px;
+  }
+}

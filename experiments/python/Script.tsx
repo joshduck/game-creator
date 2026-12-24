@@ -84,6 +84,7 @@ const events = [
 const none: Suggestion[] = [];
 export function Script({
   tips = none,
+  sheet = false,
   source,
   change,
   owner,
@@ -94,6 +95,7 @@ export function Script({
   owner: Owner;
   body?: boolean;
   tips?: Suggestion[];
+  sheet?: boolean;
 }) {
   const ref = useRef<HTMLDivElement>(null),
     editor = useRef<EditorView | null>(null);
@@ -103,7 +105,7 @@ export function Script({
   notify.current = change;
   const editable = !!change;
   // Adding a helper changes suggestions, not the document, cursor or undo history.
-  const actions = [...tips, ...linesFor(owner)];
+  const actions = sheet ? tips : [...tips, ...linesFor(owner)];
   const suggestions = useRef(actions);
   suggestions.current = actions;
   const [position, setPosition] = useState(-1);

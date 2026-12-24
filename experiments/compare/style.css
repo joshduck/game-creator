@@ -1,0 +1,188 @@
+.compare .workspace {
+  grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.18fr);
+  gap: 16px;
+}
+.compare .leftPanel {
+  max-height: calc(100dvh - 24px);
+  overflow: auto;
+}
+.compare .top {
+  gap: 10px;
+}
+.compare .bar {
+  justify-content: flex-end;
+}
+.bar h2,
+.bar > select {
+  margin-right: auto;
+}
+.bar > select {
+  min-width: 150px;
+  background: #f0edff;
+  border-color: #d2cbfc;
+  color: #4531ae;
+}
+.note {
+  margin: 14px 0;
+  padding: 14px 18px;
+  border: 1px solid #ddd7f8;
+  background: #eeeafd;
+  border-radius: 16px;
+  color: #453979;
+  font-size: 14px;
+  line-height: 1.55;
+}
+.note strong {
+  font-size: 16px;
+}
+.note code,
+.compare .explain code {
+  white-space: nowrap;
+  background: white;
+  border-radius: 6px;
+  padding: 2px 3px;
+}
+.newRule {
+  padding: 12px;
+  background: #efecfc;
+  border-radius: 14px;
+  margin: 10px 0;
+}
+.newRule button:not(.primary) {
+  background: white;
+}
+.compare .edit {
+  padding-bottom: 12px;
+}
+.compare .edit .explain {
+  line-height: 1.6;
+}
+.compare .edit .explain code {
+  background: #eeeafe;
+}
+.compare .script:not(:focus-within) .keys,
+.compare .script:not(:focus-within) .hints {
+  display: flex;
+}
+.compare .script:not(:focus-within) .hints {
+  display: grid;
+}
+.compare .hints {
+  max-height: 225px;
+  overflow: auto;
+}
+.compare [role="alert"],
+.compare [role="status"] {
+  font-size: 14px;
+  color: #96314f;
+  background: #fff0f4;
+  padding: 10px;
+  border-radius: 10px;
+  margin: 6px 0;
+}
+.continuous .script {
+  display: flex;
+  flex-direction: column;
+  background: none;
+  border: 0;
+}
+.continuous .keys {
+  order: -2;
+  border: 0;
+  padding: 0 0 10px;
+  gap: 6px;
+}
+.continuous .keys button:nth-child(2) {
+  margin: 0;
+}
+.continuous .hints {
+  order: -1;
+  background: #f4f2fd;
+}
+.continuous .cm-editor .cm-scroller {
+  max-height: max(330px, calc(100dvh - 235px));
+  min-height: 330px;
+}
+.continuous .sourceBox {
+  background: #fafaff;
+  border: 1px solid var(--line);
+}
+.compare .sourceBox {
+  font-size: 14px;
+}
+@media (max-width: 900px) {
+  .compare .top {
+    gap: 6px;
+  }
+  .compare .switcher button {
+    padding: 0 8px;
+  }
+  .compare .paper {
+    padding: 10px;
+  }
+  .compare .workspace {
+    gap: 9px;
+  }
+}
+@media (max-width: 760px) {
+  .compare .workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .compare .leftPanel {
+    max-height: none;
+  }
+  .compare .top {
+    justify-content: space-between;
+  }
+  .compare .switcher button {
+    font-size: 13px;
+  }
+  .bar > select {
+    min-width: 0;
+  }
+  .compare .bar {
+    gap: 5px;
+  }
+}
+.compare .owner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #524e6e;
+  font-size: 15px;
+  font-weight: 700;
+  margin-right: auto;
+}
+.compare .owner select {
+  background: #efecff;
+  border-color: #cec8fa;
+  color: #4731a6;
+  min-width: 148px;
+}
+@media (max-width: 850px) {
+  .compare .owner {
+    font-size: 0;
+    gap: 0;
+  }
+  .compare .owner select {
+    min-width: 125px;
+  }
+}
+.compare .questStage .buttons {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(44px, 1fr));
+  gap: 3px;
+}
+@media (min-width: 761px) and (max-width: 900px) {
+  .compare .questStage {
+    padding: 9px;
+  }
+  .compare .workspace {
+    grid-template-columns: minmax(300px, 0.82fr) minmax(0, 1.18fr);
+  }
+}
+@media (max-width: 350px) {
+  .compare .questStage .buttons {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}

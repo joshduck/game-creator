@@ -10,6 +10,9 @@ export const triggers = {
 };
 export const events = {
   ...triggers,
+  inputPress: ["Key pressed", "on_key_press"],
+  inputHold: ["Key held", "on_key_held"],
+  inputRelease: ["Key released", "on_key_release"],
   pressed: ["Pressed", "on_key_press"],
   held: ["Held", "on_key_held"],
   released: ["Released", "on_key_release"],
@@ -33,6 +36,10 @@ export function parameter(r: Rule) {
   return r.when === "start" ? "level" : r.target.toLowerCase();
 }
 export function args(r: Rule) {
+  if (r.when.startsWith("input")) {
+    if (r.target === "Controls") return ["key"];
+    return [r.target === "Key" ? "item" : parameter(r), "key"];
+  }
   if (!["key", "touch", "enter", "start", "created", "tapped"].includes(r.when)) return [];
   return [
     parameter(r),

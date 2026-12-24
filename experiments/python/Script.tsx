@@ -2,6 +2,7 @@ import { autocompletion, type CompletionContext } from "@codemirror/autocomplete
 import { indentLess, indentMore, indentWithTab, redo, undo } from "@codemirror/commands";
 import { python } from "@codemirror/lang-python";
 import { indentUnit } from "@codemirror/language";
+import type { Extension } from "@codemirror/state";
 import { keymap } from "@codemirror/view";
 import { basicSetup, EditorView } from "codemirror";
 import { Code2, IndentDecrease, IndentIncrease, Plus, Redo2, Undo2 } from "lucide-react";
@@ -89,6 +90,8 @@ export function Script({
   change,
   owner,
   body = false,
+  extension,
+  initialCursor,
 }: {
   source: string;
   change?: (s: string) => void;
@@ -96,6 +99,8 @@ export function Script({
   body?: boolean;
   tips?: Suggestion[];
   sheet?: boolean;
+  extension?: Extension;
+  initialCursor?: number;
 }) {
   const ref = useRef<HTMLDivElement>(null),
     editor = useRef<EditorView | null>(null);
@@ -110,6 +115,7 @@ export function Script({
   suggestions.current = actions;
   const [position, setPosition] = useState(-1);
   const initial = useRef(source);
+  const start = useRef(initialCursor);
   useEffect(() => {
     if (!ref.current) return;
     function suggest(c: CompletionContext) {
@@ -123,8 +129,10 @@ export function Script({
     const view = new EditorView({
       parent: ref.current,
       doc: initial.current,
+      selection: start.current === undefined ? undefined : { anchor: start.current },
       extensions: [
         basicSetup,
+        extension ?? [],
         python(),
         indentUnit.of("    "),
         keymap.of([indentWithTab]),
@@ -147,8 +155,12 @@ export function Script({
       ],
     });
     editor.current = view;
+    if (start.current !== undefined)
+      view.dispatch({
+        effects: EditorView.scrollIntoView(start.current, { y: "start", yMargin: 30 }),
+      });
     return () => view.destroy();
-  }, [owner, editable, sheet]);
+  }, [owner, editable, sheet, extension]);
   useEffect(() => {
     const view = editor.current;
     if (view && source !== view.state.doc.toString()) {

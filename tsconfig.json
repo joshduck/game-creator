@@ -25,6 +25,7 @@
     "experiments/sheet",
     "experiments/quest",
     "experiments/player",
+    "experiments/compare",
     "tests",
     "playwright.config.ts"
   ]

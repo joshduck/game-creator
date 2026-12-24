@@ -55,7 +55,15 @@ function Editor({ project }: { project: Project }) {
             />
           </div>
           <div className="propertyColumn" data-split="false" inert={c.mode === "Log"}>
-            {tree ? <LevelTree compact={false} all={false} /> : <Panel close={clear} gameFirst />}
+            {tree ? (
+              <LevelTree compact={false} all={false} />
+            ) : (
+              <Panel
+                key={c.panel === "Map" ? c.tile : (c.item?.id ?? c.owner.id)}
+                close={clear}
+                gameFirst
+              />
+            )}
           </div>
           <Editors close={close} tabs={false} />
         </div>

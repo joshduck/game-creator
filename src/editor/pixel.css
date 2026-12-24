@@ -9,6 +9,7 @@
 }
 .paintGrid {
   position: relative;
+  overflow: hidden;
   background:
     repeating-conic-gradient(#f5f4fa 0 25%, #dddbe9 0 50%) 0 / calc(2 * var(--cell-width))
     calc(2 * var(--cell-height));
@@ -42,6 +43,37 @@
 .palette .soft[aria-pressed="true"] {
   background: var(--purple);
   color: white;
+}
+.brushTip {
+  position: absolute;
+  pointer-events: none;
+  width: var(--cell-width);
+  height: var(--cell-height);
+  filter: drop-shadow(0 0 1px #211933);
+  z-index: 1;
+}
+.brushTip span {
+  position: absolute;
+  height: 100%;
+  background: #ffffff80;
+}
+.brushSizes {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) repeat(4, minmax(44px, 0.67fr));
+  align-items: center;
+  gap: 4px;
+  font-size: 14px;
+  font-weight: 700;
+}
+.brushSizes button.soft {
+  padding: 0;
+  min-height: 44px;
+  gap: 5px;
+  font-size: 14px;
+}
+.brushSizes button span {
+  border-radius: 50%;
+  background: currentColor;
 }
 .swatches {
   display: grid;

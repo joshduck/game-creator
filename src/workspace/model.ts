@@ -9,6 +9,7 @@ import {
   emptyLevel,
   type Game,
   type Item,
+  includeTile,
   type Level,
   nextNumber,
   type Tile,
@@ -117,10 +118,10 @@ export function useWorkspace(
         ? "@move"
         : def.id
       : "";
-  function change(fn: (l: Level) => void) {
+  function change(fn: (l: Level, draft: Game) => void) {
     edit((g) => {
       const l = g.levels.find((l) => l.id === level.id);
-      if (l) fn(l);
+      if (l) fn(l, g);
     });
   }
   function patch(props: Partial<Item>) {
@@ -309,7 +310,8 @@ export function useWorkspace(
         anchor(undefined);
         return;
       }
-      change((l) => {
+      change((l, draft) => {
+        if (tool !== "Erase") includeTile(draft, tile);
         for (let col = left; col <= right; col += 16)
           for (let row = upper; row <= lower; row += 16) {
             if (

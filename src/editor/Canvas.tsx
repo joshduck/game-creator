@@ -2,7 +2,15 @@ import { type PointerEvent, useEffect, useRef, useState } from "react";
 import { dimensions, paintItem, scenery, terrain } from "./art";
 import { presets } from "./landscape";
 import { MiniMap } from "./MiniMap";
-import { cell, decodeCell, type Game, type Item, type Level, type Tile } from "./model";
+import {
+  cell,
+  decodeCell,
+  type Game,
+  type Item,
+  includeTile,
+  type Level,
+  type Tile,
+} from "./model";
 
 export type Tool = "Select" | "Hand" | "Erase" | Tile;
 export const bound = (n: number, max: number) => Math.min(max, Math.max(0, Math.round(n)));
@@ -29,7 +37,7 @@ type Props = {
   select: (id: string) => void;
   pickTile?: (tile: Tile) => void;
   place: (id: string, x: number, y: number) => void;
-  update: (change: (l: Level) => void) => void;
+  update: (change: (l: Level, draft: Game) => void) => void;
 };
 type Move = { id: string; x: number; y: number; dx: number; dy: number };
 export function Canvas({
@@ -90,7 +98,7 @@ export function Canvas({
     const g = ref.current?.getContext("2d");
     if (!g) return;
     g.imageSmoothingEnabled = false;
-    scenery(g, level.theme, cam, level.backdrop, game.objects);
+    scenery(g, level.theme, cam, level.backdrop, game.objects, top);
     const ground = Object.keys(stroke).length ? { ...level.ground } : level.ground;
     for (const [key, tile] of Object.entries(stroke)) {
       if (tile) ground[key] = tile;
@@ -99,7 +107,7 @@ export function Canvas({
     terrain(g, game, { ...level, ground }, cam, top);
     // Anchor the editing grid to the terrain. Paint objects last to keep their pixels clear.
     g.save();
-    const sky = (level.backdrop ?? presets[level.theme]).sky;
+    const sky = level.backdrop?.floor ?? (level.backdrop ?? presets[level.theme]).sky;
     g.fillStyle = [
       "Orbit",
       "Night",
@@ -108,6 +116,8 @@ export function Canvas({
       "Cavern",
       "Embers",
       "Afterglow",
+      "Space deck",
+      "Dungeon",
     ].includes(sky)
       ? "#edeaff"
       : "#281747";
@@ -242,10 +252,12 @@ export function Canvas({
         const tile = level.ground[cell(x + cam, y + top)];
         if (tile) pickTile(tile);
       } else if (Object.keys(stroke).length)
-        update((l) => {
+        update((l, draft) => {
           for (const [key, tile] of Object.entries(stroke)) {
-            if (tile) l.ground[key] = tile;
-            else delete l.ground[key];
+            if (tile) {
+              includeTile(draft, tile);
+              l.ground[key] = tile;
+            } else delete l.ground[key];
           }
         });
     }

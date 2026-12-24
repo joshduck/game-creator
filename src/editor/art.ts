@@ -1,18 +1,19 @@
 import { catalogue, originals } from "../pack";
+import { floorLayers } from "../pack/floors";
 import { raster } from "../pack/ink";
 import { blob, cat, flowers, grass, pine, rect, sprite, star, surface } from "../scene";
 import { effectsOf } from "./behaviors";
-import { type Layers, landscape, presets } from "./landscape";
+import { isFloor, type Layers, landscape, presets, type Scene } from "./landscape";
 import {
   type Art,
-  builtinTile,
   cell,
   type Definition,
+  defaultTile,
   type Game,
   type Item,
   type Level,
   type Orientation,
-  type Theme,
+  originalTile,
   type Tile,
   type tiles,
 } from "./model";
@@ -153,18 +154,28 @@ const blocks: Record<(typeof tiles)[number], HTMLCanvasElement> = {
 };
 export function tileImage(game: Game, tile: Tile) {
   const pixels = game.tileTypes?.[tile]?.pixels;
-  return pixels ? pixelImage(pixels, 16, 16) : blocks[builtinTile(tile) ? tile : "Grass"];
+  if (pixels) return pixelImage(pixels, 16, 16);
+  if (originalTile(tile)) return blocks[tile];
+  const draft = defaultTile(tile).pixels;
+  return draft ? pixelImage(draft, 16, 16) : blocks.Grass;
 }
 type G = CanvasRenderingContext2D;
 export function scenery(
   g: G,
-  theme: Theme,
+  theme: Scene,
   cam: number,
   config?: Layers,
   objects?: Record<string, Definition>,
+  top = 0,
 ) {
   const def = objects?.[config?.stamp ?? ""];
-  landscape(g, config ?? presets[theme], cam, def ? image(def) : undefined);
+  landscape(
+    g,
+    config ?? (isFloor(theme) ? floorLayers(theme) : presets[theme]),
+    cam,
+    def ? image(def) : undefined,
+    top,
+  );
 }
 export function terrain(g: G, game: Game, level: Level, cam: number, top = 0) {
   g.save();

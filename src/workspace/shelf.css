@@ -226,6 +226,15 @@
   min-height: 86px;
   min-width: 0;
 }
+.toolFly .pickItems button small {
+  color: #52506a;
+  font-weight: 500;
+  font-size: 12px;
+}
+.toolFly .pickItems button:has(small) {
+  padding-inline: 3px;
+  font-size: 14px;
+}
 .toolFly .pickItems small {
   grid-column: 1 / -1;
 }

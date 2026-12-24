@@ -18,6 +18,6 @@ Use the existing checkout. Each cloud task is already isolated. Only create work
 
 ## Deliver
 
-- One coherent change per PR. Branch from the nearest dependency, push and open a PR targeting it. No direct changes to main. Never include credentials.
+- One coherent change per PR. Branch from the nearest dependency, push and open a PR targeting it. No direct changes to main. Ordinary changes go through PR previews and the development site. Only publish a numbered edition when the owner explicitly requests a release. Never include credentials.
 - Run the documented checks. Verify the actual Pages preview, provide a screenshot for UI changes, list test instructions and state the parent in the PR. Keep failed or unverified checks visible.
 - Follow CONTRIBUTING.md to queue each ready revision automatically, oldest dependency first. A failed or absent preview blocks merging. Do not bypass gates or merge unrelated work.

@@ -1,3 +1,4 @@
+import { type Floor, floorImage, floorLayers, floors } from "../pack/floors";
 import { brushes } from "../pack/ink";
 import { paintPackLayer, scenePack } from "../pack/scenes";
 import { peaks, sky, surface, woods } from "../scene";
@@ -44,6 +45,20 @@ export const presets: Record<Theme, Pick<Layers, "sky" | "far" | "near">> = {
   Badlands: { sky: "Amber", far: "Mesa", near: "Canyon" },
   Harbour: { sky: "Storm", far: "Islands", near: "Ocean" },
 };
+export type Scene = Theme | Floor;
+export function isFloor(name: string): name is Floor {
+  return floors.some((f) => f === name);
+}
+export function selectScene(l: Level, name: Scene) {
+  if (isFloor(name)) l.backdrop = floorLayers(name);
+  else {
+    l.theme = name;
+    delete l.backdrop;
+  }
+}
+export function activeScene(l: Level) {
+  return l.backdrop ? l.backdrop.floor : l.theme;
+}
 type G = CanvasRenderingContext2D;
 const cache = new Map<string, HTMLCanvasElement>();
 function layer(name: string) {
@@ -244,7 +259,7 @@ function layer(name: string) {
   cache.set(name, result);
   return result;
 }
-export function landscape(g: G, config: Layers, cam: number, stamp?: HTMLCanvasElement) {
+export function landscape(g: G, config: Layers, cam: number, stamp?: HTMLCanvasElement, top = 0) {
   g.imageSmoothingEnabled = false;
   for (const [name, rate] of [
     [config.sky, 0],
@@ -252,6 +267,14 @@ export function landscape(g: G, config: Layers, cam: number, stamp?: HTMLCanvasE
     [config.near, 0.35],
   ] as const) {
     if (name === "None") continue;
+    if (name === config.sky && config.floor) {
+      const pattern = floorImage(config.floor);
+      const x = Math.round(cam) % pattern.width,
+        y = Math.round(top) % pattern.height;
+      for (let dx = -x; dx < 384; dx += pattern.width)
+        for (let dy = -y; dy < 216; dy += pattern.height) g.drawImage(pattern, dx, dy);
+      continue;
+    }
     const shift = Math.round(cam * rate) % 384;
     const canvas = layer(name);
     g.drawImage(canvas, -shift, 0);

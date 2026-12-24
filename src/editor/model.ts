@@ -1,6 +1,8 @@
 import { z } from "zod";
 import { catalogue, packIds } from "../pack";
+import { floorLayers, floors } from "../pack/floors";
 import { scenePack } from "../pack/scenes";
+import { tilePack } from "../pack/tiles";
 import { distant, nearby, skies } from "./landscape";
 
 export const behaviors = [
@@ -126,6 +128,7 @@ const level = scope.extend({
   backdrop: z
     .object({
       sky: z.enum(skies),
+      floor: z.enum(floors).optional(),
       far: z.enum(distant),
       near: z.enum(nearby),
       stamp: id.optional(),
@@ -174,11 +177,35 @@ export type Props = Item["props"];
 export type Behavior = Definition["behavior"];
 export type Tile = z.infer<typeof tileId>;
 export type TileType = z.infer<typeof tileType>;
-export function builtinTile(id: Tile): id is (typeof tiles)[number] {
+export function originalTile(id: Tile): id is (typeof tiles)[number] {
   return !id.startsWith("tile-");
 }
+export function builtinTile(id: Tile) {
+  return originalTile(id) || tilePack.has(id);
+}
+export function paletteTiles(game: Game): Tile[] {
+  const custom = (Object.keys(game.tileTypes ?? {}) as Tile[]).filter((id) => !builtinTile(id));
+  return [...custom, ...tiles, ...tilePack.keys()];
+}
+export function defaultTile(id: Tile): TileType {
+  if (!originalTile(id)) {
+    const design = tilePack.get(id);
+    if (design) return design;
+  }
+  return { name: id, collision: id === "Rock" ? "wall" : "platform" };
+}
 export function tileSettings(game: Game, id: Tile): TileType {
-  return game.tileTypes?.[id] ?? { name: id, collision: id === "Rock" ? "wall" : "platform" };
+  return game.tileTypes?.[id] ?? defaultTile(id);
+}
+// Save a pack tile once, in the same undo step as its first placement.
+// Earlier editions will see a normal custom tile with all 256 pixels.
+export function includeTile(game: Game, id: Tile) {
+  if (originalTile(id) || game.tileTypes?.[id]) return;
+  const design = tilePack.get(id);
+  if (design) {
+    game.tileTypes ??= {};
+    game.tileTypes[id] = design;
+  }
 }
 export type Theme = Level["theme"];
 export type Scope = Pick<Game, "name" | "code" | "props" | "id" | "propertySettings">;
@@ -560,12 +587,12 @@ export function parseProject(input: unknown, script?: (id: string) => string | u
   if (!first) throw Error("Missing first level");
   if (first !== game.levels[0]) game.levels = [first, ...game.levels.filter((l) => l !== first)];
   for (const id of Object.keys(game.tileTypes ?? {}) as Tile[]) {
-    if (!builtinTile(id) && !game.tileTypes?.[id]?.pixels) throw Error("Missing tile artwork");
+    if (!originalTile(id) && !game.tileTypes?.[id]?.pixels) throw Error("Missing tile artwork");
   }
   for (const l of game.levels) {
     register(l.id);
     for (const tile of Object.values(l.ground)) {
-      if (!builtinTile(tile) && !game.tileTypes?.[tile]) throw Error("Unknown map tile");
+      if (!originalTile(tile) && !game.tileTypes?.[tile]) throw Error("Unknown map tile");
     }
     numberItems(l);
     for (const item of l.items) {
@@ -625,6 +652,7 @@ export function garden(): Game {
   const l = game.levels[0];
   if (!l) return game;
   l.name = "Find the fish";
+  l.backdrop = floorLayers("Garden grass");
   if (game.objects.Cat) game.objects.Cat.behavior = "Explorer";
   if (game.objects.Turtle) {
     game.objects.Turtle.behavior = "Still";

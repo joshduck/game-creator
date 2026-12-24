@@ -52,6 +52,7 @@ import {
   createItem,
   type Definition,
   emptyLevel,
+  type Game,
   type Item,
   type Level,
   nextNumber,
@@ -270,10 +271,10 @@ export function Editor() {
       return;
     showFiles(true);
   }
-  function change(fn: (l: Level) => void) {
+  function change(fn: (l: Level, draft: Game) => void) {
     edit((g) => {
       const l = g.levels.find((l) => l.id === lid);
-      if (l) fn(l);
+      if (l) fn(l, g);
     });
   }
   function patch(props: Partial<Item>) {

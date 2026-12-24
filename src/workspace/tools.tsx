@@ -11,8 +11,10 @@ import {
 } from "lucide-react";
 import { useLayoutEffect, useRef } from "react";
 import { scenery, tileImage } from "../editor/art";
-import { type Theme, themes } from "../editor/model";
+import { activeScene, type Scene, selectScene } from "../editor/landscape";
+import { themes } from "../editor/model";
 import { Thumb } from "../editor/ui";
+import { floors } from "../pack/floors";
 import { Icon } from "./fields";
 import { ManageLevels } from "./levels";
 import type { ToolState } from "./menus";
@@ -20,7 +22,7 @@ import { type Menu, Popup } from "./menus";
 import { useStudio } from "./model";
 import { Objects, Tiles } from "./pickers";
 
-function ScenePicture({ theme }: { theme: Theme }) {
+function ScenePicture({ theme }: { theme: Scene }) {
   const picture = useRef<HTMLCanvasElement>(null);
   useLayoutEffect(() => {
     const g = picture.current?.getContext("2d");
@@ -28,20 +30,18 @@ function ScenePicture({ theme }: { theme: Theme }) {
   }, [theme]);
   return <canvas ref={picture} width="384" height="216" />;
 }
+const scenes = [...themes, ...floors].sort();
 function Presets({ close }: { close: () => void }) {
   const c = useStudio();
   return (
     <div className="sceneGrid">
-      {themes.map((theme) => (
+      {scenes.map((theme) => (
         <button
           type="button"
           key={theme}
-          aria-pressed={c.level.theme === theme && !c.level.backdrop}
+          aria-pressed={activeScene(c.level) === theme}
           onClick={() => {
-            c.change((level) => {
-              level.theme = theme;
-              delete level.backdrop;
-            });
+            c.change((level) => selectScene(level, theme));
             close();
           }}
         >

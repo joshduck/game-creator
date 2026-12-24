@@ -47,7 +47,7 @@ export function Play({
     function problem(msg: string) {
       if (stopped) return;
       stop();
-      const at = Array.from(msg.matchAll(/File "(\w+)", line (\d+)/g))
+      const at = Array.from(msg.matchAll(/File "([^"]+)", line (\d+)/g))
         .reverse()
         .map((m) => sourceMap[m[1]!]?.[Number(m[2])])
         .find(Boolean);
@@ -142,10 +142,19 @@ export function Play({
     };
   }, [run, project, press]);
   const playing = run && !info.end;
+  // Keep the focus tools from collapsing and moving Play between press and release.
+  function keepPosition(e: React.MouseEvent) {
+    if (document.activeElement?.closest(".cm-editor")) e.preventDefault();
+  }
   function begin(mode?: "play" | "auto") {
+    if (
+      document.activeElement instanceof HTMLElement &&
+      document.activeElement.closest(".cm-editor")
+    )
+      document.activeElement.blur();
     if (mode) {
       for (const [i, r] of project.rows.entries()) {
-        if (r.off || (r.place && r.place !== project.place)) continue;
+        if (r.off || (r.when === "level" && r.target && r.target !== project.place)) continue;
         const { problem } = inspect(r);
         if (problem) {
           fail("Event " + (i + 1) + " · " + problem);
@@ -193,11 +202,18 @@ export function Play({
         <button
           type="button"
           className={playing ? "stop" : "play"}
+          onMouseDown={keepPosition}
           onClick={() => begin(playing ? undefined : "play")}
         >
           {playing ? "Stop" : "Play"}
         </button>
-        <button type="button" className="trial" disabled={!!playing} onClick={() => begin("auto")}>
+        <button
+          type="button"
+          className="trial"
+          disabled={!!playing}
+          onMouseDown={keepPosition}
+          onClick={() => begin("auto")}
+        >
           Auto run
         </button>
         <div className="pad">

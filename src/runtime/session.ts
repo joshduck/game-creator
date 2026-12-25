@@ -291,6 +291,7 @@ export class Session {
   }
   hidden = new Set<string>();
   private dynamic = new Set<Item>();
+  private playerOnly: Set<string>;
   private acceleration(item: Item, def: Definition) {
     return (item.props.gravity ?? hasGravity(def)) ? 900 : 0;
   }
@@ -304,7 +305,13 @@ export class Session {
     )
       return;
     if (!def.scriptedRole && def.behavior === "Walk towards player") return;
-    if (this.acceleration(item, def) || item.props.vx || item.props.vy) this.dynamic.add(item);
+    if (
+      this.acceleration(item, def) ||
+      item.props.vx ||
+      item.props.vy ||
+      (def.pythonRules && !def.scriptedRole && def.behavior === "Patrol")
+    )
+      this.dynamic.add(item);
     else this.dynamic.delete(item);
   }
   private applyMotion() {
@@ -338,7 +345,29 @@ export class Session {
       }
       const vx = Math.min(600, Math.max(-600, num(item.props.vx, 0)));
       if (vx) this.displace(item, vx / 60, 0, false, false);
+      if (def.pythonRules && !def.scriptedRole && def.behavior === "Patrol") this.patrol(item, def);
     }
+  }
+  private patrol(item: Item, def: Definition) {
+    // Match the Patrol card in convert.ts. The WASM probe returns a candidate
+    // position and an obstacle flag without committing the step.
+    let step = num(item.props.step, 0);
+    if (!step) return;
+    const { w, h } = dimensions(def, item);
+    const origin = this.startPos.get(item.id) ?? item.x;
+    const limit = num(def.props.range, 30);
+    const probe = () =>
+      this.motionState(this.body.displace(item.x, item.y, 0, w, h, step, 0, false, !this.flying));
+    let result = probe();
+    if (Math.abs(item.x + step - origin) > limit || result[3]) {
+      step = -step;
+      item.props.step = step;
+      item.props.flipped = !item.props.flipped;
+      this.replay?.set(item.id, "step", step);
+      this.replay?.set(item.id, "flipped", item.props.flipped);
+      result = probe();
+    }
+    if (!result[3] && result[0] !== undefined) this.relocate(item, result[0], item.y);
   }
   private falling = new Map<string, number>();
   private blockedBy = new Map<string, number>();
@@ -370,7 +399,7 @@ export class Session {
     public replay?: Replay,
   ) {
     this.game = structuredClone(source);
-    prepareRules(this.game);
+    this.playerOnly = prepareRules(this.game);
     applyPropertyConventions(this.game);
     this.load(first);
   }
@@ -496,7 +525,7 @@ export class Session {
     this.recordView();
   }
   private index(actor: Item) {
-    this.startPos.set(actor.id, actor.x);
+    if (!this.startPos.has(actor.id)) this.startPos.set(actor.id, actor.x);
     if (actor.screen || num(actor.props.range, 0) > 256) {
       this.far.push(actor);
       return;
@@ -734,7 +763,7 @@ export class Session {
       ) {
         this.pursue(item, def);
         if (this.hidden.has(item.id)) continue;
-      } else if (!def.scriptedRole && def.behavior === "Patrol") {
+      } else if (!def.pythonRules && !def.scriptedRole && def.behavior === "Patrol") {
         const clock = this.patrolClocks.get(item.id);
         if (clock?.pausedAt === undefined)
           item.x = this.body.patrol_x(
@@ -1060,6 +1089,7 @@ export class Session {
       const def = this.definition(item);
       if (
         !def ||
+        this.playerOnly.has(def.id) ||
         (!def.code.includes("on_collision") && !def.code.includes("on_touch")) ||
         !["Auto", "Script"].includes(def.contact ?? "Auto")
       )

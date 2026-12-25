@@ -733,7 +733,8 @@
   color: #b62328;
 }
 .presetPython :is(input, select) {
-  min-height: 36px;
+  min-height: 44px;
+  min-width: 44px;
   border: 1px solid #98cbc5;
   background: #ecfaf7;
   border-radius: 7px;

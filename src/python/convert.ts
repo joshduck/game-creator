@@ -286,14 +286,35 @@ export function convert(game: Game, d: Definition, part: Part, python = source(d
 // Only the play copy is expanded. Keep old games on their original native
 // path until the author edits a rule. Drift keeps its native edge callbacks.
 export function prepareRules(game: Game) {
+  const playerOnly = new Set<string>();
   for (const d of Object.values(game.objects)) {
     if (!d.pythonRules && !d.helpers) continue;
     const code = d.code;
+    // Presets only generate player contacts. Avoid checking every pair of
+    // non-player instances for these automatically generated touch handlers.
+    if (!code.includes("on_collision") && !code.includes("on_touch")) playerOnly.add(d.id);
+    // A plain Patrol can take the exact same bounded steps with the Rust
+    // tile probe. User code, other update blocks and custom strides always
+    // run in Python to preserve handler order and shared state.
+    const speed = d.props.speed ?? 28;
+    const patrol =
+      d.behavior === "Patrol" &&
+      !d.scriptedRole &&
+      d.pythonRules &&
+      !code.trim() &&
+      !Object.keys(d.helpers ?? {}).length &&
+      typeof speed === "number" &&
+      Math.abs(speed) <= 600;
+    if (patrol) d.props.step = speed / 60;
     const cards = activeRules(d)
-      .filter((part) => extra(part) || (d.pythonRules && part !== "Drift"))
+      .filter(
+        (part) =>
+          extra(part) || (d.pythonRules && part !== "Drift" && !(patrol && part === "Patrol")),
+      )
       .map((part) => ({ part, python: source(d, part, game) }));
     d.code = "";
     for (const { part, python } of cards) convert(game, d, part, python);
     d.code = [d.code, code].filter(Boolean).join("\n\n");
   }
+  return playerOnly;
 }

@@ -743,6 +743,7 @@ function Writer({
       <div className="codeKeys">
         <button
           type="button"
+          onPointerDown={(e) => e.preventDefault()}
           onClick={() => {
             if (ref.current) {
               ref.current.focus();

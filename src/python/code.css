@@ -329,3 +329,44 @@
     padding-block: 4px;
   }
 }
+
+.eventHeader {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: #f1effc;
+  border-top: 1px solid #dedaf5;
+  padding: 6px;
+  box-sizing: border-box;
+  font:
+    600 14px / 1.25 system-ui,
+    sans-serif;
+  color: #393063;
+  white-space: normal;
+  position: sticky;
+  left: 0;
+  width: 100%;
+  flex-wrap: wrap;
+}
+.eventHeader select,
+.eventHeader input,
+.eventHeader button {
+  font: inherit;
+  color: inherit;
+  padding: 0 8px;
+  min-height: 44px;
+  min-width: 0;
+  max-width: 42%;
+  background: white;
+  border: 1px solid #cec8eb;
+  border-radius: 8px;
+}
+.eventHeader input {
+  width: 78px;
+}
+.eventHeader .removeEvent {
+  margin-left: auto;
+  color: #963245;
+  background: transparent;
+  border: 0;
+}

@@ -45,11 +45,12 @@ export function choices(method: string, index: number, game: Game): Menu | undef
           ...game.levels.map((l, i) => ({ id: l.id, name: l.name, hint: "Level " + (i + 1) })),
         ],
       };
+    case "is_key_down":
     case "is_pressed":
       return {
         kind: "key",
         strict: false,
-        options: ["left", "right", "up", "down", "jump", "action", "extra", "enter"].map(
+        options: ["left", "right", "up", "down", "a", "b", "jump", "action", "extra", "enter"].map(
           (name) => ({
             name,
             hint:

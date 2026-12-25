@@ -81,11 +81,11 @@ test("properties, method search and event choices work together inside Python", 
   await dialog.getByLabel("Property type").selectOption("boolean");
   await dialog.getByLabel("Starting value").selectOption("yes");
   await b("Create property").click();
-  await addEvent(page, "collision");
+  await addEvent(page, "touch");
   await b("Add event").click();
-  await expect(page.locator(".reference .written code")).toHaveText("on_collision(self, other)");
+  await expect(page.locator(".reference .written code")).toHaveText("on_touch(self, other)");
   await page.locator(".written").click();
-  await expect(page.locator(".cm-activeLine")).toContainText("on_collision");
+  await expect(page.locator(".cm-activeLine")).toContainText("on_touch");
   await page.keyboard.press("ControlOrMeta+Shift+f");
   const search = page.getByLabel("Search methods");
   await expect(search).toBeFocused();

@@ -100,7 +100,8 @@ export function slot(
   const fn = node.parent.firstChild;
   if (!fn) return;
   const callee = doc.slice(fn.from, fn.to).replace(/\s/g, "");
-  if (!/^(?:(?:self|level|game|player|other)\.\w+|play_sound|is_pressed)$/.test(callee)) return;
+  if (!/^(?:(?:self|level|game|player|other|controls)\.\w+|play_sound|is_pressed)$/.test(callee))
+    return;
   let start = node.from + 1,
     end = node.to,
     index = 0;

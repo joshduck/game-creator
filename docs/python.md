@@ -1,13 +1,13 @@
 # Your first script
 
-Open Cozy Cats. Choose Cat in Objects, then Python. Tap **+ Event** and choose `on_jump(self)`. Replace the sound line with the one below. Tap Run, wait for the cat to land and tap Jump. Can you change the bonus to five?
+Open Cozy Cats. Choose **Object**, pick Cat, then tap **Done** and **Edit Code**. Tap **+ Event** and choose `on_jump(self)`. Replace the sound line with the one below. Tap **Play level**, wait for the cat to land and tap Jump. Can you change the bonus to five?
 
 ```python
 def on_jump(self):
     game.stars += 2
 ```
 
-Use Suggest for names and the shortcut row for punctuation. An event is a function Python calls when something happens. Event looks for an existing function before inserting a new one. Keep one function per event. Python uses indentation to group lines. Use four spaces for the lines inside a function. Press Tab to indent a line or selection and Shift+Tab to move it back. On a touch screen, use Indent. To leave the editor using the keyboard, press Escape then Tab.
+Use Suggest for names and the shortcut row for punctuation. An event is a function Python calls when something happens. Choose the event above the function to change it. Game Studio writes the first line for you. Edit the indented lines below it. You can add several Touches events and timers. Other events have one function each. Python uses indentation to group lines. Use four spaces for the lines inside a function. Press Tab to indent a line or selection and Shift+Tab to move it back. On a touch screen, use Indent. To leave the editor using the keyboard, press Escape then Tab.
 
 After a pause in typing, Python checks your script without running it. A red underline shows where it had trouble. Tap **Check line** to go there. For example, if Python asks for a colon, the first line above needs to end in `:`. The underline goes away when you fix it.
 
@@ -24,8 +24,8 @@ Use `self` for the receiver, `game` for the project, `level` for this scene and 
 ## Events and messages
 
 - Use on_start(self) to set up a game, level or placement. Game gets this once per run.
-- Use on_jump(self) on a platform player. An object can respond to on_tap(self) or on_collision(self, other). The built-in behaviors still apply. Use Still to implement your own rules.
-- Use `on_collision(self, other)` on a pickup. Check `if other is player:` before giving the player a reward.
+- Use on_jump(self) on a platform player. An object can respond to on_tap(self) or on_touch(self, other). The built-in behaviors still apply. Use Still to implement your own rules.
+- On Cat, choose **Touches** and pick Star. In `on_touch(self, other)`, `self` is the cat and `other` is the particular star it touched. Pick **Any object** to respond to every type. Older `on_collision` scripts still work.
 - Use on_update(self) sparingly. It runs on every simulation step. Prefer an event for a specific action.
 - Call self.jump(400) for the Player behavior, play_sound("win"), self.destroy(), level.spawn("Star", 120, 80), level.restart() or game.load_level("Sunset Grove") to request an action.
 
@@ -50,7 +50,7 @@ def on_message(self, message, value):
         game.send("points", value + 1)
 ```
 
-The game receives nine points. Direct messages, broadcasts and timers go to `on_message`. Check `message` to decide what to do. To call a function you wrote, use its name and parentheses, like `check_answer("Z")`. Older saves keep working with their original event names.
+The game receives nine points. Direct messages, broadcasts and named timers go to `on_message`. Check `message` to decide what to do. To call a function you wrote, use its name and parentheses, like `check_answer("Z")`. Older saves keep working with their original event names.
 
 Pause to inspect properties and recent events. Message entries show the sender, recipient, event and values. A send accepts simple values like numbers, text and booleans. Each reply runs on a later simulation step. The runtime stops a chain after 120 replies or more than 512 queued deliveries in a step. An independent send on every update starts a new chain. Stop returns to your design. Changes made while playing never change saved starting values.
 
@@ -80,9 +80,9 @@ Event settings and code apply to every copy. Use Make unique on a single placeme
 
 ## Controls, timers and behaviors
 
-Use `on_key_press(self, key)` and `on_key_release(self, key)` for a single press and release. Test `is_pressed("right")` inside `on_update(self)` to keep moving while held. Arrow keys and WASD give left, right, up and down. Space gives jump. Z and X give action and extra. Other letters arrive in lowercase. Key handlers also enable Z and X on touch screens. Use `on_screen_tap(self, x, y)` for screen coordinates, or `on_tap(self)` on one object.
+Use `on_key_press(self, key)` and `on_key_release(self, key)` for a single press and release. Test `controls.is_key_down("right")` inside `on_update(self)` to keep moving while held. Arrow keys give left, right, up and down. The A and B buttons give `"a"` and `"b"`. Older games can still use Z and X for action and extra. Use `on_screen_tap(self, x, y)` for screen coordinates, or `on_tap(self)` on one object.
 
-Use `on_second(self)` for a repeating clock. `self.after(2, "alarm")` sends one message to `self` after two seconds. `self.every(1.5, "drop")` repeats a message every 1.5 seconds. Start it once in `on_start(self)`. Starting the same repeating timer again replaces it. Use `self.cancel_timer("drop")` to stop pending timers with that name. Timers pause with play and reset on level change. They use game time in steps of 1/60 second.
+Choose **Timer** on the game, a level or an object type. Enter the time in seconds. For example, 0.5 runs `on_timer(self)` twice a second. `self.after(2, "alarm")` sends one message to `self` after two seconds. `self.every(1.5, "drop")` repeats a message every 1.5 seconds. Start it once in `on_start(self)`. Starting the same repeating timer again replaces it. Use `self.cancel_timer("drop")` to stop pending timers with that name. Timers pause with play and reset on level change. They use game time in steps of 1/60 second.
 
 A non-player object can call `self.fly(120, 0, 3)` to travel right for three seconds and disappear. Check `player.touching("Door")` for current player contact.
 

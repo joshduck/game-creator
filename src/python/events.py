@@ -32,6 +32,7 @@ class Receiver:
         self._id, self.name, self._props, self._source, self._kind = record[:5]
         self._touches = record[6] if len(record) > 6 else []
         self._parts = list(record[5]) if len(record) > 5 else []
+        self._type_id = record[7] if len(record) > 7 else None
 
     def __getattr__(self, key):
         if key in ("add_behavior", "remove_behavior", "has_behavior", "run_behavior"):
@@ -43,7 +44,7 @@ class Receiver:
         raise AttributeError(self.name + " has no property " + key)
 
     def __setattr__(self, key, value):
-        if key in ("_id", "name", "_props", "_source", "_kind", "_parts", "_touches"):
+        if key in ("_id", "name", "_props", "_source", "_kind", "_parts", "_touches", "_type_id"):
             object.__setattr__(self, key, value)
             return
         if key not in self._props:
@@ -194,7 +195,7 @@ class LegacyReceiver(LegacyBehaviorReceiver):
 
 
 def is_pressed(key):
-    return key in held
+    return key in held or (key == "action" and "a" in held) or (key == "extra" and "b" in held)
 
 
 def log(*values):
@@ -225,11 +226,45 @@ def describe(entry):
     return [receiver, event, other, values, sender, message, origin]
 
 
+# Decorators capture each handler before Python rebinds the next function
+# of the same name. Timer slots are separate from user message names.
+def touch(target):
+    space = spaces[current._id]
+    def register(fn):
+        space.setdefault("_contacts", []).append((target, fn))
+        return fn
+    return register
+
+def timer(seconds):
+    if type(seconds) not in (int, float) or not 0.01 <= seconds <= 86400:
+        raise ValueError("Set a timer between 0.01 and 86400 seconds.")
+    node = current
+    def register(fn):
+        callbacks = spaces[node._id].setdefault("_timers", [])
+        emit("sheet_timer", node._id, seconds, len(callbacks))
+        callbacks.append(fn)
+        return fn
+    return register
+
+class Controls:
+    def is_key_down(self, key):
+        return is_pressed(key)
+
+controls = Controls()
+
 def handle(obj, event, args, sender=None, hops=0, origin=None):
-    global current, depth, cause, local_cause
     space = spaces.get(obj._id)
     if not space:
         return
+    if sender is None and event == "@sheet_timer":
+        fn = space["_timers"][args[0]]
+        invoke(obj, "timer", (), sender, hops, origin, False, fn, True)
+        return
+    if sender is None and event == "collision" and "on_touch" in space:
+        other = args[0]
+        for target, fn in space.get("_contacts", (("*", space["on_touch"]),)):
+            if target == "*" or target == other._type_id:
+                invoke(obj, "touch", args, sender, hops, origin, False, fn, True)
     timer = sender is None and event == "@timer"
     if timer:
         event, args = args[0], ()
@@ -239,23 +274,29 @@ def handle(obj, event, args, sender=None, hops=0, origin=None):
         message = "on_message" in space and (not timer or "on_" + event not in space)
     handler = space.get("on_message" if message else "on_" + event)
     if handler:
-        # Host events have positive identifiers. Messages and updates begin
-        # independent chains on the Python side, even on a shared tick.
-        if origin is None:
-            local_cause -= 1
-            origin = local_cause
-        cause = origin
-        current, depth = obj, hops
-        if message or sender is not None or event != "update":
-            trace.append((obj._id, event, args, sender, message, cause))
-        if message:
-            value = args if len(args) > 1 else (args[0] if args else None)
-            args = (event, value)
-        if version >= 5 or ("on_message" if message else "on_" + event) in space.get("_explicit", ()):
-            handler(obj, *args)
-        else:
-            handler(*args)
-        current, depth, cause = None, 0, 0
+        explicit = version >= 5 or ("on_message" if message else "on_" + event) in space.get("_explicit", ())
+        invoke(obj, event, args, sender, hops, origin, message, handler, explicit)
+
+
+def invoke(obj, event, args, sender, hops, origin, message, handler, explicit):
+    global current, depth, cause, local_cause
+    # Host events have positive identifiers. Messages and updates begin
+    # independent chains on the Python side, even on a shared tick.
+    if origin is None:
+        local_cause -= 1
+        origin = local_cause
+    cause = origin
+    current, depth = obj, hops
+    if message or sender is not None or event != "update":
+        trace.append((obj._id, event, args, sender, message, cause))
+    if message:
+        value = args if len(args) > 1 else (args[0] if args else None)
+        args = (event, value)
+    if explicit:
+        handler(obj, *args)
+    else:
+        handler(*args)
+    current, depth, cause = None, 0, 0
 
 
 def advance(raw):
@@ -310,7 +351,8 @@ def advance(raw):
         key = node._id
         scope = {"self": node, "game": game, "level": level, "player": player,
                  "play_sound": play_sound, "show_message": show_message,
-                 "is_pressed": is_pressed, "log": log}
+                 "is_pressed": is_pressed, "log": log, "controls": controls,
+                 "touch": touch, "timer": timer}
         if version < 5:
             # A new event can be added to an older, unmodified project.
             explicit = []
@@ -327,6 +369,8 @@ def advance(raw):
         local_cause -= 1
         current, cause = node, local_cause
         exec(compiled[source_key], scope)
+        if version >= 5 and "on_timer" in scope and "_timers" not in scope:
+            timer(1)(scope["on_timer"])
         current, cause = None, 0
         if "on_update" in scope:
             updates.append(node)

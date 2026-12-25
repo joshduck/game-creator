@@ -9,7 +9,7 @@ export function available(d?: Definition) {
   return triggerNames.filter((k) => {
     if (k === "edge") return d?.behavior === "Drift";
     if (k === "jump") return d?.behavior === "Player";
-    if (k === "tap" || k === "collision") return !!d;
+    if (k === "tap" || k === "collision" || k === "touch") return !!d;
     return true;
   });
 }
@@ -25,6 +25,8 @@ export function eventCode(name: Trigger) {
     start: 'log("Ready", self.name)',
     edge: 'log("Reached the", side, "edge")',
     jump: 'play_sound("win")',
+    timer: 'log("Tick")',
+    touch: 'log("Touched", other.name)',
     collision: 'log("Touched", other.name)',
   };
   return "def on_" + name + "(" + args + "):\n    " + (examples[name] ?? "pass");
@@ -126,7 +128,7 @@ function membersOf(d: Definition) {
 function method([label, apply, detail]: Method, origin?: string): Member {
   return { label, apply, type: "function", detail, origin, info: apply + " — " + detail };
 }
-export const controls = "left · right · up · down · jump (Space) · action (Z) · extra (X)";
+export const controls = "left · right · up · down · a · b";
 export function suggestions(
   game: Game,
   level: Level,
@@ -136,25 +138,32 @@ export function suggestions(
 ): Member[] {
   const player = activePlayer(game, level),
     self = game.objects[scope.id];
+  if (root === "controls")
+    return [
+      method(["is_key_down", 'is_key_down("right")', "True while this button is held down."]),
+    ];
   if (!root) {
     const names = [
       ["self", scope.name],
+      ["controls", "Check which buttons are held down"],
       ["game", game.name],
       ["level", level.name],
       ...(player ? [["player", player.name]] : []),
     ];
-    if (/def on_collision\((?:self,\s*)?other\)/.test(before))
+    if (/def on_(?:collision|touch)\((?:self,\s*)?other\)/.test(before))
       names.push(["other", "The object that touched me"]);
     return [
       ...names.map(([name, title]) => ({ label: name ?? "", type: "variable", detail: title })),
       ...helpers.map((m) => method(m)),
-      ...available(self).map((k) => ({
-        label: "on_" + k,
-        detail: triggers[k][0],
-        info: triggers[k][1],
-        type: "function",
-        apply: eventCode(k).slice(4),
-      })),
+      ...available(self)
+        .filter((k) => k !== "timer" && k !== "touch")
+        .map((k) => ({
+          label: "on_" + k,
+          detail: triggers[k][0],
+          info: triggers[k][1],
+          type: "function",
+          apply: eventCode(k).slice(4),
+        })),
       ...["def", "if", "else", "return", "True", "False"].map((label) => ({
         label,
         type: "keyword",
@@ -170,8 +179,15 @@ export function suggestions(
   if (root === "other") {
     const lines = before.split("\n").reverse();
     let indent = lines[0]?.match(/^\s*/)?.[0].length ?? 0;
-    for (const line of lines.slice(1)) {
-      if (/^def\s/.test(line)) break;
+    for (const [i, line] of lines.entries()) {
+      if (!i) continue;
+      if (/^def\s/.test(line)) {
+        const target = Object.values(game.objects).find(
+          (d) => lines[i + 1] === "@touch(" + JSON.stringify(d.id) + ")",
+        );
+        if (target) targets = [target];
+        break;
+      }
       if (!line.trim()) continue;
       const spaces = line.match(/^\s*/)?.[0].length ?? 0;
       if (spaces >= indent) continue;

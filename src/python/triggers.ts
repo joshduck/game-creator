@@ -1,5 +1,11 @@
 export const triggers = {
   start: ["When I start", "Set things up before playing.", "self"],
+  touch: [
+    "Touches",
+    "Choose an object type. other is the instance that touched self.",
+    "self, other",
+  ],
+  timer: ["Timer", "Repeat this code after each interval in seconds.", "self"],
   collision: [
     "When we touch",
     "Runs once when two objects first touch. self is me. other is the object I touched.",
@@ -8,7 +14,7 @@ export const triggers = {
   tap: ["When I’m tapped", "Run when you tap or click this object.", "self"],
   key_press: [
     "When a key goes down",
-    'Runs once per press. The Z button sets key to "action".',
+    'Runs once per press. Check key for "a", "b" or a direction.',
     "self, key",
   ],
   key_release: ["When a key goes up", "Run once when a button is released.", "self, key"],

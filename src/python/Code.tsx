@@ -25,6 +25,7 @@ import {
   triggers,
 } from "./help";
 import { check, inspect } from "./inspect";
+import { eventSheet, setting, titles } from "./sheets";
 import { quoted, type Slot, slot } from "./strings";
 import { useSyntax } from "./syntax";
 import "./code.css";
@@ -49,7 +50,7 @@ function withPicker(option: Completion): Completion {
   const insert = option.apply;
   if (
     typeof insert !== "string" ||
-    !/^(play_sound|load_level|spawn|touching|is_pressed)\("/.test(insert)
+    !/^(play_sound|load_level|spawn|touching|is_pressed|is_key_down)\("/.test(insert)
   )
     return option;
   return {
@@ -65,6 +66,7 @@ function withPicker(option: Completion): Completion {
 }
 
 function Writer({
+  sheet,
   scope,
   game,
   level,
@@ -74,6 +76,7 @@ function Writer({
   open,
   match,
 }: {
+  sheet: boolean;
   open: (to: Destination) => void;
   match?: Destination;
   scope: Scope;
@@ -89,10 +92,23 @@ function Writer({
     !level.items.some((i) => i.object === object.id && !i.screen) &&
     (level.items.some((i) => i.object === object.id && i.screen) ||
       ["Label", "Button"].includes(object.behavior));
-  const events = available(object).filter((name) => !(screenOnly && name === "collision"));
-  const example = events.includes("collision")
-    ? "Choose + Event, then on_collision to run code when objects touch."
-    : "Choose + Event, then on_start to set things up.";
+  const events = available(object).filter(
+    (name) =>
+      !(screenOnly && (name === "collision" || name === "touch")) &&
+      (sheet ? name !== "collision" && name !== "second" : name !== "touch" && name !== "timer"),
+  );
+  const used = new Set(game.levels.flatMap((l) => l.items.map((i) => i.object)));
+  const optionsKey = JSON.stringify({
+    events,
+    objects: Object.values(game.objects)
+      .filter((d) => d.id === scope.id || used.has(d.id) || d.pixels || d.code || d.inGame)
+      .map((d) => [d.id, d.name]),
+  });
+  const example = sheet
+    ? "Choose + Event to start writing Python."
+    : events.includes("collision")
+      ? "Choose + Event, then on_collision to run code when objects touch."
+      : "Choose + Event, then on_start to set things up.";
   const scan = useMemo(() => inspect(scope.code), [scope.code]);
   const warnings = useMemo(() => check(scan, game, object), [scan, game, object]);
   const [place, prompt] = useState<Slot>();
@@ -185,13 +201,9 @@ function Writer({
           const before = ctx.state.doc.sliceString(0, ctx.pos);
           return {
             from: part === undefined ? (word?.from ?? ctx.pos) : ctx.pos - part.length,
-            options: suggestions(
-              game,
-              level,
-              scope,
-              part !== undefined ? (root ?? "") : "",
-              before,
-            ).map(withPicker),
+            options: suggestions(game, level, scope, part !== undefined ? (root ?? "") : "", before)
+              .filter((m) => !sheet || !["on_collision", "on_second"].includes(m.label))
+              .map(withPicker),
           };
         },
       ],
@@ -202,6 +214,11 @@ function Writer({
       extensions: [
         keymap.of([indentWithTab]),
         basicSetup,
+        sheet
+          ? eventSheet(JSON.parse(optionsKey), () =>
+              setTip("Choose the event above to change this line. Write your code underneath."),
+            )
+          : [],
         indentUnit.of("    "),
         placeholder(example),
         python(),
@@ -235,12 +252,13 @@ function Writer({
     });
     ref.current = view;
     return () => view.destroy();
-  }, [example]);
+  }, [example, sheet, optionsKey]);
   useEffect(() => {
     const view = ref.current;
     if (view && view.state.doc.toString() !== scope.code) {
       const anchor = Math.min(view.state.selection.main.head, scope.code.length);
       view.dispatch({
+        filter: false,
         changes: { from: 0, to: view.state.doc.length, insert: scope.code },
         selection: { anchor },
       });
@@ -320,8 +338,17 @@ function Writer({
     const before = doc.sliceString(0, cursor.from);
     const statement = method && !/^(is_pressed|\w+\.touching)\(/.test(text);
     const code = statement ? text : "log(" + text + ")";
-    if (text.startsWith("other.") && !/def on_collision\((?:self,\s*)?other\)/.test(before)) {
-      add("def on_collision(self, other):\n    " + code);
+    if (
+      text.startsWith("other.") &&
+      !/def on_(?:touch|collision)\((?:self,\s*)?other\)/.test(before)
+    ) {
+      add(
+        (sheet
+          ? setting("touch") + "def on_touch(self, other):"
+          : "def on_collision(self, other):") +
+          "\n    " +
+          code,
+      );
       return;
     }
     if (!doc.toString().trim()) {
@@ -348,12 +375,16 @@ function Writer({
   function addEvent(name: Trigger) {
     show(undefined);
     const existing = scan.handlers.find((h) => h.name === name);
-    if (existing) {
+    if (existing && name !== "touch" && name !== "timer") {
       reveal(existing.from, triggers[name][1]);
       return;
     }
-    setTip(triggers[name][1]);
-    const example = eventCode(name);
+    if (!sheet) setTip(triggers[name][1]);
+    const example =
+      setting(name) +
+      (sheet && name === "key_press"
+        ? 'def on_key_press(self, key):\n    if key == "a":\n        log(key)'
+        : eventCode(name));
     const timer = scan.literals.find(
       (l) => l.receiver === "self" && ["after", "every"].includes(l.method) && l.index === 1,
     );
@@ -499,7 +530,7 @@ function Writer({
                 })}
                 <h4>Add an event</h4>
                 {events
-                  .filter((name) => !defined.has(name))
+                  .filter((name) => !defined.has(name) || name === "timer" || name === "touch")
                   .map((name) => (
                     <button
                       key={name}
@@ -510,7 +541,7 @@ function Writer({
                       <code>
                         on_{name}({triggers[name][2]})
                       </code>
-                      <strong>{triggers[name][0]}</strong>
+                      <strong>{sheet ? titles[name] : triggers[name][0]}</strong>
                       <small>{triggers[name][1]}</small>
                     </button>
                   ))}
@@ -547,7 +578,14 @@ function Writer({
                   ))}
                 </select>
                 {choices.length > 0 && (
-                  <h4>Tap to insert{root === "other" ? " in on_collision(self, other)" : ""}</h4>
+                  <h4>
+                    Tap to insert
+                    {root === "other"
+                      ? sheet
+                        ? " in on_touch(self, other)"
+                        : " in on_collision(self, other)"
+                      : ""}
+                  </h4>
                 )}
                 {choices.map(({ m, text }) => (
                   <button
@@ -666,6 +704,7 @@ function Writer({
 }
 
 export function Code({
+  sheet = false,
   game,
   level,
   target,
@@ -675,6 +714,7 @@ export function Code({
   instance,
   navigate,
 }: {
+  sheet?: boolean;
   navigate: (to: Destination) => void;
   game: Game;
   level: Level;
@@ -701,11 +741,12 @@ export function Code({
         {game.objects[scope.id] && (
           <span>
             {instance ? instance + " · " : ""}
-            {count > 1 ? "Shared by " + count + " copies" : "Object type"}
+            {!sheet && count > 1 ? "Shared by " + count + " copies" : "Object type"}
           </span>
         )}
       </div>
       <Writer
+        sheet={sheet}
         key={scope.id}
         match={match}
         open={(to) => {

@@ -6,10 +6,10 @@ test("a remixed signal game updates instructions and ignores paused input", asyn
   await page.goto("/?starter=signals");
   await b("Edit Code").click();
   const script = page.locator(".cm-content");
-  const source = await script.innerText();
-  await script.click();
-  await page.keyboard.press("ControlOrMeta+a");
-  await page.keyboard.insertText(source.replace(/sequence = .+/, 'sequence = ["X", "Z"]'));
+  await script.locator(".cm-line").first().click();
+  await page.keyboard.press("Home");
+  await page.keyboard.press("Shift+End");
+  await page.keyboard.insertText('sequence = ["X", "Z"]');
   await b("Play level").click();
   await page.waitForTimeout(1200);
   await b("Pause").click();

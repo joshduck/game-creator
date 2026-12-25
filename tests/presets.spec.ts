@@ -114,3 +114,19 @@ def on_key_pressed(self, key):
   await expect(page.locator(".gameMessage")).toHaveText("Four steps", { timeout: 9000 });
   await page.keyboard.up("ArrowRight");
 });
+
+test("movement helpers work in Python and stop exactly at the target", async ({ page }) => {
+  await page.goto("/?starter=outpost");
+  await button(page, "Edit Code").click();
+  await writeScript(
+    page,
+    `def on_start(self):
+    one = per_tick(60)
+    right = step_towards(0, 50, 120)
+    left = step_towards(5, 4, 120)
+    if one == 1 and right == 2 and left == -1:
+        show_message("Target reached")`,
+  );
+  await button(page, "Play level").click();
+  await expect(page.locator(".gameMessage")).toHaveText("Target reached", { timeout: 10000 });
+});

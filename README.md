@@ -88,7 +88,7 @@ Tap **Game** above the map, select a level, then enter Width and Height in level
 
 Choose **Background** to apply a scene preset to this level. Existing custom layer mixes are preserved until you choose a new preset. To adjust individual layers, open the classic editor from Files.
 
-Use Add property on a game, level or object to give it a number, text or a yes/no value. Two optional Game numbers have automatic rules. Collect adds points to `stars`. Hazards and falls cost one `shields`, and healing pickups restore them. Reaching zero ends the run. Both numbers appear during play when present. Other properties are available to your code. Try Python events with the keyboard or screen controls. During play choose What happened? to read recent activity, or add a log call in Python. Script errors link to their source line when available.
+Use Add property on a game, level or object to give it a number, text or a yes/no value. To remove a custom property, choose **Edit → Delete → Delete property**. For a type, this removes the value on every instance too. Undo brings those values back. Update any Python that refers to the deleted name. Two optional Game numbers have automatic rules. Collect adds points to `stars`. Hazards and falls cost one `shields`, and healing pickups restore them. Reaching zero ends the run. Both numbers appear during play when present. Other properties are available to your code. Try Python events with the keyboard or screen controls. During play choose What happened? to read recent activity, or add a log call in Python. Script errors link to their source line when available.
 
 ## Make an object chase the player
 

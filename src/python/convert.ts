@@ -11,29 +11,38 @@ import {
 
 function drift(d: Definition) {
   const lines = [
-    "self.speed_x += self.ax / 60",
-    "self.speed_y += self.ay / 60",
+    "# Change speed, then move",
+    "self.speed_x += per_tick(self.ax)",
+    "self.speed_y += per_tick(self.ay)",
     "if self.gravity:",
-    "    self.speed_y += 900 / 60",
-    "self.move_to(self.x + self.speed_x / 60, self.y + self.speed_y / 60)",
+    "    self.speed_y += per_tick(900)",
+    "self.x += per_tick(self.speed_x)",
+    "self.y += per_tick(self.speed_y)",
+    "",
+    "# Keep the whole picture inside the level",
+    "left = self.width / 2",
+    "right = level.width - left",
+    "top = self.height",
+    "bottom = level.height",
   ];
   const edge = /^def on_edge\(/m.test(d.code);
-  for (const [axis, low, high, a, b] of [
-    ["x", "self.width / 2", "level.width - self.width / 2", "left", "right"],
-    ["y", "self.height", "level.height", "top", "bottom"],
+  for (const [axis, low, high] of [
+    ["x", "left", "right"],
+    ["y", "top", "bottom"],
   ] as const) {
-    for (const left of [true, false]) {
-      const limit = left ? low : high;
-      lines.push("if self." + axis + (left ? " < " : " > ") + limit + ":");
+    for (const side of [low, high]) {
+      const smaller = side === low;
+      const position = "self." + axis;
+      const speed = "self.speed_" + axis;
+      lines.push("if " + position + (smaller ? " < " : " > ") + side + ":");
       if (d.edgeRule === "Disappear") lines.push("    self.destroy()");
-      else if (d.edgeRule === "Wrap") lines.push("    self." + axis + " = " + (left ? high : low));
+      else if (d.edgeRule === "Wrap")
+        lines.push("    " + position + " = " + (smaller ? high : low));
       else {
-        lines.push("    self." + axis + " = " + limit);
-        lines.push(
-          "    self.speed_" + axis + " = " + (d.edgeRule === "Stop" ? "0" : "-self.speed_" + axis),
-        );
+        lines.push("    " + position + " = " + side);
+        lines.push("    " + speed + " = " + (d.edgeRule === "Stop" ? "0" : "-" + speed));
       }
-      if (edge) lines.push('    on_edge(self, "' + (left ? a : b) + '")');
+      if (edge) lines.push('    on_edge(self, "' + side + '")');
       if (d.edgeRule === "Disappear") lines.push("    return");
     }
   }
@@ -80,14 +89,18 @@ export function defaults(part: Extra, game: Game): Props {
   }
 }
 const touch = '@touch("@player")\ndef on_touch(self, other):\n    ';
-const landing = "player.speed_y > 0 and player.y <= self.y - self.height + 10";
+const oldLanding = "player.speed_y > 0 and player.y <= self.y - self.height + 10";
+const landing = `top = self.y - self.height
+    falling = player.speed_y > 0
+    near_top = player.y <= top + 10
+    if falling and near_top:`;
 const horizontal = `def on_update(self):
-    pace = {{speed}}
+    speed = {{speed}}
     self.speed_x = 0
     if controls.is_key_down("left"):
-        self.speed_x -= pace
+        self.speed_x -= speed
     if controls.is_key_down("right"):
-        self.speed_x += pace`;
+        self.speed_x += speed`;
 
 // Literal slots are the only editable parts of a preset. Preview, play and
 // conversion all render this same source. Never interpolate raw text as Python.
@@ -110,7 +123,8 @@ export function recipe(d: Definition, part: Part, game: Game) {
         `
 
 def on_key_down(self, key):
-    if key in ("up", "a") and self.is_on_ground():
+    jump = key == "up" or key == "a"
+    if jump and self.is_on_ground():
         self.speed_y = -{{jump_strength}}
         play_sound("jump")` +
         (/^def on_jump\(/m.test(d.code) ? "\n        on_jump(self)" : "")
@@ -121,35 +135,39 @@ def on_key_down(self, key):
         `
     self.speed_y = 0
     if controls.is_key_down("up"):
-        self.speed_y -= pace
+        self.speed_y -= speed
     if controls.is_key_down("down"):
-        self.speed_y += pace`
+        self.speed_y += speed`
       );
     case "Patrol":
       return `def on_start(self):
-    self.step = {{speed}} / 60
+    self.step = per_tick({{speed}})
 
 def on_update(self):
-    limit = {{range}}
     next_x = self.x + self.step
-    if (abs(next_x - self.start_x) > limit
-            or self.is_at_wall(self.step)
-            or self.is_at_edge(self.step)):
+    too_far = abs(next_x - self.start_x) > {{range}}
+    wall = self.is_at_wall(self.step)
+    gap = self.is_at_edge(self.step)
+
+    if too_far or wall or gap:
         self.step = -self.step
         self.flip()
+
     if not self.is_at_edge(self.step):
         self.move_by(self.step, 0)`;
     case "Walk towards player":
       return `def on_update(self):
-    if player:
-        step = {{speed}} / 60
-        dx = max(-step, min(step, player.x - self.x))
-        if level.top_down:
-            dy = max(-step, min(step, player.y - self.y))
-            self.move_by(dx, 0)
-            self.move_by(0, dy)
-        elif not self.is_at_edge(dx):
-            self.move_by(dx, 0)`;
+    if not player:
+        return
+
+    speed = {{speed}}
+    across = step_towards(self.x, player.x, speed)
+    if not self.is_at_edge(across):
+        self.move_by(across, 0)
+
+    if level.top_down:
+        down = step_towards(self.y, player.y, speed)
+        self.move_by(0, down)`;
     case "Fly towards player":
       return `def on_update(self):
     if player:
@@ -157,8 +175,10 @@ def on_update(self):
     case "Follow":
       return `def on_update(self):
     if player:
-        x = player.x + {{offset_x}}
-        y = player.y + {{offset_y}}
+        gap_x = {{offset_x}}
+        gap_y = {{offset_y}}
+        x = player.x + gap_x
+        y = player.y + gap_y
         self.move_towards(x, y, {{pace}})`;
     case "Jump":
       return `def on_key_down(self, key):
@@ -176,7 +196,7 @@ def on_update(self):
     self.ready = True
 
 def on_key_down(self, key):
-    if key == {{fire}} and self.ready:
+    if self.ready and key == {{fire}}:
         shot = level.create({{projectile}}, self.x, self.y)
         shot.speed_x = {{launch}}
         self.ready = False
@@ -195,7 +215,8 @@ def on_touch(self, other):
 
 def on_update(self):
     if self.carried and player:
-        self.move_to(player.x, player.y - {{lift}})
+        above_player = player.y - {{lift}}
+        self.move_to(player.x, above_player)
 
 def on_key_down(self, key):
     if key == {{drop}}:
@@ -203,7 +224,8 @@ def on_key_down(self, key):
     case "Stomp":
       return (
         touch +
-        `if ${landing}:
+        landing +
+        `
         self.destroy()
         player.speed_y = -240
         play_sound("jump")`
@@ -211,18 +233,22 @@ def on_key_down(self, key):
     case "Hazard":
       return (
         touch +
-        (effectsOf(d).includes("Stomp") || d.code.includes("if " + landing + ":")
-          ? "if " + landing + ":\n        return\n    "
+        (effectsOf(d).includes("Stomp") ||
+        d.code.includes(landing) ||
+        d.code.includes("if " + oldLanding + ":")
+          ? landing + "\n        return\n    "
           : "") +
-        `if player.immunity <= 0:
-        # Flash and ignore hits for 1.25 seconds
-        player.immunity = 1.25
-        player.speed_y = -170
-        play_sound("hurt")
-        ${hp} -= 1
-        if ${hp} <= 0:
-            show_message("Try again!")
-            game.finish()`
+        `if player.immunity > 0:
+        return
+
+    # Flash and ignore hits for a moment
+    player.immunity = 1.25
+    player.speed_y = -170
+    play_sound("hurt")
+    ${hp} -= 1
+    if ${hp} <= 0:
+        show_message("Try again!")
+        game.finish()`
       );
     case "Collect":
       return (

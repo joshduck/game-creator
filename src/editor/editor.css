@@ -723,8 +723,12 @@
   color: #5631bd;
   font-weight: bold;
 }
+.propertyForm .formActions .danger:first-child {
+  margin-right: auto;
+}
 .propertyForm .formActions {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   justify-content: end;
 }

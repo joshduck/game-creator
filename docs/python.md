@@ -31,7 +31,7 @@ Tick **Gravity** on the object type to make it fall. Try this patrol on a platfo
 
 ```python
 def on_start(self):
-    self.step = 1
+    self.step = per_tick(60)
 
 def on_update(self):
     if self.is_at_wall(self.step) or self.is_at_edge(self.step):
@@ -45,6 +45,8 @@ The world updates 60 times per game second. Positive x goes right and positive y
 
 | What I want                                   | Python                                              |
 | --------------------------------------------- | --------------------------------------------------- |
+| Turn speed into a single step                 | `per_tick(60)` gives 1 pixel per tick               |
+| Step towards a position without going past it | `step_towards(self.x, player.x, 40)`                |
 | Take one step                                 | `self.move_by(2, 0)`                                |
 | Check whether a step fits                     | `self.can_move_by(2, 0)`                            |
 | Go to a spot immediately                      | `self.move_to(120, 80)`                             |
@@ -58,6 +60,8 @@ The world updates 60 times per game second. Positive x goes right and positive y
 | Mirror the picture                            | `self.flip()` or `self.flipped = True`              |
 | Point right                                   | `self.rotate_to(90)` or `self.rotate_to("right")`   |
 | Turn clockwise a quarter turn                 | `self.rotate_by(90)`                                |
+
+Patrol looks ahead before moving. `self.is_at_wall(step)` checks for a wall, and `self.is_at_edge(step)` checks for a drop. Drift uses `on_edge(self, side)` when it reaches the outside of the level. These are different from the edge of the camera view.
 
 Physics applies speed and gravity between updates. A call to `move_by` adds a separate step. Setting a speed and taking a step in the same direction will make you move further. Rotation starts at 0° up and increases clockwise. Turning the picture leaves speed unchanged.
 

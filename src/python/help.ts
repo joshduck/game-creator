@@ -105,6 +105,16 @@ const moving: Method[] = [
 ];
 const helpers: Method[] = [
   [
+    "per_tick",
+    "per_tick(60)",
+    "Turn an amount per second into one step. At 60 pixels per second, each step is 1 pixel.",
+  ],
+  [
+    "step_towards",
+    "step_towards(self.x, player.x, 40)",
+    "How far to move this tick to get closer. Stops at the target. The last number is pixels per second.",
+  ],
+  [
     "broadcast_message",
     'broadcast_message("hello")',
     "Send a message to the game, level and every object here.",

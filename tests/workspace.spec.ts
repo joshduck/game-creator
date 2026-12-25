@@ -245,3 +245,61 @@ test("behaviours and events share a single row of add controls", async ({
   await event.scrollIntoViewIfNeeded();
   await page.screenshot({ path: info.outputPath("mixed-sheet.png") });
 });
+
+test("deleting a property clears its instance values and Undo restores them", async ({
+  page,
+  isMobile,
+}, info) => {
+  const { press, backup, b } = tools(page, isMobile);
+  await page.goto("/?starter=outpost");
+  const dialog = page.getByRole("dialog");
+  const add = async () => {
+    await press("Add property");
+    await page.getByLabel("Property name").fill("gems");
+    await press("Create property");
+  };
+  const remove = async () => {
+    await press("Edit property gems");
+    await dialog.getByRole("button", { name: "Delete", exact: true }).click();
+    await press("Delete property");
+    await expect(b("Edit property gems")).toHaveCount(0);
+  };
+  await add();
+  await press("Open level Launch district");
+  await add();
+  await press("Inspect Security Bot 1 in Launch district");
+  await press("Type: Security Bot");
+  await add();
+  await press("Inspect Security Bot 1 in Launch district");
+  const gems = page.getByLabel("gems", { exact: true });
+  await gems.fill("9");
+  await gems.press("Enter");
+  await press("Type: Security Bot");
+  await press("Edit property gems");
+  await page.screenshot({ path: info.outputPath("edit-property.png") });
+  await dialog.getByRole("button", { name: "Delete", exact: true }).click();
+  await expect(dialog).toContainText("all its instances");
+  await press("Cancel");
+  await press("Save property");
+  await expect(b("Edit property gems")).toBeVisible();
+  await remove();
+  const { game } = await backup();
+  await press("Close");
+  expect(game.props.gems).toBe(0);
+  expect(game.levels[0]!.props.gems).toBe(0);
+  expect(game.objects.SecurityBot!.props.gems).toBeUndefined();
+  expect(game.levels[0]!.items.some((i) => i.props.gems !== undefined)).toBe(false);
+  await press("Undo");
+  await press("Inspect Security Bot 1 in Launch district");
+  await expect(gems).toHaveValue("9");
+  await press("Game");
+  await press("Open level Launch district");
+  await remove();
+  await press("Game");
+  await remove();
+  await expect(page.locator(".gameTitle small")).toHaveText("Saved on device");
+  await page.reload();
+  await expect(b("Edit property gems")).toHaveCount(0);
+  await press("Open level Launch district");
+  await expect(b("Edit property gems")).toHaveCount(0);
+});

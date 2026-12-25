@@ -52,6 +52,7 @@ test("installed app reloads and runs Python offline", async ({ page, context, br
   await expect(page.locator(".gameTitle b")).toHaveText("Mini Sudoku");
   await page.goto("/?starter=outpost");
   await expect(page.locator(".gameTitle b")).toHaveText("Outpost Dash");
+  await expect(page.locator(".gameTitle small")).toHaveText("Saved on device");
   await page.reload();
   await expect(page.locator(".gameTitle b")).toHaveText("Outpost Dash");
 });

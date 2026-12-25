@@ -1,4 +1,4 @@
-import { info } from "../editor/behaviors";
+import { directions, info } from "../editor/behaviors";
 import type { Game } from "../editor/model";
 
 type Option = { id?: string; name: string; hint: string };
@@ -13,6 +13,16 @@ const sounds = [
 export function choices(method: string, index: number, game: Game): Menu | undefined {
   if (index !== 0) return;
   switch (method) {
+    case "rotate_to":
+    case "direction":
+      return {
+        kind: "direction",
+        strict: true,
+        options: directions.map((name) => ({
+          name,
+          hint: (method === "rotate_to" ? "Point " : "Move ") + name,
+        })),
+      };
     case "edge":
       return {
         kind: "edge",

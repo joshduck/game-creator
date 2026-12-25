@@ -42,7 +42,9 @@ test("convert movement and contact rules once and run both", async ({ page }, in
   await expect(page.locator(".ownerMenu")).toBeHidden();
   await page.screenshot({ path: info.outputPath("bot-behaviours.png") });
   await b("Convert to code").first().click();
-  await expect(page.locator(".cm-content")).toContainText("self.move(step");
+  await expect(page.locator(".cm-content")).toContainText("self.move_forward(self.speed)");
+  await expect(page.locator(".cm-content")).toContainText("self.turn_around()");
+  await expect(page.locator(".cm-content")).not.toContainText("gravity=");
   await b("Convert to code").click();
   await expect(page.locator(".cm-content")).toContainText("player.energy -= 1");
   await expect(b("Convert to code")).toHaveCount(0);

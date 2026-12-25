@@ -166,13 +166,56 @@ Keep the result of `level.create` in a variable. The new instance sees your edit
 def on_start(self):
     prize = level.create("Star", 140, 90)
     prize.points = 5
-    prize.rotate(90)
+    prize.rotate_by(90)
 ```
 
-Use `prize.rotation = 45` to set a clockwise angle from the artwork or `prize.rotate(-15)` to turn left by another 15 degrees. The picture turns around its centre. The collision box stays aligned with the map.
+Use `prize.rotation = 45` to set a clockwise angle from the artwork or `prize.rotate_by(-15)` to turn left by another 15 degrees. The picture turns around its centre. The collision box stays aligned with the map.
 
 ## Build a rule from smaller steps
 
 In Cozy Cats, open Star’s sheet and convert Collect. The score change is ordinary Python. Double it by changing the line to `game.stars += self.points * 2`. The next line plays a sound, then `self.destroy()` removes just this star.
 
-For a flying object, put `self.move_towards(player.x, player.y)` inside `if player:` in an Update event. Change the target to `self.move_towards(100, 60)` to fly towards a fixed point instead. A third number sets the speed in pixels per second. For movement against walls, use `self.move(2, 0)` to move two pixels right. Set `gravity=True` to fall onto tiles and `avoid_gaps=True` to stop before walking off a platform. Check `self.blocked` on the next update.
+For a flying object, put `self.move_towards(player)` inside `if player:` in an Update event. Change the target to `self.move_towards(100, 60)` to fly towards a fixed point instead. A third number sets the speed in pixels per second. For movement against walls, use `self.move(2, 0)` to move two pixels right. Set `gravity=True` to fall onto tiles and `avoid_gaps=True` to stop before walking off a platform. Check `self.blocked` on the next update.
+
+## Make an object walk
+
+Every object has a `direction` and a `speed`. Choose a direction in the type’s Direction section or set it in Python. Try `"right"`, `"left"`, `"up"` or `"down"`. An object with no settings starts facing right with a speed of 60 pixels per second. It stays still until something moves it.
+
+```python
+def on_start(self):
+    self.direction = "left"
+    self.speed = 40
+
+def on_update(self):
+    if self.blocked:
+        self.turn_around()
+    self.move_forward()
+```
+
+Set the starting direction once so the object remembers each turn. Try `self.move_by(100)` for a faster step without changing the saved speed. Horizontal steps on a platform use gravity and stop at gaps. On a top-down map you can move in all four directions. Walls stop a step and make `self.blocked` true for the next update. Use `self.move_towards(x, y)` to fly directly to a point.
+
+## Will I fall or bump into something?
+
+`self.x` is the centre of the object from the left. `self.y` is the bottom of the object measured down from the top. Each update is 1/60 of a second. A step at 120 pixels per second moves two pixels.
+
+```python
+def on_update(self):
+    if self.is_on_ground() and not self.can_move_forward():
+        self.turn_around()
+        self.flip()
+    self.move_by(self.speed)
+```
+
+The checks read the position and speed at the beginning of this update. They leave the object in place. For a new object, use them in its own Start or Update event. A horizontal walking step also lets an airborne object fall. Keep taking steps while falling. The built-in Player has its own continuous gravity.
+
+`self.flip()` mirrors the picture. `self.flipped` tells you whether that mirror is on. Try `self.rotate_to("up")` to point a right-facing picture up. Use `self.rotate_by(90)` to turn it clockwise another quarter turn. These change the picture while keeping its movement and collision box the same.
+
+For a particular instance use `self.is_touching(player)`. This checks overlap now. A Touches event runs once when the two meet. Touching another object does not turn it into a wall. Use wall tiles to block movement.
+
+```python
+def on_touch(self, other):
+    if other == player and player.vy > 0:
+        player.vy = -400
+```
+
+This spring launches a falling player. Down is positive so a negative vertical speed sends the player up. A flying object can ignore tiles with `self.move_towards(player)` or head for a fixed point with `self.move_towards(120, 80, 90)`.

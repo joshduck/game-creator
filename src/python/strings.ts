@@ -75,6 +75,17 @@ export function slot(
     if (node.name === "Comment") return;
     if (
       node.name === "String" &&
+      /(?:^|\s)[a-zA-Z_]\w*\.direction\s*(?:==|!=|=)\s*$/.test(
+        doc.slice(doc.lastIndexOf("\n", node.from) + 1, node.from),
+      )
+    ) {
+      const quote = doc[node.from];
+      const menu = choices("direction", 0, game);
+      if (menu && (quote === "'" || quote === '"'))
+        return { menu, from: node.from, to: node.to, quote, prefix: node.from + 1, suffix: "" };
+    }
+    if (
+      node.name === "String" &&
       node.parent?.name === "BinaryExpression" &&
       node.prevSibling?.name === "CompareOp"
     ) {
@@ -101,7 +112,10 @@ export function slot(
   const fn = node.parent.firstChild;
   if (!fn) return;
   const callee = doc.slice(fn.from, fn.to).replace(/\s/g, "");
-  if (!/^(?:(?:self|level|game|player|other|controls)\.\w+|play_sound|is_pressed)$/.test(callee))
+  if (
+    !/^\w+\.rotate_to$/.test(callee) &&
+    !/^(?:(?:self|level|game|player|other|controls)\.\w+|play_sound|is_pressed)$/.test(callee)
+  )
     return;
   let start = node.from + 1,
     end = node.to,

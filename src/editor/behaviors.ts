@@ -55,7 +55,7 @@ export function effectsOf(d: Definition): readonly Effect[] {
 }
 // Runtime defaults are virtual so attaching a movement can still supply its own starting speed.
 export const directions = ["right", "left", "up", "down"] as const;
-export const motionDefaults = { direction: "right", speed: 60 } as const;
+export const motionDefaults = { direction: "right", speed: 60, flipped: false } as const;
 export const behaviorDefaults: Partial<Record<Behavior | Effect, Props>> = {
   Player: { speed: 120, jump_strength: 330 },
   Explorer: { speed: 120 },

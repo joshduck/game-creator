@@ -742,6 +742,40 @@ export class Session {
     }
     this.relocate(item, state[0] ?? item.x, state[1] ?? item.y);
   }
+  // displace computes a candidate step in scratch space. Only displace() above
+  // commits the result. Sample all directions so turning in Python works immediately.
+  sensors(item: Item) {
+    const { w, h } = dimensions(this.definition(item)!, item);
+    const step = Math.min(600, Math.max(0, num(item.props.speed, 60))) / 60;
+    const probe = (dx: number, dy: number, walk: boolean) =>
+      this.motionState(
+        this.body.displace(
+          item.x,
+          item.y,
+          this.falling.get(item.id) ?? 0,
+          w,
+          h,
+          dx,
+          dy,
+          walk,
+          walk,
+        ),
+      );
+    const grounded =
+      item === this.player ? !!this.body.grounded() : !this.flying && probe(0, 0, true)[2] === 0;
+    let mask = grounded ? 16 : 0;
+    if (!step) return mask;
+    for (const [dx, dy, bit] of [
+      [step, 0, 1],
+      [-step, 0, 2],
+      [0, -step, 4],
+      [0, step, 8],
+    ] as const) {
+      const state = probe(dx, dy, !this.flying && !dy);
+      if (!state[3] && (dx ? state[0] !== item.x : state[1] !== item.y)) mask |= bit;
+    }
+    return mask;
+  }
   motionProperties(item: Item) {
     const { w, h } = dimensions(this.definition(item)!, item);
     return {

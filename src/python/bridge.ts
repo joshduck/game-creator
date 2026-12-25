@@ -1,3 +1,4 @@
+import { dimensions } from "../editor/art";
 import { behaviorDefaults, effectsOf, motionDefaults, roleOf } from "../editor/behaviors";
 import {
   createItem,
@@ -25,6 +26,7 @@ export class Bridge {
   private updates = new Set<Item>();
   private listeners = new Set<string>();
   private first = true;
+  private sense = false;
   private live = false;
   constructor(
     private run: Session,
@@ -89,6 +91,7 @@ export class Bridge {
         this.run.touchingNames(target),
         target.object,
         this.run.name(target),
+        this.sense ? this.run.sensors(target) : undefined,
       ];
     }
     return [
@@ -135,6 +138,9 @@ export class Bridge {
     this.listeners.clear();
     this.updates.clear();
     this.forgotten.clear();
+    this.sense = [this.run.game, this.run.level, ...Object.values(this.run.game.objects)].some(
+      (o) => /can_move_forward|is_on_ground/.test(o.code),
+    );
     this.register(this.run.game, this.first);
     this.first = false;
     this.register(this.run.level, true);
@@ -154,14 +160,16 @@ export class Bridge {
       numbers.set(item.object, Math.max(item.number ?? 0, numbers.get(item.object) ?? 0));
     const table: Record<string, unknown[]> = Object.create(null);
     for (const d of types) {
-      if (!Object.hasOwn(table, d.name))
+      if (!Object.hasOwn(table, d.name)) {
+        const { w, h } = dimensions(d);
         table[d.name] = [
           d.id,
-          { ...motionDefaults, ...d.props },
+          { ...motionDefaults, width: w, height: h, ...d.props },
           roleOf(d),
           [roleOf(d), ...effectsOf(d)],
           numbers.get(d.id) ?? 0,
         ];
+      }
     }
     return table;
   }
@@ -429,6 +437,8 @@ export class Bridge {
       item.props = { ...def.props };
       this.run.add(item);
       this.register(item, true);
+      // A script can keep this reference even if the new object has no script.
+      if (op === "create") this.updates.add(item);
     }
     if (op === "set" && typeof key === "string") {
       if (typeof value !== "string" && typeof value !== "boolean" && typeof value !== "number")

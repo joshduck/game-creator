@@ -57,6 +57,33 @@ const common: Method[] = [
   ["finish", "finish()", "Stop the game. Use show_message first to show a result."],
 ];
 const actor: Method[] = [
+  [
+    "rotate_by",
+    "rotate_by(90)",
+    "Turn my picture clockwise by this many degrees. Try -90 for a left turn.",
+  ],
+  [
+    "rotate_to",
+    'rotate_to("up")',
+    "Point my picture up, down, left or right. The original picture faces right. This leaves movement alone.",
+  ],
+  ["flip", "flip()", "Mirror my picture left to right. Call again to undo."],
+  [
+    "is_touching",
+    "is_touching(player)",
+    "True if I overlap this particular object. Try other inside a touch event.",
+  ],
+  ["is_on_ground", "is_on_ground()", "True when my feet are resting on a platform."],
+  [
+    "can_move_forward",
+    "can_move_forward()",
+    "True if a step in my direction is clear at the start of this update. This does not move me.",
+  ],
+  [
+    "move_by",
+    "move_by(60)",
+    "Take one step at this many pixels per second. Repeat in Update to keep moving.",
+  ],
   ["touching", 'touching("Door")', "True if I’m touching an object with this name."],
 ];
 const moving: Method[] = [
@@ -75,6 +102,7 @@ const helpers: Method[] = [
 ];
 const fieldTips: Record<string, string> = {
   grounded: "True when my feet are on a platform.",
+  flipped: "True when my picture is mirrored left to right.",
   direction: 'Where I move next. Use "left", "right", "up" or "down".',
   blocked: "True when a wall or gap stopped my last move.",
   start_x: "My x position when I first appeared.",
@@ -287,15 +315,6 @@ export function suggestions(
     }
     for (const entry of [...common, ...(d ? actor : []), ...(d && !hero ? moving : [])])
       result.set(entry[0], method(entry));
-    if (d)
-      result.set(
-        "rotate",
-        method([
-          "rotate",
-          "rotate(90)",
-          "Turn clockwise by this many degrees. Use a negative number to turn left.",
-        ]),
-      );
     if (obj === level)
       result.set(
         "create",
@@ -346,7 +365,7 @@ export function suggestions(
         method([
           "move_towards",
           "move_towards(120, 80)",
-          "Move directly toward x and y by one step. Add a third number for speed in pixels per second.",
+          "Fly one step toward an object or a point. Try move_towards(player) or move_towards(120, 80, 60).",
         ]),
       );
     }

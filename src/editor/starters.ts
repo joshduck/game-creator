@@ -365,7 +365,7 @@ def on_message(self, message, value):
     if message == "drop":
         x = random.randint(40, 344)
         rock = level.create("Asteroid", x, 22)
-        rock.rotate(random.randint(0, 3) * 90)`;
+        rock.rotate_by(random.randint(0, 3) * 90)`;
   actor(
     "Shuttle",
     "Explorer",

@@ -175,7 +175,7 @@ self.move_forward(self.speed)`,
         events.push([
           "update",
           `if player:
-    self.move_towards(player.x, player.y)`,
+    self.move_towards(player)`,
         ]);
         break;
       case "Walk towards player":

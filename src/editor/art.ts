@@ -233,7 +233,7 @@ export function paintItem(
     g.rotate(((rotation % 360) * Math.PI) / 180);
     g.translate(0, h / 2);
   }
-  if (flip) g.scale(-1, 1);
+  if (flip !== (item.props.flipped === true)) g.scale(-1, 1);
   const left = -Math.floor(w / 2);
   if (def.behavior === "Label" || def.behavior === "Button") {
     g.save();

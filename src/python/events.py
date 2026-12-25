@@ -22,6 +22,7 @@ version = 1
 templates = {}
 serial = 0
 top_down = False
+controlled = None
 headings = {"right": (1, 0, "left"), "left": (-1, 0, "right"),
             "up": (0, -1, "down"), "down": (0, 1, "up")}
 
@@ -41,6 +42,7 @@ class Receiver:
         self._touches = record[6] if len(record) > 6 else []
         self._parts = list(record[5]) if len(record) > 5 else []
         self._instance_name = record[8] if len(record)>8 else None
+        self._sensors = record[9] if len(record)>9 else None
         self._type_id = record[7] if len(record) > 7 else None
 
     def __getattr__(self, key):
@@ -57,7 +59,7 @@ class Receiver:
         raise AttributeError(self.name + " has no property " + key)
 
     def __setattr__(self, key, value):
-        if key in ("_id", "name", "_props", "_source", "_kind", "_parts", "_touches", "_type_id", "_instance_name"):
+        if key in ("_id", "name", "_props", "_source", "_kind", "_parts", "_touches", "_type_id", "_instance_name", "_sensors"):
             object.__setattr__(self, key, value)
             return
         if key not in self._props:
@@ -84,7 +86,43 @@ class Receiver:
         walking = not top_down and dy == 0
         self.move(dx * speed / 60, dy * speed / 60, gravity=walking, avoid_gaps=walking)
 
-    def move_towards(self, x, y, speed=None):
+    def move_by(self, speed=None):
+        self.move_forward(speed)
+
+    def is_on_ground(self):
+        if self._sensors is None:
+            raise ValueError("Check the ground in the new object's on_start or on_update.")
+        return bool(self._sensors & 16)
+
+    def can_move_forward(self):
+        if self._sensors is None:
+            raise ValueError("Check the path in the new object's on_start or on_update.")
+        self._heading()
+        return bool(self._sensors & {"right": 1, "left": 2, "up": 4, "down": 8}[self.direction])
+
+    def is_touching(self, obj):
+        if obj is None or obj is self:
+            return False
+        if not isinstance(obj, Receiver) or obj._type_id is None:
+            raise ValueError("Use an object like self.is_touching(player).")
+        if self._id not in nodes or obj._id not in nodes:
+            return False
+        if self is controlled or obj is controlled:
+            other = obj if self is controlled else self
+            return (abs(controlled.x - other.x) <= other.width / 2 + 7
+                    and other.y - other.height <= controlled.y <= other.y + 18)
+        return (abs(self.x - obj.x) * 2 < self.width + obj.width
+                and self.y > obj.y - obj.height and obj.y > self.y - self.height)
+
+    def move_towards(self, x, y=None, speed=None):
+        if isinstance(x, Receiver) and x._type_id is not None:
+            if y is not None:
+                speed = y
+            x, y = x.x, x.y
+        if type(x) not in (int, float) or type(y) not in (int, float):
+            raise ValueError("Use an object or two numbers, like self.move_towards(player) or self.move_towards(120, 80).")
+        if speed is not None and type(speed) not in (int, float):
+            raise ValueError("Choose a number for speed, like 60.")
         if speed is None:
             speed = self._props.get("speed", 60)
         dx, dy = x - self.x, y - self.y
@@ -177,9 +215,24 @@ class Receiver:
         emit("create", self._id, name, x, y, key)
         return node
 
+    def flip(self):
+        self.flipped = not self.flipped
+
+    def rotate_to(self, direction):
+        angles = {"right": 0, "down": 90, "left": 180, "up": 270}
+        if type(direction) in (int, float):
+            self.rotation = direction % 360
+        elif direction in angles:
+            self.rotation = angles[direction]
+        else:
+            raise ValueError('Use "left", "right", "up", "down" or an angle in degrees.')
+
     def rotate(self, degrees):
+        self.rotate_by(degrees)
+
+    def rotate_by(self, degrees):
         if type(degrees) not in (int, float) or self._type_id is None:
-            raise ValueError("Rotate an object by a number of degrees, like star.rotate(90).")
+            raise ValueError("Rotate an object by a number of degrees, like star.rotate_by(90).")
         self.rotation = (self.rotation + degrees) % 360
 
     def spawn(self, name, x, y):
@@ -373,7 +426,7 @@ def invoke(obj, event, args, sender, hops, origin, message, handler, explicit):
 
 
 def advance(raw):
-    global top_down
+    global top_down, controlled
     global pending, queued, commands, trace, spaces, nodes, updates, compiled, version, templates, serial
     global subscriptions, current, depth, held, behavior_defaults, local_cause, cause
     commands, trace = [], []
@@ -424,6 +477,7 @@ def advance(raw):
             if len(record) > 5:
                 nodes[key]._parts = list(record[5])
                 nodes[key]._touches = record[6]
+                nodes[key]._sensors = record[9] if len(record)>9 else None
         else:
             nodes[key] = receiver_type(record)
             if record[3]:
@@ -432,6 +486,7 @@ def advance(raw):
     level = nodes[packet["level"]]
     top_down = level._props.get("top_down", False)
     player = nodes.get(packet["player"])
+    controlled = player
     for node in created:
         key = node._id
         scope = {"self": node, "game": game, "level": level, "player": player,

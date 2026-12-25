@@ -13,11 +13,15 @@ const sounds = [
 export function choices(method: string, index: number, game: Game): Menu | undefined {
   if (index !== 0) return;
   switch (method) {
+    case "rotate_to":
     case "direction":
       return {
         kind: "direction",
         strict: true,
-        options: directions.map((name) => ({ name, hint: "Move " + name })),
+        options: directions.map((name) => ({
+          name,
+          hint: (method === "rotate_to" ? "Point " : "Move ") + name,
+        })),
       };
     case "edge":
       return {

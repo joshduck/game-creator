@@ -81,6 +81,7 @@ export class Bridge {
         def ? [roleOf(def), ...effectsOf(def)] : [],
         this.run.touchingNames(target),
         target.object,
+        this.run.name(target),
       ];
     }
     return [
@@ -316,6 +317,7 @@ export class Bridge {
     if (op === "log")
       this.run.log(this.run.name(obj) + " logged “" + String(key) + "”", obj, undefined, "log()");
     if ("object" in obj) {
+      if (op === "activate_role") this.run.activateRole(obj);
       if (op === "set_velocity") {
         if (
           this.run.definition(obj)?.behavior !== "Drift" ||

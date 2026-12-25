@@ -123,7 +123,8 @@ def check_move(index, number):
       color: "#fcffff",
     },
     `def on_start(self):
-    game.send("clue", self.slot, self.value)
+    # Tell the game what is in this square.
+    level.broadcast("clue", self.slot, self.value)
 
 def on_tap(self):
     if self.fixed:
@@ -131,7 +132,8 @@ def on_tap(self):
         return
     self.value = (self.value + 1) % 5
     self.text = str(self.value) if self.value else "·"
-    game.send("edit", self.slot, self.value)`,
+    # Game receives the position and number in on_message.
+    level.broadcast("edit", self.slot, self.value)`,
     "Square",
   );
   clues.forEach((n, i) => {
@@ -213,7 +215,7 @@ def check_answer(letter):
     18,
     "#222c51",
     `def on_start(self):
-    game.send("show")
+    level.broadcast("show")
 
 def on_message(self, message, value):
     if message == "pattern":
@@ -223,7 +225,7 @@ def on_message(self, message, value):
     "Text",
     "Label",
     { text: "Z", fill: "#136678", color: "#ffffff", size: 23, width: 84, height: 45 },
-    'def on_tap(self):\n    game.send("answer", self.text)',
+    'def on_tap(self):\n    level.broadcast("answer", self.text)',
     "Key",
   );
   put("Key", 140, 160, {}, true);

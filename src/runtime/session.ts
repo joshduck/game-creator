@@ -387,6 +387,7 @@ export class Session {
       this.index(actor);
       if (setupEntries < setupLogLimit) {
         for (const part of partsOf(def)) {
+          if (def.scriptedRole && part === roleOf(def)) continue;
           const values = settingsOf(def, part).map((key) => key + " " + actor.props[key]);
           this.log(
             this.name(actor) + " added behaviour " + part,
@@ -514,7 +515,7 @@ export class Session {
       ) {
         this.log("Tapped " + this.name(item), item, undefined, "Tapped");
         this.scripts?.event(item, "tap");
-        if (def.behavior === "Button") this.reach(item);
+        if (def.behavior === "Button" && !def.scriptedRole) this.reach(item);
         this.transition();
         return;
       }
@@ -603,7 +604,7 @@ export class Session {
     const p = this.player;
     const direction = (a: Controls, b: Controls) =>
       Number(this.input.has(a)) - Number(this.input.has(b));
-    if (p) {
+    if (p && !this.definition(p)?.scriptedRole) {
       const ptr = this.body.advance(
         direction("right", "left"),
         direction("down", "up"),
@@ -632,10 +633,16 @@ export class Session {
     for (const item of this.nearby) {
       const def = this.definition(item);
       if (!def || item === p || this.hidden.has(item.id)) continue;
-      if (p && !item.screen && followsPlayer(def.behavior) && !this.moving.has(item.id)) {
+      if (
+        !def.scriptedRole &&
+        p &&
+        !item.screen &&
+        followsPlayer(def.behavior) &&
+        !this.moving.has(item.id)
+      ) {
         this.pursue(item, def);
         if (this.hidden.has(item.id)) continue;
-      } else if (def.behavior === "Patrol") {
+      } else if (!def.scriptedRole && def.behavior === "Patrol") {
         const clock = this.patrolClocks.get(item.id);
         if (clock?.pausedAt === undefined)
           item.x = this.body.patrol_x(
@@ -694,8 +701,16 @@ export class Session {
     const flags = (this.face < 0 ? 1 : 0) | (hop ? 2 : 0) | (this.immunity % 8 >= 5 ? 4 : 0);
     this.replay.camera(this.cam, this.top, this.player, flags);
   }
+  activateRole(item: Item) {
+    const def = this.definition(item);
+    if (!def?.scriptedRole) return;
+    const enabled = { ...def, scriptedRole: false };
+    this.changed.set(item.id, enabled);
+    this.trackDrift(item, enabled);
+    this.log(this.name(item) + " started " + def.behavior + " from Python", item);
+  }
   private trackDrift(item: Item, def?: Definition, spawned = false) {
-    if (def?.behavior !== "Drift" || item.screen) return;
+    if (def?.behavior !== "Drift" || def.scriptedRole || item.screen) return;
     const { w, h } = dimensions(def, item);
     // A new copy receives on_start in the next Python batch. Let that
     // batch choose its initial speed before testing the level edges.
@@ -907,6 +922,7 @@ export class Session {
         const def = this.definition(item);
         if (!def || item === this.player || item.screen !== screen || this.hidden.has(item.id))
           continue;
+        if (def.scriptedRole && def.behavior === "Label") continue;
         const flip = followsPlayer(def.behavior) && !!this.player && this.player.x < item.x;
         paintItem(g, item, def, this.cam, false, this.time, flip, this.top);
       }

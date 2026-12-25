@@ -342,7 +342,6 @@ export function Player({
               )}
               {record && sim.current && (
                 <div className="historyPanel">
-                  <strong>What happened? · newest first</strong>
                   <ol>
                     {groupsOf(sim.current.trace)
                       .slice(0, 20)

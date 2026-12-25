@@ -63,6 +63,7 @@ test("the live workspace edits behaviours on types and keeps numbered instances 
   await local(1);
   await page.screenshot({ path: info.outputPath("live-instance.png") });
   await press("Edit type");
+  await press("Edit Code");
   await expect(scope).toHaveText("Security Bot");
   await expect(b("When the game runs")).toContainText("Patrol");
   await expect(b("When the player touches me")).toContainText("Hazard");
@@ -71,13 +72,16 @@ test("the live workspace edits behaviours on types and keeps numbered instances 
   await press("When the player touches me");
   await press("Stomp");
   await expect(b("Stomp")).toHaveAttribute("aria-pressed", "false");
-  await press("Close properties");
+  await press("Close editor");
+  await press("Object list");
   await press("Inspect Security Bot 2 in Launch district");
   await local(2);
   await press("Edit type");
+  await press("Edit Code");
   await expect(speed).toHaveValue("42");
   await expect(b("When the player touches me")).not.toContainText("Stomp");
   await page.screenshot({ path: info.outputPath("live-type.png") });
+  await press("Close editor");
   for (const action of ["Edit Pixels", "Edit Code"]) {
     await press(action);
     await expect(canvas).toBeHidden();
@@ -90,8 +94,9 @@ test("the live workspace edits behaviours on types and keeps numbered instances 
   }
   await expect(saved).toHaveText("Saved on device");
   await page.reload();
-  await press("Close properties");
+  await press("Object list");
   await press("Edit Security Bot type in Launch district");
+  await press("Edit Code");
   await expect(speed).toHaveValue("42");
 });
 
@@ -112,11 +117,12 @@ test("legacy instance settings survive opening and an undoable type edit replace
     buffer: Buffer.from(zipSync(files, { level: 0 })),
   });
   await expect(scope).toContainText("Outpost Dash copy");
-  await press("Close properties");
+  await press("Object list");
   await press("Inspect Security Bot 1 in Launch district");
   await expect(page.getByLabel("energy", { exact: true })).toHaveValue("6");
   await expect(page.getByLabel("Speed", { exact: true })).toHaveCount(0);
   await press("Edit type");
+  await press("Edit Code");
   await expect(page.getByText(/Some instances have older values/)).toBeVisible();
   const speed = page.getByLabel("Speed", { exact: true });
   await speed.fill("40");

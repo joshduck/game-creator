@@ -370,3 +370,100 @@
   background: transparent;
   border: 0;
 }
+
+.classicScroll {
+  display: contents;
+}
+.codeSheet .codeTools[hidden],
+.codeSheet .addEvent[hidden] {
+  display: none;
+}
+.codeBar .sheetOwner {
+  min-height: 44px;
+  font-size: 16px;
+  font-weight: 700;
+  color: #302b4d;
+  border: 1px solid #dad7ea;
+  border-radius: 10px;
+  background: white;
+  padding: 0 12px;
+  max-width: 100%;
+  min-width: 0;
+}
+.sheetScroll {
+  overflow: auto;
+  flex: 1;
+  min-height: 0;
+  overscroll-behavior: contain;
+  padding: 10px 0 40px;
+}
+.sheetScroll .source {
+  overflow: visible;
+}
+.sheetScroll .cm-editor {
+  height: auto;
+}
+.sheetScroll .cm-content {
+  padding: 0 0 10px;
+}
+.sheetScroll .source[data-empty="true"] .cm-content {
+  padding: 0;
+}
+.sheetScroll .triggers {
+  --pad: 12px;
+  padding-bottom: 0;
+}
+.sheetScroll .triggers .field {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.sheetScroll .triggers input,
+.sheetScroll .triggers select {
+  min-height: 44px;
+}
+.sheetScroll .trigger {
+  border-radius: 9px;
+}
+.sheetScroll .trigger .convert {
+  background: white;
+  border: 1px solid #ccc7e8;
+  border-radius: 8px;
+  min-height: 44px;
+  color: #403883;
+  font-weight: 700;
+  padding: 0 14px;
+}
+.sheetScroll .conversion {
+  display: flex;
+  justify-content: flex-end;
+  margin: 4px 0;
+}
+.newEventBlock {
+  margin: 4px 10px 0 44px;
+  border: 1px solid #dedaf5;
+  border-radius: 9px;
+  overflow: hidden;
+}
+.newEventBlock .eventHeader {
+  border: 0;
+}
+.newEventBlock .eventHeader select {
+  max-width: 100%;
+  color: #4836a6;
+}
+.emptyBody {
+  height: 44px;
+}
+.sheetScroll .messageLink {
+  display: block;
+  margin: 6px 12px 12px auto;
+  background: #e3f6f2;
+  color: #00695d;
+  border-radius: 10px;
+  border: 0;
+  min-height: 44px;
+  padding: 8px 12px;
+  font-weight: 650;
+}

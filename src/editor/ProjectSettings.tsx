@@ -139,7 +139,7 @@ export function ProjectSettings({
             }}
           >
             <Copy size={16} />
-            Copy level
+            Duplicate Level
           </button>
           <button
             type="button"

@@ -8,7 +8,7 @@ test("show_message keeps controls active, finish takes no text and clears a stal
   const b = (name: string) => page.getByRole("button", { name, exact: true });
   await page.goto("/?starter=outpost");
   await b("Edit Code").click();
-  await page.getByLabel("Search methods").click();
+  await page.keyboard.press("ControlOrMeta+Shift+f");
   await expect(page.locator(".reference")).toContainText("finish()");
   await expect(page.locator(".reference")).toContainText("show_message(");
   const editor = page.locator(".cm-content");

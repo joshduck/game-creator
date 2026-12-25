@@ -1,6 +1,6 @@
 # Your first script
 
-Open Cozy Cats. Choose **Object**, pick Cat, then tap **Done** and **Edit Code**. Tap **+ Event** and choose `on_jump(self)`. Replace the sound line with the one below. Tap **Play level**, wait for the cat to land and tap Jump. Can you change the bonus to five?
+Open Cozy Cats. Choose **Object**, pick Cat, then tap **Done** and **Edit Code**. Tap **New Event…** and choose `on_jump(self)`. Replace the sound line with the one below. Tap **Play level**, wait for the cat to land and tap Jump. Can you change the bonus to five?
 
 ```python
 def on_jump(self):
@@ -29,7 +29,7 @@ Use `self` for the receiver, `game` for the project, `level` for this scene and 
 - Use on_update(self) sparingly. It runs on every simulation step. Prefer an event for a specific action.
 - Call self.jump(400) for the Player behavior, play_sound("win"), self.destroy(), level.spawn("Star", 120, 80), level.restart() or game.load_level("Sunset Grove") to request an action.
 
-Use `game.send("points", 4)` for one receiver or `level.broadcast("party", 8)` for objects in this level. Add **When I get a message**. The message name is yours to choose. The last input is None for no value, a single value for one input or a tuple for several.
+Use `level.broadcast("party", 8)` to reach the game, the current level and every object here with **Message received**. The value is `None` if omitted. Send two or more values to receive them together, as in Mini Sudoku. Follow the link below a script to see where another sheet checks the message name.
 
 On Game in Cozy Cats, try this script.
 
@@ -47,12 +47,12 @@ Select Cat to write a reply.
 ```python
 def on_message(self, message, value):
     if message == "party":
-        game.send("points", value + 1)
+        level.broadcast("points", value + 1)
 ```
 
-The game receives nine points. Direct messages, broadcasts and named timers go to `on_message`. Check `message` to decide what to do. To call a function you wrote, use its name and parentheses, like `check_answer("Z")`. Older saves keep working with their original event names.
+The game receives nine points. Broadcasts and named timers go to `on_message`. Check `message` to decide what to do. To call a function you wrote, use its name and parentheses, like `check_answer("Z")`. Older saves keep working with their original event names.
 
-Pause to inspect properties and recent events. Message entries show the sender, recipient, event and values. A send accepts simple values like numbers, text and booleans. Each reply runs on a later simulation step. The runtime stops a chain after 120 replies or more than 512 queued deliveries in a step. An independent send on every update starts a new chain. Stop returns to your design. Changes made while playing never change saved starting values.
+Pause to inspect properties and recent events. Message entries show the sender, recipient, event and values. A broadcast accepts simple values like numbers, text and booleans. Each reply runs on a later simulation step. The runtime stops a chain after 120 replies or more than 512 queued deliveries in a step. An independent send on every update starts a new chain. Stop returns to your design. Changes made while playing never change saved starting values.
 
 ## Runtime notes
 
@@ -142,15 +142,15 @@ def on_message(self, message, value):
 
 Open What happened? for a recent history of collisions, events, messages, behaviors, changes and your own `log("ready")` calls. The most recent event appears first. See values and full log shows property values and coordinates. Fix line jumps back to the script when Python reports a source location.
 
-In Canvas, choose Game, a level or an object type. Its Code section opens Python and links to each event in that script. In Python choose **+ Event** to add working code. Use **Search methods** to browse examples and tips. A dot opens suggestions for the current object. Inside a guard such as `if other is player:`, suggestions use the player’s properties. Inside `if other.name == "Star":`, they use Star’s properties. Outside a guard, hints identify possible owners. This is contextual assistance for the studio API, not a general Python type checker.
+Choose **Edit Code** on the game, a level or an object type. The menu at the top switches between the game, the current level and its object types. Each entry counts its events and built-in behaviours. Use **New Event…** below the script to add another event.
 
 ## Find a rule without running the game
 
 In Outpost Dash, choose Security Bot in the Objects list. Its type has Patrol, Hazard and Stomp. Change speed from 26 to 50 on the Patrol card and play to see all three bots move faster. Choose Undo to restore the original speed. Open the Power Cell script to see a collision custom to the game.
 
-**+ Event** lists the active script’s top-level `on_...` functions, including the shared message handler. Tap an entry to find it. **Add an event** offers unused events for this object. Choose a game, level, object type or copy on the left to switch scripts.
+Choose **Convert to code** to replace a built-in behaviour with Python. On the Security Bot, convert Patrol to start its movement in `on_start`. Convert Hazard and Stomp together to put their shared rule in `on_touch`. Undo restores the previous configuration.
 
-Use **Search methods** above the script (Ctrl or Cmd + Shift + F) to look up methods, properties and functions. Try “Security Bot 2 pause”, “Power Cell on_collision” and “level spawn”. Selecting a function jumps to its line. Selecting a tool opens its explanation. A numbered copy uses the shared script for its type.
+Press Ctrl or Cmd + Shift + F for **Search methods**. On a touch screen tap **Suggest** to explore names while coding.
 
 **Search methods** and autocomplete show which behavior supplies a name. For instance, Patrol gives you `self.speed`, `self.range`, `self.pause_patrol()` and `self.resume_patrol()`. Pausing holds the current position along the path. Resuming continues from that point. **From Patrol** means Patrol is configured on the type. Its settings stay visible on the right as you code.
 

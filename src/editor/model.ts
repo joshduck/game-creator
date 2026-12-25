@@ -99,6 +99,7 @@ const orientation = z.object({
 });
 export type Orientation = z.infer<typeof orientation>;
 const definition = scope.extend({
+  scriptedRole: z.boolean().optional(),
   orientation: orientation.optional(),
   edgeRule: z.enum(edgeRules).optional(),
   inGame: z.boolean().optional(),
@@ -113,6 +114,7 @@ const definition = scope.extend({
   frames: z.array(picture).optional(),
 });
 const placement = z.object({
+  name: z.string().max(80).optional(),
   orientation: orientation.optional(),
   id,
   object: id,
@@ -154,7 +156,9 @@ const legacyRules = z.object({
 });
 export const manifest = scope.extend({
   version: z.literal(1),
-  scriptVersion: z.union([z.literal(2), z.literal(3), z.literal(4), z.literal(5)]).optional(),
+  scriptVersion: z
+    .union([z.literal(2), z.literal(3), z.literal(4), z.literal(5), z.literal(6)])
+    .optional(),
   objects: z.record(id, definition),
   tileTypes: z.partialRecord(tileId, tileType).optional(),
   levels: z.array(level).min(1),
@@ -218,7 +222,7 @@ export function linkedProperty(scope: Scope, change: "damage" | "reward") {
 // New projects resolve conventions on the play copy. Older versions opt in
 // only for a newly created property, leaving saved labels and game rules alone.
 export function applyPropertyConventions(game: Game, added?: string) {
-  if (game.scriptVersion !== 5 && !added) return;
+  if ((game.scriptVersion ?? 1) < 5 && !added) return;
   for (const [name, label, change] of [
     ["stars", "★", "reward"],
     ["shields", "Shields", "damage"],
@@ -260,7 +264,7 @@ export function emptyLevel(name: string): Level {
 }
 // Display numbers are local to a level. Script names and permanent IDs never change.
 export function copyName(item: Item, def: Definition) {
-  return def.name + " " + (item.number ?? 1);
+  return item.name ?? def.name + " " + (item.number ?? 1);
 }
 
 export function nextNumber(level: Level, object: string) {
@@ -336,7 +340,7 @@ export function fresh(starter: boolean): Game {
   addPack(objects);
   const game: Game = {
     version: 1,
-    scriptVersion: 5,
+    scriptVersion: 6,
     id: uid(),
     name: starter ? "Cozy Cats" : "My game",
     props: {},
@@ -458,6 +462,16 @@ export function fresh(starter: boolean): Game {
       code: "",
     };
     const title = menu("Title screen", "Cozy Cats", "Start");
+    const play = title.items.find((i) => i.object === "Button")!;
+    play.props.text = "Go to Level 1";
+    const another = createItem("Button", 192, 177, true);
+    another.props = { text: "Go to Level 2", target: second.id };
+    title.items.push(another);
+    const mascot = title.items.find((i) => i.object === "Mascot")!;
+    mascot.x = 76;
+    const buttonType = objects.Button!;
+    buttonType.scriptedRole = true;
+    buttonType.code = "def on_tap(self):\n    game.load_level(self.target)";
     const win = menu("Victory", "You did it!", "Play again");
     win.theme = "Sunset";
     game.entry = title.id;
@@ -468,7 +482,7 @@ export function fresh(starter: boolean): Game {
 }
 
 function catProperties(game: Game) {
-  if (game.scriptVersion === 5) {
+  if ((game.scriptVersion ?? 1) >= 5) {
     game.props.stars = 0;
     game.props.shields = 3;
     return;
@@ -538,7 +552,7 @@ export function parseProject(input: unknown, script?: (id: string) => string | u
       ("version" in input && typeof input.version === "number" && input.version > 1) ||
       ("scriptVersion" in input &&
         typeof input.scriptVersion === "number" &&
-        input.scriptVersion > 5)
+        input.scriptVersion > 6)
     )
       throw new NewerProject();
   }

@@ -26,7 +26,7 @@ test("a blank game becomes playable from its objects and earns a Python jump bon
     else await canvas.click({ position });
     await press("Done");
     if (button === "Cat") {
-      await press("Close properties");
+      await press("Object list");
       await press("Inspect Cat 1 in Level 1");
       await press("Add grass floor");
       await press("Undo");
@@ -40,10 +40,10 @@ test("a blank game becomes playable from its objects and earns a Python jump bon
   await page.getByLabel("Property name").fill("stars");
   await expect(page.getByRole("dialog").getByRole("checkbox")).toHaveCount(0);
   await press("Create property");
-  await press("Close properties");
+  await press("Object list");
   await press("Edit Cat type in Level 1");
   await press("Edit Code");
-  await expect(page.locator(".scriptTitle")).toHaveText("Cat");
+  await expect(page.locator(".sheetOwner option:checked")).toContainText("Cat");
   await addEvent(page, "jump");
   await expect(page.locator(".cm-content")).toContainText("on_jump(self)");
   await writeScript(page, "def on_jump(self):\n    game.stars += 2");

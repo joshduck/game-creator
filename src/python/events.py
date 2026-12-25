@@ -32,11 +32,16 @@ class Receiver:
         self._id, self.name, self._props, self._source, self._kind = record[:5]
         self._touches = record[6] if len(record) > 6 else []
         self._parts = list(record[5]) if len(record) > 5 else []
+        self._instance_name = record[8] if len(record)>8 else None
         self._type_id = record[7] if len(record) > 7 else None
 
     def __getattr__(self, key):
+        if key == "instance_name" and key not in self._props:
+            return self._instance_name
+        if key == "send":
+            raise AttributeError('Use level.broadcast("hello") and check message in on_message.')
         if key in ("add_behavior", "remove_behavior", "has_behavior", "run_behavior"):
-            raise AttributeError("Choose Add behaviour in this object’s settings.")
+            raise AttributeError("Add behaviours in Edit Code on the object type.")
         if key in ("show_message", "play_sound"):
             raise AttributeError("Use " + key + "() on its own, without a dot")
         if key in self._props:
@@ -44,7 +49,7 @@ class Receiver:
         raise AttributeError(self.name + " has no property " + key)
 
     def __setattr__(self, key, value):
-        if key in ("_id", "name", "_props", "_source", "_kind", "_parts", "_touches", "_type_id"):
+        if key in ("_id", "name", "_props", "_source", "_kind", "_parts", "_touches", "_type_id", "_instance_name"):
             object.__setattr__(self, key, value)
             return
         if key not in self._props:
@@ -53,6 +58,22 @@ class Receiver:
             raise ValueError("Use a number, text or True or False")
         self._props[key] = value
         emit("set", self._id, key, value)
+
+    def start_motion(self, role, **settings):
+        if role != self._kind:
+            raise ValueError("Choose " + self._kind + " for this object.")
+        for key, value in settings.items():
+            if key not in ("speed", "range", "jump_strength", "ax", "ay", "vx", "vy") or type(value) not in (int, float):
+                raise ValueError("Check the motion setting " + key)
+            self.__setattr__(key, value)
+        emit("activate_role", self._id)
+
+    def show_label(self, text):
+        self.text = text
+        emit("activate_role", self._id)
+
+    def apply_touch(self, *effects):
+        emit("react", self._id, effects)
 
     def touching(self, name):
         return name in self._touches
@@ -91,10 +112,6 @@ class Receiver:
 
     def finish(self):
         emit("finish", self._id)
-
-    def send(self, message, *values):
-        if "on_message" in spaces.get(self._id, {}):
-            enqueue((self,), message, values)
 
     def broadcast(self, message, *values):
         listeners = subscriptions.get("message", ())
@@ -138,6 +155,12 @@ def show_message(text):
     if not isinstance(text, str):
         raise ValueError('Use text, like show_message("Ready!")')
     emit("show_message", current._id, text[:120])
+
+
+class VersionFive(Receiver):
+    def send(self, message, *values):
+        if "on_message" in spaces.get(self._id, {}):
+            enqueue((self,), message, values)
 
 
 class LegacyEvents(Receiver):
@@ -205,7 +228,7 @@ def log(*values):
 def enqueue(receivers, event, values):
     global queued
     if not isinstance(event, str) or not event:
-        raise ValueError('Give your message a name, like game.send("ready")')
+        raise ValueError('Give your message a name, like level.broadcast("ready")')
     queued += len(receivers)
     if queued > 512:
         raise ValueError("Too many messages at once")
@@ -324,8 +347,10 @@ def advance(raw):
                 if listeners and removed in listeners:
                     listeners.remove(removed)
     version = packet.get("scriptVersion", 1)
-    if version >= 5:
+    if version >= 6:
         receiver_type = Receiver
+    elif version == 5:
+        receiver_type = VersionFive
     elif version >= 3:
         receiver_type = LegacyEvents
     elif version == 2:
@@ -374,7 +399,7 @@ def advance(raw):
         current, cause = None, 0
         if "on_update" in scope:
             updates.append(node)
-        if node._kind not in ("Game", "Level"):
+        if version >= 6 or node._kind not in ("Game", "Level"):
             for name in scope:
                 if name == "on_message" or (version < 5 and name.startswith("on_")):
                     subscriptions.setdefault(name[3:], []).append(node)

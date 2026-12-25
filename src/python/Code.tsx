@@ -11,7 +11,9 @@ import { setDiagnostics } from "@codemirror/lint";
 import { keymap, placeholder } from "@codemirror/view";
 import { basicSetup, EditorView } from "codemirror";
 import { Check, ChevronDown, CircleAlert, Plus, Search } from "lucide-react";
+import type { ReactNode } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { partsOf } from "../editor/behaviors";
 import type { Game, Level, Scope } from "../editor/model";
 import type { Edit } from "../editor/useProject";
 import { CodeSearch, type Destination } from "./CodeSearch";
@@ -66,6 +68,7 @@ function withPicker(option: Completion): Completion {
 }
 
 function Writer({
+  behaviours,
   sheet,
   scope,
   game,
@@ -76,6 +79,7 @@ function Writer({
   open,
   match,
 }: {
+  behaviours?: ReactNode;
   sheet: boolean;
   open: (to: Destination) => void;
   match?: Destination;
@@ -105,11 +109,42 @@ function Writer({
       .map((d) => [d.id, d.name]),
   });
   const example = sheet
-    ? "Choose + Event to start writing Python."
+    ? ""
     : events.includes("collision")
       ? "Choose + Event, then on_collision to run code when objects touch."
       : "Choose + Event, then on_start to set things up.";
   const scan = useMemo(() => inspect(scope.code), [scope.code]);
+  const destinations = useMemo(() => {
+    if (!sheet) return [];
+    const sent = new Set(
+      scan.literals.filter((l) => l.index === 0 && l.method === "broadcast").map((l) => l.value),
+    );
+    if (!sent.size) return [];
+    const targets: Scope[] = (game.scriptVersion ?? 1) >= 6 ? [game, level] : [];
+    for (const id of new Set(level.items.map((i) => i.object))) {
+      const d = game.objects[id];
+      if (d?.code) targets.push(d);
+    }
+    return targets.flatMap((receiver) => {
+      if (scope === receiver) return [];
+      const target = inspect(receiver.code);
+      const handler = target.handlers.find((h) => h.name === "message");
+      if (!handler) return [];
+      const messages = [...sent].filter((m) => target.messageNames.has(m));
+      if (!messages.length) return [];
+      return [
+        <button
+          key={receiver.id}
+          className="messageLink"
+          type="button"
+          onClick={() => open({ id: receiver.id, line: handler.line })}
+        >
+          {messages.map((v) => "“" + v + "”").join(", ")} →{" "}
+          {receiver === game ? "Game" : receiver === level ? "Level" : receiver.name} · on_message
+        </button>,
+      ];
+    });
+  }, [sheet, game, level, scope, scan, open]);
   const warnings = useMemo(() => check(scan, game, object), [scan, game, object]);
   const [place, prompt] = useState<Slot>();
   const [menu, show] = useState<"events" | "methods">();
@@ -117,7 +152,21 @@ function Writer({
   const problem = syntax ?? warnings[0];
   const toolbar = useRef<HTMLDivElement>(null);
   useEffect(() => {
+    if (!sheet) return;
+    const field = toolbar.current?.querySelector<HTMLInputElement>(".methodSearch");
+    const find = () => {
+      show("methods");
+    };
+    field?.addEventListener("search-methods", find);
+    return () => field?.removeEventListener("search-methods", find);
+  }, [sheet]);
+  useEffect(() => {
     if (!menu) return;
+    if (sheet && menu === "methods") {
+      const field = toolbar.current?.querySelector<HTMLInputElement>(".methodSearch");
+      field?.focus();
+      field?.select();
+    }
     function outside(e: Event) {
       if (!toolbar.current?.contains(e.target as Node)) show(undefined);
     }
@@ -136,7 +185,7 @@ function Writer({
       document.removeEventListener("focusin", outside);
       document.removeEventListener("keydown", closeMenu, true);
     };
-  }, [menu]);
+  }, [menu, sheet]);
   useEffect(() => {
     if (!active) show(undefined);
   }, [active]);
@@ -220,7 +269,7 @@ function Writer({
             )
           : [],
         indentUnit.of("    "),
-        placeholder(example),
+        example ? placeholder(example) : [],
         python(),
         completion,
         EditorView.contentAttributes.of({
@@ -291,8 +340,8 @@ function Writer({
       selection: { anchor: target.to },
       effects: EditorView.scrollIntoView(target.from, { y: "center" }),
     });
-    setTip("Go to line " + line + ". Check the highlighted code.");
-  }, [line]);
+    if (!sheet) setTip("Go to line " + line + ". Check the highlighted code.");
+  }, [line, sheet]);
   function reveal(from: number, message: string, exact = false) {
     const view = ref.current;
     if (!view) return;
@@ -432,6 +481,7 @@ function Writer({
   return (
     <>
       <div
+        hidden={sheet && menu !== "methods"}
         role="toolbar"
         aria-label="Code tools"
         className="codeTools"
@@ -463,6 +513,7 @@ function Writer({
       >
         <button
           type="button"
+          hidden={sheet}
           className="soft addEvent"
           aria-label="Add event"
           aria-expanded={menu === "events"}
@@ -638,7 +689,36 @@ function Writer({
           </div>
         )
       )}
-      <div className="source" ref={el} />
+      <div className={sheet ? "sheetScroll" : "classicScroll"}>
+        {behaviours}
+        <div className="source" ref={el} data-empty={!scope.code} />
+        {destinations}
+        {sheet && (
+          <div className="newEventBlock">
+            <div className="eventHeader">
+              <select
+                aria-label="New Event"
+                value=""
+                onChange={(e) => {
+                  if (e.target.value) addEvent(e.target.value as Trigger);
+                }}
+              >
+                <option value="" disabled>
+                  New Event…
+                </option>
+                {events
+                  .filter((name) => !defined.has(name) || name === "timer" || name === "touch")
+                  .map((name) => (
+                    <option key={name} value={name}>
+                      {titles[name]}
+                    </option>
+                  ))}
+              </select>
+            </div>
+            <div className="emptyBody" aria-hidden="true" />
+          </div>
+        )}
+      </div>
       {place && (
         <div className="choiceBar">
           <label>
@@ -704,6 +784,7 @@ function Writer({
 }
 
 export function Code({
+  behaviours,
   sheet = false,
   game,
   level,
@@ -714,6 +795,7 @@ export function Code({
   instance,
   navigate,
 }: {
+  behaviours?: ReactNode;
   sheet?: boolean;
   navigate: (to: Destination) => void;
   game: Game;
@@ -726,6 +808,24 @@ export function Code({
 }) {
   const [match, focus] = useState<Destination>();
   const scope = game.levels.find((l) => l.id === target) ?? game.objects[target] ?? game;
+  const owners = useMemo(() => {
+    if (!sheet) return [];
+    const ids = new Set(level.items.map((i) => i.object));
+    if (game.objects[scope.id]) ids.add(scope.id);
+    const objects = Object.values(game.objects)
+      .filter((d) => ids.has(d.id))
+      .sort((a, b) => a.name.localeCompare(b.name));
+    return [game, level, ...objects].map((o) => {
+      const builtIn = "behavior" in o ? partsOf(o).length - Number(!!o.scriptedRole) : 0;
+      const n = inspect(o.code).handlers.length + Math.max(0, builtIn);
+      const kind = o === game ? "Game" : o === level ? "Level" : "Object type";
+      return (
+        <option key={o.id} value={o.id}>
+          {kind} · {o.name} · {n} {n === 1 ? "event" : "events"}
+        </option>
+      );
+    });
+  }, [sheet, game, level, scope.id]);
   const count = game.levels.reduce(
     (n, l) => n + l.items.filter((i) => i.object === scope.id).length,
     0,
@@ -733,19 +833,33 @@ export function Code({
   return (
     <section className="codeSheet" aria-label="Python">
       <div className="codeBar">
-        <strong className="scriptTitle">
-          {game.objects[scope.id]
-            ? scope.name
-            : (scope.id === game.id ? "Game · " : "Level · ") + scope.name}
-        </strong>
-        {game.objects[scope.id] && (
-          <span>
-            {instance ? instance + " · " : ""}
-            {!sheet && count > 1 ? "Shared by " + count + " copies" : "Object type"}
-          </span>
+        {sheet ? (
+          <select
+            className="sheetOwner"
+            aria-label="Event sheet"
+            value={scope.id}
+            onChange={(e) => navigate({ id: e.target.value })}
+          >
+            {owners}
+          </select>
+        ) : (
+          <>
+            <strong className="scriptTitle">
+              {game.objects[scope.id]
+                ? scope.name
+                : (scope.id === game.id ? "Game · " : "Level · ") + scope.name}
+            </strong>
+            {game.objects[scope.id] && (
+              <span>
+                {instance ? instance + " · " : ""}
+                {!sheet && count > 1 ? "Shared by " + count + " copies" : "Object type"}
+              </span>
+            )}
+          </>
         )}
       </div>
       <Writer
+        behaviours={behaviours}
         sheet={sheet}
         key={scope.id}
         match={match}

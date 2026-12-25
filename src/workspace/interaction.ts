@@ -39,10 +39,17 @@ export function useInteraction(
     !!tileOpen || (closed !== id && !!(c.def || c.panel === "Levels" || c.panel === "Game"));
   const tree = trial.index === 0 || (trial.index === 1 && !visible);
   const overlay = c.mode !== "Canvas";
-  function clear() {
+  function browse() {
     hide(id);
     c.stop();
     choose(undefined);
+  }
+  function clear() {
+    if (import.meta.env.PANEL_LAB) browse();
+    else {
+      show();
+      c.section("Game");
+    }
   }
   function show() {
     hide(undefined);
@@ -57,6 +64,7 @@ export function useInteraction(
   }
   const workspace: Workspace = {
     ...c,
+    browse: import.meta.env.PANEL_LAB ? undefined : browse,
     pick(itemId) {
       if (controls) show();
       c.pick(itemId);
@@ -124,6 +132,7 @@ export function useInteraction(
         mod = e.metaKey || e.ctrlKey;
       if (mod && e.shiftKey && key === "f" && c.mode === "Python") {
         const field = root.current?.querySelector<HTMLInputElement>(".methodSearch");
+        field?.dispatchEvent(new Event("search-methods"));
         field?.focus();
         field?.select();
       } else if (key === "f5" || (mod && key === "enter")) {

@@ -165,7 +165,7 @@ export function Properties({
 
 type Owner = Game | Level | Definition;
 const reserved = new Set(
-  "send broadcast fly after every cancel_timer set_velocity has_behavior add_behavior remove_behavior run_behavior pause_patrol resume_patrol touching finish show_message jump destroy name id x y load_level play_sound restart spawn True False None class def if for while return in and as assert async await break continue del elif else except finally from global import is lambda nonlocal not or pass raise try with yield".split(
+  "start_motion apply_touch instance_name show_label send broadcast fly after every cancel_timer set_velocity has_behavior add_behavior remove_behavior run_behavior pause_patrol resume_patrol touching finish show_message jump destroy name id x y load_level play_sound restart spawn True False None class def if for while return in and as assert async await break continue del elif else except finally from global import is lambda nonlocal not or pass raise try with yield".split(
     " ",
   ),
 );
@@ -215,7 +215,7 @@ function PropertyDialog({
         g.id === scope.id ? g : (g.objects[scope.id] ?? g.levels.find((l) => l.id === scope.id));
       if (!owner) return;
       owner.props[name] = value;
-      if (!current && owner === g && g.scriptVersion !== 5) applyPropertyConventions(g, name);
+      if (!current && owner === g && (g.scriptVersion ?? 1) < 5) applyPropertyConventions(g, name);
     });
     close();
   }

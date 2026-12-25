@@ -42,11 +42,12 @@ import {
 } from "../editor/model";
 import { OrientationTools } from "../editor/Orientation";
 import { Field, Properties } from "../editor/ui";
+import { conversion } from "../python/convert";
 import { inspect } from "../python/inspect";
 import { Defaults, Icon, short } from "./fields";
 import { player, useStudio } from "./model";
 
-function Events({ d }: { d: Definition }) {
+export function Events({ d }: { d: Definition }) {
   const c = useStudio(),
     role = roleOf(d),
     active = effectsOf(d);
@@ -62,6 +63,7 @@ function Events({ d }: { d: Definition }) {
       return;
     c.edit((g) => {
       const obj = g.objects[d.id]!;
+      if (movement) delete obj.scriptedRole;
       togglePart(obj, part, !active.some((a) => a === part));
       delete obj.contact;
       delete obj.reward;
@@ -80,6 +82,7 @@ function Events({ d }: { d: Definition }) {
       {(["movement", "contact"] as const).map((kind) => {
         const moving = kind === "movement",
           open = c.trigger === kind;
+        if (moving && d.scriptedRole) return null;
         if (!moving && !acceptsTouch(role)) return null;
         const title = moving ? "When the game runs" : "When the player touches me",
           Glyph = moving ? Route : Hand;
@@ -137,10 +140,31 @@ function Events({ d }: { d: Definition }) {
             {(moving ? [role] : active).map((p) => (
               <Defaults part={p} key={p} />
             ))}
+            {!import.meta.env.PANEL_LAB && (moving ? role !== "Still" : active.length > 0) && (
+              <div className="conversion">
+                <button
+                  type="button"
+                  className="convert"
+                  onClick={() => {
+                    const apply = conversion(d, kind);
+                    if (!apply) {
+                      alert("Check your Python first. Use an indented line below each event.");
+                      return;
+                    }
+                    c.edit((g) => apply(g.objects[d.id]!));
+                    c.expand(null);
+                  }}
+                >
+                  Convert to code
+                </button>
+              </div>
+            )}
           </div>
         );
       })}
-      {!player(c.game, c.level) && <p>Place a Player or Explorer to trigger player events.</p>}
+      {acceptsTouch(role) && !player(c.game, c.level) && (
+        <p>Place a Player or Explorer to trigger player events.</p>
+      )}
       {d.contact && <p>Changing behaviours will replace the old touch rule.</p>}
     </div>
   );
@@ -167,7 +191,7 @@ function TypeFields({ d, simple }: { d: Definition; simple: boolean }) {
           </span>
         </div>
       )}
-      <Events d={d} />
+      {(!simple || import.meta.env.PANEL_LAB) && <Events d={d} />}
       <Section title="Type properties" icon={Braces}>
         <Field
           label="Type name"
@@ -179,7 +203,9 @@ function TypeFields({ d, simple }: { d: Definition; simple: boolean }) {
           levels={c.game.levels}
           defaults={d.props}
           edit={c.edit}
-          omit={partsOf(d).flatMap((p) => settingsOf(d, p))}
+          omit={partsOf(d)
+            .filter((p) => !d.scriptedRole || p !== roleOf(d))
+            .flatMap((p) => settingsOf(d, p))}
           change={(props) => c.redefine({ props })}
         />
       </Section>
@@ -201,9 +227,16 @@ function TypeFields({ d, simple }: { d: Definition; simple: boolean }) {
 }
 function InstanceFields({ d, i, simple }: { d: Definition; i: Item; simple: boolean }) {
   const c = useStudio();
-  const shared = behaviorKeys(d);
+  const shared = d.scriptedRole && d.behavior === "Button" ? [] : behaviorKeys(d);
   return (
     <>
+      {simple && (
+        <Field
+          label="Instance name"
+          value={copyName(i, d)}
+          change={(v) => c.patch({ name: String(v).trim() || undefined })}
+        />
+      )}
       <div className="instanceNote">
         <b>Only {copyName(i, d)}</b>
         <p>Choose Edit type to change how every {d.name} behaves.</p>
@@ -421,14 +454,27 @@ export function Inspector({
               Edit type
             </button>
           )}
-          <button
-            type="button"
-            className="plain square"
-            aria-label="Close properties"
-            onClick={close}
-          >
-            <X />
-          </button>
+          {c.browse && c.mode === "Canvas" && (
+            <button
+              type="button"
+              className="plain square"
+              aria-label="Object list"
+              title="Object list"
+              onClick={c.browse}
+            >
+              <Boxes />
+            </button>
+          )}
+          {(!game || !c.browse) && (
+            <button
+              type="button"
+              className="plain square"
+              aria-label="Close properties"
+              onClick={close}
+            >
+              <X />
+            </button>
+          )}
         </div>
       </div>
       {actions}

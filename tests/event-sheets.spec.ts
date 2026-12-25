@@ -2,14 +2,6 @@ import { expect, type Page, test } from "@playwright/test";
 import { addEvent } from "./code";
 
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
-async function again(page: Page, name: string) {
-  await button(page, "Add event").click();
-  await page
-    .locator(".reference .lesson:not(.written)")
-    .filter({ hasText: "on_" + name + "(" })
-    .click();
-}
-
 test("game and level sheets generate signatures and run timers and keys", async ({ page }) => {
   const b = (name: string) => button(page, name);
   await page.goto("/?starter=outpost");
@@ -18,7 +10,7 @@ test("game and level sheets generate signatures and run timers and keys", async 
   const seconds = page.getByLabel("Timer seconds").first();
   await seconds.fill("0.2");
   await seconds.press("Tab");
-  await again(page, "timer");
+  await addEvent(page, "timer");
   await expect(page.getByLabel("Timer seconds")).toHaveCount(2);
   await expect(seconds).toHaveValue("0.2");
   await addEvent(page, "key_press");
@@ -38,6 +30,8 @@ test("game and level sheets generate signatures and run timers and keys", async 
   await expect(page.locator(".cm-content")).toContainText("def on_update(self):");
   await page.getByLabel("Event", { exact: true }).last().selectOption("timer");
   await expect(page.locator(".cm-content")).toContainText("def on_timer(self):");
+  await seconds.fill("0.2");
+  await seconds.press("Tab");
   await expect(page.locator(".cm-line").last()).toContainText("pass");
   await addEvent(page, "key_press");
   await b("Play level").click();
@@ -63,7 +57,7 @@ test("touch targets survive switching editors and dispatch independently", async
   await addEvent(page, "touch");
   const target = page.getByLabel("Touched object");
   await target.first().selectOption({ label: "Star" });
-  await again(page, "touch");
+  await addEvent(page, "touch");
   await target.last().selectOption({ label: "Bunny" });
   await page.screenshot({ path: test.info().outputPath("touch-sheet.png") });
   await addEvent(page, "update");

@@ -17,13 +17,13 @@ test("turn and mirror the type or just one copy without changing its source pixe
       );
     });
   await page.goto("/?starter=outpost");
-  await tap("Close properties");
+  await tap("Object list");
   await tap("Edit Security Bot type in Launch district");
   const original = await pixels();
   const flipped = original.map((row) => [...row].reverse());
   await tap("Flip left to right");
   await expect.poll(pixels).toEqual(flipped);
-  await tap("Close properties");
+  await tap("Object list");
   await tap("Inspect Security Bot 1 in Launch district");
   await expect.poll(pixels).toEqual(flipped);
   await tap("Rotate clockwise 90 degrees");
@@ -35,10 +35,10 @@ test("turn and mirror the type or just one copy without changing its source pixe
   await expect.poll(pixels).toEqual(rotated);
   await expect(page.locator(".gameTitle small")).toHaveText("Saved on device");
   await page.reload();
-  await tap("Close properties");
+  await tap("Object list");
   await tap("Edit Security Bot type in Launch district");
   await expect.poll(pixels).toEqual(flipped);
-  await tap("Close properties");
+  await tap("Object list");
   await tap("Inspect Security Bot 1 in Launch district");
   await expect.poll(pixels).toEqual(rotated);
   await tap("Use type’s direction");

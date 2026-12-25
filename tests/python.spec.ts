@@ -69,7 +69,7 @@ test("an independent send every frame can change levels, while a recursive send 
     await b("Play level").click();
   }
   await run(`def on_update(self):
-    self.send("pulse", 1)
+    level.broadcast("pulse", 1)
 
 def on_message(self, message, value):
     self.stars += value
@@ -78,10 +78,10 @@ def on_message(self, message, value):
   await expect(page.locator(".playerBar strong")).toHaveText("Sunset Grove", { timeout: 16000 });
   await b("Stop").click();
   await run(`def on_start(self):
-    game.send("echo")
+    level.broadcast("echo")
 
 def on_message(self, message, value):
-    game.send("echo")`);
+    level.broadcast("echo")`);
   await expect(page.locator(".overlay")).toContainText("keeps triggering itself", {
     timeout: 16000,
   });
@@ -89,7 +89,7 @@ def on_message(self, message, value):
   await expect(page.locator(".cm-content")).toBeVisible();
 });
 
-test("broadcast reaches only listening objects and traces a direct reply with its value", async ({
+test("broadcast reaches only listening objects and traces a broadcast reply with its value", async ({
   page,
 }) => {
   await page.goto("/");
@@ -110,7 +110,7 @@ def on_message(self, message, value):
   await page.locator(".cm-content").click();
   await page.keyboard.insertText(`def on_message(self, message, value):
     if message == "party":
-        game.send("bonus", value + 1)`);
+        level.broadcast("bonus", value + 1)`);
   await b("Play level").click();
   await expect(page.locator(".hud")).toContainText("★ 9", { timeout: 10000 });
   await b("Pause").click();
@@ -118,9 +118,7 @@ def on_message(self, message, value):
   await expect(page.locator("pre")).toContainText("Cat 1 sent “bonus” to Cozy Cats with 9");
 });
 
-test("one on_message handles broadcasts, direct sends and optional payloads once", async ({
-  page,
-}) => {
+test("one on_message handles broadcasts, replies and optional payloads once", async ({ page }) => {
   await page.goto("/");
   const b = (name: string) => page.getByRole("button", { name, exact: true });
   await b("Edit Code").click();
@@ -131,8 +129,8 @@ test("one on_message handles broadcasts, direct sends and optional payloads once
   await page.keyboard.press("ControlOrMeta+a");
   await page.keyboard.insertText(`def on_start(self):
     level.broadcast("party", 8)
-    player.send("ready")
-    player.send("pair", 2, 3)
+    level.broadcast("ready")
+    level.broadcast("pair", 2, 3)
 
 def on_message(self, message, value):
     if message == "points":
@@ -144,15 +142,15 @@ def on_message(self, message, value):
   await b("Edit Code").click();
   await editor.click();
   await page.keyboard.insertText(`def on_party(self, value):
-    game.send("points", 100)
+    level.broadcast("points", 100)
 
 def on_message(self, message, value):
     if message == "party":
-        game.send("points", value)
+        level.broadcast("points", value)
     if message == "ready" and value is None:
-        game.send("points", 1)
+        level.broadcast("points", 1)
     if message == "pair":
-        game.send("points", value[0] + value[1])`);
+        level.broadcast("points", value[0] + value[1])`);
   await b("Play level").click();
   await expect(page.locator(".hud")).toContainText("★ 14", { timeout: 10000 });
   await b("What happened?").click();

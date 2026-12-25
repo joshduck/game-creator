@@ -10,6 +10,7 @@ test("library opens settings, combines patrol with hazard, and keeps the event o
   await tap("Object");
   await tap("Add Mushroom");
   await tap("Done");
+  await tap("Edit Code");
   await tap("When the game runs");
   await tap("Patrol");
   await tap("When the player touches me");
@@ -20,13 +21,14 @@ test("library opens settings, combines patrol with hazard, and keeps the event o
   await tap("When the game runs");
   await tap("Still");
   await expect(b("When the player touches me")).toContainText("Hazard");
-  await tap("Edit Code");
-  await expect(page.locator(".scriptTitle")).toHaveText("Mushroom");
+  await expect(page.locator(".sheetOwner option:checked")).toContainText("Mushroom");
   await tap("Close editor");
   await expect(page.locator(".gameTitle small")).toHaveText("Saved on device");
   await page.reload();
   await tap("Object");
   await tap("Add Mushroom");
+  await tap("Done");
+  await tap("Edit Code");
   await expect(b("When the player touches me")).toContainText("Hazard");
   await expect(b("When the game runs")).toContainText("Stay still");
   await tap("Play level");

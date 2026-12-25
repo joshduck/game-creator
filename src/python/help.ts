@@ -40,12 +40,6 @@ export function activePlayer(game: Game, level: Level) {
 }
 type Method = [string, string, string];
 const common: Method[] = [
-  [
-    "send",
-    'send("hello")',
-    "Send a message to this object, level or game. Its on_message event receives the name and value.",
-  ],
-  ["broadcast", 'broadcast("party")', "Send a message to objects in this level."],
   ["after", 'after(2, "alarm")', "Wait 2 seconds, then send alarm to my on_message event once."],
   [
     "every",
@@ -221,7 +215,7 @@ export function suggestions(
     const hero = d && ["Player", "Explorer"].includes(roleOf(d));
     const fields = {
       ...(memberSet?.props ?? obj.props),
-      ...(d ? { x: 0, y: 0 } : {}),
+      ...(d ? { x: 0, y: 0, instance_name: "" } : {}),
       name: obj.name,
     };
     const prefix = targets.length === 1 ? obj.name + " · " : "";
@@ -233,6 +227,7 @@ export function suggestions(
       let origin = memberSet?.origins.get(label);
       if (label === "x" && d) detail += " · Pixels from the left. Increase to move right.";
       else if (label === "y" && d) detail += " · Pixels from the top. Increase to move down.";
+      else if (label === "instance_name") detail += " · This copy’s name, like Bunny 2";
       else if (label === "name") detail += " · read only";
       else if (targets.length > 1) {
         const owners = candidates.filter(({ obj, memberSet }) =>
@@ -265,6 +260,44 @@ export function suggestions(
     }
     for (const entry of [...common, ...(d ? actor : []), ...(d && !hero ? moving : [])])
       result.set(entry[0], method(entry));
+    if (obj === level)
+      result.set(
+        "broadcast",
+        method([
+          "broadcast",
+          'broadcast("hello")',
+          (game.scriptVersion ?? 1) >= 6
+            ? "Tell the game, this level and every object here. Listen with on_message."
+            : "Tell the objects in this level. Listen with on_message.",
+        ]),
+      );
+    if (d && !hero)
+      result.set(
+        "apply_touch",
+        method([
+          "apply_touch",
+          'apply_touch("Bounce")',
+          "Use Bounce, Hazard, Stomp, Collect, Exit or Checkpoint when touching the player.",
+        ]),
+      );
+    if (d?.scriptedRole && d.behavior === "Label")
+      result.set(
+        "show_label",
+        method([
+          "show_label",
+          "show_label(self.text)",
+          "Show this label with the text you choose.",
+        ]),
+      );
+    if (d?.scriptedRole && !["Button", "Label"].includes(d.behavior))
+      result.set(
+        "start_motion",
+        method([
+          "start_motion",
+          "start_motion(" + JSON.stringify(d.behavior) + ")",
+          "Start this object’s movement using its properties.",
+        ]),
+      );
     if (d?.behavior === "Player")
       result.set(
         "jump",

@@ -9,7 +9,14 @@ test("editable literals play as shown, survive reload and become separate Python
 }, info) => {
   const b = (name: string) => button(page, name);
   await page.goto("/");
-  await b("Edit Code").click();
+  // Start on the ground-level star. Holding Right can also collect the
+  // five-point bunny before the next browser assertion sees the score.
+  await b("Open level Sunny Meadow").click();
+  await b("Inspect Cat 1 in Sunny Meadow").click();
+  const x = page.getByLabel("X", { exact: true });
+  await x.fill("86");
+  await x.press("Enter");
+  await b("Edit Type Code").click();
   await pickSheet(page, "Star");
   const points = page.getByLabel("Points", { exact: true });
   await points.fill("7");
@@ -24,10 +31,7 @@ test("editable literals play as shown, survive reload and become separate Python
   await expect(page.getByLabel("Direction", { exact: true })).toHaveValue("90");
   await page.screenshot({ path: info.outputPath("star-presets.png") });
   await b("Play level").click();
-  await expect(page.locator(".hud")).toHaveText(/★ 0/);
-  await page.keyboard.down("ArrowRight");
-  await expect(page.locator(".hud")).toContainText(/★ 7/, { timeout: 10000 });
-  await page.keyboard.up("ArrowRight");
+  await expect(page.locator(".hud span").first()).toHaveText("★ 7", { timeout: 10000 });
   await b("Stop").click();
   if (!(await page.locator(".sheetOwner").isVisible())) await b("Edit Code").click();
   await pickSheet(page, "Star");

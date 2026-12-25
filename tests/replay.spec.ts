@@ -131,7 +131,8 @@ test("two pickups in the same tick each keep their own touch, Collect and score"
   const { button } = controls(page);
   await page.goto("/");
   for (const n of [1, 2]) {
-    await button("Object list").click();
+    if (n === 1) await button("Open level Sunny Meadow").click();
+    else await button("Type: Star").click();
     await button("Inspect Star " + n + " in Sunny Meadow").click();
     for (const [axis, value] of [
       ["X", "48"],

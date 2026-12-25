@@ -35,6 +35,7 @@ type Props = {
   setCam: (x: number) => void;
   setZoom: (z: number) => void;
   select: (id: string) => void;
+  eraseObjects?: boolean;
   pickTile?: (tile: Tile) => void;
   place: (id: string, x: number, y: number) => void;
   update: (change: (l: Level, draft: Game) => void) => void;
@@ -55,6 +56,7 @@ export function Canvas({
   setZoom,
   select,
   pickTile,
+  eraseObjects = !pickTile,
   place,
   update,
 }: Props) {
@@ -194,7 +196,7 @@ export function Canvas({
       scroll.current = { x: dx, y: dy };
       return;
     }
-    const item = pickTile && tool === "Erase" ? undefined : hit(x, y);
+    const item = !eraseObjects && tool === "Erase" ? undefined : hit(x, y);
     // Tapping a visible copy of the chosen type selects it without placing a duplicate.
     if (brush && item?.object !== brush) return;
     if (tool === "Select") {
@@ -241,7 +243,7 @@ export function Canvas({
         if (tool === "Select") select(move.id);
         update((l) => {
           const item = l.items.find((i) => i.id === move.id);
-          if (tool === "Erase") l.items = l.items.filter((i) => i.id !== move.id);
+          if (tool === "Erase" && eraseObjects) l.items = l.items.filter((i) => i.id !== move.id);
           else if (item) {
             item.x = move.x;
             item.y = move.y;

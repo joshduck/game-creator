@@ -58,12 +58,18 @@ test("the live workspace edits behaviours on types and keeps numbered instances 
     await expect(speed).toHaveCount(0);
     await expect(page.getByLabel("Patrol distance")).toHaveCount(0);
     await expect(b("Duplicate")).toBeVisible();
-    await expect(b("Edit type")).toBeVisible();
+    for (const name of ["Type: Security Bot", "Edit Type Code", "Edit Type Pixels"])
+      await expect(b(name)).toBeVisible();
   }
   await local(1);
+  const first = page.getByRole("region", { name: "Map tools" }).getByRole("button").first();
+  await expect(first).toHaveAccessibleName("Game");
+  await press("Game");
+  await expect(scope).toHaveText("Outpost Dash");
+  await press("Open level Launch district");
+  await press("Inspect Security Bot 1 in Launch district");
   await page.screenshot({ path: info.outputPath("live-instance.png") });
-  await press("Edit type");
-  await press("Edit Code");
+  await press("Edit Type Code");
   await expect(scope).toHaveText("Security Bot");
   await expect(page.locator(".ruleStack")).toContainText("Patrol");
   await expect(page.locator(".ruleStack")).toContainText("Hazard");
@@ -72,11 +78,9 @@ test("the live workspace edits behaviours on types and keeps numbered instances 
   await press("Delete Stomp");
   await expect(b("Delete Stomp")).toHaveCount(0);
   await press("Close editor");
-  await press("Object list");
   await press("Inspect Security Bot 2 in Launch district");
   await local(2);
-  await press("Edit type");
-  await press("Edit Code");
+  await press("Edit Type Code");
   await expect(speed).toHaveValue("42");
   await expect(b("Delete Stomp")).toHaveCount(0);
   await page.screenshot({ path: info.outputPath("live-type.png") });
@@ -93,9 +97,9 @@ test("the live workspace edits behaviours on types and keeps numbered instances 
   }
   await expect(saved).toHaveText("Saved on device");
   await page.reload();
-  await press("Object list");
-  await press("Edit Security Bot type in Launch district");
-  await press("Edit Code");
+  await press("Open level Launch district");
+  await press("Inspect Security Bot 1 in Launch district");
+  await press("Edit Type Code");
   await expect(speed).toHaveValue("42");
 });
 
@@ -116,12 +120,11 @@ test("legacy instance settings survive opening and an undoable type edit replace
     buffer: Buffer.from(zipSync(files, { level: 0 })),
   });
   await expect(scope).toContainText("Outpost Dash copy");
-  await press("Object list");
+  await press("Open level Launch district");
   await press("Inspect Security Bot 1 in Launch district");
   await expect(page.getByLabel("energy", { exact: true })).toHaveValue("6");
   await expect(page.getByLabel("Speed", { exact: true })).toHaveCount(0);
-  await press("Edit type");
-  await press("Edit Code");
+  await press("Edit Type Code");
   await expect(page.getByText(/Some instances have older values/)).toBeVisible();
   const speed = page.getByLabel("Speed", { exact: true });
   await speed.fill("40");
@@ -171,4 +174,74 @@ test("properties scroll past the level list on phones and tablets without moving
   await press("Open level Sunset Grove");
   await expect(scope).toHaveText("Sunset Grove");
   await expect.poll(() => panel.evaluate((el) => el.scrollTop)).toBe(0);
+});
+
+test("Map removes painted tiles behind a bot and undo restores just the tile", async ({
+  page,
+  isMobile,
+}, info) => {
+  const { press, b, backup, scope } = tools(page, isMobile);
+  await page.goto("/?starter=outpost");
+  for (const name of ["Object list", "Levels", "Erase"]) await expect(b(name)).toHaveCount(0);
+  const canvas = page.getByLabel("Level canvas");
+  const paint = async () => {
+    const box = await canvas.boundingBox();
+    if (!box) throw Error("Missing map");
+    const position = { x: (284 * box.width) / 384, y: (169 * box.height) / 216 };
+    if (isMobile) await canvas.tap({ position });
+    else await canvas.click({ position });
+  };
+  await press("Map");
+  await press("Rock");
+  await paint();
+  await press("Done");
+  await expect(scope).toHaveText("Outpost Dash");
+  const read = async () => {
+    const { game } = await backup();
+    await press("Close");
+    return game.levels[0]!;
+  };
+  const before = await read();
+  const key = 17 * 16 + 10;
+  expect(before.ground[key]).toBe("Rock");
+  await press("Map");
+  await page.screenshot({ path: info.outputPath("map-tools.png") });
+  await press("Remove Background");
+  await paint();
+  await press("Done");
+  const after = await read();
+  const ground = { ...before.ground };
+  delete ground[key];
+  expect(after).toEqual({ ...before, ground });
+  await press("Undo");
+  expect(await read()).toEqual(before);
+  await paint();
+  await expect(scope).toHaveText("Security Bot 1");
+  await press("Edit Type Pixels");
+  await expect(page.getByLabel("Draw pixels")).toBeVisible();
+  await expect(scope).toHaveText("Security Bot");
+});
+
+test("behaviours and events share a single row of add controls", async ({
+  page,
+  isMobile,
+}, info) => {
+  const { press } = tools(page, isMobile);
+  await page.goto("/?starter=outpost");
+  await press("Open level Launch district");
+  await page.screenshot({ path: info.outputPath("level-instances.png") });
+  await press("Inspect Security Bot 1 in Launch district");
+  await press("Edit Type Code");
+  const behaviour = page.getByLabel("New behaviour", { exact: true });
+  const event = page.getByLabel("New Event", { exact: true });
+  await event.scrollIntoViewIfNeeded();
+  await expect(behaviour).toBeInViewport();
+  expect((await behaviour.boundingBox())?.y).toBe((await event.boundingBox())?.y);
+  await expect(page.locator(".source .cm-lineNumbers")).toBeHidden();
+  await expect(page.locator(".ruleStack")).toContainText("Flash and ignore hits");
+  await page.screenshot({ path: info.outputPath("sheet-footer.png") });
+  await event.selectOption("start");
+  await expect(page.locator(".cm-content")).toContainText("def on_start(self)");
+  await event.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: info.outputPath("mixed-sheet.png") });
 });

@@ -68,6 +68,9 @@
 }
 .editor .note {
   width: 100%;
+  max-height: max(44px, 22%);
+  overflow-y: auto;
+  white-space: normal;
   background: #fff2eb;
   color: #943518;
   justify-content: flex-start;
@@ -440,21 +443,53 @@
   justify-content: flex-end;
   margin: 4px 0;
 }
-.newEventBlock {
-  margin: 4px 10px 0 44px;
-  border: 1px solid #dedaf5;
-  border-radius: 9px;
-  overflow: hidden;
+.sheetScroll {
+  --gutter: 46px;
+  --code-size: 17px;
 }
-.newEventBlock .eventHeader {
-  border: 0;
+.sheetScroll .source,
+.sheetScroll .presetPython {
+  font-size: var(--code-size);
 }
-.newEventBlock .eventHeader select {
+.sheetScroll .cm-gutters {
+  min-width: var(--gutter);
+}
+.sheetScroll .source[data-empty="true"]:not(:focus-within) .cm-activeLine {
+  background: transparent;
+}
+.sheetScroll .source[data-empty="true"]:not(:focus-within) .cm-gutter {
+  visibility: hidden;
+}
+.sheetScroll .newEventBlock {
+  padding: 10px 12px 10px var(--gutter);
+  background: white;
+  gap: 8px;
+}
+.newEventBlock select {
   max-width: 100%;
   color: #4836a6;
+  background: #f6f5ff;
 }
-.emptyBody {
-  height: 44px;
+.newEventBlock small {
+  flex-basis: 100%;
+}
+@container python (max-width: 580px) {
+  .sheetScroll {
+    --code-size: 16px;
+  }
+}
+@container python (max-width: 420px) {
+  .sheetScroll {
+    --code-size: 15px;
+  }
+  .sheetScroll .newEventBlock {
+    padding-inline: 6px;
+  }
+  .newEventBlock select {
+    flex: 1;
+    padding-inline: 3px;
+    font-size: 13px;
+  }
 }
 .sheetScroll .messageLink {
   display: block;
@@ -681,47 +716,38 @@
   }
 }
 
-.ruleStack {
-  margin: 0 12px 12px;
-  border: 1px solid #dedaf5;
-  border-radius: 12px;
-  overflow: hidden;
-}
-.ruleStack .eventHeader:first-child {
-  border-top: 0;
+.presetHeader {
+  padding-left: calc(var(--gutter) + 6px);
+  background: linear-gradient(to right, #f5f5f5 var(--gutter), #f1effc var(--gutter));
 }
 .presetHeader span,
 .presetHeader strong {
-  padding: 7px 9px;
-  background: #fff;
-  border-radius: 7px;
+  padding: 0 3px;
 }
 .presetHeader strong {
-  background: #e1defa;
   color: #3d319e;
 }
 .presetHeader button:first-of-type {
   margin-left: auto;
   color: #4735aa;
+  max-width: 100%;
 }
 .presetHeader .removeEvent {
   margin-left: 0;
 }
-.presetPicker select {
-  max-width: 100%;
-}
 .presetPython {
   margin: 0;
-  padding: 12px 15px 16px;
+  padding: 0 4px 10px;
+  border-left: var(--gutter) solid #f5f5f5;
   overflow-x: auto;
-  font:
-    15px / 1.65 ui-monospace,
-    "SFMono-Regular",
-    Consolas,
-    monospace;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  line-height: 1.6;
   background: white;
   color: #302b49;
   white-space: pre;
+}
+.presetPython .comment {
+  color: #80603c;
 }
 .presetPython .keyword {
   color: #860a94;

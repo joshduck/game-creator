@@ -81,8 +81,8 @@ test("local file sync preserves a conflicting external edit", async ({ page, bro
       return (await (await dir.getFileHandle("test.gamestudio")).getFile()).size;
     });
   const first = await size();
-  await b("Levels").click();
-  await page.getByRole("dialog").getByRole("button", { name: "New level" }).click();
+  await b("Game properties").click();
+  await b("New level").click();
   await expect.poll(size).toBeGreaterThan(first);
   await page.evaluate(async () => {
     const dir = await navigator.storage.getDirectory();

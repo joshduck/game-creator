@@ -6,12 +6,14 @@ import {
   Check,
   ChevronDown,
   ChevronRight,
+  CodeXml,
   Copy,
   CopyPlus,
   Gamepad2,
   Hand,
   Layers3,
   Move,
+  Palette,
   Route,
   Trash2,
   X,
@@ -223,42 +225,69 @@ function InstanceFields({ d, i, simple }: { d: Definition; i: Item; simple: bool
   const shared = d.scriptedRole && d.behavior === "Button" ? [] : behaviorKeys(d);
   return (
     <>
-      {simple && (
-        <Field
-          label="Instance name"
-          value={copyName(i, d)}
-          change={(v) => c.patch({ name: String(v).trim() || undefined })}
-        />
+      {simple && !import.meta.env.PANEL_LAB && (
+        <div className="typeLinks">
+          <button type="button" className="plain" onClick={() => c.chooseType(d.id, true)}>
+            <Icon def={d} />
+            <span>Type: {d.name}</span>
+            <ChevronRight size={18} />
+          </button>
+          <button type="button" onClick={() => c.code(d.id)}>
+            <CodeXml size={18} /> Edit Type Code
+          </button>
+          {d.behavior !== "Label" && d.behavior !== "Button" && (
+            <button
+              type="button"
+              onClick={() => {
+                c.chooseType(d.id, true);
+                c.draw(d);
+              }}
+            >
+              <Palette size={18} /> Edit Type Pixels
+            </button>
+          )}
+        </div>
       )}
-      <div className="instanceNote">
-        <b>Only {copyName(i, d)}</b>
-        <p>Choose Edit type to change how every {d.name} behaves.</p>
-        {!simple &&
-          (["movement", "contact"] as const).map((k) => {
-            const moving = k === "movement",
-              Glyph = moving ? Route : Hand;
-            if (!moving && !acceptsTouch(roleOf(d))) return null;
-            return (
-              <button
-                type="button"
-                key={k}
-                className="sharedLink"
-                aria-label={moving ? "Edit shared movement" : "Edit shared touch"}
-                onClick={() => {
-                  c.chooseType(d.id, true);
-                  c.expand(k);
-                }}
-              >
-                <Glyph />
-                <span>
-                  <small>{moving ? "When the game runs" : "When the player touches me"}</small>
-                  {moving ? roleOf(d) : effectsOf(d).join(" + ") || "Choose an effect"}
-                </span>
-                <ChevronRight />
-              </button>
-            );
-          })}
-      </div>
+      {simple && (
+        <div className="instanceIdentity">
+          <Field
+            label="Instance name"
+            value={copyName(i, d)}
+            change={(v) => c.patch({ name: String(v).trim() || undefined })}
+          />
+        </div>
+      )}
+      {(!simple || import.meta.env.PANEL_LAB) && (
+        <div className="instanceNote">
+          <b>Only {copyName(i, d)}</b>
+          <p>Choose Edit type to change how every {d.name} behaves.</p>
+          {!simple &&
+            (["movement", "contact"] as const).map((k) => {
+              const moving = k === "movement",
+                Glyph = moving ? Route : Hand;
+              if (!moving && !acceptsTouch(roleOf(d))) return null;
+              return (
+                <button
+                  type="button"
+                  key={k}
+                  className="sharedLink"
+                  aria-label={moving ? "Edit shared movement" : "Edit shared touch"}
+                  onClick={() => {
+                    c.chooseType(d.id, true);
+                    c.expand(k);
+                  }}
+                >
+                  <Glyph />
+                  <span>
+                    <small>{moving ? "When the game runs" : "When the player touches me"}</small>
+                    {moving ? roleOf(d) : effectsOf(d).join(" + ") || "Choose an effect"}
+                  </span>
+                  <ChevronRight />
+                </button>
+              );
+            })}
+        </div>
+      )}
       {Object.keys(d.props).some((key) => !shared.includes(key)) && (
         <Section title="Instance values" icon={Braces} tone="teal">
           <Properties
@@ -442,23 +471,12 @@ export function Inspector({
             <small>{i ? "Instance" : d ? "Object type" : game ? "Game" : "Level"}</small>
             <strong>{d ? (i ? copyName(i, d) : d.name) : c.owner.name}</strong>
           </span>
-          {i && d && (
+          {(!simple || import.meta.env.PANEL_LAB) && i && d && (
             <button type="button" className="switchScope" onClick={() => c.chooseType(d.id, true)}>
               Edit type
             </button>
           )}
-          {c.browse && c.mode === "Canvas" && (
-            <button
-              type="button"
-              className="plain square"
-              aria-label="Object list"
-              title="Object list"
-              onClick={c.browse}
-            >
-              <Boxes />
-            </button>
-          )}
-          {(!game || !c.browse) && (
+          {(!game || !simple || import.meta.env.PANEL_LAB) && (
             <button
               type="button"
               className="plain square"

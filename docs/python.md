@@ -18,6 +18,7 @@ def on_touch(self, other):
 - **Game** runs its Start events once per playthrough. Put information shared between levels here.
 - **Level** runs its Start events each time you enter that level.
 - **Object type** has one sheet. Each placed instance runs it separately. When Star 7 touches the cat, `self` is Star 7 and `other` is the cat. Instance names can contain spaces.
+- Hazard sets `player.immunity = 1.25`. The player flashes and ignores hits while this counts down in seconds. Set it to zero to stop both effects.
 - `game`, `level`, `controls` and `player` are available throughout. A menu or puzzle might have no player. Check `if player:` before using it there.
 
 Choose **New behaviour…** for a preset or **New Event…** to write your own Python. Several blocks can listen for the same event. The editor runs them from top to bottom, even when two functions have the same name. This is a feature of the studio. In an ordinary Python file, a second definition would replace the first.

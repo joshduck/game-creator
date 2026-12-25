@@ -29,10 +29,14 @@ test("Tab and Shift+Tab indent one line or a group, even with suggestions", asyn
 });
 test("live Python feedback finds syntax mistakes and clears after the fix without running code", async ({
   page,
-}) => {
+}, info) => {
   await page.goto("/?starter=outpost");
   await page.getByRole("button", { name: "Edit Code", exact: true }).click();
   const note = page.locator(".note");
+  const sheet = page.locator(".sheetScroll");
+  const top = async () => (await sheet.boundingBox())?.y;
+  const initialTop = await top();
+  expect(initialTop).toBeDefined();
   const mark = page.locator(".cm-lintRange-error");
   for (const [source, message, line] of [
     ["def on_start(self)\n    log(1)", "Add a colon", 1],
@@ -43,8 +47,12 @@ test("live Python feedback finds syntax mistakes and clears after the fix withou
   ] as const) {
     await writeScript(page, source);
     await expect(note).toContainText(message);
+    expect(await top()).toBe(initialTop);
+    await expect(note).toBeInViewport();
     await expect(note).toContainText("line " + line);
     await expect(mark.first()).toBeVisible();
+    if (message === "Add a value")
+      await page.screenshot({ path: info.outputPath("python-error.png") });
     await note.click();
     await expect(page.locator(".cm-activeLine")).toContainText(
       source.split("\n")[line - 1]?.trim() ?? "",
@@ -57,7 +65,19 @@ test("live Python feedback finds syntax mistakes and clears after the fix withou
   await page.waitForTimeout(750);
   await expect(mark).toHaveCount(0);
   await expect(note).toHaveCount(0);
+  expect(await top()).toBe(initialTop);
   await expect(page.locator(".codeHint,.overlay")).toHaveCount(0);
+  await writeScript(
+    page,
+    "def on_start(self):\n" + "    log(1)\n".repeat(64) + "    game.cells = 7",
+  );
+  await expect(page.locator(".cm-activeLine")).toBeInViewport();
+  await page.keyboard.press("Backspace");
+  await expect(note).toContainText("Add a value");
+  await expect(page.locator(".cm-activeLine")).toBeInViewport({ ratio: 0.9 });
+  expect(await top()).toBe(initialTop);
+  await page.keyboard.insertText("7");
+  await expect(note).toHaveCount(0);
 });
 test("properties, method search and event choices work together inside Python", async ({
   page,

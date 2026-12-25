@@ -110,7 +110,7 @@ function Preview({ d, part }: { d: Definition; part: Part }) {
   const c = useStudio();
   const text = recipe(d, part, c.game).replaceAll('@touch("@player")\n', "");
   const pieces = text.split(
-    /(\{\{\w+\}\}|"[^"\n]*"|\b(?:def|if|else|and|not|or|in|True|False|return|on_\w+)\b)/g,
+    /(\{\{\w+\}\}|#[^\n]*|"[^"\n]*"|\b(?:def|if|else|and|not|or|in|True|False|return|on_\w+)\b)/g,
   );
   return (
     <pre className="presetPython">
@@ -121,7 +121,15 @@ function Preview({ d, part }: { d: Definition; part: Part }) {
         return (
           <span
             key={key}
-            className={s.startsWith('"') ? "literal" : s.startsWith("on_") ? "function" : "keyword"}
+            className={
+              s.startsWith("#")
+                ? "comment"
+                : s.startsWith('"')
+                  ? "literal"
+                  : s.startsWith("on_")
+                    ? "function"
+                    : "keyword"
+            }
           >
             {s}
           </span>
@@ -132,33 +140,8 @@ function Preview({ d, part }: { d: Definition; part: Part }) {
 }
 export function Rules({ d }: { d: Definition }) {
   const c = useStudio();
-  const parts = activeRules(d),
-    role = roleOf(d);
-  function add(part: Part) {
-    if (!part) return;
-    if (
-      roles.some((r) => r === part) &&
-      !acceptsTouch(part as Role) &&
-      effectsOf(d).length &&
-      !confirm("Switching to " + part + " removes " + effectsOf(d).join(" and ") + ". Continue?")
-    )
-      return;
-    c.edit((g) => {
-      const obj = g.objects[d.id]!;
-      if (extra(part)) {
-        obj.helpers ??= {};
-        obj.helpers[part] = defaults(part, g);
-      } else {
-        if (roles.some((r) => r === part)) delete obj.scriptedRole;
-        if (part === "Patrol") obj.gravity ??= true;
-        togglePart(obj, part, true);
-        obj.pythonRules = true;
-        delete obj.contact;
-        delete obj.reward;
-        setup(g, obj, part);
-      }
-    });
-  }
+  const parts = activeRules(d);
+  if (!parts.length) return null;
   return (
     <div className="ruleStack">
       {parts.map((part) => {
@@ -214,46 +197,75 @@ export function Rules({ d }: { d: Definition }) {
           </Fragment>
         );
       })}
-      <div className="eventHeader presetPicker">
-        <select aria-label="New behaviour" value="" onChange={(e) => add(e.target.value as Part)}>
-          <option value="" disabled>
-            New behaviour…
-          </option>
-          <optgroup
-            label={role === "Still" || d.scriptedRole ? "Movement or role" : "Replace " + role}
-          >
-            {roles
-              .filter((p) => p !== "Still" && !parts.includes(p))
-              .map((p) => (
-                <option key={p}>{p}</option>
-              ))}
-          </optgroup>
-          {acceptsTouch(role) && (
-            <optgroup label="Touches player">
-              {effects
-                .filter((p) => !parts.includes(p))
-                .map((p) => (
-                  <option key={p}>{p}</option>
-                ))}
-            </optgroup>
-          )}
-          <optgroup label="More behaviours">
-            {extras
+    </div>
+  );
+}
+export function BehaviourPicker({ d }: { d: Definition }) {
+  const c = useStudio();
+  const parts = activeRules(d),
+    role = roleOf(d);
+  function add(part: Part) {
+    if (!part) return;
+    if (
+      roles.some((r) => r === part) &&
+      !acceptsTouch(part as Role) &&
+      effectsOf(d).length &&
+      !confirm("Switching to " + part + " removes " + effectsOf(d).join(" and ") + ". Continue?")
+    )
+      return;
+    c.edit((g) => {
+      const obj = g.objects[d.id]!;
+      if (extra(part)) {
+        obj.helpers ??= {};
+        obj.helpers[part] = defaults(part, g);
+      } else {
+        if (roles.some((r) => r === part)) delete obj.scriptedRole;
+        if (part === "Patrol") obj.gravity ??= true;
+        togglePart(obj, part, true);
+        obj.pythonRules = true;
+        delete obj.contact;
+        delete obj.reward;
+        setup(g, obj, part);
+      }
+    });
+  }
+  return (
+    <>
+      <select aria-label="New behaviour" value="" onChange={(e) => add(e.target.value as Part)}>
+        <option value="" disabled>
+          New Behaviour…
+        </option>
+        <optgroup
+          label={role === "Still" || d.scriptedRole ? "Movement or role" : "Replace " + role}
+        >
+          {roles
+            .filter((p) => p !== "Still" && !parts.includes(p))
+            .map((p) => (
+              <option key={p}>{p}</option>
+            ))}
+        </optgroup>
+        {acceptsTouch(role) && (
+          <optgroup label="Touches player">
+            {effects
               .filter((p) => !parts.includes(p))
               .map((p) => (
                 <option key={p}>{p}</option>
               ))}
           </optgroup>
-        </select>
-        {!player(c.game, c.level) &&
-          parts.some(
-            (p) =>
-              effects.some((e) => e === p) ||
-              p.includes("player") ||
-              p === "Carry" ||
-              p === "Follow",
-          ) && <small>Place a Player or Explorer in this level.</small>}
-      </div>
-    </div>
+        )}
+        <optgroup label="More behaviours">
+          {extras
+            .filter((p) => !parts.includes(p))
+            .map((p) => (
+              <option key={p}>{p}</option>
+            ))}
+        </optgroup>
+      </select>
+      {!player(c.game, c.level) &&
+        parts.some(
+          (p) =>
+            effects.some((e) => e === p) || p.includes("player") || p === "Carry" || p === "Follow",
+        ) && <small>Place a Player or Explorer in this level.</small>}
+    </>
   );
 }

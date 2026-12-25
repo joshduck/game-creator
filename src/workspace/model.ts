@@ -136,6 +136,7 @@ export function useWorkspace(
     });
   }
   function stop() {
+    if (!import.meta.env.PANEL_LAB && panel === "Map") setPanel("Game");
     setPlacing(undefined);
     anchor(undefined);
     activate("Select");
@@ -403,6 +404,7 @@ export function useWorkspace(
       setPlacement(placement);
     }
     stop();
+    if ("tile" in d && panel === "Map") setPanel("Map");
     open(undefined);
     view("Pixels");
   }
@@ -563,7 +565,7 @@ export function useWorkspace(
     opened,
   };
 }
-export type Workspace = ReturnType<typeof useWorkspace> & { browse?: () => void };
+export type Workspace = ReturnType<typeof useWorkspace>;
 export const Context = createContext<Workspace | null>(null);
 export function useStudio() {
   const c = useContext(Context);

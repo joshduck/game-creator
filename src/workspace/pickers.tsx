@@ -1,4 +1,4 @@
-import { Gamepad2, LibraryBig, Palette } from "lucide-react";
+import { Eraser, Gamepad2, LibraryBig, Palette } from "lucide-react";
 import { tileImage } from "../editor/art";
 import { paletteTiles, tileSettings } from "../editor/model";
 import { Thumb } from "../editor/ui";
@@ -146,6 +146,18 @@ export function Tiles({ bar, choose }: Pick<Props, "bar" | "choose">) {
           <Palette />
           Draw New
         </button>
+        {!import.meta.env.PANEL_LAB && (
+          <button
+            type="button"
+            title="Erase painted tiles only"
+            onClick={() => {
+              c.setTool("Erase");
+              choose();
+            }}
+          >
+            <Eraser /> Remove Background
+          </button>
+        )}
       </div>
     </>
   );

@@ -3,6 +3,7 @@ import {
   Check,
   ChevronDown,
   Eraser,
+  Gamepad2,
   Hand,
   Images,
   Layers3,
@@ -55,6 +56,7 @@ function Presets({ close }: { close: () => void }) {
 export function MapTools({ menu, choose }: ToolState) {
   const c = useStudio();
   const painting = c.tool === c.tile;
+  const erasing = !import.meta.env.PANEL_LAB && c.tool === "Erase";
   const busy = !!c.batch || painting || c.tool === "Erase";
   function open(name: Menu) {
     c.stop();
@@ -68,19 +70,31 @@ export function MapTools({ menu, choose }: ToolState) {
         data-busy={busy}
         aria-label="Map tools"
       >
-        <button
-          type="button"
-          className="levelFirst plain"
-          aria-label="Levels"
-          title={c.level.name}
-          data-menu="Levels"
-          aria-expanded={menu === "Levels"}
-          onClick={() => open("Levels")}
-        >
-          <Layers3 />
-          <span>{c.level.name}</span>
-          <ChevronDown />
-        </button>
+        {import.meta.env.PANEL_LAB ? (
+          <button
+            type="button"
+            className="levelFirst plain"
+            aria-label="Levels"
+            title={c.level.name}
+            data-menu="Levels"
+            aria-expanded={menu === "Levels"}
+            onClick={() => open("Levels")}
+          >
+            <Layers3 />
+            <span>{c.level.name}</span>
+            <ChevronDown />
+          </button>
+        ) : (
+          <button
+            type="button"
+            className="plain toolKey gameKey"
+            title="Game properties"
+            onClick={() => c.section("Game")}
+          >
+            <Gamepad2 />
+            <span>Game</span>
+          </button>
+        )}
         <button
           type="button"
           className="plain toolKey"
@@ -115,21 +129,29 @@ export function MapTools({ menu, choose }: ToolState) {
           className="plain toolKey"
           data-menu="Draw map"
           aria-expanded={menu === "Draw map"}
-          aria-pressed={painting}
+          aria-pressed={painting || erasing}
           onClick={() => open("Draw map")}
         >
-          {painting ? <Thumb img={tileImage(c.game, c.tile)} /> : <Paintbrush />}
+          {erasing ? (
+            <Eraser />
+          ) : painting ? (
+            <Thumb img={tileImage(c.game, c.tile)} />
+          ) : (
+            <Paintbrush />
+          )}
           <span>Map</span>
         </button>
-        <button
-          type="button"
-          className="plain toolKey eraseKey"
-          aria-pressed={c.tool === "Erase"}
-          onClick={() => (c.tool === "Erase" ? c.stop() : c.setTool("Erase"))}
-        >
-          <Eraser />
-          <span>Erase</span>
-        </button>
+        {import.meta.env.PANEL_LAB && (
+          <button
+            type="button"
+            className="plain toolKey eraseKey"
+            aria-pressed={c.tool === "Erase"}
+            onClick={() => (c.tool === "Erase" ? c.stop() : c.setTool("Erase"))}
+          >
+            <Eraser />
+            <span>Erase</span>
+          </button>
+        )}
         <button
           type="button"
           className="plain toolKey"
@@ -149,7 +171,7 @@ export function MapTools({ menu, choose }: ToolState) {
       </section>
       {menu && (
         <Popup name={menu} title={title} choose={choose}>
-          {menu === "Levels" ? (
+          {import.meta.env.PANEL_LAB && menu === "Levels" ? (
             <ManageLevels />
           ) : menu === "Place object" ? (
             <Objects

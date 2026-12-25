@@ -120,7 +120,7 @@ const fieldTips: Record<string, string> = {
   direction: 'Where I move next. Use "left", "right", "up" or "down".',
   blocked: "True when a wall or gap stopped my last move.",
   start_x: "My x position when I first appeared.",
-  immunity: "Seconds before I can be hit again.",
+  immunity: "Seconds left to flash and ignore hits. Set to 0 to stop.",
   respawn_x: "Where to return after falling, measured from the left.",
   respawn_y: "Where to return after falling, measured from the top.",
   top_down: "True when the player can move in four directions.",

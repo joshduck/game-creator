@@ -15,7 +15,7 @@ test("the sheet links Sudoku broadcasts to Game and Hint", async ({ page }, info
   await expect(page.locator(".scopeHead strong")).toHaveText("Square");
   await expect(page.locator(".codeTools")).toBeHidden();
   await expect(page.locator(".cm-content")).toContainText(
-    'level.broadcast("edit", self.slot, self.value)',
+    'broadcast_message("edit", self.slot, self.value)',
   );
   await expect(page.locator(".cm-content")).not.toContainText(".send(");
   await page.locator(".messageLink").filter({ hasText: "Game" }).click();
@@ -41,17 +41,18 @@ test("convert movement and contact rules once and run both", async ({ page }, in
   await page.keyboard.press("Escape");
   await expect(page.locator(".ownerMenu")).toBeHidden();
   await page.screenshot({ path: info.outputPath("bot-behaviours.png") });
-  await b("Convert to code").first().click();
-  await expect(page.locator(".cm-content")).toContainText("self.move_forward(self.speed)");
-  await expect(page.locator(".cm-content")).toContainText("self.turn_around()");
+  await b("Convert to Python").first().click();
+  await expect(page.locator(".cm-content")).toContainText("self.move_by(self.step, 0)");
+  await expect(page.locator(".cm-content")).toContainText("self.step = -self.step");
   await expect(page.locator(".cm-content")).not.toContainText("gravity=");
-  await b("Convert to code").click();
+  await b("Convert to Python").first().click();
+  await b("Convert to Python").click();
   await expect(page.locator(".cm-content")).toContainText("player.energy -= 1");
-  await expect(b("Convert to code")).toHaveCount(0);
+  await expect(b("Convert to Python")).toHaveCount(0);
   await b("Undo").click();
-  await expect(b("Convert to code")).toHaveCount(1);
+  await expect(b("Convert to Python")).toHaveCount(1);
   await b("Redo").click();
-  await expect(owner).toContainText("2 events");
+  await expect(owner).toContainText("4 events");
   await expect(owner).toContainText("0 behaviours");
   await page.screenshot({ path: info.outputPath("bot-python.png") });
   await pickSheet(page);
@@ -107,12 +108,12 @@ test("converted player moves and a pickup runs readable scoring code once", asyn
   await page.goto("/");
   await b("Edit Code").click();
   await pickSheet(page, "Cat");
-  await b("Convert to code").click();
+  await b("Convert to Python").click();
   await expect(page.locator(".cm-content")).toContainText('controls.is_key_down("right")');
-  await expect(page.locator(".cm-content")).toContainText("self.vy = -self.jump_strength");
+  await expect(page.locator(".cm-content")).toContainText("self.speed_y = -330");
   await pickSheet(page, "Star");
-  await b("Convert to code").click();
-  await expect(page.locator(".cm-content")).toContainText("game.stars += self.points");
+  await b("Convert to Python").click();
+  await expect(page.locator(".cm-content")).toContainText("game.stars += 1");
   await expect(page.locator(".cm-content")).toContainText("self.destroy()");
   await page.screenshot({ path: info.outputPath("star-code.png") });
   await b("Play level").click();

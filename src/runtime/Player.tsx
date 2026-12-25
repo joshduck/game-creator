@@ -52,7 +52,14 @@ export function Player({
   const [fault, setFault] = useState<{ id: string; line: number }>();
   const [inputs] = useState(() =>
     [game, ...game.levels, ...Object.values(game.objects)]
-      .map((o) => o.code)
+      .map(
+        (o) =>
+          o.code +
+          (("helpers" in o && (o.helpers?.Shoot || o.helpers?.Jump || o.helpers?.Carry)) ||
+          ("pythonRules" in o && o.pythonRules && o.behavior === "Player")
+            ? '\non_key_down "a" "b"'
+            : ""),
+      )
       .filter((c) => /on_key_|is_pressed|is_key_down/.test(c))
       .join("\n"),
   );
@@ -113,7 +120,13 @@ export function Player({
             sound,
             record ? new Replay(game) : undefined,
           );
-          if ([game, ...game.levels, ...Object.values(game.objects)].some((s) => s.code.trim())) {
+          if (
+            [
+              sim.current.game,
+              ...sim.current.game.levels,
+              ...Object.values(sim.current.game.objects),
+            ].some((s) => s.code.trim())
+          ) {
             const session = sim.current;
             session.scripts = new Bridge(session, (msg) => {
               session.scripts?.stop();
@@ -123,9 +136,18 @@ export function Player({
                 .reverse()
                 .find((m) => entries.some((o) => o.name === m[1]));
               const target = entries.find((o) => o.name === frame?.[1]);
-              if (target && frame) setFault({ id: target.id, line: Number(frame[2]) });
+              const expanded = target && session.game.objects[target.id]?.code;
+              const offset =
+                expanded && target && expanded.endsWith(target.code)
+                  ? expanded.split("\n").length - target.code.split("\n").length
+                  : 0;
+              const line = Number(frame?.[2]) - offset;
+              if (target && frame && line > 0) setFault({ id: target.id, line });
               session.log("Python paused · " + msg.split("\n").filter(Boolean).at(-1));
-              const source = target && frame ? target.name + " · line " + frame[2] + " · " : "";
+              const source =
+                target && frame
+                  ? target.name + (line > 0 ? " · line " + line : " · Behaviour") + " · "
+                  : "";
               setError(source + explain(msg));
             });
           }

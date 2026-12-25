@@ -220,6 +220,7 @@ export function paintItem(
   flip = false,
   top = 0,
 ) {
+  if (item.props.visible === false) return;
   const { w, h } = dimensions(def, item);
   const x = Math.round(item.x - (item.screen ? 0 : cam));
   const y = Math.round(item.y - (item.screen ? 0 : top));

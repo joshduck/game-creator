@@ -98,7 +98,12 @@ const orientation = z.object({
   flipY: z.boolean(),
 });
 export type Orientation = z.infer<typeof orientation>;
+export const extras = ["Follow", "Shoot", "Jump", "Carry", "Face", "Spin", "Broadcast"] as const;
+export type Extra = (typeof extras)[number];
 const definition = scope.extend({
+  pythonRules: z.boolean().optional(),
+  helpers: z.partialRecord(z.enum(extras), props).optional(),
+  gravity: z.boolean().optional(),
   scriptedRole: z.boolean().optional(),
   orientation: orientation.optional(),
   edgeRule: z.enum(edgeRules).optional(),

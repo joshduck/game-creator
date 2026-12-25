@@ -1,46 +1,23 @@
-import { behaviorDefaults, effectsOf, roleOf, setParts } from "../editor/behaviors";
-import { type Definition, type Game, linkedProperty } from "../editor/model";
-import { inspect } from "./inspect";
-import { setting } from "./sheets";
-import { type Trigger, triggers } from "./triggers";
-
-function append(code: string, event: Trigger, body: string) {
-  const handler = inspect(code).handlers.find((h) => h.name === event);
-  if (event !== "touch" && handler) {
-    const end = code.indexOf("\n", handler.from);
-    if (end < 0 || !/^def on_\w+\(.*\):\s*(?:#.*)?$/.test(code.slice(handler.from, end))) return;
-    const indent = code.slice(end + 1).match(/^[ \t]+/)?.[0] ?? "    ";
-    return (
-      code.slice(0, end + 1) +
-      body
-        .split("\n")
-        .map((line) => indent + line)
-        .join("\n") +
-      "\n" +
-      code.slice(end + 1)
-    );
-  }
-  return (
-    code +
-    (code ? "\n\n" : "") +
-    setting(event) +
-    "def on_" +
-    event +
-    "(" +
-    triggers[event][2] +
-    "):\n    " +
-    body.replaceAll("\n", "\n    ")
-  );
-}
+import { behaviorDefaults, effectsOf, type Role, roleOf, togglePart } from "../editor/behaviors";
+import {
+  type Definition,
+  type Effect,
+  type Extra,
+  extras,
+  type Game,
+  linkedProperty,
+  type Props,
+} from "../editor/model";
 
 function drift(d: Definition) {
   const lines = [
-    "self.vx += self.ax / 60",
-    "self.vy += self.ay / 60",
-    "self.x += self.vx / 60",
-    "self.y += self.vy / 60",
+    "self.speed_x += self.ax / 60",
+    "self.speed_y += self.ay / 60",
+    "if self.gravity:",
+    "    self.speed_y += 900 / 60",
+    "self.move_to(self.x + self.speed_x / 60, self.y + self.speed_y / 60)",
   ];
-  const edge = inspect(d.code).handlers.some((h) => h.name === "edge");
+  const edge = /^def on_edge\(/m.test(d.code);
   for (const [axis, low, high, a, b] of [
     ["x", "self.width / 2", "level.width - self.width / 2", "left", "right"],
     ["y", "self.height", "level.height", "top", "bottom"],
@@ -52,7 +29,9 @@ function drift(d: Definition) {
       else if (d.edgeRule === "Wrap") lines.push("    self." + axis + " = " + (left ? high : low));
       else {
         lines.push("    self." + axis + " = " + limit);
-        lines.push("    self.v" + axis + " = " + (d.edgeRule === "Stop" ? "0" : "-self.v" + axis));
+        lines.push(
+          "    self.speed_" + axis + " = " + (d.edgeRule === "Stop" ? "0" : "-self.speed_" + axis),
+        );
       }
       if (edge) lines.push('    on_edge(self, "' + (left ? a : b) + '")');
       if (d.edgeRule === "Disappear") lines.push("    return");
@@ -61,171 +40,260 @@ function drift(d: Definition) {
   return lines.join("\n");
 }
 
-const horizontal = `self.vx = 0
-if controls.is_key_down("left"):
-    self.vx -= self.speed
-if controls.is_key_down("right"):
-    self.vx += self.speed`;
+export type Part = Role | Effect | Extra;
+export function extra(part: Part): part is Extra {
+  return extras.some((e) => e === part);
+}
+export function activeRules(d: Definition): Part[] {
+  const role = roleOf(d);
+  const effects = [...effectsOf(d)].sort((a, b) => Number(b === "Stomp") - Number(a === "Stomp"));
+  return [
+    ...(!d.scriptedRole && role !== "Still" ? [role] : []),
+    ...effects,
+    ...extras.filter((e) => d.helpers?.[e]),
+  ];
+}
+export function defaults(part: Extra, game: Game): Props {
+  switch (part) {
+    case "Follow":
+      return { offset_x: -30, offset_y: -20, pace: 100 };
+    case "Jump":
+      return { button: "a", height: 330 };
+    case "Spin":
+      return { degrees: 3 };
+    case "Face":
+      return { angle: 0 };
+    case "Shoot":
+      return {
+        fire: "b",
+        projectile:
+          Object.values(game.objects).find((o) => o.name === "Mushroom")?.name ??
+          Object.values(game.objects)[0]?.name ??
+          "",
+        launch: 220,
+        delay: 0.35,
+      };
+    case "Broadcast":
+      return { message: "hello" };
+    case "Carry":
+      return { lift: 30, drop: "b" };
+  }
+}
+const touch = '@touch("@player")\ndef on_touch(self, other):\n    ';
+const landing = "player.speed_y > 0 and player.y <= self.y - self.height + 10";
+const horizontal = `def on_update(self):
+    pace = {{speed}}
+    self.speed_x = 0
+    if controls.is_key_down("left"):
+        self.speed_x -= pace
+    if controls.is_key_down("right"):
+        self.speed_x += pace`;
 
-export function conversion(d: Definition, kind: "contact" | "movement", game: Game) {
-  const role = roleOf(d),
-    effects = effectsOf(d);
-  if (inspect(d.code).syntaxLine) return;
-  const events: [Trigger, string][] = [];
-  let addPoints = false;
+// Literal slots are the only editable parts of a preset. Preview, play and
+// conversion all render this same source. Never interpolate raw text as Python.
+export function recipe(d: Definition, part: Part, game: Game) {
   const players = Object.values(game.objects).filter((o) =>
     ["Player", "Explorer"].includes(o.behavior),
   );
-  if (kind === "contact") {
-    const lines: string[] = [];
-    if (effects.includes("Stomp"))
-      lines.push(
-        "if player.vy > 0 and player.y <= self.y - self.height + 10:",
-        "    self.destroy()",
-        "    player.vy = -240",
-        '    play_sound("jump")',
-        "    return",
+  const local = players.find((p) => linkedProperty(p, "damage"));
+  const damage = linkedProperty(game, "damage");
+  const hp = damage
+    ? "game." + damage
+    : local && typeof game.props.shields !== "number"
+      ? "player." + linkedProperty(local, "damage")
+      : "game.shields";
+  const score = "game." + (linkedProperty(game, "reward") ?? "stars");
+  switch (part) {
+    case "Player":
+      return (
+        horizontal +
+        `
+
+def on_key_down(self, key):
+    if key in ("up", "a") and self.is_on_ground():
+        self.speed_y = -{{jump_strength}}
+        play_sound("jump")` +
+        (/^def on_jump\(/m.test(d.code) ? "\n        on_jump(self)" : "")
       );
-    const health =
-      linkedProperty(game, "damage") ??
-      (typeof game.props.shields === "number" ? "shields" : undefined);
-    const local = players.find((o) => linkedProperty(o, "damage"));
-    const hp = health
-      ? "game." + health
-      : local
-        ? "player." + linkedProperty(local, "damage")
-        : undefined;
-    for (const effect of effects) {
-      switch (effect) {
-        case "Collect": {
-          const score =
-            linkedProperty(game, "reward") ??
-            (typeof game.props.stars === "number" ? "stars" : undefined);
-          if (d.props.healing !== undefined) {
-            if (hp) lines.push(hp + " += self.healing");
-          } else {
-            if (!score) addPoints = true;
-            lines.push((score ? "game." + score : "player.points") + " += self.points");
-          }
-          lines.push('play_sound("collect")', "self.destroy()");
-          break;
-        }
-        case "Bounce":
-          lines.push("player.vy = -self.power", 'play_sound("jump")');
-          break;
-        case "Exit":
-          lines.push("game.load_level(self.target)");
-          break;
-        case "Checkpoint":
-          lines.push("level.respawn_x = self.x", "level.respawn_y = self.y", 'play_sound("win")');
-          break;
-        case "Hazard":
-          lines.push(
-            "if player.immunity <= 0:",
-            "    player.immunity = 1.25",
-            "    player.vy = -170",
-            '    play_sound("hurt")',
-          );
-          if (hp)
-            lines.push(
-              "    " + hp + " -= 1",
-              "    if " + hp + " <= 0:",
-              '        show_message("Try again!")',
-              "        game.finish()",
-            );
-      }
-    }
-    events.push(["touch", "if other == player:\n    " + lines.join("\n    ")]);
-  } else
-    switch (role) {
-      case "Player":
-        events.push(
-          ["update", horizontal],
-          [
-            "key_press",
-            `if key in ("up", "jump") and self.grounded:
-    self.vy = -self.jump_strength
-    play_sound("jump")` +
-              (inspect(d.code).handlers.some((h) => h.name === "jump")
-                ? "\n    on_jump(self)"
-                : ""),
-          ],
-        );
-        break;
-      case "Explorer":
-        events.push([
-          "update",
-          horizontal +
-            "\n" +
-            horizontal
-              .replaceAll("vx", "vy")
-              .replace('"left"', '"up"')
-              .replace('"right"', '"down"'),
-        ]);
-        break;
-      case "Patrol":
-        events.push([
-          "update",
-          `if self.blocked or abs(self.x - self.start_x) >= self.range:
-    self.turn_around()
-self.move_forward(self.speed)`,
-        ]);
-        break;
-      case "Fly towards player":
-        events.push([
-          "update",
-          `if player:
-    self.move_towards(player)`,
-        ]);
-        break;
-      case "Walk towards player":
-        events.push([
-          "update",
-          `if player:
-    dx = player.x - self.x
-    if level.top_down:
-        step = self.speed / 60
-        dy = player.y - self.y
-        self.move(max(-step, min(step, dx)),
-                  max(-step, min(step, dy)))
-    else:
-        self.direction = "left" if dx < 0 else "right"
-        self.move_forward(min(self.speed, abs(dx) * 60))`,
-        ]);
-        break;
-      case "Drift":
-        events.push(["update", drift(d)]);
-        break;
-      case "Button":
-        events.push(["tap", "game.load_level(self.target)"]);
-        break;
-      case "Label":
-        events.push(["start", "self.text = self.start_text"]);
-        break;
-      default:
-        return;
-    }
-  let code = d.code;
-  for (const [event, body] of events) {
-    const result = append(code, event, body);
-    if (!result || result.length > 100000) return;
-    code = result;
+    case "Explorer":
+      return (
+        horizontal +
+        `
+    self.speed_y = 0
+    if controls.is_key_down("up"):
+        self.speed_y -= pace
+    if controls.is_key_down("down"):
+        self.speed_y += pace`
+      );
+    case "Patrol":
+      return `def on_start(self):
+    self.step = {{speed}} / 60
+
+def on_update(self):
+    limit = {{range}}
+    next_x = self.x + self.step
+    if (abs(next_x - self.start_x) > limit
+            or self.is_at_wall(self.step)
+            or self.is_at_edge(self.step)):
+        self.step = -self.step
+        self.flip()
+    if not self.is_at_edge(self.step):
+        self.move_by(self.step, 0)`;
+    case "Walk towards player":
+      return `def on_update(self):
+    if player:
+        step = {{speed}} / 60
+        dx = max(-step, min(step, player.x - self.x))
+        if level.top_down:
+            dy = max(-step, min(step, player.y - self.y))
+            self.move_by(dx, 0)
+            self.move_by(0, dy)
+        elif not self.is_at_edge(dx):
+            self.move_by(dx, 0)`;
+    case "Fly towards player":
+      return `def on_update(self):
+    if player:
+        self.move_towards(player.x, player.y, {{speed}})`;
+    case "Follow":
+      return `def on_update(self):
+    if player:
+        x = player.x + {{offset_x}}
+        y = player.y + {{offset_y}}
+        self.move_towards(x, y, {{pace}})`;
+    case "Jump":
+      return `def on_key_down(self, key):
+    if key == {{button}} and self.is_on_ground():
+        self.speed_y = -{{height}}
+        play_sound("jump")`;
+    case "Face":
+      return "def on_start(self):\n    self.rotate_to({{angle}})";
+    case "Spin":
+      return "def on_update(self):\n    self.rotate_by({{degrees}})";
+    case "Broadcast":
+      return "def on_tap(self):\n    broadcast_message({{message}})";
+    case "Shoot":
+      return `def on_start(self):
+    self.ready = True
+
+def on_key_down(self, key):
+    if key == {{fire}} and self.ready:
+        shot = level.create({{projectile}}, self.x, self.y)
+        shot.speed_x = {{launch}}
+        self.ready = False
+        self.start_timer("reload", {{delay}})
+
+def on_timer(self, timer):
+    if timer == "reload":
+        self.ready = True`;
+    case "Carry":
+      return `def on_start(self):
+    self.carried = False
+
+@touch("@player")
+def on_touch(self, other):
+    self.carried = True
+
+def on_update(self):
+    if self.carried and player:
+        self.move_to(player.x, player.y - {{lift}})
+
+def on_key_down(self, key):
+    if key == {{drop}}:
+        self.carried = False`;
+    case "Stomp":
+      return (
+        touch +
+        `if ${landing}:
+        self.destroy()
+        player.speed_y = -240
+        play_sound("jump")`
+      );
+    case "Hazard":
+      return (
+        touch +
+        (effectsOf(d).includes("Stomp") || d.code.includes("if " + landing + ":")
+          ? "if " + landing + ":\n        return\n    "
+          : "") +
+        `if player.immunity <= 0:
+        player.immunity = 1.25
+        player.speed_y = -170
+        play_sound("hurt")
+        ${hp} -= 1
+        if ${hp} <= 0:
+            show_message("Try again!")
+            game.finish()`
+      );
+    case "Collect":
+      return (
+        touch +
+        (d.props.healing !== undefined ? hp + " += {{healing}}" : score + " += {{points}}") +
+        '\n    play_sound("collect")\n    self.destroy()'
+      );
+    case "Bounce":
+      return touch + 'player.speed_y = -{{power}}\n    play_sound("jump")';
+    case "Checkpoint":
+      return (
+        touch + 'level.respawn_x = self.x\n    level.respawn_y = self.y\n    play_sound("win")'
+      );
+    case "Exit":
+      return touch + "game.load_level(self.target)";
+    case "Button":
+      return "def on_tap(self):\n    game.load_level(self.target)";
+    case "Label":
+      return "def on_start(self):\n    self.text = self.start_text";
+    case "Drift":
+      return "def on_update(self):\n    " + drift(d).replaceAll("\n", "\n    ");
+    case "Still":
+      return "";
   }
-  return (draft: Game) => {
-    const obj = draft.objects[d.id]!;
-    if (kind === "contact") {
-      for (const part of effects) {
-        if (part === "Collect" && obj.props.healing !== undefined) continue;
-        obj.props = { ...behaviorDefaults[part], ...obj.props };
-      }
-      setParts(obj, role, []);
-    } else {
-      obj.scriptedRole = true;
-      obj.props = { ...behaviorDefaults[role], ...obj.props };
-    }
-    if (addPoints) for (const p of players) draft.objects[p.id]!.props.points ??= 0;
-    obj.code = code;
-    delete obj.contact;
-    delete obj.reward;
-  };
+}
+export function values(d: Definition, part: Part, game: Game): Props {
+  return extra(part)
+    ? { ...defaults(part, game), ...d.helpers?.[part] }
+    : { ...behaviorDefaults[part], ...d.props };
+}
+export function source(d: Definition, part: Part, game: Game) {
+  const data = values(d, part, game);
+  return recipe(d, part, game).replace(/\{\{(\w+)\}\}/g, (_, key: string) => {
+    const v = data[key];
+    return typeof v === "boolean" ? (v ? "True" : "False") : JSON.stringify(v);
+  });
+}
+export function setup(game: Game, d: Definition, part: Part) {
+  if (part === "Collect" && d.props.healing === undefined && !linkedProperty(game, "reward"))
+    game.props.stars ??= 0;
+  if (
+    (part === "Hazard" || (part === "Collect" && d.props.healing !== undefined)) &&
+    recipe(d, part, game).includes("game.shields")
+  )
+    game.props.shields ??= 3;
+}
+export function remove(d: Definition, part: Part) {
+  if (extra(part)) delete d.helpers?.[part];
+  else togglePart(d, part, false);
+}
+export function convert(game: Game, d: Definition, part: Part, python = source(d, part, game)) {
+  setup(game, d, part);
+  if (part === roleOf(d)) {
+    d.scriptedRole = true;
+    d.props = { ...behaviorDefaults[part], ...d.props };
+    if (part === "Label") d.props.start_text ??= d.props.text ?? "Hello!";
+  } else remove(d, part);
+  d.code = [d.code, python].filter(Boolean).join("\n\n");
+  delete d.contact;
+  delete d.reward;
+}
+// Only the play copy is expanded. Keep old games on their original native
+// path until the author edits a rule. Drift keeps its native edge callbacks.
+export function prepareRules(game: Game) {
+  for (const d of Object.values(game.objects)) {
+    if (!d.pythonRules && !d.helpers) continue;
+    const code = d.code;
+    const cards = activeRules(d)
+      .filter((part) => extra(part) || (d.pythonRules && part !== "Drift"))
+      .map((part) => ({ part, python: source(d, part, game) }));
+    d.code = "";
+    for (const { part, python } of cards) convert(game, d, part, python);
+    d.code = [d.code, code].filter(Boolean).join("\n\n");
+  }
 }

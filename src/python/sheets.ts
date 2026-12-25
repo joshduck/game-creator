@@ -7,7 +7,7 @@ type Options = { events: Trigger[]; objects: [string, string][] };
 type Entry = { from: number; def: number; end: number; to: number; name: Trigger; value: string };
 export function setting(name: Trigger, value?: string) {
   if (name === "touch") return "@touch(" + JSON.stringify(value ?? "*") + ")\n";
-  if (name === "timer") return "@timer(" + (value ?? "1") + ")\n";
+  if (name === "every") return "@timer(" + (value ?? "1") + ")\n";
   return "";
 }
 export const titles: Record<Trigger, string> = {
@@ -15,6 +15,11 @@ export const titles: Record<Trigger, string> = {
   touch: "Touches",
   collision: "Touches",
   timer: "Timer",
+  every: "Every",
+  land: "Lands",
+  key_down: "Key down",
+  key_up: "Key up",
+  key_pressed: "Key pressed",
   tap: "Tapped",
   key_press: "Key pressed",
   key_release: "Key released",
@@ -23,7 +28,7 @@ export const titles: Record<Trigger, string> = {
   screen_tap: "Screen tapped",
   edge: "Reached edge",
   jump: "Jumped",
-  update: "Update",
+  update: "Always",
 };
 
 function entries(doc: Text) {
@@ -32,10 +37,15 @@ function entries(doc: Text) {
   for (const h of inspect(code).handlers) {
     if (!Object.hasOwn(triggers, h.name)) continue;
     const name = h.name as Trigger;
+    const repeating = name === "every" || (name === "timer" && h.params === "(self)");
     const line = doc.lineAt(h.from);
     if (!line.text.startsWith("def on_" + name + h.params + ":")) continue;
     const params = h.params.match(/\w+/g) ?? [];
-    if (params[0] !== "self" || params.length !== triggers[name][2].split(", ").length) continue;
+    if (
+      params[0] !== "self" ||
+      params.length !== (repeating ? 1 : triggers[name][2].split(", ").length)
+    )
+      continue;
     let from = h.from,
       value = "";
     if (h.decorator) {
@@ -44,7 +54,7 @@ function entries(doc: Text) {
       try {
         if (name === "touch" && /^@touch\(".*"\)$/.test(h.decorator))
           value = JSON.parse(h.decorator.slice(7, -1));
-        else if (name === "timer" && /^@timer\(\d+(?:\.\d+)?\)$/.test(h.decorator))
+        else if (repeating && /^@timer\(\d+(?:\.\d+)?\)$/.test(h.decorator))
           value = h.decorator.slice(7, -1);
         else continue;
       } catch {
@@ -82,7 +92,6 @@ class EventRow extends WidgetType {
   constructor(
     readonly row: Entry,
     readonly config: Options,
-    readonly names: Set<string>,
   ) {
     super();
   }
@@ -101,9 +110,7 @@ class EventRow extends WidgetType {
         selection: { anchor: row.from + insert.length },
       });
     };
-    const choices = config.events
-      .filter((t) => !(row.name === "collision" && t === "touch"))
-      .filter((t) => t === "touch" || t === "timer" || !this.names.has(t) || t === row.name);
+    const choices = config.events.filter((t) => !(row.name === "collision" && t === "touch"));
     if (!choices.includes(row.name)) choices.unshift(row.name);
     root.append(
       select(
@@ -117,7 +124,11 @@ class EventRow extends WidgetType {
       ),
     );
     if (row.name === "touch" || row.name === "collision") {
-      const options: [string, string][] = [["*", "Any object"], ...config.objects];
+      const options: [string, string][] = [
+        ["*", "Any object"],
+        ["@player", "Player"],
+        ...config.objects,
+      ];
       if (row.value && !options.some(([id]) => id === row.value))
         options.push([row.value, "Missing object"]);
       root.append(
@@ -130,7 +141,7 @@ class EventRow extends WidgetType {
         ),
       );
     }
-    if (row.name === "timer") {
+    if (row.name === "every" || (row.name === "timer" && row.value)) {
       const seconds = document.createElement("input");
       seconds.type = "number";
       seconds.inputMode = "decimal";
@@ -144,7 +155,7 @@ class EventRow extends WidgetType {
           seconds.value = row.value || "1";
           return;
         }
-        replace(row.def, setting("timer", String(seconds.valueAsNumber)));
+        replace(row.def, setting("every", String(seconds.valueAsNumber)));
       };
       root.append(seconds, document.createTextNode("seconds"));
     }
@@ -167,10 +178,10 @@ class EventRow extends WidgetType {
 export function eventSheet(config: Options, locked: () => void) {
   const build = (state: EditorState) => {
     const rows = entries(state.doc);
-    const names = new Set(rows.map((r) => r.name));
+
     const decorations = Decoration.set(
       rows.map((r) => {
-        const widget = new EventRow(r, config, names);
+        const widget = new EventRow(r, config);
         return r.from === r.def
           ? Decoration.widget({ widget, block: true, side: -1 }).range(r.from)
           : Decoration.replace({ widget, block: true, inclusive: true }).range(r.from, r.def - 1);

@@ -20,10 +20,9 @@ import { type ReactNode, useLayoutEffect, useMemo, useRef, useState } from "reac
 import {
   acceptsTouch,
   behaviorKeys,
-  directions,
   effectsOf,
+  hasGravity,
   info,
-  motionDefaults,
   partsOf,
   type Role,
   roleOf,
@@ -44,7 +43,7 @@ import {
 } from "../editor/model";
 import { OrientationTools } from "../editor/Orientation";
 import { Field, Properties } from "../editor/ui";
-import { conversion } from "../python/convert";
+
 import { inspect } from "../python/inspect";
 import { Defaults, Icon, short } from "./fields";
 import { player, useStudio } from "./model";
@@ -112,25 +111,6 @@ export function Events({ d }: { d: Definition }) {
                 </span>
                 {open ? <ChevronDown /> : <ChevronRight />}
               </button>
-              {!import.meta.env.PANEL_LAB && (moving ? role !== "Still" : active.length > 0) && (
-                <div className="conversion">
-                  <button
-                    type="button"
-                    className="convert"
-                    onClick={() => {
-                      const apply = conversion(d, kind, c.game);
-                      if (!apply) {
-                        alert("Check your Python first. Use an indented line below each event.");
-                        return;
-                      }
-                      c.edit(apply);
-                      c.expand(null);
-                    }}
-                  >
-                    Convert to code
-                  </button>
-                </div>
-              )}
             </div>
             {open && (
               <div className="choiceBody">
@@ -177,10 +157,6 @@ export function Events({ d }: { d: Definition }) {
 function TypeFields({ d, simple }: { d: Definition; simple: boolean }) {
   const c = useStudio();
   const common = simple && !import.meta.env.PANEL_LAB;
-  const speedInSheet = !d.scriptedRole && settingsOf(d, roleOf(d)).includes("speed");
-  const heading = d.props.direction ?? motionDefaults.direction;
-  const hasHeading = common && directions.some((name) => name === heading);
-  const hasSpeed = common && typeof (d.props.speed ?? motionDefaults.speed) === "number";
   const overrides = behaviorKeys(d).filter((key) =>
     c.groups.some((group) => group.items.some((i) => Object.hasOwn(i.props, key))),
   );
@@ -215,32 +191,16 @@ function TypeFields({ d, simple }: { d: Definition; simple: boolean }) {
           edit={c.edit}
           omit={partsOf(d)
             .filter((p) => !d.scriptedRole || p !== roleOf(d))
-            .flatMap((p) => settingsOf(d, p))
-            .concat(hasHeading ? ["direction"] : [], hasSpeed ? ["speed"] : [])}
+            .flatMap((p) => settingsOf(d, p))}
           change={(props) => c.redefine({ props })}
         />
       </Section>
       <Section title="Direction" icon={Move} tone="blue">
-        {hasHeading && (
-          <label className="field">
-            Move forward
-            <select
-              value={String(heading)}
-              onChange={(e) => c.redefine({ props: { ...d.props, direction: e.target.value } })}
-            >
-              {directions.map((name) => (
-                <option key={name} value={name}>
-                  {name}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
-        {hasSpeed && !speedInSheet && (
+        {common && (
           <Field
-            label="Speed"
-            value={d.props.speed ?? motionDefaults.speed}
-            change={(speed) => c.redefine({ props: { ...d.props, speed } })}
+            label="Gravity"
+            value={hasGravity(d)}
+            change={(gravity) => c.redefine({ gravity: Boolean(gravity) })}
           />
         )}
         {["Player", "Explorer"].includes(d.behavior) && !d.pixels && (

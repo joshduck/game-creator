@@ -78,7 +78,7 @@ test("changing Patrol values does not rewrite an object script", async ({ page, 
   await expect(script).not.toContainText("53");
   await expect(script).not.toContainText("_behavior");
 });
-test("discover active custom events, jump to one and avoid duplicate handlers", async ({
+test("jump to an existing key event and allow separate Start handlers", async ({
   page,
   isMobile,
 }) => {
@@ -93,14 +93,14 @@ test("discover active custom events, jump to one and avoid duplicate handlers", 
   );
   await handlers.filter({ hasText: "on_message" }).click();
   await expect(page.locator(".cm-activeLine")).toContainText("on_message");
-  await addEvent(page, "key_press");
-  await expect(page.locator(".cm-activeLine")).toContainText("on_key_press");
+  await addEvent(page, "key_down");
+  await expect(page.locator(".cm-activeLine")).toContainText("on_key_down");
   await expect(handlers).toHaveCount(2);
   await replace(
     '# def on_tap(self):\ndef on_start(self):\n    log("def on_missing():")\n\ndef on_start(self):\n    pass',
   );
   await expect(handlers).toHaveCount(2);
-  await expect(page.locator(".note")).toContainText("Two functions named on_start");
+  await expect(page.locator(".note")).toHaveCount(0);
   await replace("def on_second(mistake):\n    pass");
   await expect(page.locator(".note")).toContainText("Try on_second(self)");
   await expect(script).toContainText("mistake");
@@ -115,8 +115,8 @@ test("keys, level names and comparison strings keep surrounding Python intact", 
   await tap("Game");
   await tap("Python");
   await replace('def on_key_press(self, key):\n    if key == "');
-  await page.getByLabel("Choose key").selectOption("extra");
-  await expect(script).toContainText('if key == "extra"');
+  await page.getByLabel("Choose key").selectOption("b");
+  await expect(script).toContainText('if key == "b"');
   await replace('def on_collision(self, other):\n    if other.name == "');
   await page.getByLabel("Choose object").selectOption("Bunny");
   await expect(script).toContainText('other.name == "Bunny"');

@@ -12,11 +12,26 @@ function messages(
   scope: Scope,
   doc: string,
 ): Menu | undefined {
+  if (["timer", "start_timer", "stop_timer"].includes(method)) {
+    const names = new Set(
+      inspect(doc)
+        .literals.filter((l) => l.method === "start_timer" && l.index === 0)
+        .map((l) => l.value),
+    );
+    for (const m of doc.matchAll(/\btimer\s*==\s*["']([^"']+)["']/g)) if (m[1]) names.add(m[1]);
+    if (!names.size) return;
+    return {
+      kind: "timer",
+      strict: false,
+      options: [...names].map((name) => ({ name, hint: scope.name + " · on_timer" })),
+    };
+  }
   const timer = ["after", "every", "cancel_timer"].includes(method);
   const player = activePlayer(game, level);
   const owners: Scope[] = [];
-  if (method === "broadcast" || root === "other") {
-    if (method === "broadcast" && (game.scriptVersion ?? 1) >= 6) owners.push(game, level);
+  if (["broadcast", "broadcast_message"].includes(method) || root === "other") {
+    if (["broadcast", "broadcast_message"].includes(method) && (game.scriptVersion ?? 1) >= 6)
+      owners.push(game, level);
     const ids = new Set(level.items.map((item) => item.object));
     for (const id of ids) {
       const obj = game.objects[id];
@@ -99,8 +114,8 @@ export function slot(
               ? "touching"
               : "";
       const menu =
-        subject === "message"
-          ? messages("message", "self", game, level, scope, doc)
+        subject === "message" || subject === "timer"
+          ? messages(subject, "self", game, level, scope, doc)
           : choices(method, 0, game);
       const quote = doc[node.from];
       if (menu && (quote === "'" || quote === '"'))
@@ -114,7 +129,9 @@ export function slot(
   const callee = doc.slice(fn.from, fn.to).replace(/\s/g, "");
   if (
     !/^\w+\.rotate_to$/.test(callee) &&
-    !/^(?:(?:self|level|game|player|other|controls)\.\w+|play_sound|is_pressed)$/.test(callee)
+    !/^(?:(?:self|level|game|player|other|controls)\.\w+|broadcast_message|play_sound|is_pressed)$/.test(
+      callee,
+    )
   )
     return;
   let start = node.from + 1,
@@ -133,7 +150,10 @@ export function slot(
   if (start > pos) return;
   const method = callee.split(".").at(-1) ?? "";
   const menu =
-    ((method === "broadcast" || method === "cancel_timer") && index === 0) ||
+    (["broadcast", "broadcast_message", "start_timer", "stop_timer", "cancel_timer"].includes(
+      method,
+    ) &&
+      index === 0) ||
     ((method === "after" || method === "every") && index === 1)
       ? messages(method, callee.split(".")[0] ?? "", game, level, scope, doc)
       : choices(method, index, game);
@@ -151,6 +171,7 @@ export function slot(
   return {
     suffix:
       ((method === "create" || method === "spawn") && !more ? ", 120, 80" : "") +
+      (method === "start_timer" && !more ? ", 1" : "") +
       (close ? ")" : ""),
     from,
     to: from + value.length,

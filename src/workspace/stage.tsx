@@ -15,8 +15,8 @@ import { copyName } from "../editor/model";
 import { Pixel } from "../editor/Pixel";
 import { RunLog } from "../editor/RunLog";
 import { Code } from "../python/Code";
-import { Events } from "./inspector";
 import { useStudio } from "./model";
+import { Rules } from "./Rules";
 export function GameActions() {
   const c = useStudio(),
     p = c.project;
@@ -226,7 +226,7 @@ export function Editors({ close, tabs }: { close: () => void; tabs: boolean }) {
         <div className="mode">
           <Code
             sheet={!import.meta.env.PANEL_LAB}
-            behaviours={c.def && !import.meta.env.PANEL_LAB ? <Events d={c.def} /> : null}
+            behaviours={c.def && !import.meta.env.PANEL_LAB ? <Rules d={c.def} /> : null}
             edit={c.edit}
             target={c.owner.id}
             line={c.line}

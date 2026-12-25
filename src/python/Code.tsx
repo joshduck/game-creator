@@ -99,7 +99,9 @@ function Writer({
   const events = available(object).filter(
     (name) =>
       !(screenOnly && (name === "collision" || name === "touch")) &&
-      (sheet ? name !== "collision" && name !== "second" : name !== "touch" && name !== "timer"),
+      (sheet
+        ? !["collision", "second", "key_press", "key_release"].includes(name)
+        : name !== "touch" && name !== "timer"),
   );
   const used = new Set(game.levels.flatMap((l) => l.items.map((i) => i.object)));
   const optionsKey = JSON.stringify({
@@ -117,7 +119,9 @@ function Writer({
   const destinations = useMemo(() => {
     if (!sheet) return [];
     const sent = new Set(
-      scan.literals.filter((l) => l.index === 0 && l.method === "broadcast").map((l) => l.value),
+      scan.literals
+        .filter((l) => l.index === 0 && ["broadcast", "broadcast_message"].includes(l.method))
+        .map((l) => l.value),
     );
     if (!sent.size) return [];
     const targets: Scope[] = (game.scriptVersion ?? 1) >= 6 ? [game, level] : [];
@@ -250,7 +254,14 @@ function Writer({
           const before = ctx.state.doc.sliceString(0, ctx.pos);
           return {
             from: part === undefined ? (word?.from ?? ctx.pos) : ctx.pos - part.length,
-            options: suggestions(game, level, scope, part !== undefined ? (root ?? "") : "", before)
+            options: suggestions(
+              game,
+              level,
+              scope,
+              part !== undefined ? (root ?? "") : "",
+              before,
+              sheet,
+            )
               .filter((m) => !sheet || !["on_collision", "on_second"].includes(m.label))
               .map(withPicker),
           };
@@ -366,7 +377,7 @@ function Writer({
     const body = view.state.doc.toString();
     const name = text.split("(")[0] ?? text;
     const index = scan.handlers.find((h) => "def on_" + h.name === name)?.from ?? -1;
-    if (index >= 0) {
+    if (!sheet && index >= 0) {
       view.dispatch({ selection: { anchor: index }, scrollIntoView: true });
       setTip("That event is already here. Add your new lines inside it.");
     } else {
@@ -424,29 +435,28 @@ function Writer({
   function addEvent(name: Trigger) {
     show(undefined);
     const existing = scan.handlers.find((h) => h.name === name);
-    if (existing && name !== "touch" && name !== "timer") {
+    if (!sheet && existing && name !== "touch" && name !== "timer") {
       reveal(existing.from, triggers[name][1]);
       return;
     }
     if (!sheet) setTip(triggers[name][1]);
-    const example =
-      setting(name) +
-      (sheet && name === "key_press"
-        ? 'def on_key_press(self, key):\n    if key == "a":\n        log(key)'
-        : eventCode(name));
+    const example = setting(name) + eventCode(name);
     const timer = scan.literals.find(
       (l) => l.receiver === "self" && ["after", "every"].includes(l.method) && l.index === 1,
     );
+    const named = scan.literals.find((l) => l.method === "start_timer" && l.index === 0);
     add(
-      name === "message" && timer
-        ? example.replace('"hello"', () => JSON.stringify(timer.value))
-        : example,
+      name === "timer" && named
+        ? example.replace('"reload"', () => JSON.stringify(named.value))
+        : name === "message" && timer
+          ? example.replace('"hello"', () => JSON.stringify(timer.value))
+          : example,
     );
   }
   const defined = new Set(scan.handlers.map((h) => h.name));
   const methods =
     menu === "methods"
-      ? [...suggestions(game, level, scope, root, scope.code.slice(0, cursor)), ...toolbox]
+      ? [...suggestions(game, level, scope, root, scope.code.slice(0, cursor), sheet), ...toolbox]
       : [];
   if (highlight)
     methods.sort((a, b) => Number(b.label === highlight) - Number(a.label === highlight));
@@ -581,7 +591,9 @@ function Writer({
                 })}
                 <h4>Add an event</h4>
                 {events
-                  .filter((name) => !defined.has(name) || name === "timer" || name === "touch")
+                  .filter(
+                    (name) => sheet || !defined.has(name) || name === "timer" || name === "touch",
+                  )
                   .map((name) => (
                     <button
                       key={name}
@@ -652,6 +664,7 @@ function Writer({
                 ))}
                 {!!query.trim() && (
                   <CodeSearch
+                    sheet={sheet}
                     game={game}
                     level={level}
                     scope={scope}
@@ -707,7 +720,9 @@ function Writer({
                   New Event…
                 </option>
                 {events
-                  .filter((name) => !defined.has(name) || name === "timer" || name === "touch")
+                  .filter(
+                    (name) => sheet || !defined.has(name) || name === "timer" || name === "touch",
+                  )
                   .map((name) => (
                     <option key={name} value={name}>
                       {titles[name]}

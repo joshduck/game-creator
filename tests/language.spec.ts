@@ -31,13 +31,15 @@ test("only relevant workspaces open by touch or shortcut", async ({ page }) => {
   await expect(b("Log")).toBeEnabled();
 });
 
-test("timer scaffolding uses on_message and source scrolls horizontally", async ({ page }) => {
+test("old message timers still scaffold on_message and source scrolls horizontally", async ({
+  page,
+}) => {
   const b = buttons(page);
   await page.goto("/?classic=1&starter=sweep");
   await b("Levels").click();
   await b("Python").click();
   const code = page.locator(".cm-content");
-  await expect(code).toContainText("on_message(self, message, value)");
+  await expect(code).toContainText("on_every(self)");
   await expect(code).not.toContainText("on_drop");
   await writeScript(page, 'def on_start(self):\n    self.every(1, "rain")');
   await addEvent(page, "message");

@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { writeScript } from "./code";
 
-test("Star Sweep fires on Z, drops rocks, wraps the satellite and catches a star", async ({
+test("Star Sweep fires on A, drops rocks, wraps the satellite and catches a star", async ({
   page,
   isMobile,
 }) => {
@@ -11,7 +11,7 @@ test("Star Sweep fires on Z, drops rocks, wraps the satellite and catches a star
   await tap("Files");
   await tap("Star Sweep");
   await tap("Play level");
-  await tap("action");
+  await tap("A");
   await expect(page.locator(".hud")).toContainText("★ 1", { timeout: 10000 });
   await tap("What happened?");
   const history = page.locator(".historyPanel ol");
@@ -21,7 +21,7 @@ test("Star Sweep fires on Z, drops rocks, wraps the satellite and catches a star
   await expect(history).toContainText("Star 1 ran its collision code with Shuttle 1");
   await tap("Stop");
   await tap("Replay");
-  await expect(page.locator(".replayEvents")).toContainText('called every(1.5, "drop")');
+  await expect(page.locator(".replayEvents")).toContainText("ran its timer");
 });
 
 test("a stopped drifter changes direction in on_edge and replays its velocity", async ({
@@ -33,11 +33,10 @@ test("a stopped drifter changes direction in on_edge and replays its velocity", 
   await b("Add Security Bot").click();
   await b("Done").click();
   await b("Edit Code").click();
-  await b("When the game runs").click();
-  await b("Drift").click();
-  await expect(b("When the player touches me")).toContainText("Hazard");
+  await page.getByLabel("New behaviour").selectOption("Drift");
+  await expect(page.locator(".ruleStack")).toContainText("Hazard");
   await page.getByLabel("At the edge").selectOption("Stop");
-  const field = page.getByLabel("Right (vx)", { exact: true });
+  const field = page.getByLabel("Right (speed_x)", { exact: true });
   await field.fill("-220");
   await field.press("Enter");
   await expect(page.locator(".gameTitle small")).toHaveText("Saved on device");
@@ -79,7 +78,7 @@ test("timer choices filter arguments, repeat once per name, cancel and explain m
 }) => {
   const b = (name: string) => page.getByRole("button", { name, exact: true });
   await page.goto("/?starter=sweep");
-  await b("Open level Catch 3 stars · Z blasts rocks").click();
+  await b("Open level Catch 3 stars · A blasts rocks").click();
   await b("Edit Code").click();
   for (const call of ["every(1, ", "cancel_timer("]) {
     await writeScript(
@@ -125,7 +124,7 @@ test("a copy spawned on the right edge can choose its speed in on_start before i
   await b("Add Spark").click();
   await b("Done").click();
   await b("Edit Code").click();
-  const field = page.getByLabel("Right (vx)", { exact: true });
+  const field = page.getByLabel("Right (speed_x)", { exact: true });
   await field.fill("60");
   await field.press("Enter");
   await writeScript(
@@ -142,7 +141,7 @@ def on_update(self):
   );
   await b("Close editor").click();
   await b("Game properties").click();
-  await b("Open level Catch 3 stars · Z blasts rocks").click();
+  await b("Open level Catch 3 stars · A blasts rocks").click();
   await b("Edit Code").click();
   await writeScript(
     page,

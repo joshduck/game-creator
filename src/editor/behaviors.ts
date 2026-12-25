@@ -55,7 +55,17 @@ export function effectsOf(d: Definition): readonly Effect[] {
 }
 // Runtime defaults are virtual so attaching a movement can still supply its own starting speed.
 export const directions = ["right", "left", "up", "down"] as const;
-export const motionDefaults = { direction: "right", speed: 60, flipped: false } as const;
+export const motionDefaults = {
+  direction: "right",
+  speed: 60,
+  visible: true,
+  flipped: false,
+} as const;
+export function hasGravity(d: Definition) {
+  // Old patrols moved horizontally at their authored height, including over air.
+  // New patrol cards explicitly opt in when added in the live editor.
+  return d.gravity ?? ["Player", "Walk towards player"].includes(d.behavior);
+}
 export const behaviorDefaults: Partial<Record<Behavior | Effect, Props>> = {
   Player: { speed: 120, jump_strength: 330 },
   Explorer: { speed: 120 },
@@ -70,10 +80,10 @@ export const behaviorDefaults: Partial<Record<Behavior | Effect, Props>> = {
   Label: { text: "Hello!" },
 };
 export const driftLabels: Record<string, string> = {
-  vx: "Right (vx)",
-  vy: "Down (vy)",
-  ax: "Change vx (ax)",
-  ay: "Change vy (ay)",
+  vx: "Right (speed_x)",
+  vy: "Down (speed_y)",
+  ax: "Change speed_x (ax)",
+  ay: "Change speed_y (ay)",
 };
 export function partsOf(d: Definition): (Role | Effect)[] {
   const role = roleOf(d);

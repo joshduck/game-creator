@@ -2,7 +2,7 @@
 
 A touch-first 2D game maker for learning Python by building games. Start with a blank canvas or remix a Cozy Cats level. A playable platformer should need no code. Code should let you change the rules.
 
-[Open Game Studio](https://studio.game-creator-4gb.pages.dev/) to edit Cozy Cats or start with Files → Blank game. Use Object to choose a type, then tap the map once for each instance. Tap Done when you finish. Select an instance to change its position or choose Edit type to change how every instance behaves. Paint terrain, add levels, undo changes and export a .gamestudio backup in Files. Autosave is local to each site and browser.
+[Open Game Studio](https://studio.game-creator-4gb.pages.dev/) to edit Cozy Cats or start with Files → Blank game. Use Object to choose a type, then tap the map once for each instance. Tap Done when you finish. Select an instance to change its position or choose Edit Type Code to change how every instance behaves. Paint terrain, add levels, undo changes and export a .gamestudio backup in Files. Autosave is local to each site and browser.
 
 **Keep your version.** The original Game Studio link stays on the familiar build. Development previews are separate. Numbered editions are published only on request. For a new installation use the numbered production link from the [edition workflow](https://github.com/joshduck/game-creator/actions/workflows/edition.yml). Save the complete address including the version. Opening another version is optional. [Publishing and restoring editions](CONTRIBUTING.md#numbered-ipad-releases).
 
@@ -30,7 +30,7 @@ Play level starts the selected level. Play game begins at the first level in the
 
 Choose Files → Cozy Cats for the latest adventure. It includes title and victory screens, three worlds, enemies, pickups, springboards and checkpoints. The sound effects and pixel art are original. Existing saves keep their own levels when an updated starter ships.
 
-Select an instance, then choose **Edit type → Edit Code → When the game runs** to switch a cat from Player (platformer) to Explorer (free movement). The first player in a level receives controls. Rock stops movement, while grass, wood and clouds support jumping from below. On a Door or Button choose a named destination or Next level. Use the screen layer for a fixed title or button. Mark the player persistent to carry property values between levels with the same player definition.
+Select an instance, then choose **Edit Type Code → New Behaviour** to switch a cat from Player (platformer) to Explorer (free movement). The first player in a level receives controls. Rock stops movement, while grass, wood and clouds support jumping from below. On a Door or Button choose a named destination or Next level. Use the screen layer for a fixed title or button. Mark the player persistent to carry property values between levels with the same player definition.
 
 Read [Your first script](docs/python.md) for examples, supported events and runtime boundaries.
 
@@ -50,7 +50,7 @@ See [the native motion interface](native/README.md) to build Rust libraries for 
 
 Open **Files → Blank game**. Choose **Object → Library → Cat**. Tap the canvas to place it and choose **Done**. Select the cat and choose **Add grass floor**. Add a Star from the library. Tap the game name, choose **Add property** and create a number called `stars`. Each Star you collect adds its points to that number. You can also use `shields` for health.
 
-Select the cat, then choose **Edit type → Edit Code → + Event → on_jump(self)**. Replace the sound line with `game.stars += 2`, keeping the four spaces at the start. Press Play level and jump.
+Select the cat, then choose **Edit Type Code → New Event → Jumped**. Replace the sound line with `game.stars += 2`, keeping the four spaces at the start. Press Play level and jump.
 
 Tap the game name to find Touch controls and the level list. Use the arrows to reorder levels. Play level tests the selected level. Play game and exported games begin at the top of the list. Choose a level to edit its name, code, size and properties, copy it or delete it.
 
@@ -84,7 +84,7 @@ Try **Files → Garden Trail**. Choose **Background** and try Garden grass, Sand
 
 ## Scroll in every direction
 
-Tap the level name above the map, select a level, then enter Width and Height in level properties. A faint grid shows each 16 × 16 tile. Use Move to pan or drag with two fingers. Pinch to zoom. The minimap shows where you are in a scrolling world. Choose Map to paint, Erase to remove objects or tiles, and Select to pick a placed object.
+Tap the game name, select a level, then enter Width and Height in level properties. A faint grid shows each 16 × 16 tile. Use Move to pan or drag with two fingers. Pinch to zoom. The minimap shows where you are in a scrolling world. Choose Map to paint. With **Map → Remove Background**, tap or drag to erase painted tiles. Objects and the backdrop stay in place. To remove an object, select it and tap Delete.
 
 Choose **Background** to apply a scene preset to this level. Existing custom layer mixes are preserved until you choose a new preset. To adjust individual layers, open the classic editor from Files.
 
@@ -92,7 +92,7 @@ Use Add property on a game, level or object to give it a number, text or a yes/n
 
 ## Make an object chase the player
 
-Select a Slime or Security Bot on the map. In **Edit type → Edit Code → When the game runs** choose **Walk towards player** to replace Patrol. Set Speed in pixels per second. In a platformer, the walker lands on the ground and turns towards the player. It stops at a wall or ledge and cannot jump. In a top-down game it moves on both axes and stops at solid tiles. It follows the player directly, so it can get stuck behind obstacles.
+Select a Slime or Security Bot on the map. In **Edit Type Code → New Behaviour** choose **Walk towards player** to replace Patrol. Set Speed in pixels per second. In a platformer, the walker lands on the ground and turns towards the player. It stops at a wall or ledge and cannot jump. In a top-down game it moves on both axes and stops at solid tiles. It follows the player directly, so it can get stuck behind obstacles.
 
 Choose **Fly towards player** to cross gaps and pass through walls. Both choices keep other behaviours such as Hazard and Stomp. Turn off Screen layer on a placed copy to let it move. The level needs a Player or Explorer. In Python use `self.speed` to change speed or `on_collision(self, other)` to react to contact. Check Log to see why a walker stopped.
 
@@ -111,7 +111,7 @@ Choose Files to create an editable starter or use a direct link. Direct links re
 
 ## Edit properties and code
 
-Tap the game name for game properties, a level for its settings or an object on the map for that instance. Closing properties returns to Game. Use Object list to open the level tree. Choose the object type to change shared settings, or a numbered instance to edit its position, direction and custom values. **Duplicate** creates another instance of the same type.
+Tap the game name for game properties, a level for its settings or an object on the map for that instance. Closing properties returns to Game. Level properties list the instances in that level. Type properties list just the instances of that type in the current level. Select one to edit its position, direction and custom values. Tap the type name for shared settings or use **Edit Type Code** or **Edit Type Pixels** to open its editor directly. **Duplicate** creates another instance of the same type.
 
 On the code sheet, **When the game runs** chooses one movement or role. **When the player touches me** lets you combine effects. A Security Bot can have Patrol, Hazard and Stomp together. These settings and their values belong to the type. Opening an older project preserves saved per-instance behaviour values. Editing a setting on the type replaces that value everywhere and can be undone.
 

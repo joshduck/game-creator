@@ -64,7 +64,6 @@ export function useInteraction(
   }
   const workspace: Workspace = {
     ...c,
-    browse: import.meta.env.PANEL_LAB ? undefined : browse,
     pick(itemId) {
       if (controls) show();
       c.pick(itemId);

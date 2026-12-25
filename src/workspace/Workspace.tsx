@@ -1,6 +1,5 @@
 import { useProject } from "../editor/useProject";
 import { ProjectDialogs } from "./dialogs";
-import { LevelTree } from "./inspector";
 import { useInteraction } from "./interaction";
 import { Context, type Project, useWorkspace } from "./model";
 import { Panel } from "./panel";
@@ -26,7 +25,7 @@ export default function Workspace() {
 }
 function Editor({ project }: { project: Project }) {
   const c = useWorkspace(project, "Game");
-  const { workspace, root, overlay, menu, choose, visible, tree, clear, close } = useInteraction(c);
+  const { workspace, root, overlay, menu, choose, visible, clear, close } = useInteraction(c);
   return (
     <Context.Provider value={workspace}>
       <div ref={root} className="editor labEditor mapLab" data-trial="AddFlow" data-live>
@@ -50,20 +49,16 @@ function Editor({ project }: { project: Project }) {
             <MapBoard
               visible={visible}
               clear={() => workspace.section("Game")}
-              eraseObjects
+              eraseObjects={false}
               cursor={<StampPreview />}
             />
           </div>
           <div className="propertyColumn" data-split="false" inert={c.mode === "Log"}>
-            {tree ? (
-              <LevelTree compact={false} all={false} />
-            ) : (
-              <Panel
-                key={c.panel === "Map" ? c.tile : (c.item?.id ?? c.owner.id)}
-                close={clear}
-                gameFirst
-              />
-            )}
+            <Panel
+              key={c.panel === "Map" ? c.tile : (c.item?.id ?? c.owner.id)}
+              close={clear}
+              gameFirst
+            />
           </div>
           <Editors close={close} tabs={false} />
         </div>

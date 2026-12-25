@@ -70,7 +70,7 @@ export function StampPreview() {
       ghost.style.transform = target.style.transform;
       // Match the canvas hit area, including its extra margin for a fingertip.
       const hit =
-        (tool === "Erase" || tool === "Select") &&
+        ((import.meta.env.PANEL_LAB && tool === "Erase") || tool === "Select") &&
         level.items.findLast((i) => {
           const obj = game.objects[i.object];
           if (!obj) return false;

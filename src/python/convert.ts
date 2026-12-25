@@ -215,6 +215,7 @@ def on_key_down(self, key):
           ? "if " + landing + ":\n        return\n    "
           : "") +
         `if player.immunity <= 0:
+        # Flash and ignore hits for 1.25 seconds
         player.immunity = 1.25
         player.speed_y = -170
         play_sound("hurt")

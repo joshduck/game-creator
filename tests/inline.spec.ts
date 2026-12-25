@@ -72,7 +72,6 @@ test("named home buttons share a script and open different levels", async ({ pag
   const b = (name: string) => button(page, name);
   await page.goto("/");
   await b("Open level Title screen").click();
-  await b("Object list").click();
   await b("Inspect Button 2 in Title screen").click();
   const field = page.getByLabel("Instance name", { exact: true });
   await field.fill("Play the second level!");
@@ -90,7 +89,6 @@ test("named home buttons share a script and open different levels", async ({ pag
   await expect(page.locator(".gameTitle small")).toHaveText("Saved on device");
   await page.reload();
   await b("Open level Title screen").click();
-  await b("Object list").click();
   await b("Inspect Play the second level! in Title screen").click();
   await b("Play game").click();
   const canvas = page.locator(".view canvas");

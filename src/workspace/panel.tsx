@@ -1,13 +1,53 @@
-import { CodeXml, Layers3, Palette, Ruler, X } from "lucide-react";
+import { Boxes, CodeXml, Layers3, Palette, Ruler, X } from "lucide-react";
+import { useState } from "react";
 import { tileImage } from "../editor/art";
 import { Section } from "../editor/Inspector";
-import { tileSettings } from "../editor/model";
+import { copyName, tileSettings } from "../editor/model";
 import { TileSettings } from "../editor/Tiles";
 import { Thumb } from "../editor/ui";
+import { Icon } from "./fields";
 import { Inspector } from "./inspector";
 import { ManageLevels } from "./levels";
 import { LevelActions, Size } from "./menus";
 import { useStudio } from "./model";
+
+function Instances() {
+  const c = useStudio();
+  const items = c.def ? c.instances : c.level.items;
+  const [limit, show] = useState(8);
+  return (
+    <Section title={c.def ? "Instances in " + c.level.name : "Instances"} icon={Boxes} tone="blue">
+      {!items.length && <small>No instances in this level.</small>}
+      <div className="instanceList">
+        {items.slice(0, limit).map((i) => {
+          const d = c.game.objects[i.object];
+          if (!d) return null;
+          const name = copyName(i, d);
+          return (
+            <button
+              type="button"
+              className="soft"
+              key={i.id}
+              aria-label={"Inspect " + name + " in " + c.level.name}
+              onClick={() => {
+                c.chooseInstance(i, c.level);
+                c.view("Canvas");
+              }}
+            >
+              <Icon def={d} i={i} />
+              <span>{name}</span>
+            </button>
+          );
+        })}
+      </div>
+      {items.length > limit && (
+        <button className="plain wide" type="button" onClick={() => show(limit + 32)}>
+          Show more ({items.length - limit} left)
+        </button>
+      )}
+    </Section>
+  );
+}
 
 export function Panel({ close, gameFirst = false }: { close: () => void; gameFirst?: boolean }) {
   const c = useStudio(),
@@ -92,13 +132,16 @@ export function Panel({ close, gameFirst = false }: { close: () => void; gameFir
       actions={gameFirst && c.item ? null : actions}
       before={
         gameFirst &&
-        c.panel === "Game" && (
+        !c.item &&
+        (c.panel === "Game" ? (
           <Section title="Levels" icon={Layers3} tone="blue">
             <div className="gameLevels">
               <ManageLevels />
             </div>
           </Section>
-        )
+        ) : (
+          <Instances />
+        ))
       }
     >
       {c.panel === "Levels" && (

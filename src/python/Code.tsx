@@ -79,7 +79,7 @@ function Writer({
   open,
   match,
 }: {
-  behaviours?: ReactNode;
+  behaviours?: { blocks: ReactNode; picker: ReactNode };
   sheet: boolean;
   open: (to: Destination) => void;
   match?: Destination;
@@ -683,6 +683,32 @@ function Writer({
           </div>
         )}
       </div>
+      <div className={sheet ? "sheetScroll" : "classicScroll"}>
+        {behaviours?.blocks}
+        <div className="source" ref={el} data-empty={!scope.code.trim()} />
+        {destinations}
+        {sheet && (
+          <div className="eventHeader newEventBlock">
+            {behaviours?.picker}
+            <select
+              aria-label="New Event"
+              value=""
+              onChange={(e) => {
+                if (e.target.value) addEvent(e.target.value as Trigger);
+              }}
+            >
+              <option value="" disabled>
+                New Event…
+              </option>
+              {events.map((name) => (
+                <option key={name} value={name}>
+                  {titles[name]}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+      </div>
       {problem ? (
         <button
           type="button"
@@ -702,38 +728,6 @@ function Writer({
           </div>
         )
       )}
-      <div className={sheet ? "sheetScroll" : "classicScroll"}>
-        {behaviours}
-        <div className="source" ref={el} data-empty={!scope.code} />
-        {destinations}
-        {sheet && (
-          <div className="newEventBlock">
-            <div className="eventHeader">
-              <select
-                aria-label="New Event"
-                value=""
-                onChange={(e) => {
-                  if (e.target.value) addEvent(e.target.value as Trigger);
-                }}
-              >
-                <option value="" disabled>
-                  New Event…
-                </option>
-                {events
-                  .filter(
-                    (name) => sheet || !defined.has(name) || name === "timer" || name === "touch",
-                  )
-                  .map((name) => (
-                    <option key={name} value={name}>
-                      {titles[name]}
-                    </option>
-                  ))}
-              </select>
-            </div>
-            <div className="emptyBody" aria-hidden="true" />
-          </div>
-        )}
-      </div>
       {place && (
         <div className="choiceBar">
           <label>
@@ -811,7 +805,7 @@ export function Code({
   instance,
   navigate,
 }: {
-  behaviours?: ReactNode;
+  behaviours?: { blocks: ReactNode; picker: ReactNode };
   sheet?: boolean;
   navigate: (to: Destination) => void;
   game: Game;

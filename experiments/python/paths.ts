@@ -97,7 +97,7 @@ function idea(owner: Owner, rule: Rule, value: number) {
     body: method.body
       .replace('"@"', "@")
       .replace("@", "self." + recipe.property)
-      .replace('game.send("unlock",', "game.send(self.request,")
+      .replace('level.broadcast("unlock",', "level.broadcast(self.request,")
       .replace("self.wall_ahead or self.edge_ahead", "self.is_facing_wall() or self.is_at_edge()"),
   }));
   return { props, methods };

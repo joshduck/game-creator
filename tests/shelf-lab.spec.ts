@@ -102,7 +102,9 @@ test("Level settings stay in properties across a menu swap", async ({ page }, in
   await page.goto("/ux5/?demo=A");
   await press("Levels");
   const dialog = page.getByRole("dialog");
-  await expect(dialog.getByRole("button", { name: /^(Copy level|Size|Delete)$/ })).toHaveCount(0);
+  await expect(dialog.getByRole("button", { name: /^(Duplicate Level|Size|Delete)$/ })).toHaveCount(
+    0,
+  );
   await press("Move Frost Ridge up");
   await press("Open level Frost Ridge");
   await expect(button("Edit Code")).toBeVisible();
@@ -111,7 +113,7 @@ test("Level settings stay in properties across a menu swap", async ({ page }, in
   await width.fill("960");
   await width.blur();
   await page.screenshot({ path: info.outputPath("level.png") });
-  await press("Copy level");
+  await press("Duplicate Level");
   await expect(page.locator(".scopeHead strong")).toHaveText("Frost Ridge copy");
   await press("B · Tool bar");
   await expect(page).toHaveURL(/demo=B/);

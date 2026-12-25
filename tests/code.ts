@@ -18,3 +18,9 @@ export async function writeScript(page: Page, source: string) {
 }
 export const sendPoints =
   'def on_start(self):\n    level.broadcast("points", 4)\n\ndef on_message(self, message, value):\n    if message == "points":\n        game.stars += value';
+
+export async function pickSheet(page: Page, id?: string) {
+  await page.locator(".sheetOwner").click();
+  const rows = page.locator(".ownerMenu button");
+  await (id ? page.locator(`.ownerMenu [data-owner="${id}"]`) : rows.first()).click();
+}

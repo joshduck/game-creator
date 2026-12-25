@@ -13,7 +13,6 @@ import { basicSetup, EditorView } from "codemirror";
 import { Check, ChevronDown, CircleAlert, Plus, Search } from "lucide-react";
 import type { ReactNode } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { partsOf } from "../editor/behaviors";
 import type { Game, Level, Scope } from "../editor/model";
 import type { Edit } from "../editor/useProject";
 import { CodeSearch, type Destination } from "./CodeSearch";
@@ -27,6 +26,7 @@ import {
   triggers,
 } from "./help";
 import { check, inspect } from "./inspect";
+import { SheetPicker } from "./SheetPicker";
 import { eventSheet, setting, titles } from "./sheets";
 import { quoted, type Slot, slot } from "./strings";
 import { useSyntax } from "./syntax";
@@ -816,16 +816,7 @@ export function Code({
     const objects = Object.values(game.objects)
       .filter((d) => ids.has(d.id))
       .sort((a, b) => a.name.localeCompare(b.name));
-    return [game, level, ...objects].map((o) => {
-      const builtIn = "behavior" in o ? partsOf(o).length - Number(!!o.scriptedRole) : 0;
-      const n = inspect(o.code).handlers.length + Math.max(0, builtIn);
-      const kind = o === game ? "Game" : o === level ? "Level" : "Object type";
-      return (
-        <option key={o.id} value={o.id}>
-          {kind} · {o.name} · {n} {n === 1 ? "event" : "events"}
-        </option>
-      );
-    });
+    return [game, level, ...objects];
   }, [sheet, game, level, scope.id]);
   const count = game.levels.reduce(
     (n, l) => n + l.items.filter((i) => i.object === scope.id).length,
@@ -835,14 +826,7 @@ export function Code({
     <section className="codeSheet" aria-label="Python">
       <div className="codeBar">
         {sheet ? (
-          <select
-            className="sheetOwner"
-            aria-label="Event sheet"
-            value={scope.id}
-            onChange={(e) => navigate({ id: e.target.value })}
-          >
-            {owners}
-          </select>
+          <SheetPicker current={scope} owners={owners} choose={(id) => navigate({ id })} />
         ) : (
           <>
             <strong className="scriptTitle">

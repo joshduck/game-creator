@@ -467,3 +467,216 @@
   padding: 8px 12px;
   font-weight: 650;
 }
+
+.sheetPicker {
+  min-width: 0;
+  width: min(100%, 485px);
+}
+.sheetPicker .srOnly {
+  position: absolute;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  display: block;
+}
+.sheetPicker .ownerMenu {
+  position: absolute;
+  z-index: 30;
+  inset: 68px 10px auto;
+  max-height: calc(100% - 80px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  width: min(497px, calc(100% - 20px));
+  box-sizing: border-box;
+  background: white;
+  border: 1px solid #d6d0ed;
+  border-radius: 14px;
+  box-shadow: 0 10px 32px #25204830;
+  padding: 5px;
+}
+.codeBar .sheetPicker button {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr) auto 20px;
+  width: 100%;
+  text-align: left;
+  gap: 10px;
+  align-items: center;
+  padding: 6px 10px;
+  min-height: 54px;
+  color: #302b4d;
+  background: white;
+  border-radius: 10px;
+  border: 1px solid transparent;
+}
+.sheetPicker .ownerMenu button + button {
+  margin-top: 2px;
+}
+.codeBar .sheetPicker .sheetOwner {
+  border-color: #d4cfeb;
+}
+.sheetPicker button:is(:hover, :focus-visible, [aria-expanded="true"], [aria-current="true"]) {
+  background: #f2f0ff;
+  color: #4934b3;
+}
+.sheetPicker button:focus-visible {
+  outline: 2px solid #6550d2;
+  outline-offset: -2px;
+}
+.sheetPicker i {
+  display: grid;
+  place-items: center;
+  background: #f0edff;
+  color: #5840b4;
+  height: 36px;
+  border-radius: 8px;
+}
+.sheetPicker i .thumb {
+  max-width: 32px;
+  max-height: 32px;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+.sheetPicker .ownerName {
+  display: grid;
+  gap: 1px;
+}
+.sheetPicker .ownerName strong {
+  font-size: 16px;
+  line-height: 20px;
+}
+.sheetPicker small {
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 16px;
+  color: #675e7d;
+}
+.ownerCounts {
+  display: flex;
+  gap: 5px;
+}
+.sheetPicker .ownerCounts small {
+  background: #e5f6f1;
+  color: #12685e;
+  padding: 4px 7px;
+  border-radius: 7px;
+  white-space: nowrap;
+}
+.sheetPicker .ownerCounts small + small {
+  background: #eae6ff;
+  color: #4e3a9a;
+}
+@container python (max-width: 510px) {
+  .ownerCounts {
+    display: grid;
+    gap: 2px;
+  }
+  .sheetPicker .ownerCounts small {
+    padding: 1px 5px;
+  }
+  .codeBar .sheetPicker button {
+    gap: 6px;
+    padding: 5px;
+  }
+}
+@container python (max-height: 430px) {
+  .codeBar:has(.sheetPicker) {
+    display: flex;
+    min-height: 54px;
+  }
+}
+.sheetScroll .triggers {
+  padding: 0;
+  --pad: 0px;
+}
+.sheetScroll .triggers .trigger {
+  margin: 0 0 6px 27px;
+  padding: 0;
+  background: white;
+  color: #393063;
+  border-radius: 0;
+  --tone: #49398b;
+}
+.sheetScroll .ruleHeader .ruleChoice {
+  flex: 0 1 auto;
+  white-space: normal;
+  width: auto;
+  max-width: 100%;
+  min-height: 44px;
+  padding: 4px 9px;
+  color: #393063;
+  background: white;
+  border: 1px solid #cec8eb;
+  border-radius: 8px;
+  gap: 8px;
+}
+.ruleHeader .ruleChoice span {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px 9px;
+}
+.sheetScroll .ruleHeader .ruleChoice :is(small, strong) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.sheetScroll .ruleHeader .ruleChoice small {
+  font-size: 14px;
+  color: inherit;
+}
+.sheetScroll .ruleHeader .ruleChoice strong {
+  margin: 0;
+  font-size: 14px;
+  color: #503abb;
+}
+.ruleHeader .ruleChoice svg {
+  width: 17px;
+  flex: none;
+}
+.sheetScroll .ruleHeader .conversion {
+  margin: 0 0 0 auto;
+}
+.sheetScroll .ruleHeader .convert {
+  max-width: none;
+  color: #513aae;
+  background: transparent;
+  border: 0;
+  padding: 0 7px;
+}
+.sheetScroll .ruleHeader button:hover {
+  background: #e6e1fd;
+}
+.sheetScroll .trigger :is(.field, .choiceBody) {
+  margin: 6px 12px;
+}
+.sheetScroll .trigger .field {
+  max-width: 390px;
+}
+.sheetScroll .trigger .choiceBody {
+  padding: 6px 0;
+}
+.sheetScroll .triggers > p {
+  margin-left: 34px;
+}
+@container python (min-width: 430px) {
+  .sheetScroll .ruleHeader {
+    flex-wrap: nowrap;
+  }
+  .sheetScroll .ruleHeader .ruleChoice {
+    min-width: 0;
+  }
+  .sheetScroll .ruleHeader .ruleChoice span {
+    min-width: 0;
+  }
+  .sheetScroll .ruleHeader .conversion {
+    flex: none;
+  }
+}
+@container python (max-height: 285px) {
+  .codeSheet:has(.sheetPicker):not(:has(.source:focus-within, .codeKeys:focus-within)) .codeKeys {
+    display: none;
+  }
+  .sheetPicker .ownerMenu {
+    top: 0;
+    max-height: 100%;
+  }
+}

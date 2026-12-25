@@ -43,7 +43,7 @@ test("a blank game becomes playable from its objects and earns a Python jump bon
   await press("Object list");
   await press("Edit Cat type in Level 1");
   await press("Edit Code");
-  await expect(page.locator(".sheetOwner option:checked")).toContainText("Cat");
+  await expect(page.locator(".sheetOwner")).toContainText("Cat");
   await addEvent(page, "jump");
   await expect(page.locator(".cm-content")).toContainText("on_jump(self)");
   await writeScript(page, "def on_jump(self):\n    game.stars += 2");

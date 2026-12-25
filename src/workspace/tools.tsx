@@ -3,6 +3,7 @@ import {
   Check,
   ChevronDown,
   Eraser,
+  Gamepad2,
   Hand,
   Images,
   Layers3,
@@ -69,7 +70,7 @@ export function MapTools({ menu, choose }: ToolState) {
         data-busy={busy}
         aria-label="Map tools"
       >
-        {import.meta.env.PANEL_LAB && (
+        {import.meta.env.PANEL_LAB ? (
           <button
             type="button"
             className="levelFirst plain"
@@ -82,6 +83,16 @@ export function MapTools({ menu, choose }: ToolState) {
             <Layers3 />
             <span>{c.level.name}</span>
             <ChevronDown />
+          </button>
+        ) : (
+          <button
+            type="button"
+            className="plain toolKey gameKey"
+            title="Game properties"
+            onClick={() => c.section("Game")}
+          >
+            <Gamepad2 />
+            <span>Game</span>
           </button>
         )}
         <button

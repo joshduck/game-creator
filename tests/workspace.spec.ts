@@ -62,6 +62,12 @@ test("the live workspace edits behaviours on types and keeps numbered instances 
       await expect(b(name)).toBeVisible();
   }
   await local(1);
+  const first = page.getByRole("region", { name: "Map tools" }).getByRole("button").first();
+  await expect(first).toHaveAccessibleName("Game");
+  await press("Game");
+  await expect(scope).toHaveText("Outpost Dash");
+  await press("Open level Launch district");
+  await press("Inspect Security Bot 1 in Launch district");
   await page.screenshot({ path: info.outputPath("live-instance.png") });
   await press("Edit Type Code");
   await expect(scope).toHaveText("Security Bot");

@@ -67,6 +67,17 @@ test("live Python feedback finds syntax mistakes and clears after the fix withou
   await expect(note).toHaveCount(0);
   expect(await top()).toBe(initialTop);
   await expect(page.locator(".codeHint,.overlay")).toHaveCount(0);
+  await writeScript(
+    page,
+    "def on_start(self):\n" + "    log(1)\n".repeat(64) + "    game.cells = 7",
+  );
+  await expect(page.locator(".cm-activeLine")).toBeInViewport();
+  await page.keyboard.press("Backspace");
+  await expect(note).toContainText("Add a value");
+  await expect(page.locator(".cm-activeLine")).toBeInViewport({ ratio: 0.9 });
+  expect(await top()).toBe(initialTop);
+  await page.keyboard.insertText("7");
+  await expect(note).toHaveCount(0);
 });
 test("properties, method search and event choices work together inside Python", async ({
   page,

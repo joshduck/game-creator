@@ -339,7 +339,11 @@ function Writer({
             },
           ]
         : [];
-    view.dispatch(setDiagnostics(view.state, issue));
+    // The feedback bar can reduce the space below the caret on long sheets.
+    view.dispatch({
+      ...setDiagnostics(view.state, issue),
+      scrollIntoView: !!problem && view.hasFocus,
+    });
   }, [problem, syntax]);
   useEffect(() => {
     const view = ref.current;

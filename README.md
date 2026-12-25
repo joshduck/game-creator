@@ -84,7 +84,7 @@ Try **Files → Garden Trail**. Choose **Background** and try Garden grass, Sand
 
 ## Scroll in every direction
 
-Tap the game name, select a level, then enter Width and Height in level properties. A faint grid shows each 16 × 16 tile. Use Move to pan or drag with two fingers. Pinch to zoom. The minimap shows where you are in a scrolling world. Choose Map to paint. With **Map → Remove Background**, tap or drag to erase painted tiles. Objects and the backdrop stay in place. To remove an object, select it and tap Delete.
+Tap **Game** above the map, select a level, then enter Width and Height in level properties. A faint grid shows each 16 × 16 tile. Use Move to pan or drag with two fingers. Pinch to zoom. The minimap shows where you are in a scrolling world. Choose Map to paint. With **Map → Remove Background**, tap or drag to erase painted tiles. Objects and the backdrop stay in place. To remove an object, select it and tap Delete.
 
 Choose **Background** to apply a scene preset to this level. Existing custom layer mixes are preserved until you choose a new preset. To adjust individual layers, open the classic editor from Files.
 
@@ -111,7 +111,7 @@ Choose Files to create an editable starter or use a direct link. Direct links re
 
 ## Edit properties and code
 
-Tap the game name for game properties, a level for its settings or an object on the map for that instance. Closing properties returns to Game. Level properties list the instances in that level. Type properties list just the instances of that type in the current level. Select one to edit its position, direction and custom values. Tap the type name for shared settings or use **Edit Type Code** or **Edit Type Pixels** to open its editor directly. **Duplicate** creates another instance of the same type.
+Tap **Game** or the game name for game properties, a level for its settings or an object on the map for that instance. Closing properties returns to Game. Level properties list the instances in that level. Type properties list just the instances of that type in the current level. Select one to edit its position, direction and custom values. Tap the type name for shared settings or use **Edit Type Code** or **Edit Type Pixels** to open its editor directly. **Duplicate** creates another instance of the same type.
 
 On the code sheet, **When the game runs** chooses one movement or role. **When the player touches me** lets you combine effects. A Security Bot can have Patrol, Hazard and Stomp together. These settings and their values belong to the type. Opening an older project preserves saved per-instance behaviour values. Editing a setting on the type replaces that value everywhere and can be undone.
 

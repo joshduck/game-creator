@@ -170,3 +170,9 @@ def on_start(self):
 ```
 
 Use `prize.rotation = 45` to set a clockwise angle from the artwork or `prize.rotate(-15)` to turn left by another 15 degrees. The picture turns around its centre. The collision box stays aligned with the map.
+
+## Build a rule from smaller steps
+
+In Cozy Cats, open Star’s sheet and convert Collect. The score change is ordinary Python. Double it by changing the line to `game.stars += self.points * 2`. The next line plays a sound, then `self.destroy()` removes just this star.
+
+For a flying object, put `self.move_towards(player.x, player.y)` inside `if player:` in an Update event. Change the target to `self.move_towards(100, 60)` to fly towards a fixed point instead. A third number sets the speed in pixels per second. For movement against walls, use `self.move(2, 0)` to move two pixels right. Set `gravity=True` to fall onto tiles and `avoid_gaps=True` to stop before walking off a platform. Check `self.blocked` on the next update.

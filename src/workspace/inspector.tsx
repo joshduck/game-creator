@@ -146,12 +146,12 @@ export function Events({ d }: { d: Definition }) {
                   type="button"
                   className="convert"
                   onClick={() => {
-                    const apply = conversion(d, kind);
+                    const apply = conversion(d, kind, c.game);
                     if (!apply) {
                       alert("Check your Python first. Use an indented line below each event.");
                       return;
                     }
-                    c.edit((g) => apply(g.objects[d.id]!));
+                    c.edit(apply);
                     c.expand(null);
                   }}
                 >

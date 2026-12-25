@@ -158,22 +158,39 @@ impl Follower {
         let dy = world.y - self.y;
         let stride = speed.clamp(0., 600.) / 60.;
         if fly || top_down {
-            self.vy = 0.;
             let distance = (dx * dx + dy * dy).sqrt();
             if distance == 0. || stride == 0. {
+                self.vy = 0.;
                 return Obstacle::Clear;
             }
             let amount = (stride / distance).min(1.);
+            return self.displace(world, dx * amount, dy * amount, fly, false, false);
+        }
+        self.displace(world, dx.clamp(-stride, stride), 0., false, true, true)
+    }
+
+    /// One frame of movement. The caller chooses displacement and collision policy.
+    pub fn displace(
+        &mut self,
+        world: &Motion,
+        dx: f64,
+        dy: f64,
+        fly: bool,
+        gravity: bool,
+        avoid_gaps: bool,
+    ) -> Obstacle {
+        if !gravity {
+            self.vy = 0.;
             let before = (self.x, self.y);
             // The maximum stride is ten pixels, smaller than a solid cell.
             // Test each axis separately to slide along walls in top-down games.
-            if fly || !self.blocked(world, self.x + dx * amount, self.y) {
-                self.x += dx * amount;
+            if fly || !self.blocked(world, self.x + dx, self.y) {
+                self.x += dx;
             }
-            if fly || !self.blocked(world, self.x, self.y + dy * amount) {
-                self.y += dy * amount;
+            if fly || !self.blocked(world, self.x, self.y + dy) {
+                self.y += dy;
             }
-            return if before == (self.x, self.y) {
+            return if before == (self.x, self.y) && (dx != 0. || dy != 0.) {
                 Obstacle::Wall
             } else {
                 Obstacle::Clear
@@ -197,12 +214,12 @@ impl Follower {
         }
         // Check the leading foot and the ground under
         // the centre. Even a wide sprite cannot span a one-cell gap.
-        let movement = dx.clamp(-stride, stride);
+        let movement = dx;
         let steps = movement.abs().ceil() as i32;
         for _ in 0..steps {
             let x = self.x + movement / steps as f64;
             let toe = x + movement.signum() * (self.width * 0.5 - 0.01);
-            if !self.floor(world, x, self.y) || !self.floor(world, toe, self.y) {
+            if avoid_gaps && (!self.floor(world, x, self.y) || !self.floor(world, toe, self.y)) {
                 return Obstacle::Edge;
             }
             if self.blocked(world, x, self.y) {

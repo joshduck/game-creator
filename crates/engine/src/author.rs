@@ -152,3 +152,45 @@ pub extern "C" fn drift(
         state.as_ptr()
     })
 }
+
+#[cfg(target_arch = "wasm32")]
+#[unsafe(no_mangle)]
+pub extern "C" fn grounded() -> bool {
+    MOVER.with_borrow(|m| !m.airborne && m.vy == 0.)
+}
+
+#[cfg(target_arch = "wasm32")]
+#[unsafe(no_mangle)]
+pub extern "C" fn displace(
+    x: f64,
+    y: f64,
+    vy: f64,
+    width: f64,
+    height: f64,
+    dx: f64,
+    dy: f64,
+    gravity: bool,
+    avoid_gaps: bool,
+) -> *const f64 {
+    let mut body = Follower {
+        x,
+        y,
+        vy,
+        width,
+        height,
+    };
+    let obstacle = MOVER.with_borrow(|world| {
+        body.displace(
+            world,
+            dx.clamp(-10., 10.),
+            dy.clamp(-10., 10.),
+            false,
+            gravity,
+            avoid_gaps,
+        )
+    });
+    STATE.with_borrow_mut(|state| {
+        *state = [body.x, body.y, body.vy, obstacle as u8 as f64, 0.];
+        state.as_ptr()
+    })
+}

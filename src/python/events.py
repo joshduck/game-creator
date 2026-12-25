@@ -32,6 +32,9 @@ def emit(*parts):
 class Receiver:
     def __init__(self, record):
         self._id, self.name, self._props, self._source, self._kind = record[:5]
+        if len(record)>6:
+            self._props.setdefault("start_x", self._props["x"])
+            self._props.setdefault("start_text", self._props.get("text", ""))
         self._touches = record[6] if len(record) > 6 else []
         self._parts = list(record[5]) if len(record) > 5 else []
         self._instance_name = record[8] if len(record)>8 else None
@@ -61,21 +64,20 @@ class Receiver:
         self._props[key] = value
         emit("set", self._id, key, value)
 
-    def start_motion(self, role, **settings):
-        if role != self._kind:
-            raise ValueError("Choose " + self._kind + " for this object.")
-        for key, value in settings.items():
-            if key not in ("speed", "range", "jump_strength", "ax", "ay", "vx", "vy") or type(value) not in (int, float):
-                raise ValueError("Check the motion setting " + key)
-            self.__setattr__(key, value)
-        emit("activate_role", self._id)
+    def move_towards(self, x, y, speed=None):
+        if speed is None:
+            speed = self._props.get("speed", 60)
+        dx, dy = x - self.x, y - self.y
+        distance = (dx * dx + dy * dy) ** 0.5
+        if distance > 0:
+            step = min(1, max(0, speed) / 60 / distance)
+            self.x += dx * step
+            self.y += dy * step
 
-    def show_label(self, text):
-        self.text = text
-        emit("activate_role", self._id)
-
-    def apply_touch(self, *effects):
-        emit("react", self._id, effects)
+    def move(self, dx, dy, gravity=False, avoid_gaps=False):
+        if type(dx) not in (int, float) or type(dy) not in (int, float):
+            raise ValueError("Use two distances, like self.move(2, 0).")
+        emit("move", self._id, dx, dy, [gravity, avoid_gaps])
 
     def touching(self, name):
         return name in self._touches

@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { pickSheet } from "./code";
 
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 
@@ -6,9 +7,11 @@ test("the sheet links Sudoku broadcasts to Game and Hint", async ({ page }, info
   const b = (name: string) => button(page, name);
   await page.goto("/?starter=sudoku");
   await b("Edit Code").click();
-  const owner = page.getByLabel("Event sheet", { exact: true });
-  await expect(owner.locator("option[value=Square]")).toHaveText("Object type · Square · 3 events");
-  await owner.selectOption("Square");
+  const owner = page.locator(".sheetOwner");
+
+  await pickSheet(page, "Square");
+  await expect(owner).toContainText("2 events");
+  await expect(owner).toContainText("1 behaviour");
   await expect(page.locator(".scopeHead strong")).toHaveText("Square");
   await expect(page.locator(".codeTools")).toBeHidden();
   await expect(page.locator(".cm-content")).toContainText(
@@ -16,11 +19,11 @@ test("the sheet links Sudoku broadcasts to Game and Hint", async ({ page }, info
   );
   await expect(page.locator(".cm-content")).not.toContainText(".send(");
   await page.locator(".messageLink").filter({ hasText: "Game" }).click();
-  await expect(owner.locator("option:checked")).toContainText("Game · Mini Sudoku");
+  await expect(owner).toContainText("Mini Sudoku");
   await expect(page.locator(".cm-activeLine")).toContainText("def on_message");
   await page.screenshot({ path: info.outputPath("sudoku-game.png") });
   await page.locator(".messageLink").filter({ hasText: "Hint" }).click();
-  await expect(owner).toHaveValue("Hint");
+  await expect(owner).toContainText("Hint");
   await expect(page.locator(".cm-content")).toContainText('message == "hint"');
 });
 
@@ -28,9 +31,15 @@ test("convert movement and contact rules once and run both", async ({ page }, in
   const b = (name: string) => button(page, name);
   await page.goto("/?starter=outpost");
   await b("Edit Code").click();
-  const owner = page.getByLabel("Event sheet", { exact: true });
-  await owner.selectOption("SecurityBot");
-  await expect(owner.locator("option:checked")).toContainText("3 events");
+  const owner = page.locator(".sheetOwner");
+  await pickSheet(page, "SecurityBot");
+  await expect(owner).toContainText("3 behaviours");
+  await expect(owner).toContainText("0 events");
+  await owner.click();
+  await expect(page.locator(".ownerMenu button").first()).toContainText("0 behaviours");
+  await page.screenshot({ path: info.outputPath("sheet-picker.png") });
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".ownerMenu")).toBeHidden();
   await page.screenshot({ path: info.outputPath("bot-behaviours.png") });
   await b("Convert to code").first().click();
   await expect(page.locator(".cm-content")).toContainText("self.move(step");
@@ -40,9 +49,10 @@ test("convert movement and contact rules once and run both", async ({ page }, in
   await b("Undo").click();
   await expect(b("Convert to code")).toHaveCount(1);
   await b("Redo").click();
-  await expect(owner.locator("option:checked")).toContainText("2 events");
+  await expect(owner).toContainText("2 events");
+  await expect(owner).toContainText("0 behaviours");
   await page.screenshot({ path: info.outputPath("bot-python.png") });
-  await owner.selectOption({ index: 0 });
+  await pickSheet(page);
   await page.locator(".cm-content").click();
   await page.keyboard.insertText("def on_start(self):\n    player.x = 284");
   await b("Play level").click();
@@ -71,7 +81,7 @@ test("named home buttons share a script and open different levels", async ({ pag
   await b("Close properties").click();
   await expect(page.locator(".scopeHead strong")).toHaveText("Cozy Cats");
   await b("Edit Code").click();
-  await page.getByLabel("Event sheet", { exact: true }).selectOption("Button");
+  await pickSheet(page, "Button");
   await expect(page.locator(".cm-content")).toContainText("game.load_level(self.target)");
   await b("Close editor").click();
   await expect(page.locator(".gameTitle small")).toHaveText("Saved on device");
@@ -94,12 +104,11 @@ test("converted player moves and a pickup runs readable scoring code once", asyn
   const b = (name: string) => button(page, name);
   await page.goto("/");
   await b("Edit Code").click();
-  const owner = page.getByLabel("Event sheet", { exact: true });
-  await owner.selectOption("Cat");
+  await pickSheet(page, "Cat");
   await b("Convert to code").click();
   await expect(page.locator(".cm-content")).toContainText('controls.is_key_down("right")');
   await expect(page.locator(".cm-content")).toContainText("self.vy = -self.jump_strength");
-  await owner.selectOption("Star");
+  await pickSheet(page, "Star");
   await b("Convert to code").click();
   await expect(page.locator(".cm-content")).toContainText("game.stars += self.points");
   await expect(page.locator(".cm-content")).toContainText("self.destroy()");
@@ -112,4 +121,24 @@ test("converted player moves and a pickup runs readable scoring code once", asyn
   await b("Pause").click();
   await expect(page.locator(".historyPanel ol")).toContainText("Star 7 disappeared");
   await expect(page.locator(".historyPanel ol")).not.toContainText("Star 7 used behaviour Collect");
+});
+
+test("switch between game and level with arrow keys and dismiss without changing sheets", async ({
+  page,
+}) => {
+  await page.goto("/?starter=outpost");
+  await button(page, "Edit Code").click();
+  const current = page.locator(".sheetOwner");
+  await current.focus();
+  await page.keyboard.press("ArrowDown");
+  await expect(page.locator(".ownerMenu button").first()).toBeFocused();
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  await expect(current).toContainText("Launch district");
+  await expect(current).toContainText("0 behaviours");
+  await expect(current).toContainText("0 events");
+  await current.click();
+  await page.locator(".scopeHead strong").click();
+  await expect(current).toHaveAttribute("aria-expanded", "false");
+  await expect(current).toContainText("Launch district");
 });

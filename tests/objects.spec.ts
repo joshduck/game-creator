@@ -21,7 +21,7 @@ test("library opens settings, combines patrol with hazard, and keeps the event o
   await tap("When the game runs");
   await tap("Still");
   await expect(b("When the player touches me")).toContainText("Hazard");
-  await expect(page.locator(".sheetOwner option:checked")).toContainText("Mushroom");
+  await expect(page.locator(".sheetOwner")).toContainText("Mushroom");
   await tap("Close editor");
   await expect(page.locator(".gameTitle small")).toHaveText("Saved on device");
   await page.reload();

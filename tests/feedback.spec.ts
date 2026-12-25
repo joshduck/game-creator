@@ -36,7 +36,7 @@ test("screen code keeps the correct owner and events match the selected object",
   await b("Add Square").click();
   await b("Done").click();
   await b("Edit Code").click();
-  await expect(page.locator(".sheetOwner option:checked")).toContainText("Square");
+  await expect(page.locator(".sheetOwner")).toContainText("Square");
   await expect(page.getByLabel("Event", { exact: true }).last()).toHaveValue("tap");
   await expect(page.getByLabel("New Event")).not.toContainText("Touches");
   await b("Close editor").click();

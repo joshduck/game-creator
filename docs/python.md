@@ -142,19 +142,19 @@ def on_message(self, message, value):
 
 Open What happened? for a recent history of collisions, events, messages, behaviors, changes and your own `log("ready")` calls. The most recent event appears first. See values and full log shows property values and coordinates. Fix line jumps back to the script when Python reports a source location.
 
-Choose **Edit Code** on the game, a level or an object type. The menu at the top switches between the game, the current level and its object types. Each entry counts its events and built-in behaviours. Use **New Event…** below the script to add another event.
+Choose **Edit Code** on the game, a level or an object type. The menu at the top switches between the game, the current level and its object types. Look for the object’s picture. Green counts built-in behaviours and purple counts Python events. Stay still and Choose an effect are empty choices and count as zero. Use **New Event…** below the script to add another event.
 
 ## Find a rule without running the game
 
-In Outpost Dash, choose Security Bot in the Objects list. Its type has Patrol, Hazard and Stomp. Change speed from 26 to 50 on the Patrol card and play to see all three bots move faster. Choose Undo to restore the original speed. Open the Power Cell script to see a collision custom to the game.
+In Outpost Dash, choose Security Bot in the Objects list. Its type has Patrol, Hazard and Stomp. Open Edit Code. Change speed from 26 to 50 under Patrol and play to see all three bots move faster. Choose Undo to restore the original speed. Open the Power Cell script to see a collision custom to the game.
 
-Choose **Convert to code** to replace a built-in behaviour with Python. On the Security Bot, convert Patrol to start its movement in `on_start`. Convert Hazard and Stomp together to put their shared rule in `on_touch`. Undo restores the previous configuration.
+Choose **Convert to code** to replace a built-in behaviour with Python. On the Security Bot, convert Patrol to see how `on_update` checks for obstacles and changes direction. Convert Hazard and Stomp together to put their shared rule in `on_touch`. Watch the counts change from three behaviours to two Python events. Undo restores the previous configuration.
 
 Press Ctrl or Cmd + Shift + F for **Search methods**. On a touch screen tap **Suggest** to explore names while coding.
 
-**Search methods** and autocomplete show which behavior supplies a name. For instance, Patrol gives you `self.speed`, `self.range`, `self.pause_patrol()` and `self.resume_patrol()`. Pausing holds the current position along the path. Resuming continues from that point. **From Patrol** means Patrol is configured on the type. Its settings stay visible on the right as you code.
+**Search methods** and autocomplete show which behavior supplies a name. For instance, Patrol gives you `self.speed`, `self.range`, `self.pause_patrol()` and `self.resume_patrol()`. Pausing holds the current position along the path. Resuming continues from that point. **From Patrol** means Patrol is configured on the type. Its settings appear under its heading above the Python events.
 
-Try typing `play_sound("`, `level.create("` or `game.load_level("`. Choose from the suggestions or tap inside an existing name and use the picker below the code. It keeps the surrounding arguments. A new spawn call starts at x = 120, y = 80 when coordinates are missing. Use the same picker for level names, key names, `other.name`, and touching checks. Send, broadcast and timer calls suggest names from message checks on the receiver.
+Try typing `play_sound("`, `level.create("` or `game.load_level("`. Choose from the suggestions or tap inside an existing name and use the picker below the code. It keeps the surrounding arguments. A new `level.create` call starts at x = 120, y = 80 when coordinates are missing. Use the same picker for level names, key names, `other.name`, and touching checks. Broadcast and timer calls suggest names from message checks on the receiver.
 
 The Python parser reads source without executing it. It can spot duplicate events, familiar events with the wrong input count, unknown names and calls to retired methods. After playing, open Log and tap an event to pause at that moment. Tap a name in the log to follow one copy. Tap the replay to clear your selection. Drag the timeline or use the arrow keys on it to compare values. Several calls can happen in the same frame. The replay shows the values at the end of that frame.
 

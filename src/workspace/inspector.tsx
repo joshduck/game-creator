@@ -88,26 +88,48 @@ export function Events({ d }: { d: Definition }) {
           Glyph = moving ? Route : Hand;
         return (
           <div key={kind} className={"trigger " + kind}>
-            <button
-              type="button"
-              aria-label={title}
-              aria-expanded={open}
-              onClick={() => c.expand(open ? null : kind)}
-            >
-              <Glyph />
-              <span>
-                <small>{title}</small>
-                <strong>
-                  <ArrowRight />
-                  {moving
-                    ? role === "Still"
-                      ? "Stay still"
-                      : role
-                    : active.join(" + ") || "Choose an effect"}
-                </strong>
-              </span>
-              {open ? <ChevronDown /> : <ChevronRight />}
-            </button>
+            <div className={import.meta.env.PANEL_LAB ? "legacyTrigger" : "eventHeader ruleHeader"}>
+              <button
+                className="ruleChoice"
+                type="button"
+                aria-label={title}
+                aria-expanded={open}
+                onClick={() => c.expand(open ? null : kind)}
+              >
+                <Glyph />
+                <span>
+                  <small>{title}</small>
+                  <strong>
+                    <ArrowRight />
+                    {moving
+                      ? role === "Still"
+                        ? "Stay still"
+                        : role
+                      : active.join(" + ") || "Choose an effect"}
+                  </strong>
+                </span>
+                {open ? <ChevronDown /> : <ChevronRight />}
+              </button>
+              {!import.meta.env.PANEL_LAB && (moving ? role !== "Still" : active.length > 0) && (
+                <div className="conversion">
+                  <button
+                    type="button"
+                    className="convert"
+                    onClick={() => {
+                      const apply = conversion(d, kind, c.game);
+                      if (!apply) {
+                        alert("Check your Python first. Use an indented line below each event.");
+                        return;
+                      }
+                      c.edit(apply);
+                      c.expand(null);
+                    }}
+                  >
+                    Convert to code
+                  </button>
+                </div>
+              )}
+            </div>
             {open && (
               <div className="choiceBody">
                 <p>
@@ -140,25 +162,6 @@ export function Events({ d }: { d: Definition }) {
             {(moving ? [role] : active).map((p) => (
               <Defaults part={p} key={p} />
             ))}
-            {!import.meta.env.PANEL_LAB && (moving ? role !== "Still" : active.length > 0) && (
-              <div className="conversion">
-                <button
-                  type="button"
-                  className="convert"
-                  onClick={() => {
-                    const apply = conversion(d, kind, c.game);
-                    if (!apply) {
-                      alert("Check your Python first. Use an indented line below each event.");
-                      return;
-                    }
-                    c.edit(apply);
-                    c.expand(null);
-                  }}
-                >
-                  Convert to code
-                </button>
-              </div>
-            )}
           </div>
         );
       })}

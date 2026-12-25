@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { writeScript } from "./code";
+import { pickSheet, writeScript } from "./code";
 
 test("create returns independent live instances before their start callbacks", async ({
   page,
@@ -7,8 +7,8 @@ test("create returns independent live instances before their start callbacks", a
   const b = (name: string) => page.getByRole("button", { name, exact: true });
   await page.goto("/");
   await b("Edit Code").click();
-  const owner = page.getByLabel("Event sheet", { exact: true });
-  await owner.selectOption("Star");
+
+  await pickSheet(page, "Star");
   await writeScript(
     page,
     `def on_start(self):
@@ -17,7 +17,7 @@ test("create returns independent live instances before their start callbacks", a
     if self.points == 9:
         log("other rotation", self.rotation)`,
   );
-  await owner.selectOption({ index: 0 });
+  await pickSheet(page);
   await writeScript(
     page,
     `def on_start(self):

@@ -505,7 +505,7 @@
 .mapLab .sharedLink {
   margin-top: 5px;
 }
-.mapLab .objectScroll .trigger > button[aria-expanded="true"] {
+.mapLab .objectScroll .trigger .ruleChoice[aria-expanded="true"] {
   color: var(--tone);
 }
 .mapLab .objectScroll .fixedActions {

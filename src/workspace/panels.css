@@ -1052,7 +1052,7 @@ a {
   --tone: #087466;
   --wash: #def5ec;
 }
-.trigger > button {
+.trigger .ruleChoice {
   display: flex;
   border: none;
   width: 100%;

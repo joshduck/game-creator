@@ -62,7 +62,9 @@ export const motionDefaults = {
   flipped: false,
 } as const;
 export function hasGravity(d: Definition) {
-  return d.gravity ?? ["Player", "Walk towards player", "Patrol"].includes(d.behavior);
+  // Old patrols moved horizontally at their authored height, including over air.
+  // New patrol cards explicitly opt in when added in the live editor.
+  return d.gravity ?? ["Player", "Walk towards player"].includes(d.behavior);
 }
 export const behaviorDefaults: Partial<Record<Behavior | Effect, Props>> = {
   Player: { speed: 120, jump_strength: 330 },

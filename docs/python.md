@@ -42,21 +42,21 @@ def on_update(self):
 
 The world updates 60 times per game second. Positive x goes right and positive y goes down.
 
-| What I want                                         | Python                                              |
-| --------------------------------------------------- | --------------------------------------------------- |
-| Take one step                                       | `self.move_by(2, 0)`                                |
-| Check whether a step fits                           | `self.can_move_by(2, 0)`                            |
-| Go to a spot immediately                            | `self.move_to(120, 80)`                             |
-| Approach a spot by one step at 90 pixels per second | `self.move_towards(120, 80, 90)`                    |
-| Measure distance in pixels                          | `self.distance_to(120, 80)`                         |
-| Keep moving right at 60 pixels per second           | `self.speed_x = 60`                                 |
-| Launch upwards                                      | `self.speed_y = -330`                               |
-| Switch gravity off                                  | `self.gravity = False`                              |
-| Check the ground or a specific object               | `self.is_on_ground()` or `self.is_touching(player)` |
-| Hide the picture while the code keeps running       | `self.visible = False`                              |
-| Mirror the picture                                  | `self.flip()` or `self.flipped = True`              |
-| Point right                                         | `self.rotate_to(90)` or `self.rotate_to("right")`   |
-| Turn clockwise a quarter turn                       | `self.rotate_by(90)`                                |
+| What I want                                   | Python                                              |
+| --------------------------------------------- | --------------------------------------------------- |
+| Take one step                                 | `self.move_by(2, 0)`                                |
+| Check whether a step fits                     | `self.can_move_by(2, 0)`                            |
+| Go to a spot immediately                      | `self.move_to(120, 80)`                             |
+| Fly through walls at 90 pixels per second     | `self.move_towards(120, 80, 90)`                    |
+| Measure distance in pixels                    | `self.distance_to(120, 80)`                         |
+| Keep moving right at 60 pixels per second     | `self.speed_x = 60`                                 |
+| Launch upwards                                | `self.speed_y = -330`                               |
+| Switch gravity off                            | `self.gravity = False`                              |
+| Check the ground or a specific object         | `self.is_on_ground()` or `self.is_touching(player)` |
+| Hide the picture while the code keeps running | `self.visible = False`                              |
+| Mirror the picture                            | `self.flip()` or `self.flipped = True`              |
+| Point right                                   | `self.rotate_to(90)` or `self.rotate_to("right")`   |
+| Turn clockwise a quarter turn                 | `self.rotate_by(90)`                                |
 
 Physics applies speed and gravity between updates. A call to `move_by` adds a separate step. Setting a speed and taking a step in the same direction will make you move further. Rotation starts at 0° up and increases clockwise. Turning the picture leaves speed unchanged.
 

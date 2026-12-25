@@ -150,6 +150,7 @@ export function Rules({ d }: { d: Definition }) {
         obj.helpers[part] = defaults(part, g);
       } else {
         if (roles.some((r) => r === part)) delete obj.scriptedRole;
+        if (part === "Patrol") obj.gravity ??= true;
         togglePart(obj, part, true);
         obj.pythonRules = true;
         delete obj.contact;

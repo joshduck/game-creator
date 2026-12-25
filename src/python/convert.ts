@@ -13,6 +13,8 @@ function drift(d: Definition) {
   const lines = [
     "self.speed_x += self.ax / 60",
     "self.speed_y += self.ay / 60",
+    "if self.gravity:",
+    "    self.speed_y += 900 / 60",
     "self.move_to(self.x + self.speed_x / 60, self.y + self.speed_y / 60)",
   ];
   const edge = /^def on_edge\(/m.test(d.code);
@@ -78,6 +80,7 @@ export function defaults(part: Extra, game: Game): Props {
   }
 }
 const touch = '@touch("@player")\ndef on_touch(self, other):\n    ';
+const landing = "player.speed_y > 0 and player.y <= self.y - self.height + 10";
 const horizontal = `def on_update(self):
     pace = {{speed}}
     self.speed_x = 0
@@ -140,12 +143,13 @@ def on_update(self):
       return `def on_update(self):
     if player:
         step = {{speed}} / 60
+        dx = max(-step, min(step, player.x - self.x))
         if level.top_down:
-            self.move_towards(player.x, player.y, step * 60)
-        else:
-            dx = max(-step, min(step, player.x - self.x))
-            if not self.is_at_edge(dx):
-                self.move_by(dx, 0)`;
+            dy = max(-step, min(step, player.y - self.y))
+            self.move_by(dx, 0)
+            self.move_by(0, dy)
+        elif not self.is_at_edge(dx):
+            self.move_by(dx, 0)`;
     case "Fly towards player":
       return `def on_update(self):
     if player:
@@ -199,7 +203,7 @@ def on_key_down(self, key):
     case "Stomp":
       return (
         touch +
-        `if player.speed_y > 0 and player.y <= self.y - self.height + 10:
+        `if ${landing}:
         self.destroy()
         player.speed_y = -240
         play_sound("jump")`
@@ -207,6 +211,9 @@ def on_key_down(self, key):
     case "Hazard":
       return (
         touch +
+        (effectsOf(d).includes("Stomp") || d.code.includes("if " + landing + ":")
+          ? "if " + landing + ":\n        return\n    "
+          : "") +
         `if player.immunity <= 0:
         player.immunity = 1.25
         player.speed_y = -170
@@ -265,9 +272,8 @@ export function remove(d: Definition, part: Part) {
   if (extra(part)) delete d.helpers?.[part];
   else togglePart(d, part, false);
 }
-export function convert(game: Game, d: Definition, part: Part) {
+export function convert(game: Game, d: Definition, part: Part, python = source(d, part, game)) {
   setup(game, d, part);
-  const python = source(d, part, game);
   if (part === roleOf(d)) {
     d.scriptedRole = true;
     d.props = { ...behaviorDefaults[part], ...d.props };
@@ -283,10 +289,11 @@ export function prepareRules(game: Game) {
   for (const d of Object.values(game.objects)) {
     if (!d.pythonRules && !d.helpers) continue;
     const code = d.code;
+    const cards = activeRules(d)
+      .filter((part) => extra(part) || (d.pythonRules && part !== "Drift"))
+      .map((part) => ({ part, python: source(d, part, game) }));
     d.code = "";
-    for (const part of activeRules(d)) {
-      if (extra(part) || (d.pythonRules && part !== "Drift")) convert(game, d, part);
-    }
+    for (const { part, python } of cards) convert(game, d, part, python);
     d.code = [d.code, code].filter(Boolean).join("\n\n");
   }
 }

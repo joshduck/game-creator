@@ -202,7 +202,7 @@ class Receiver:
         distance = (dx * dx + dy * dy) ** 0.5
         if distance > 0:
             step = min(1, max(0, speed) / 60 / distance)
-            self.move_by(dx * step, dy * step)
+            self.move_to(self.x + dx * step, self.y + dy * step)
 
     def move(self, dx, dy, gravity=False, avoid_gaps=False):
         if type(dx) not in (int, float) or type(dy) not in (int, float):

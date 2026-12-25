@@ -336,7 +336,7 @@ export class Session {
         }
         if (y !== item.y) this.relocate(item, item.x, y);
       }
-      const vx = num(item.props.vx, 0);
+      const vx = Math.min(600, Math.max(-600, num(item.props.vx, 0)));
       if (vx) this.displace(item, vx / 60, 0, false, false);
     }
   }

@@ -385,7 +385,7 @@ export function suggestions(
         method([
           "move_towards",
           "move_towards(120, 80)",
-          "Move a step toward x and y. Try move_towards(player.x, player.y, 60).",
+          "Fly a step toward x and y, even through walls. Try move_towards(player.x, player.y, 60).",
         ]),
       );
     }

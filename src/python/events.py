@@ -393,6 +393,19 @@ class LegacyReceiver(LegacyBehaviorReceiver):
         super().finish()
 
 
+def per_tick(amount):
+    if type(amount) not in (int, float):
+        raise ValueError("Use a number per second, like per_tick(60).")
+    return amount / 60
+
+
+def step_towards(start, target, speed):
+    if type(start) not in (int, float) or type(target) not in (int, float):
+        raise ValueError("Use two positions and a speed, like step_towards(10, 50, 60).")
+    step = max(0, per_tick(speed))
+    return max(-step, min(step, target - start))
+
+
 def is_pressed(key):
     return key in held or (key == "a" and "jump" in held) or (key == "action" and "a" in held) or (key == "extra" and "b" in held)
 
@@ -571,6 +584,7 @@ def advance(raw):
         key = node._id
         scope = {"__events": {}, "self": node, "game": game, "level": level, "player": player,
                  "play_sound": play_sound, "show_message": show_message,
+                 "per_tick": per_tick, "step_towards": step_towards,
                  "is_pressed": is_pressed, "log": log, "controls": controls,
                  "touch": touch, "timer": timer, "broadcast_message": level.broadcast}
         if version < 5:

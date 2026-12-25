@@ -183,6 +183,27 @@ function PropertyDialog({
 }) {
   const valueId = useId();
   const start = scope.props[current];
+  const [deleting, confirmDelete] = useState(false);
+  function remove() {
+    edit((g) => {
+      const owner =
+        "levels" in scope
+          ? g
+          : "items" in scope
+            ? g.levels.find((l) => l.id === scope.id)
+            : g.objects[scope.id];
+      if (!owner) return;
+      delete owner.props[current];
+      delete owner.propertySettings?.[current];
+      if ("behavior" in owner) {
+        for (const level of g.levels)
+          for (const item of level.items) {
+            if (item.object === owner.id) delete item.props[current];
+          }
+      }
+    });
+    close();
+  }
   const [name, rename] = useState(current);
   const [type, chooseType] = useState<string>(current ? typeof start : "number");
   const [error, explain] = useState("");
@@ -235,6 +256,32 @@ function PropertyDialog({
     });
     close();
   }
+  if (deleting)
+    return (
+      <Modal title="Delete property?" close={close}>
+        <div className="propertyForm">
+          <p>
+            Delete <strong>{current}</strong> from <strong>{scope.name}</strong>
+            {"behavior" in scope ? " and all its instances in every level" : ""}?
+          </p>
+          <p>
+            Python code stays the same. If it uses{" "}
+            <code>
+              {root}.{current}
+            </code>
+            , you may need to change it. You can undo this.
+          </p>
+          <div className="formActions">
+            <button type="button" className="soft" onClick={() => confirmDelete(false)}>
+              Cancel
+            </button>
+            <button type="button" className="soft danger" onClick={remove}>
+              Delete property
+            </button>
+          </div>
+        </div>
+      </Modal>
+    );
   return (
     <Modal title={current ? "Edit property" : "Add property"} close={close}>
       <form
@@ -311,6 +358,11 @@ function PropertyDialog({
         )}
         {error && <p role="alert">{error}</p>}
         <div className="formActions">
+          {current && (
+            <button className="soft danger" type="button" onClick={() => confirmDelete(true)}>
+              Delete
+            </button>
+          )}
           <button className="soft" type="button" onClick={close}>
             Cancel
           </button>

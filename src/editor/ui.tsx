@@ -165,7 +165,7 @@ export function Properties({
 
 type Owner = Game | Level | Definition;
 const reserved = new Set(
-  "start_motion apply_touch instance_name show_label send broadcast fly after every cancel_timer set_velocity has_behavior add_behavior remove_behavior run_behavior pause_patrol resume_patrol touching finish show_message jump destroy name id x y load_level play_sound restart spawn True False None class def if for while return in and as assert async await break continue del elif else except finally from global import is lambda nonlocal not or pass raise try with yield".split(
+  "move move_towards instance_name send broadcast fly after every cancel_timer set_velocity has_behavior add_behavior remove_behavior run_behavior pause_patrol resume_patrol touching finish show_message jump destroy name id x y load_level play_sound restart spawn True False None class def if for while return in and as assert async await break continue del elif else except finally from global import is lambda nonlocal not or pass raise try with yield".split(
     " ",
   ),
 );

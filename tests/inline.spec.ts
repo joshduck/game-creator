@@ -33,9 +33,9 @@ test("convert movement and contact rules once and run both", async ({ page }, in
   await expect(owner.locator("option:checked")).toContainText("3 events");
   await page.screenshot({ path: info.outputPath("bot-behaviours.png") });
   await b("Convert to code").first().click();
-  await expect(page.locator(".cm-content")).toContainText("self.start_motion");
+  await expect(page.locator(".cm-content")).toContainText("self.move(step");
   await b("Convert to code").click();
-  await expect(page.locator(".cm-content")).toContainText('self.apply_touch("Hazard", "Stomp")');
+  await expect(page.locator(".cm-content")).toContainText("player.energy -= 1");
   await expect(b("Convert to code")).toHaveCount(0);
   await b("Undo").click();
   await expect(b("Convert to code")).toHaveCount(1);
@@ -51,7 +51,7 @@ test("convert movement and contact rules once and run both", async ({ page }, in
   await expect(page.locator(".hud")).toContainText("HP 3", { timeout: 10000 });
 
   await b("Pause").click();
-  await expect(page.locator(".historyPanel ol")).toContainText("started Patrol from Python");
+  await expect(page.locator(".historyPanel ol")).toContainText("changed energy");
   await expect(page.locator(".historyPanel ol")).toContainText("ran its touch code");
 });
 
@@ -86,4 +86,30 @@ test("named home buttons share a script and open different levels", async ({ pag
   const box = await canvas.boundingBox();
   await canvas.click({ position: { x: box!.width / 2, y: (box!.height * 163) / 216 } });
   await expect(page.locator(".playerBar strong")).toHaveText("Sunset Grove");
+});
+
+test("converted player moves and a pickup runs readable scoring code once", async ({
+  page,
+}, info) => {
+  const b = (name: string) => button(page, name);
+  await page.goto("/");
+  await b("Edit Code").click();
+  const owner = page.getByLabel("Event sheet", { exact: true });
+  await owner.selectOption("Cat");
+  await b("Convert to code").click();
+  await expect(page.locator(".cm-content")).toContainText('controls.is_key_down("right")');
+  await expect(page.locator(".cm-content")).toContainText("self.vy = -self.jump_strength");
+  await owner.selectOption("Star");
+  await b("Convert to code").click();
+  await expect(page.locator(".cm-content")).toContainText("game.stars += self.points");
+  await expect(page.locator(".cm-content")).toContainText("self.destroy()");
+  await page.screenshot({ path: info.outputPath("star-code.png") });
+  await b("Play level").click();
+  await expect(page.locator(".hud")).toHaveText(/★ 0/);
+  await page.keyboard.down("ArrowRight");
+  await expect(page.locator(".hud")).toContainText(/★ (1|6)/, { timeout: 10000 });
+  await page.keyboard.up("ArrowRight");
+  await b("Pause").click();
+  await expect(page.locator(".historyPanel ol")).toContainText("Star 7 disappeared");
+  await expect(page.locator(".historyPanel ol")).not.toContainText("Star 7 used behaviour Collect");
 });

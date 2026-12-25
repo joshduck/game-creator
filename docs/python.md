@@ -157,3 +157,9 @@ Press Ctrl or Cmd + Shift + F for **Search methods**. On a touch screen tap **Su
 Try typing `play_sound("`, `level.spawn("` or `game.load_level("`. Choose from the suggestions or tap inside an existing name and use the picker below the code. It keeps the surrounding arguments. A new spawn call starts at x = 120, y = 80 when coordinates are missing. Use the same picker for level names, key names, `other.name`, and touching checks. Send, broadcast and timer calls suggest names from message checks on the receiver.
 
 The Python parser reads source without executing it. It can spot duplicate events, familiar events with the wrong input count, unknown names and calls to retired methods. After playing, open Log and tap an event to pause at that moment. Tap a name in the log to follow one copy. Tap the replay to clear your selection. Drag the timeline or use the arrow keys on it to compare values. Several calls can happen in the same frame. The replay shows the values at the end of that frame.
+
+## Build a rule from smaller steps
+
+In Cozy Cats, open Star’s sheet and convert Collect. The score change is ordinary Python. Double it by changing the line to `game.stars += self.points * 2`. The next line plays a sound, then `self.destroy()` removes just this star.
+
+For a flying object, put `self.move_towards(player.x, player.y)` inside `if player:` in an Update event. Change the target to `self.move_towards(100, 60)` to fly towards a fixed point instead. A third number sets the speed in pixels per second. For movement against walls, use `self.move(2, 0)` to move two pixels right. Set `gravity=True` to fall onto tiles and `avoid_gaps=True` to stop before walking off a platform. Check `self.blocked` on the next update.

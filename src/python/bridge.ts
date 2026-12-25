@@ -75,7 +75,7 @@ export class Bridge {
       return [
         target.id,
         def?.name,
-        { ...target.props, x: target.x, y: target.y },
+        { ...this.run.motionProperties(target), ...target.props, x: target.x, y: target.y },
         def?.code ?? "",
         def ? roleOf(def) : "Still",
         def ? [roleOf(def), ...effectsOf(def)] : [],
@@ -87,7 +87,16 @@ export class Bridge {
     return [
       target.id,
       target.name,
-      target.props,
+      "levels" in target
+        ? target.props
+        : {
+            width: target.width,
+            height: target.height,
+            top_down: this.run.flying,
+            respawn_x: this.run.checkpoint?.x ?? this.run.player?.x ?? 0,
+            respawn_y: this.run.checkpoint?.y ?? this.run.player?.y ?? 0,
+            ...target.props,
+          },
       target.code,
       "levels" in target ? "Game" : "Level",
     ];
@@ -317,7 +326,8 @@ export class Bridge {
     if (op === "log")
       this.run.log(this.run.name(obj) + " logged “" + String(key) + "”", obj, undefined, "log()");
     if ("object" in obj) {
-      if (op === "activate_role") this.run.activateRole(obj);
+      if (op === "move" && Array.isArray(extra))
+        this.run.displace(obj, Number(key), Number(value), !!extra[0], !!extra[1]);
       if (op === "set_velocity") {
         if (
           this.run.definition(obj)?.behavior !== "Drift" ||
@@ -391,6 +401,26 @@ export class Bridge {
         typeof value !== "number"
       )
         throw Error("Use a number for " + key + ", like 60.");
+      if (
+        obj === this.run.player &&
+        typeof value === "number" &&
+        ["vx", "vy", "immunity"].includes(key)
+      ) {
+        if (key === "immunity") this.run.immunity = Math.max(0, Math.round(value * 60));
+        else if (key === "vy" && !this.run.flying) this.run.setPlayerVelocity(value);
+        else obj.props[key] = value;
+        this.run.replay?.set(obj.id, key, value);
+        return;
+      }
+      if (
+        obj === this.run.level &&
+        (key === "respawn_x" || key === "respawn_y") &&
+        typeof value === "number"
+      ) {
+        this.run.checkpoint ??= { x: this.run.player?.x ?? 0, y: this.run.player?.y ?? 0 };
+        this.run.checkpoint[key === "respawn_x" ? "x" : "y"] = value;
+        return;
+      }
       if ((key === "x" || key === "y") && "object" in obj) {
         this.run.relocate(
           obj,

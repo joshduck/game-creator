@@ -597,6 +597,8 @@
   --tone: #49398b;
 }
 .sheetScroll .ruleHeader .ruleChoice {
+  flex: 0 1 auto;
+  white-space: normal;
   width: auto;
   max-width: 100%;
   min-height: 44px;
@@ -612,6 +614,10 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 2px 9px;
+}
+.sheetScroll .ruleHeader .ruleChoice :is(small, strong) {
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 .sheetScroll .ruleHeader .ruleChoice small {
   font-size: 14px;

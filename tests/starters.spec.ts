@@ -66,12 +66,12 @@ test("a player-free screen accepts taps and keyboard events and resets mistakes"
   await play("signals");
   await tap(244, 138);
   await page.waitForTimeout(1000);
-  await history("Try again from Z");
-  await b("action").click();
+  await history("Try again from A");
+  await b("A").click();
   await tap(244, 138);
   await page.keyboard.press("x");
   await tap(140, 138);
-  await b("extra").click();
+  await b("B").click();
   await expect(page.locator(".overlay h2")).toHaveText("Signal sent!");
 });
 
@@ -101,7 +101,7 @@ test("outpost uses project counters, a configured bounce and a flying shot", asy
   const { play, b } = pilot(page, isMobile);
   await play("outpost");
   await expect(page.locator(".hud")).toContainText("HP 4");
-  await b("action").click();
+  await b("A").click();
   await page.keyboard.down("ArrowRight");
   await expect(page.locator(".hud")).toContainText("⚡ 1", { timeout: 10000 });
   await expect(page.locator(".overlay h2")).toHaveText(/Dock reached/, { timeout: 25000 });

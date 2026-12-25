@@ -1,44 +1,43 @@
 import { expect, test } from "@playwright/test";
 import { pickSheet, writeScript } from "./code";
 
-test("a star can change direction and speed without a movement behaviour", async ({ page }) => {
+test("start blocks share local state, timers belong to each instance and can be cancelled", async ({
+  page,
+}) => {
   const b = (name: string) => page.getByRole("button", { name, exact: true });
   await page.goto("/");
   await b("Edit Code").click();
   await pickSheet(page, "Star");
-  await expect(page.getByRole("combobox", { name: "Move forward", exact: true })).toHaveValue(
-    "right",
-  );
-  await expect(page.getByLabel("Speed", { exact: true })).toHaveValue("60");
-  await writeScript(page, 'def on_start(self):\n    self.direction = "');
-  await page.getByLabel("Choose direction", { exact: true }).selectOption("up");
-  await expect(page.locator(".cm-content")).toContainText('self.direction = "up"');
   await writeScript(
     page,
     `def on_start(self):
-    if self.points == 8:
-        self.move_forward()
+    self.count = 2
 
-def on_update(self):
+def on_start(self):
+    self.count += 3
     if self.points == 8:
-        if self.y == 78 and self.direction == "up":
-            self.turn_around()
-            self.move_forward(60)
-        elif self.y == 79 and self.direction == "down":
-            show_message("Moved up and back")
-            self.points = 0`,
+        self.start_timer("cancelled", 0.05)
+        self.stop_timer("cancelled")
+        self.start_timer("go", 0.25)
+        self.speed_x = 60
+
+def on_timer(self, timer):
+    if timer == "cancelled":
+        self.count = 0
+    elif self.x > 150 and self.count == 5:
+        show_message("Ready to go")`,
   );
   await pickSheet(page);
   await writeScript(
     page,
     `def on_start(self):
     prize = level.create("Star", 150, 80)
-    prize.points = 8
-    prize.speed = 120
-    prize.direction = "up"`,
+    prize.points = 8`,
   );
   await b("Play level").click();
-  await expect(page.locator(".gameMessage")).toHaveText("Moved up and back", { timeout: 9000 });
+  await expect(page.locator(".gameMessage")).toHaveText("Ready to go", { timeout: 9000 });
+  await b("Pause").click();
+  await expect(page.locator(".historyPanel ol")).not.toContainText("Star 1 ran its timer");
 });
 
 test("a walker lands, detects the ledge, turns and takes one safe step", async ({ page }, info) => {
@@ -48,15 +47,21 @@ test("a walker lands, detects the ledge, turns and takes one safe step", async (
   await pickSheet(page, "PowerCell");
   await writeScript(
     page,
-    `def on_update(self):
+    `def on_start(self):
+    self.step = 0
+
+def on_land(self):
+    self.step = 2
+
+def on_update(self):
     if self.start_x == 200:
-        if self.is_on_ground() and not self.can_move_forward():
-            self.turn_around()
+        if self.is_on_ground() and self.is_at_edge(self.step):
+            self.step = -self.step
             self.flip()
-        if self.flipped and self.direction == "left" and self.x < 225:
+        if self.flipped and self.step < 0 and self.x < 225:
             show_message("Turned on the platform")
             self.flipped = False
-        self.move_by(self.speed)`,
+        self.move_by(self.step, 0)`,
   );
   await page.screenshot({ path: info.outputPath("walker.png") });
   await pickSheet(page);
@@ -64,14 +69,14 @@ test("a walker lands, detects the ledge, turns and takes one safe step", async (
     page,
     `def on_start(self):
     cell = level.create("Power Cell", 200, 80)
-    cell.speed = 120`,
+    cell.gravity = True`,
   );
   await b("Play level").click();
   await expect(page.locator(".gameMessage")).toHaveText("Turned on the platform", {
     timeout: 10000,
   });
   await b("Pause").click();
-  await expect(page.locator(".historyPanel ol")).toContainText("changed direction → left");
+  await expect(page.locator(".historyPanel ol")).toContainText("changed step → -2");
 });
 test("object targets, exact contact and visual transforms work together", async ({ page }) => {
   const b = (name: string) => page.getByRole("button", { name, exact: true });
@@ -88,8 +93,8 @@ test("object targets, exact contact and visual transforms work together", async 
     a.move_towards(145, 80, 60)
     if not a.is_touching(b) and a.x == 101:
         b.x = 102
-        a.move_towards(b)
-        if a.is_touching(b) and a.x == 102 and a.rotation == 0 and a.flipped:
+        a.move_towards(b.x, b.y, 60)
+        if a.is_touching(b) and a.x == 102 and a.rotation == 90 and a.flipped:
             show_message("Two different stars")`,
   );
   await b("Play level").click();

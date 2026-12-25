@@ -680,3 +680,76 @@
     max-height: 100%;
   }
 }
+
+.ruleStack {
+  margin: 0 12px 12px;
+  border: 1px solid #dedaf5;
+  border-radius: 12px;
+  overflow: hidden;
+}
+.ruleStack .eventHeader:first-child {
+  border-top: 0;
+}
+.presetHeader span,
+.presetHeader strong {
+  padding: 7px 9px;
+  background: #fff;
+  border-radius: 7px;
+}
+.presetHeader strong {
+  background: #e1defa;
+  color: #3d319e;
+}
+.presetHeader button:first-of-type {
+  margin-left: auto;
+  color: #4735aa;
+}
+.presetHeader .removeEvent {
+  margin-left: 0;
+}
+.presetPicker select {
+  max-width: 100%;
+}
+.presetPython {
+  margin: 0;
+  padding: 12px 15px 16px;
+  overflow-x: auto;
+  font:
+    15px / 1.65 ui-monospace,
+    "SFMono-Regular",
+    Consolas,
+    monospace;
+  background: white;
+  color: #302b49;
+  white-space: pre;
+}
+.presetPython .keyword {
+  color: #860a94;
+}
+.presetPython .function {
+  color: #1e32b8;
+}
+.presetPython .literal {
+  color: #b62328;
+}
+.presetPython :is(input, select) {
+  min-height: 36px;
+  border: 1px solid #98cbc5;
+  background: #ecfaf7;
+  border-radius: 7px;
+  padding: 0 6px;
+  color: #065f56;
+  font: 600 16px monospace;
+}
+.presetPython input[type="number"] {
+  width: 7ch;
+}
+.ruleStack .field {
+  display: inline-flex;
+  margin: 6px;
+  gap: 6px;
+  align-items: center;
+}
+.ruleStack .field input {
+  width: 80px;
+}

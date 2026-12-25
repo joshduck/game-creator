@@ -46,12 +46,24 @@ impl Motion {
                 .any(|dy| self.solid(x + dx, y + dy))
         })
     }
+    #[cfg(test)]
     pub fn step(
         &mut self,
         dx: i32,
         dy: i32,
         pressed: bool,
         speed: f64,
+        jump: f64,
+        flying: bool,
+    ) -> bool {
+        self.step_axes(dx, dy, pressed, [speed, speed], jump, flying)
+    }
+    pub fn step_axes(
+        &mut self,
+        dx: i32,
+        dy: i32,
+        pressed: bool,
+        speeds: [f64; 2],
         jump: f64,
         flying: bool,
     ) -> bool {
@@ -67,9 +79,9 @@ impl Motion {
             self.grace = 0;
             self.buffer = 0;
         }
-        let speed = speed.clamp(0., 600.);
+        let speed = speeds[0].clamp(0., 600.);
         self.vy = if flying {
-            dy.clamp(-1, 1) as f64 * speed
+            dy.clamp(-1, 1) as f64 * speeds[1].clamp(0., 600.)
         } else {
             (self.vy + self.gravity / 60.).min(480.)
         };

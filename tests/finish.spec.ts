@@ -21,7 +21,7 @@ test("show_message keeps controls active, finish takes no text and clears a stal
   await b("Play level").click();
   await expect(page.locator(".gameMessage")).toHaveText("Ready!", { timeout: 10000 });
   await expect(page.locator(".overlay")).toHaveCount(0);
-  await b("action").click();
+  await b("A").click();
   await expect(page.locator(".hud")).toContainText("⚡ 1");
   await expect(page.locator(".overlay").getByRole("button", { name: "Restart" })).toBeVisible();
   await expect(page.locator(".gameMessage, .overlay h2")).toHaveCount(0);

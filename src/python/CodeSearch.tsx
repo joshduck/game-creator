@@ -12,7 +12,7 @@ export type Destination = {
   member?: Member;
 };
 type Result = Destination & { owner: string; title: string; hint?: string };
-function catalogue(game: Game, level: Level, active: Scope) {
+function catalogue(game: Game, level: Level, active: Scope, sheet: boolean) {
   const used = new Set(game.levels.flatMap((l) => l.items.map((i) => i.object)));
   const owners = [active, game, level, ...game.levels, ...Object.values(game.objects)];
   const index = new Map<string, Result[]>();
@@ -43,7 +43,7 @@ function catalogue(game: Game, level: Level, active: Scope) {
     }
     const root = kind === "Game" ? "game" : kind === "Level" ? "level" : "self";
     for (const member of [
-      ...suggestions(game, level, owner, "self", ""),
+      ...suggestions(game, level, owner, "self", "", sheet),
       ...(owner === active ? toolbox : []),
     ]) {
       const text = typeof member.apply === "string" ? member.apply : member.label;
@@ -129,19 +129,21 @@ function find(index: Map<string, Result[]>, game: Game, term: string) {
 }
 
 export function CodeSearch({
+  sheet = false,
   game,
   level,
   scope,
   query,
   open,
 }: {
+  sheet?: boolean;
   game: Game;
   level: Level;
   scope: Scope;
   query: string;
   open: (to: Destination) => void;
 }) {
-  const index = useMemo(() => catalogue(game, level, scope), [game, level, scope]);
+  const index = useMemo(() => catalogue(game, level, scope, sheet), [game, level, scope, sheet]);
   const groups = useMemo(() => find(index, game, query), [index, game, query]);
   const results = [
     ["Methods and code", groups.exact],

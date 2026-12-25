@@ -23,6 +23,9 @@ templates = {}
 serial = 0
 top_down = False
 controlled = None
+terrain = {}
+scene = None
+starting = False
 headings = {"right": (1, 0, "left"), "left": (-1, 0, "right"),
             "up": (0, -1, "down"), "down": (0, 1, "up")}
 
@@ -35,6 +38,7 @@ def emit(*parts):
 
 class Receiver:
     def __init__(self, record):
+        self._destroyed = False
         self._id, self.name, self._props, self._source, self._kind = record[:5]
         if len(record)>6:
             self._props.setdefault("start_x", self._props["x"])
@@ -54,7 +58,7 @@ class Receiver:
         if key == "instance_name" and key not in self._props:
             return self._instance_name
         if key == "send":
-            raise AttributeError('Use level.broadcast("hello") and check message in on_message.')
+            raise AttributeError('Use broadcast_message("hello") and check message in on_message.')
         if key in ("add_behavior", "remove_behavior", "has_behavior", "run_behavior"):
             raise AttributeError("Add behaviours in Edit Code on the object type.")
         if key in ("show_message", "play_sound"):
@@ -64,7 +68,7 @@ class Receiver:
         raise AttributeError(self.name + " has no property " + key)
 
     def __setattr__(self, key, value):
-        if key in ("_id", "name", "_props", "_source", "_kind", "_parts", "_touches", "_type_id", "_instance_name", "_sensors"):
+        if key in ("_destroyed", "_id", "name", "_props", "_source", "_kind", "_parts", "_touches", "_type_id", "_instance_name", "_sensors"):
             object.__setattr__(self, key, value)
             return
         if self._type_id is not None and key not in self._props:
@@ -72,12 +76,12 @@ class Receiver:
                 key = "vx"
             elif key == "speed_y":
                 key = "vy"
-        if key not in self._props:
+        if key not in self._props and not (starting and current is self and not key.startswith("_")):
             raise AttributeError("Add " + key + " in Properties first")
         if type(value) not in (int, float, str, bool):
             raise ValueError("Use a number, text or True or False")
         self._props[key] = value
-        emit("set", self._id, key, value)
+        emit("set", self._id, key, value, starting and current is self)
 
     def _heading(self):
         if self.direction not in headings:
@@ -95,8 +99,68 @@ class Receiver:
         dx, dy, _ = self._heading()
         self.move(dx * speed / 60, dy * speed / 60, avoid_gaps=self.avoid_gaps and not top_down and dy == 0)
 
-    def move_by(self, speed=None):
-        self.move_forward(speed)
+    def _tile(self, x, y):
+        return terrain.get(str(int(x // 16)) + "," + str(int(y // 16)), 0)
+
+    def _clear(self, x, y):
+        w, h = self.width / 2, self.height
+        if x < w or x + w > scene.width or y < h or y > scene.height:
+            return False
+        for row in range(int((y-h)//16), int((y-0.001)//16)+1):
+            for col in range(int((x-w)//16), int((x+w-0.001)//16)+1):
+                if terrain.get(str(col)+","+str(row)) == 2:
+                    return False
+        return True
+
+    def _travel(self, x, y):
+        if type(x) not in (int, float) or type(y) not in (int, float):
+            raise ValueError("Use two distances in pixels, like self.move_by(2, 0).")
+        if max(abs(x),abs(y)) > 4096:
+            raise ValueError("Use move_to for distances over 4096 pixels.")
+        steps = int(max(abs(x), abs(y)) / 8) + 1
+        for i in range(1, steps + 1):
+            px, py = self.x + x * i / steps, self.y + y * i / steps
+            if y > 0 and int((py-0.001) // 16) > int((py - y / steps-0.001) // 16):
+                edge = self.width / 2 - 0.01
+                if self._tile(px - edge, py) or self._tile(px + edge, py):
+                    return (i-1) / steps
+            if not self._clear(px, py):
+                return (i-1) / steps
+        return 1
+
+    def can_move_by(self, x, y):
+        return self._travel(x, y) == 1
+
+    def is_at_wall(self, step=1):
+        return not self.can_move_by(step, 0)
+
+    def is_at_edge(self, step=1):
+        toe = self.width / 2 - 0.01
+        x = self.x + step
+        return not top_down and bool(self._tile(self.x,self.y)) and not (self._tile(x,self.y) and self._tile(x + (toe if step >= 0 else -toe), self.y))
+
+    def move_by(self, x, y=None):
+        if y is None:
+            return self.move_forward(x)
+        amount = self._travel(x, y)
+        if x and amount:
+            self.x += x * amount
+        if y and amount:
+            self.y += y * amount
+
+    def move_to(self, x, y):
+        self.x, self.y = x, y
+
+    def distance_to(self, x, y):
+        return ((self.x-x)**2 + (self.y-y)**2)**0.5
+
+    def start_timer(self, name, seconds):
+        if not isinstance(name,str) or not name or type(seconds) not in (int,float) or not 0.01 <= seconds <= 86400:
+            raise ValueError('Use a timer name and seconds, like self.start_timer("reload", 2).')
+        emit("start_timer",self._id,name,seconds)
+
+    def stop_timer(self, name):
+        emit("stop_timer",self._id,name)
 
     def is_on_ground(self):
         if self._sensors is None:
@@ -129,7 +193,7 @@ class Receiver:
                 speed = y
             x, y = x.x, x.y
         if type(x) not in (int, float) or type(y) not in (int, float):
-            raise ValueError("Use an object or two numbers, like self.move_towards(player) or self.move_towards(120, 80).")
+            raise ValueError("Use two coordinates, like self.move_towards(120, 80).")
         if speed is not None and type(speed) not in (int, float):
             raise ValueError("Choose a number for speed, like 60.")
         if speed is None:
@@ -138,8 +202,7 @@ class Receiver:
         distance = (dx * dx + dy * dy) ** 0.5
         if distance > 0:
             step = min(1, max(0, speed) / 60 / distance)
-            self.x += dx * step
-            self.y += dy * step
+            self.move_by(dx * step, dy * step)
 
     def move(self, dx, dy, gravity=False, avoid_gaps=False):
         if type(dx) not in (int, float) or type(dy) not in (int, float):
@@ -190,6 +253,7 @@ class Receiver:
             enqueue(listeners, message, values)
 
     def destroy(self):
+        self._destroyed = True
         emit("destroy", self._id)
 
     def jump(self, power=None):
@@ -228,7 +292,7 @@ class Receiver:
         self.flipped = not self.flipped
 
     def rotate_to(self, direction):
-        angles = {"right": 0, "down": 90, "left": 180, "up": 270}
+        angles = {"up": 0, "right": 90, "down": 180, "left": 270}
         if type(direction) in (int, float):
             self.rotation = direction % 360
         elif direction in angles:
@@ -330,7 +394,7 @@ class LegacyReceiver(LegacyBehaviorReceiver):
 
 
 def is_pressed(key):
-    return key in held or (key == "action" and "a" in held) or (key == "extra" and "b" in held)
+    return key in held or (key == "a" and "jump" in held) or (key == "action" and "a" in held) or (key == "extra" and "b" in held)
 
 
 def log(*values):
@@ -340,7 +404,7 @@ def log(*values):
 def enqueue(receivers, event, values):
     global queued
     if not isinstance(event, str) or not event:
-        raise ValueError('Give your message a name, like level.broadcast("ready")')
+        raise ValueError('Give your message a name, like broadcast_message("ready")')
     queued += len(receivers)
     if queued > 512:
         raise ValueError("Too many messages at once")
@@ -398,7 +462,9 @@ def handle(obj, event, args, sender=None, hops=0, origin=None):
     if sender is None and event == "collision" and "on_touch" in space:
         other = args[0]
         for target, fn in space.get("_contacts", (("*", space["on_touch"]),)):
-            if target == "*" or target == other._type_id:
+            if obj._destroyed:
+                break
+            if target == "*" or target == other._type_id or (target=="@player" and other is controlled):
                 invoke(obj, "touch", args, sender, hops, origin, False, fn, True)
     timer = sender is None and event == "@timer"
     if timer:
@@ -410,11 +476,12 @@ def handle(obj, event, args, sender=None, hops=0, origin=None):
     handler = space.get("on_message" if message else "on_" + event)
     if handler:
         explicit = version >= 5 or ("on_message" if message else "on_" + event) in space.get("_explicit", ())
-        invoke(obj, event, args, sender, hops, origin, message, handler, explicit)
+        for callback in space.get("__events",{}).get("on_message" if message else "on_"+event,(handler,)):
+            invoke(obj, event, args, sender, hops, origin, message, callback, explicit)
 
 
 def invoke(obj, event, args, sender, hops, origin, message, handler, explicit):
-    global current, depth, cause, local_cause
+    global current, depth, cause, local_cause, starting
     # Host events have positive identifiers. Messages and updates begin
     # independent chains on the Python side, even on a shared tick.
     if origin is None:
@@ -422,7 +489,8 @@ def invoke(obj, event, args, sender, hops, origin, message, handler, explicit):
         origin = local_cause
     cause = origin
     current, depth = obj, hops
-    if message or sender is not None or event != "update":
+    starting = event == "start" and not message
+    if message or sender is not None or event not in ("update", "key_pressed"):
         trace.append((obj._id, event, args, sender, message, cause))
     if message:
         value = args if len(args) > 1 else (args[0] if args else None)
@@ -431,11 +499,12 @@ def invoke(obj, event, args, sender, hops, origin, message, handler, explicit):
         handler(obj, *args)
     else:
         handler(*args)
+    starting = False
     current, depth, cause = None, 0, 0
 
 
 def advance(raw):
-    global top_down, controlled
+    global top_down, controlled, terrain, scene
     global pending, queued, commands, trace, spaces, nodes, updates, compiled, version, templates, serial
     global subscriptions, current, depth, held, behavior_defaults, local_cause, cause
     commands, trace = [], []
@@ -446,6 +515,7 @@ def advance(raw):
         return json.dumps(None)
     held = packet.get("held", ())
     if packet.get("init"):
+        terrain = packet.get("terrain", {})
         templates, serial = packet.get("templates", {}), 0
         behavior_defaults = packet.get("behaviorDefaults", {})
         pending, spaces, nodes, updates, compiled = [], {}, {}, [], {}
@@ -493,15 +563,16 @@ def advance(raw):
                 created.append(nodes[key])
     game = nodes[packet["game"]]
     level = nodes[packet["level"]]
+    scene = level
     top_down = level._props.get("top_down", False)
     player = nodes.get(packet["player"])
     controlled = player
     for node in created:
         key = node._id
-        scope = {"self": node, "game": game, "level": level, "player": player,
+        scope = {"__events": {}, "self": node, "game": game, "level": level, "player": player,
                  "play_sound": play_sound, "show_message": show_message,
                  "is_pressed": is_pressed, "log": log, "controls": controls,
-                 "touch": touch, "timer": timer}
+                 "touch": touch, "timer": timer, "broadcast_message": level.broadcast}
         if version < 5:
             # A new event can be added to an older, unmodified project.
             explicit = []
@@ -518,7 +589,7 @@ def advance(raw):
         local_cause -= 1
         current, cause = node, local_cause
         exec(compiled[source_key], scope)
-        if version >= 5 and "on_timer" in scope and "_timers" not in scope:
+        if version >= 5 and "def on_timer(self):" in node._source and "on_timer" in scope and "_timers" not in scope:
             timer(1)(scope["on_timer"])
         current, cause = None, 0
         if "on_update" in scope:
@@ -538,7 +609,8 @@ def advance(raw):
             handle(nodes[key], name, (nodes[other],) if other in nodes else tuple(event[4:]), origin=event[3])
     if packet.get("tick"):
         for obj in updates:
-            handle(obj, "update", ())
+            if not obj._destroyed:
+                handle(obj, "update", ())
     return json.dumps([commands, [describe(t) for t in trace[-200:]], queued, len(updates)])
 
 

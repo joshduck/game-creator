@@ -27,7 +27,10 @@ export function choices(method: string, index: number, game: Game): Menu | undef
       return {
         kind: "edge",
         strict: false,
-        options: ["left", "right", "top", "bottom"].map((name) => ({ name, hint: "Level edge" })),
+        options: ["left", "right", "up", "down", "a", "b"].map((name) => ({
+          name,
+          hint: name === "a" ? "A or Z" : name === "b" ? "B or X" : "Hold this control",
+        })),
       };
     case "play_sound":
       return {

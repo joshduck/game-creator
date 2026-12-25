@@ -1,6 +1,7 @@
 import type { Completion } from "@codemirror/autocomplete";
 import { behaviorDefaults, effectsOf, motionDefaults, roleOf } from "../editor/behaviors";
 import type { Behavior, Definition, Effect, Game, Level, Props, Scope } from "../editor/model";
+import { inspect } from "./inspect";
 import { type Trigger, triggers } from "./triggers";
 
 export { type Trigger, triggers };
@@ -8,6 +9,7 @@ export const triggerNames = Object.keys(triggers) as Trigger[];
 export function available(d?: Definition) {
   return triggerNames.filter((k) => {
     if (k === "edge") return d?.behavior === "Drift";
+    if (k === "land") return !!d;
     if (k === "jump") return d?.behavior === "Player";
     if (k === "tap" || k === "collision" || k === "touch") return !!d;
     return true;
@@ -25,7 +27,12 @@ export function eventCode(name: Trigger) {
     start: 'log("Ready", self.name)',
     edge: 'log("Reached the", side, "edge")',
     jump: 'play_sound("win")',
-    timer: 'log("Tick")',
+    every: 'log("Tick")',
+    timer: 'if timer == "reload":\n        log("Ready")',
+    key_down: 'if key == "a":\n        log(key)',
+    key_pressed: 'if key == "right":\n        log(key)',
+    key_up: "log(key)",
+    land: 'log("Landed")',
     touch: 'log("Touched", other.name)',
     collision: 'log("Touched", other.name)',
   };
@@ -40,6 +47,12 @@ export function activePlayer(game: Game, level: Level) {
 }
 type Method = [string, string, string];
 const common: Method[] = [
+  [
+    "start_timer",
+    'start_timer("reload", 2)',
+    "Run on_timer in two seconds. Starting again restarts the countdown.",
+  ],
+  ["stop_timer", 'stop_timer("reload")', "Cancel the named timer."],
   ["after", 'after(2, "alarm")', "Wait 2 seconds, then send alarm to my on_message event once."],
   [
     "every",
@@ -65,7 +78,7 @@ const actor: Method[] = [
   [
     "rotate_to",
     'rotate_to("up")',
-    "Point my picture up, down, left or right. The original picture faces right. This leaves movement alone.",
+    "Point my picture up, down, left or right. Zero degrees points up. This leaves movement alone.",
   ],
   ["flip", "flip()", "Mirror my picture left to right. Call again to undo."],
   [
@@ -74,16 +87,12 @@ const actor: Method[] = [
     "True if I overlap this particular object. Try other inside a touch event.",
   ],
   ["is_on_ground", "is_on_ground()", "True when my feet are resting on a platform."],
-  [
-    "can_move_forward",
-    "can_move_forward()",
-    "True if a step in my direction is clear at the start of this update. This does not move me.",
-  ],
-  [
-    "move_by",
-    "move_by(60)",
-    "Take one step at this many pixels per second. Repeat in Update to keep moving.",
-  ],
+  ["move_by", "move_by(2, 0)", "Move this many pixels across and down once. Walls stop the move."],
+  ["can_move_by", "can_move_by(2, 0)", "Can I move this many pixels without hitting a wall?"],
+  ["is_at_wall", "is_at_wall(1)", "Is a wall one pixel to the right? Use -1 for left."],
+  ["is_at_edge", "is_at_edge(1)", "Would a step take me off the platform? Use -1 for left."],
+  ["move_to", "move_to(120, 80)", "Set my position immediately, even across walls."],
+  ["distance_to", "distance_to(120, 80)", "How far am I from this point, in pixels?"],
   ["touching", 'touching("Door")', "True if I’m touching an object with this name."],
 ];
 const moving: Method[] = [
@@ -95,6 +104,11 @@ const moving: Method[] = [
   ],
 ];
 const helpers: Method[] = [
+  [
+    "broadcast_message",
+    'broadcast_message("hello")',
+    "Send a message to the game, level and every object here.",
+  ],
   ["show_message", 'show_message("Ready!")', "Show text for 3 seconds while play continues."],
   ["play_sound", 'play_sound("win")', "Pick a sound and play it once."],
   ["log", 'log("Hello")', "Write a clue in the Log. Open What happened? during play to see it."],
@@ -111,10 +125,12 @@ const fieldTips: Record<string, string> = {
   respawn_y: "Where to return after falling, measured from the top.",
   top_down: "True when the player can move in four directions.",
 
-  vx: "Pixels across per second. Positive goes right, negative goes left.",
-  vy: "Pixels down per second. Negative goes up.",
-  ax: "How much vx changes each second. A positive number pushes right.",
-  ay: "How much vy changes each second. Try 80 to pull me down.",
+  visible: "False hides the picture. My code keeps running.",
+  gravity: "True makes me fall until I land.",
+  speed_x: "Pixels across per second. Positive goes right, negative goes left.",
+  speed_y: "Pixels down per second. Negative goes up.",
+  ax: "How much speed_x changes each second. A positive number pushes right.",
+  ay: "How much speed_y changes each second. Try 80 to pull me down.",
   speed: "How many pixels I move each second.",
   range: "How far I walk from my starting point before turning back.",
   jump_strength: "A bigger number makes me jump higher.",
@@ -166,6 +182,7 @@ export function suggestions(
   scope: Scope,
   root: string,
   before: string,
+  sheet = false,
 ): Member[] {
   const player = activePlayer(game, level),
     self = game.objects[scope.id];
@@ -187,7 +204,11 @@ export function suggestions(
       ...names.map(([name, title]) => ({ label: name ?? "", type: "variable", detail: title })),
       ...helpers.map((m) => method(m)),
       ...available(self)
-        .filter((k) => k !== "timer" && k !== "touch")
+        .filter((k) =>
+          sheet
+            ? !["key_press", "key_release", "collision", "second", "every"].includes(k)
+            : k !== "timer" && k !== "touch",
+        )
         .map((k) => ({
           label: "on_" + k,
           detail: triggers[k][0],
@@ -229,6 +250,7 @@ export function suggestions(
           (d) => lines[i + 1] === "@touch(" + JSON.stringify(d.id) + ")",
         );
         if (target) targets = [target];
+        else if (player && lines[i + 1] === '@touch("@player")') targets = [player];
         break;
       }
       if (!line.trim()) continue;
@@ -262,9 +284,23 @@ export function suggestions(
   });
   for (const { obj, d, memberSet } of candidates) {
     const hero = d && ["Player", "Explorer"].includes(roleOf(d));
+    const starts = inspect(obj.code).initials;
     const fields = {
+      ...(d?.helpers?.Shoot ? { ready: true } : {}),
+      ...(d?.helpers?.Carry ? { carried: false } : {}),
+      ...(d?.pythonRules && !d.scriptedRole && d.behavior === "Patrol" ? { step: 0 } : {}),
+      ...Object.fromEntries([...starts].map(([key, entry]) => [key, entry.value])),
       ...(hero ? { vx: 0, vy: 0, grounded: false, immunity: 0 } : {}),
-      ...(d ? { blocked: false, start_x: 0, width: 24, height: 24 } : {}),
+      ...(d
+        ? {
+            ...(sheet ? { speed_x: 0, speed_y: 0 } : {}),
+            gravity: false,
+            blocked: false,
+            start_x: 0,
+            width: 24,
+            height: 24,
+          }
+        : {}),
       ...(obj === level
         ? { width: level.width, height: level.height, top_down: false, respawn_x: 0, respawn_y: 0 }
         : {}),
@@ -274,11 +310,18 @@ export function suggestions(
     };
     const prefix = targets.length === 1 ? obj.name + " · " : "";
     for (const [label, value] of Object.entries(fields)) {
-      if (result.has(label)) continue;
+      if (
+        result.has(label) ||
+        (d &&
+          (["vx", "vy", "direction"].includes(label) ||
+            (label === "speed" && (sheet || !memberSet?.origins.get(label)))))
+      )
+        continue;
       let detail =
         prefix +
         (typeof value === "boolean" ? "yes/no" : typeof value === "number" ? "number" : "text");
-      let origin = memberSet?.origins.get(label);
+      let origin = starts.has(label) ? "From Start" : memberSet?.origins.get(label);
+      if (starts.has(label) && Number.isNaN(value)) detail = prefix + "calculated in Start";
       if (label === "x" && d) detail += " · Pixels from the left. Increase to move right.";
       else if (label === "y" && d) detail += " · Pixels from the top. Increase to move down.";
       else if (label === "rotation") detail += " · Clockwise degrees from the original artwork.";
@@ -300,7 +343,7 @@ export function suggestions(
                 .slice(0, 2)
                 .map(({ obj }) => obj.name)
                 .join(", ") + (owners.length > 2 ? " and more" : " only"));
-      } else
+      } else if (!Number.isNaN(value))
         detail +=
           " · Starts at " +
           (typeof value === "boolean" ? (value ? "True" : "False") : String(value).slice(0, 25));
@@ -314,7 +357,8 @@ export function suggestions(
       });
     }
     for (const entry of [...common, ...(d ? actor : []), ...(d && !hero ? moving : [])])
-      result.set(entry[0], method(entry));
+      if (!sheet || !["after", "every", "cancel_timer", "fly"].includes(entry[0]))
+        result.set(entry[0], method(entry));
     if (obj === level)
       result.set(
         "create",
@@ -324,7 +368,7 @@ export function suggestions(
           "Make a new instance at x, y. Keep it with star = level.create(...) to change it right away.",
         ]),
       );
-    if (obj === level)
+    if (!sheet && obj === level)
       result.set(
         "broadcast",
         method([
@@ -337,39 +381,15 @@ export function suggestions(
       );
     if (d) {
       result.set(
-        "turn_around",
-        method([
-          "turn_around",
-          "turn_around()",
-          "Face the opposite direction. Left becomes right and up becomes down.",
-        ]),
-      );
-      result.set(
-        "move_forward",
-        method([
-          "move_forward",
-          "move_forward()",
-          "Move one step in my direction. Use my speed, or give pixels per second. On platforms I stop at walls and gaps.",
-        ]),
-      );
-      result.set(
-        "move",
-        method([
-          "move",
-          "move(2, 0)",
-          "Move by x and y pixels against walls. Use gravity=True to fall and avoid_gaps=True to stop at edges.",
-        ]),
-      );
-      result.set(
         "move_towards",
         method([
           "move_towards",
           "move_towards(120, 80)",
-          "Fly one step toward an object or a point. Try move_towards(player) or move_towards(120, 80, 60).",
+          "Move a step toward x and y. Try move_towards(player.x, player.y, 60).",
         ]),
       );
     }
-    if (d?.behavior === "Player")
+    if (!sheet && d?.behavior === "Player")
       result.set(
         "jump",
         method(
@@ -389,7 +409,7 @@ export function suggestions(
           "From Drift",
         ),
       );
-    if (d && !d.scriptedRole && roleOf(d) === "Patrol") {
+    if (!sheet && d && !d.scriptedRole && !d.pythonRules && roleOf(d) === "Patrol") {
       const origin = "From Patrol";
       result.set(
         "pause_patrol",

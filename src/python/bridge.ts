@@ -1,5 +1,11 @@
 import { dimensions } from "../editor/art";
-import { gravityScale, avoidsGaps, behaviorDefaults, effectsOf, motionDefaults, roleOf } from "../editor/behaviors";
+import {
+  behaviorDefaults,
+  effectsOf,
+  hasGravity,
+  motionDefaults,
+  roleOf,
+} from "../editor/behaviors";
 import {
   createItem,
   type Effect,
@@ -10,6 +16,7 @@ import {
   type Props,
 } from "../editor/model";
 import { num, type Session } from "../runtime/session";
+import { registered } from "./inspect";
 import { type assets, Sandbox } from "./sandbox";
 
 type Receiver = Game | Level | Item;
@@ -26,7 +33,14 @@ export class Bridge {
   private updates = new Set<Item>();
   private listeners = new Set<string>();
   private first = true;
+  private sources = new Map<string, string>();
+  private source(code: string) {
+    if (!code || (this.run.game.scriptVersion ?? 1) < 5) return code;
+    if (!this.sources.has(code)) this.sources.set(code, registered(code));
+    return this.sources.get(code);
+  }
   private sense = false;
+  private terrain = false;
   private live = false;
   constructor(
     private run: Session,
@@ -85,7 +99,7 @@ export class Bridge {
           x: target.x,
           y: target.y,
         },
-        def?.code ?? "",
+        this.source(def?.code ?? ""),
         def ? roleOf(def) : "Still",
         def ? [roleOf(def), ...effectsOf(def)] : [],
         this.run.touchingNames(target),
@@ -102,13 +116,13 @@ export class Bridge {
         : {
             width: target.width,
             height: target.height,
-            gravity: this.run.gravity,
+
             top_down: this.run.flying,
             respawn_x: this.run.checkpoint?.x ?? this.run.player?.x ?? 0,
             respawn_y: this.run.checkpoint?.y ?? this.run.player?.y ?? 0,
             ...target.props,
           },
-      target.code,
+      this.source(target.code),
       "levels" in target ? "Game" : "Level",
     ];
   }
@@ -142,6 +156,9 @@ export class Bridge {
     this.sense = [this.run.game, this.run.level, ...Object.values(this.run.game.objects)].some(
       (o) => /can_move_forward|is_on_ground/.test(o.code),
     );
+    this.terrain = [this.run.game, this.run.level, ...Object.values(this.run.game.objects)].some(
+      (o) => /can_move_by|move_by|move_towards|is_at_wall|is_at_edge/.test(o.code),
+    );
     this.register(this.run.game, this.first);
     this.first = false;
     this.register(this.run.level, true);
@@ -165,7 +182,16 @@ export class Bridge {
         const { w, h } = dimensions(d);
         table[d.name] = [
           d.id,
-          { ...motionDefaults, vx:0, vy:0, gravity_scale:gravityScale(d),avoid_gaps:avoidsGaps(d),width: w, height: h, ...d.props },
+          {
+            ...motionDefaults,
+            vx: 0,
+            vy: 0,
+            gravity: hasGravity(d),
+            avoid_gaps: true,
+            width: w,
+            height: h,
+            ...d.props,
+          },
           roleOf(d),
           [roleOf(d), ...effectsOf(d)],
           numbers.get(d.id) ?? 0,
@@ -212,6 +238,7 @@ export class Bridge {
       {
         init,
         templates: init ? this.templates() : undefined,
+        terrain: init && this.terrain ? this.run.terrainData() : undefined,
         behaviorDefaults: init && (game.scriptVersion ?? 1) < 3 ? behaviorDefaults : undefined,
         tick: !init && !draining,
         game: game.id,
@@ -293,6 +320,10 @@ export class Bridge {
     const key =
       input === "action" ? "Z" : input === "extra" ? "X" : input === "jump" ? "Space" : input;
     const text = new Map([
+      ["land", "landed"],
+      ["key_down", "pressed " + key],
+      ["key_up", "released " + key],
+      ["key_pressed", "held " + key],
       ["key_press", "responded to pressing " + key],
       ["key_release", "responded to releasing " + key],
       ["touch", "ran its touch code with " + input],
@@ -323,6 +354,8 @@ export class Bridge {
       (op === "after" ||
         op === "every" ||
         op === "cancel_timer" ||
+        op === "start_timer" ||
+        op === "stop_timer" ||
         op === "set_velocity" ||
         op === "jump" ||
         op === "fly" ||
@@ -345,6 +378,9 @@ export class Bridge {
     }
     if ((op === "after" || op === "every") && typeof value === "string")
       this.run.after(obj, Number(key), value, op === "every");
+    if (op === "start_timer" && typeof key === "string")
+      this.run.after(obj, Number(value), "@named:" + key, false);
+    if (op === "stop_timer" && typeof key === "string") this.run.cancelTimer(obj, "@named:" + key);
     if (op === "sheet_timer" && typeof value === "number" && Number.isInteger(value))
       this.run.after(obj, Number(key), value, true);
     if (op === "cancel_timer" && typeof key === "string") this.run.cancelTimer(obj, key);
@@ -447,19 +483,15 @@ export class Bridge {
       if (typeof value === "string" && value.length > 500)
         throw Error("Keep text under 500 characters.");
       if (typeof value === "number" && !Number.isFinite(value)) throw Error("Check your number.");
-      if(obj===this.run.level && key==="gravity" && !Object.hasOwn(obj.props,key)){
-        if(typeof value!=="number" || value<0 || value>1800) throw Error("Set gravity between 0 and 1800.");
-        this.run.level.gravity=value;
-        this.run.replay?.set(obj.id,key,value);
-        return;
-      }
-      if("object" in obj && ["gravity_scale","avoid_gaps","vx","vy"].includes(key)){
-        if(key==="gravity_scale" && (typeof value!=="number" || value<0 || value>4))throw Error("Choose a gravity scale from 0 to 4.");
-        if(key==="avoid_gaps" ? typeof value!=="boolean" : typeof value!=="number")throw Error(key==="avoid_gaps"?"Use True or False for avoid_gaps.":"Use a number for speed.");
-        if(obj!==this.run.player || key==="gravity_scale" || key==="avoid_gaps"){
-          obj.props[key]=value;
+      if ("object" in obj && ["gravity", "vx", "vy"].includes(key)) {
+        if (key === "gravity" ? typeof value !== "boolean" : typeof value !== "number")
+          throw Error(
+            key === "gravity" ? "Use True or False for gravity." : "Use a number for speed.",
+          );
+        if (obj !== this.run.player || key === "gravity") {
+          obj.props[key] = value;
           this.run.trackMotion(obj);
-          this.run.replay?.set(obj.id,key,value);
+          this.run.replay?.set(obj.id, key, value);
           return;
         }
       }
@@ -502,6 +534,9 @@ export class Bridge {
         this.run.replay?.set(obj.id, key, value);
         this.run.log(this.run.name(obj) + " rotated to " + value + "°", obj, undefined, "rotation");
       } else if (
+        (extra === true &&
+          /^[a-zA-Z]\w*$/.test(key) &&
+          !["constructor", "prototype"].includes(key)) ||
         Object.hasOwn(obj.props, key) ||
         ("object" in obj && Object.hasOwn(motionDefaults, key))
       ) {

@@ -5,7 +5,12 @@ export const triggers = {
     "Choose an object type. other is the instance that touched self.",
     "self, other",
   ],
-  timer: ["Timer", "Repeat this code after each interval in seconds.", "self"],
+  timer: ["Timer", "Run when my named timer finishes. Check timer for its name.", "self, timer"],
+  every: ["Every", "Repeat after each interval in seconds.", "self"],
+  key_down: ["Key down", "Once when a button goes down.", "self, key"],
+  key_pressed: ["Key pressed", "Every update for each held button.", "self, key"],
+  key_up: ["Key up", "Once when a button is released.", "self, key"],
+  land: ["Lands", "Once when my feet land after falling.", "self"],
   collision: [
     "When we touch",
     "Runs once when two objects first touch. self is me. other is the object I touched.",

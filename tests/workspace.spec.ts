@@ -65,13 +65,12 @@ test("the live workspace edits behaviours on types and keeps numbered instances 
   await press("Edit type");
   await press("Edit Code");
   await expect(scope).toHaveText("Security Bot");
-  await expect(b("When the game runs")).toContainText("Patrol");
-  await expect(b("When the player touches me")).toContainText("Hazard");
+  await expect(page.locator(".ruleStack")).toContainText("Patrol");
+  await expect(page.locator(".ruleStack")).toContainText("Hazard");
   await speed.fill("42");
   await speed.press("Enter");
-  await press("When the player touches me");
-  await press("Stomp");
-  await expect(b("Stomp")).toHaveAttribute("aria-pressed", "false");
+  await press("Delete Stomp");
+  await expect(b("Delete Stomp")).toHaveCount(0);
   await press("Close editor");
   await press("Object list");
   await press("Inspect Security Bot 2 in Launch district");
@@ -79,7 +78,7 @@ test("the live workspace edits behaviours on types and keeps numbered instances 
   await press("Edit type");
   await press("Edit Code");
   await expect(speed).toHaveValue("42");
-  await expect(b("When the player touches me")).not.toContainText("Stomp");
+  await expect(b("Delete Stomp")).toHaveCount(0);
   await page.screenshot({ path: info.outputPath("live-type.png") });
   await press("Close editor");
   for (const action of ["Edit Pixels", "Edit Code"]) {

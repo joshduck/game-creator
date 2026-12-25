@@ -33,8 +33,24 @@ pub extern "C" fn advance(
     power: f64,
     flying: bool,
 ) -> *const f64 {
+    advance_axes(dx, dy, jump, speed, power, flying, speed)
+}
+#[cfg_attr(target_arch = "wasm32", unsafe(no_mangle))]
+#[cfg_attr(
+    not(target_arch = "wasm32"),
+    unsafe(export_name = "studio_advance_axes")
+)]
+pub extern "C" fn advance_axes(
+    dx: i32,
+    dy: i32,
+    jump: bool,
+    speed: f64,
+    power: f64,
+    flying: bool,
+    vertical_speed: f64,
+) -> *const f64 {
     MOVER.with_borrow_mut(|m| {
-        let jumped = m.step(dx, dy, jump, speed, power, flying);
+        let jumped = m.step_axes(dx, dy, jump, [speed, vertical_speed], power, flying);
         STATE.with_borrow_mut(|state| {
             *state = [m.x, m.y, m.face as f64, m.vy, if jumped { 1. } else { 0. }];
             state.as_ptr()

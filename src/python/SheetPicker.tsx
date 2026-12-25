@@ -11,7 +11,9 @@ function SheetLabel({ owner }: { owner: Owner }) {
   const object = "behavior" in owner ? owner : undefined;
   const n = useMemo(() => inspect(owner.code).handlers.length, [owner.code]);
   const b = object
-    ? effectsOf(object).length + Number(!object.scriptedRole && roleOf(object) !== "Still")
+    ? Object.keys(object.helpers ?? {}).length +
+      effectsOf(object).length +
+      Number(!object.scriptedRole && roleOf(object) !== "Still")
     : 0;
   const game = "levels" in owner;
   return (

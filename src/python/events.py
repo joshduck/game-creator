@@ -21,6 +21,9 @@ behavior_defaults = {}
 version = 1
 templates = {}
 serial = 0
+top_down = False
+headings = {"right": (1, 0, "left"), "left": (-1, 0, "right"),
+            "up": (0, -1, "down"), "down": (0, 1, "up")}
 
 
 def emit(*parts):
@@ -63,6 +66,23 @@ class Receiver:
             raise ValueError("Use a number, text or True or False")
         self._props[key] = value
         emit("set", self._id, key, value)
+
+    def _heading(self):
+        if self.direction not in headings:
+            raise ValueError('Set direction to "left", "right", "up" or "down".')
+        return headings[self.direction]
+
+    def turn_around(self):
+        self.direction = self._heading()[2]
+
+    def move_forward(self, speed=None):
+        if speed is None:
+            speed = self.speed
+        if type(speed) not in (int, float) or not 0 <= speed <= 600:
+            raise ValueError("Choose a speed from 0 to 600 pixels per second.")
+        dx, dy, _ = self._heading()
+        walking = not top_down and dy == 0
+        self.move(dx * speed / 60, dy * speed / 60, gravity=walking, avoid_gaps=walking)
 
     def move_towards(self, x, y, speed=None):
         if speed is None:
@@ -353,6 +373,7 @@ def invoke(obj, event, args, sender, hops, origin, message, handler, explicit):
 
 
 def advance(raw):
+    global top_down
     global pending, queued, commands, trace, spaces, nodes, updates, compiled, version, templates, serial
     global subscriptions, current, depth, held, behavior_defaults, local_cause, cause
     commands, trace = [], []
@@ -409,6 +430,7 @@ def advance(raw):
                 created.append(nodes[key])
     game = nodes[packet["game"]]
     level = nodes[packet["level"]]
+    top_down = level._props.get("top_down", False)
     player = nodes.get(packet["player"])
     for node in created:
         key = node._id

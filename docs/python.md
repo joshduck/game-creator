@@ -176,3 +176,20 @@ Use `prize.rotation = 45` to set a clockwise angle from the artwork or `prize.ro
 In Cozy Cats, open Star’s sheet and convert Collect. The score change is ordinary Python. Double it by changing the line to `game.stars += self.points * 2`. The next line plays a sound, then `self.destroy()` removes just this star.
 
 For a flying object, put `self.move_towards(player.x, player.y)` inside `if player:` in an Update event. Change the target to `self.move_towards(100, 60)` to fly towards a fixed point instead. A third number sets the speed in pixels per second. For movement against walls, use `self.move(2, 0)` to move two pixels right. Set `gravity=True` to fall onto tiles and `avoid_gaps=True` to stop before walking off a platform. Check `self.blocked` on the next update.
+
+## Make an object walk
+
+Every object has a `direction` and a `speed`. Choose a direction in the type’s Direction section or set it in Python. Try `"right"`, `"left"`, `"up"` or `"down"`. An object with no settings starts facing right with a speed of 60 pixels per second. It stays still until something moves it.
+
+```python
+def on_start(self):
+    self.direction = "left"
+    self.speed = 40
+
+def on_update(self):
+    if self.blocked:
+        self.turn_around()
+    self.move_forward()
+```
+
+Set the starting direction once so the object remembers each turn. Try `self.move_forward(100)` for a faster step without changing the saved speed. Horizontal steps on a platform use gravity and stop at gaps. On a top-down map you can move in all four directions. Walls stop a step and make `self.blocked` true for the next update. Use `self.move_towards(x, y)` to fly directly to a point.

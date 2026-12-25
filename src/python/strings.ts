@@ -75,6 +75,17 @@ export function slot(
     if (node.name === "Comment") return;
     if (
       node.name === "String" &&
+      /(?:^|\s)[a-zA-Z_]\w*\.direction\s*(?:==|!=|=)\s*$/.test(
+        doc.slice(doc.lastIndexOf("\n", node.from) + 1, node.from),
+      )
+    ) {
+      const quote = doc[node.from];
+      const menu = choices("direction", 0, game);
+      if (menu && (quote === "'" || quote === '"'))
+        return { menu, from: node.from, to: node.to, quote, prefix: node.from + 1, suffix: "" };
+    }
+    if (
+      node.name === "String" &&
       node.parent?.name === "BinaryExpression" &&
       node.prevSibling?.name === "CompareOp"
     ) {

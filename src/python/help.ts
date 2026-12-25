@@ -1,5 +1,5 @@
 import type { Completion } from "@codemirror/autocomplete";
-import { behaviorDefaults, effectsOf, roleOf } from "../editor/behaviors";
+import { behaviorDefaults, effectsOf, motionDefaults, roleOf } from "../editor/behaviors";
 import type { Behavior, Definition, Effect, Game, Level, Props, Scope } from "../editor/model";
 import { type Trigger, triggers } from "./triggers";
 
@@ -75,6 +75,7 @@ const helpers: Method[] = [
 ];
 const fieldTips: Record<string, string> = {
   grounded: "True when my feet are on a platform.",
+  direction: 'Where I move next. Use "left", "right", "up" or "down".',
   blocked: "True when a wall or gap stopped my last move.",
   start_x: "My x position when I first appeared.",
   immunity: "Seconds before I can be hit again.",
@@ -125,7 +126,7 @@ function membersOf(d: Definition) {
   }
   include(roleOf(d));
   for (const part of effectsOf(d)) include(part);
-  return { props, origins };
+  return { props: { ...motionDefaults, ...props } as Props, origins };
 }
 function method([label, apply, detail]: Method, origin?: string): Member {
   return { label, apply, type: "function", detail, origin, info: apply + " — " + detail };
@@ -316,6 +317,22 @@ export function suggestions(
         ]),
       );
     if (d) {
+      result.set(
+        "turn_around",
+        method([
+          "turn_around",
+          "turn_around()",
+          "Face the opposite direction. Left becomes right and up becomes down.",
+        ]),
+      );
+      result.set(
+        "move_forward",
+        method([
+          "move_forward",
+          "move_forward()",
+          "Move one step in my direction. Use my speed, or give pixels per second. On platforms I stop at walls and gaps.",
+        ]),
+      );
       result.set(
         "move",
         method([

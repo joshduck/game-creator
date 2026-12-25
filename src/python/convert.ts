@@ -1,5 +1,5 @@
 import { behaviorDefaults, effectsOf, roleOf, setParts } from "../editor/behaviors";
-import { type Definition, type Game, linkedProperty, type Props } from "../editor/model";
+import { type Definition, type Game, linkedProperty } from "../editor/model";
 import { inspect } from "./inspect";
 import { setting } from "./sheets";
 import { type Trigger, triggers } from "./triggers";
@@ -72,7 +72,6 @@ export function conversion(d: Definition, kind: "contact" | "movement", game: Ga
     effects = effectsOf(d);
   if (inspect(d.code).syntaxLine) return;
   const events: [Trigger, string][] = [];
-  const state: Props = {};
   let addPoints = false;
   const players = Object.values(game.objects).filter((o) =>
     ["Player", "Explorer"].includes(o.behavior),
@@ -165,13 +164,11 @@ export function conversion(d: Definition, kind: "contact" | "movement", game: Ga
         ]);
         break;
       case "Patrol":
-        state.direction = 1;
         events.push([
           "update",
           `if self.blocked or abs(self.x - self.start_x) >= self.range:
-    self.direction = -self.direction
-step = self.direction * self.speed / 60
-self.move(step, 0,\n          gravity=not level.top_down,\n          avoid_gaps=True)`,
+    self.turn_around()
+self.move_forward(self.speed)`,
         ]);
         break;
       case "Fly towards player":
@@ -186,13 +183,14 @@ self.move(step, 0,\n          gravity=not level.top_down,\n          avoid_gaps=
           "update",
           `if player:
     dx = player.x - self.x
-    step = self.speed / 60
-    dx = max(-step, min(step, dx))
     if level.top_down:
+        step = self.speed / 60
         dy = player.y - self.y
-        self.move(dx, max(-step, min(step, dy)))
+        self.move(max(-step, min(step, dx)),
+                  max(-step, min(step, dy)))
     else:
-        self.move(dx, 0, gravity=True, avoid_gaps=True)`,
+        self.direction = "left" if dx < 0 else "right"
+        self.move_forward(min(self.speed, abs(dx) * 60))`,
         ]);
         break;
       case "Drift":
@@ -223,7 +221,7 @@ self.move(step, 0,\n          gravity=not level.top_down,\n          avoid_gaps=
       setParts(obj, role, []);
     } else {
       obj.scriptedRole = true;
-      obj.props = { ...behaviorDefaults[role], ...state, ...obj.props };
+      obj.props = { ...behaviorDefaults[role], ...obj.props };
     }
     if (addPoints) for (const p of players) draft.objects[p.id]!.props.points ??= 0;
     obj.code = code;

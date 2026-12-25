@@ -20,8 +20,10 @@ import { type ReactNode, useLayoutEffect, useMemo, useRef, useState } from "reac
 import {
   acceptsTouch,
   behaviorKeys,
+  directions,
   effectsOf,
   info,
+  motionDefaults,
   partsOf,
   type Role,
   roleOf,
@@ -174,6 +176,11 @@ export function Events({ d }: { d: Definition }) {
 }
 function TypeFields({ d, simple }: { d: Definition; simple: boolean }) {
   const c = useStudio();
+  const common = simple && !import.meta.env.PANEL_LAB;
+  const speedInSheet = !d.scriptedRole && settingsOf(d, roleOf(d)).includes("speed");
+  const heading = d.props.direction ?? motionDefaults.direction;
+  const hasHeading = common && directions.some((name) => name === heading);
+  const hasSpeed = common && typeof (d.props.speed ?? motionDefaults.speed) === "number";
   const overrides = behaviorKeys(d).filter((key) =>
     c.groups.some((group) => group.items.some((i) => Object.hasOwn(i.props, key))),
   );
@@ -208,11 +215,34 @@ function TypeFields({ d, simple }: { d: Definition; simple: boolean }) {
           edit={c.edit}
           omit={partsOf(d)
             .filter((p) => !d.scriptedRole || p !== roleOf(d))
-            .flatMap((p) => settingsOf(d, p))}
+            .flatMap((p) => settingsOf(d, p))
+            .concat(hasHeading ? ["direction"] : [], hasSpeed ? ["speed"] : [])}
           change={(props) => c.redefine({ props })}
         />
       </Section>
       <Section title="Direction" icon={Move} tone="blue">
+        {hasHeading && (
+          <label className="field">
+            Move forward
+            <select
+              value={String(heading)}
+              onChange={(e) => c.redefine({ props: { ...d.props, direction: e.target.value } })}
+            >
+              {directions.map((name) => (
+                <option key={name} value={name}>
+                  {name}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        {hasSpeed && !speedInSheet && (
+          <Field
+            label="Speed"
+            value={d.props.speed ?? motionDefaults.speed}
+            change={(speed) => c.redefine({ props: { ...d.props, speed } })}
+          />
+        )}
         {["Player", "Explorer"].includes(d.behavior) && !d.pixels && (
           <label className="field">
             Player look

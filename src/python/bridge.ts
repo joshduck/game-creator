@@ -1,4 +1,4 @@
-import { behaviorDefaults, effectsOf, roleOf } from "../editor/behaviors";
+import { behaviorDefaults, effectsOf, motionDefaults, roleOf } from "../editor/behaviors";
 import {
   createItem,
   type Effect,
@@ -76,6 +76,7 @@ export class Bridge {
         target.id,
         def?.name,
         {
+          ...motionDefaults,
           rotation: 0,
           ...this.run.motionProperties(target),
           ...target.props,
@@ -156,7 +157,7 @@ export class Bridge {
       if (!Object.hasOwn(table, d.name))
         table[d.name] = [
           d.id,
-          d.props,
+          { ...motionDefaults, ...d.props },
           roleOf(d),
           [roleOf(d), ...effectsOf(d)],
           numbers.get(d.id) ?? 0,
@@ -473,12 +474,15 @@ export class Bridge {
         obj.props.rotation = value;
         this.run.replay?.set(obj.id, key, value);
         this.run.log(this.run.name(obj) + " rotated to " + value + "°", obj, undefined, "rotation");
-      } else if (Object.hasOwn(obj.props, key)) {
+      } else if (
+        Object.hasOwn(obj.props, key) ||
+        ("object" in obj && Object.hasOwn(motionDefaults, key))
+      ) {
         if (obj.props[key] !== value)
           this.run.log(
             this.run.name(obj) + " changed " + key + " → " + String(value),
             obj,
-            "Was " + String(obj.props[key]),
+            "Was " + String(obj.props[key] ?? motionDefaults[key as keyof typeof motionDefaults]),
             key + " → " + String(value).slice(0, 20),
           );
         obj.props[key] = value as Props[string];

@@ -16,6 +16,7 @@ function messages(
   const player = activePlayer(game, level);
   const owners: Scope[] = [];
   if (method === "broadcast" || root === "other") {
+    if (method === "broadcast" && (game.scriptVersion ?? 1) >= 6) owners.push(game, level);
     const ids = new Set(level.items.map((item) => item.object));
     for (const id of ids) {
       const obj = game.objects[id];
@@ -38,7 +39,7 @@ function messages(
       for (const name of scan.messageNames) names.set(name, owner.name + " · on_message");
       continue;
     }
-    if (game.scriptVersion === 5) continue;
+    if ((game.scriptVersion ?? 1) >= 5) continue;
     for (const h of scan.handlers) {
       if (!h.name || Object.hasOwn(triggers, h.name)) continue;
       if (timer && !/^\(\s*\)$/.test(h.params)) continue;
@@ -118,7 +119,7 @@ export function slot(
   if (start > pos) return;
   const method = callee.split(".").at(-1) ?? "";
   const menu =
-    ((method === "send" || method === "broadcast" || method === "cancel_timer") && index === 0) ||
+    ((method === "broadcast" || method === "cancel_timer") && index === 0) ||
     ((method === "after" || method === "every") && index === 1)
       ? messages(method, callee.split(".")[0] ?? "", game, level, scope, doc)
       : choices(method, index, game);

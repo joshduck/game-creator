@@ -67,6 +67,18 @@ type Physics = {
     height: number,
     rule: number,
   ) => number;
+  grounded: () => boolean;
+  displace: (
+    x: number,
+    y: number,
+    vy: number,
+    w: number,
+    h: number,
+    dx: number,
+    dy: number,
+    gravity: boolean,
+    avoidGaps: boolean,
+  ) => number;
   patrol_x: (x: number, speed: number, range: number, time: number) => number;
 };
 export async function physics(url = wasm) {
@@ -294,7 +306,7 @@ export class Session {
   private carried = new Map<string, Props>();
   private propsAtEntry: Props = {};
   private next = "";
-  private flying = false;
+  flying = false;
   private levelNumber = 0;
   constructor(
     source: Game,
@@ -368,6 +380,7 @@ export class Session {
     this.notice = undefined;
     this.activeRegion = -1;
     this.player = undefined;
+    this.flying = false;
     this.checkpoint = undefined;
     this.jump = false;
     this.input.clear();
@@ -387,6 +400,7 @@ export class Session {
       this.index(actor);
       if (setupEntries < setupLogLimit) {
         for (const part of partsOf(def)) {
+          if (def.scriptedRole && part === roleOf(def)) continue;
           const values = settingsOf(def, part).map((key) => key + " " + actor.props[key]);
           this.log(
             this.name(actor) + " added behaviour " + part,
@@ -406,14 +420,14 @@ export class Session {
         this.player = actor;
         this.flying = def.behavior === "Explorer";
         this.body.spawn(actor.x, actor.y, this.level.width);
-        this.body.world_height(this.level.height);
-        for (const [key, tile] of Object.entries(this.level.ground)) {
-          const { col, row } = decodeCell(Number(key));
-          const { collision } = tileSettings(this.game, tile);
-          if (collision !== "scenery")
-            this.body.tile_at(col, row, collision === "wall" || this.flying);
-        }
       }
+    }
+    if (!this.player) this.body.spawn(0, 0, this.level.width);
+    this.body.world_height(this.level.height);
+    for (const [key, tile] of Object.entries(this.level.ground)) {
+      const { col, row } = decodeCell(Number(key));
+      const { collision } = tileSettings(this.game, tile);
+      if (collision !== "scenery") this.body.tile_at(col, row, collision === "wall" || this.flying);
     }
     this.displays = [];
     const hero = this.player && this.definition(this.player);
@@ -514,7 +528,7 @@ export class Session {
       ) {
         this.log("Tapped " + this.name(item), item, undefined, "Tapped");
         this.scripts?.event(item, "tap");
-        if (def.behavior === "Button") this.reach(item);
+        if (def.behavior === "Button" && !def.scriptedRole) this.reach(item);
         this.transition();
         return;
       }
@@ -604,11 +618,14 @@ export class Session {
     const direction = (a: Controls, b: Controls) =>
       Number(this.input.has(a)) - Number(this.input.has(b));
     if (p) {
+      const scripted = this.definition(p)?.scriptedRole;
+      const vx = num(p.props.vx, 0),
+        vy = num(p.props.vy, 0);
       const ptr = this.body.advance(
-        direction("right", "left"),
-        direction("down", "up"),
-        this.jump,
-        num(p.props.speed, 120),
+        scripted ? Math.sign(vx) : direction("right", "left"),
+        scripted ? Math.sign(vy) : direction("down", "up"),
+        !scripted && this.jump,
+        scripted ? Math.max(Math.abs(vx), this.flying ? Math.abs(vy) : 0) : num(p.props.speed, 120),
         num(p.props.jump_strength ?? p.props.jump, 330),
         this.flying,
       );
@@ -632,10 +649,16 @@ export class Session {
     for (const item of this.nearby) {
       const def = this.definition(item);
       if (!def || item === p || this.hidden.has(item.id)) continue;
-      if (p && !item.screen && followsPlayer(def.behavior) && !this.moving.has(item.id)) {
+      if (
+        !def.scriptedRole &&
+        p &&
+        !item.screen &&
+        followsPlayer(def.behavior) &&
+        !this.moving.has(item.id)
+      ) {
         this.pursue(item, def);
         if (this.hidden.has(item.id)) continue;
-      } else if (def.behavior === "Patrol") {
+      } else if (!def.scriptedRole && def.behavior === "Patrol") {
         const clock = this.patrolClocks.get(item.id);
         if (clock?.pausedAt === undefined)
           item.x = this.body.patrol_x(
@@ -694,8 +717,54 @@ export class Session {
     const flags = (this.face < 0 ? 1 : 0) | (hop ? 2 : 0) | (this.immunity % 8 >= 5 ? 4 : 0);
     this.replay.camera(this.cam, this.top, this.player, flags);
   }
+  displace(item: Item, dx: number, dy: number, gravity: boolean, avoidGaps: boolean) {
+    const def = this.definition(item);
+    if (!def || ![dx, dy].every(Number.isFinite)) throw Error("Use two distances in move().");
+    const { w, h } = dimensions(def, item);
+    const state = this.motionState(
+      this.body.displace(
+        item.x,
+        item.y,
+        this.falling.get(item.id) ?? 0,
+        w,
+        h,
+        dx,
+        dy,
+        gravity,
+        avoidGaps,
+      ),
+    );
+    this.falling.set(item.id, state[2] ?? 0);
+    this.blockedBy.set(item.id, state[3] ?? 0);
+    if ((state[1] ?? 0) > this.level.height) {
+      this.hide(item.id);
+      return;
+    }
+    this.relocate(item, state[0] ?? item.x, state[1] ?? item.y);
+  }
+  motionProperties(item: Item) {
+    const { w, h } = dimensions(this.definition(item)!, item);
+    return {
+      width: w,
+      height: h,
+      blocked: !!this.blockedBy.get(item.id),
+      ...(item === this.player
+        ? {
+            grounded: !!this.body.grounded(),
+            immunity: this.immunity / 60,
+            vy: this.vy,
+            vx: item.props.vx ?? 0,
+          }
+        : {}),
+    };
+  }
+  setPlayerVelocity(vy: number) {
+    if (!this.player) return;
+    this.vy = vy;
+    this.body.move_to(this.player.x, this.player.y, vy);
+  }
   private trackDrift(item: Item, def?: Definition, spawned = false) {
-    if (def?.behavior !== "Drift" || item.screen) return;
+    if (def?.behavior !== "Drift" || def.scriptedRole || item.screen) return;
     const { w, h } = dimensions(def, item);
     // A new copy receives on_start in the next Python batch. Let that
     // batch choose its initial speed before testing the level edges.
@@ -907,6 +976,7 @@ export class Session {
         const def = this.definition(item);
         if (!def || item === this.player || item.screen !== screen || this.hidden.has(item.id))
           continue;
+
         const flip = followsPlayer(def.behavior) && !!this.player && this.player.x < item.x;
         paintItem(g, item, def, this.cam, false, this.time, flip, this.top);
       }

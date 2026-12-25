@@ -119,7 +119,10 @@ test("collision suggestions include owners and origins from different configured
     .filter({ hasText: "range" })
     .first();
   await expect(range).toContainText("From Patrol");
-  const speed = list.locator("li").filter({ hasText: "speed" }).first();
+  const speed = list
+    .locator("li")
+    .filter({ hasText: /^speed/ })
+    .first();
   await expect(speed).toContainText("From Player");
   await expect(speed).toContainText("From Patrol");
 });

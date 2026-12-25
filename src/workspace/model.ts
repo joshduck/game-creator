@@ -248,7 +248,7 @@ export function useWorkspace(
   function setTool(t: Tool) {
     stop();
     activate(t);
-    if (t === "Erase" && panel !== "Map") setPanel("Map");
+    if (t === "Erase") setPanel(import.meta.env.PANEL_LAB ? "Map" : "Game");
   }
   function saveInstances(
     id: string,
@@ -261,6 +261,7 @@ export function useWorkspace(
     const next = points.map((p) => ({
       ...createItem(id, p.x, p.y, screen),
       ...source,
+      name: undefined,
       id: uid(),
       number: n++,
       props: { ...source?.props },
@@ -562,7 +563,7 @@ export function useWorkspace(
     opened,
   };
 }
-export type Workspace = ReturnType<typeof useWorkspace>;
+export type Workspace = ReturnType<typeof useWorkspace> & { browse?: () => void };
 export const Context = createContext<Workspace | null>(null);
 export function useStudio() {
   const c = useContext(Context);

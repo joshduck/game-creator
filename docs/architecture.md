@@ -14,15 +14,15 @@ Declare number, text and boolean properties on any scope. Reject names that shad
 
 A function call is immediate and can return a value. Prefer it for a known operation like jumping or asking about the ground. Behaviors contribute methods and events with collision checks on names. Only objects with the relevant behavior offer jump. Hearts are a learner property. Keep platformer knowledge out of the base object API.
 
-Script version 5 passes the receiver explicitly as the first event argument. Built-in events have fixed names. Direct sends, broadcasts and timer expiries deliver data to `on_message(self, message, value)`. A message never chooses an event by name in a new project. Ordinary Python functions handle immediate local calls. `show_message` and `play_sound` are standalone functions. Saved versions 1–4 retain their older event calling convention and methods without rewriting user code.
+Script version 6 passes the receiver explicitly as the first event argument. Built-in events have fixed names. Broadcasts and timer expiries deliver data to `on_message(self, message, value)`. A message never chooses an event by name in a new project. Ordinary Python functions handle immediate local calls. `show_message` and `play_sound` are standalone functions. Saved versions 1–5 retain their older event calling convention and methods without rewriting user code.
 
-A message schedules a handler call. Use it when the sender should be able to finish even if nobody listens. Direct sends target one game, level or placement by ID. Level broadcasts fan out only to subscribed objects in that level. No implicit bubbling or cross-level delivery. Show the sender, event name, value and receivers in the debugger. Example scripts for two different scopes follow.
+A message schedules a handler call. Use it when the sender should be able to finish even if nobody listens. Broadcasts reach listeners on Game, the current Level and its instances. Scripts through version 5 retain their original directed sends and object-only broadcasts. No implicit bubbling or cross-level delivery. Show the sender, event name, value and receivers in the debugger. Example scripts for two different scopes follow.
 
 ```python
 # Player object. The script can read and change the hearts property.
 def on_collision(self, other):
     if other.name == "Fish":
-        game.send("fish_bonus", self.hearts)
+        level.broadcast("fish_bonus", self.hearts)
 ```
 
 ```python
@@ -63,3 +63,7 @@ The live log and replay group events with the same cause on the same tick. The P
 The main editor reads top-level handlers from each owner’s saved Python. CodeMirror renders the event controls over one-line decorators and protects the generated definition. Changing events rewrites the header and keeps the body. The sheet has no separate state to migrate or reconcile during undo or project import.
 
 `@touch("object-id")` filters by stable type ID, with `"*"` for any type. `@timer(0.5)` repeats in simulation time. Each instance registers its functions during script initialization so multiple definitions with the same name run independently. Numeric timer slots are distinct from named message timers. The runtime rebuilds registrations on level changes. Older collision and second handlers retain their original dispatch.
+
+### Converting built-in rules
+
+Conversion emits editable Python into the owning type’s sheet in a single undo step. It removes the automatic contact effects together so a successful stomp can return before damage. The generated code checks the player, changes the project’s own properties, plays effects and controls lifetime. The engine still provides basic spatial operations and tile collisions. Converted players retain camera and physics ownership, with Python supplying velocity. The other converted movement rules run in on_update. Conversion does not pass behaviour names to a runtime dispatcher.

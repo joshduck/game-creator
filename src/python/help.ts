@@ -40,12 +40,6 @@ export function activePlayer(game: Game, level: Level) {
 }
 type Method = [string, string, string];
 const common: Method[] = [
-  [
-    "send",
-    'send("hello")',
-    "Send a message to this object, level or game. Its on_message event receives the name and value.",
-  ],
-  ["broadcast", 'broadcast("party")', "Send a message to objects in this level."],
   ["after", 'after(2, "alarm")', "Wait 2 seconds, then send alarm to my on_message event once."],
   [
     "every",
@@ -80,6 +74,14 @@ const helpers: Method[] = [
   ["is_pressed", 'is_pressed("right")', "True while that control is held down."],
 ];
 const fieldTips: Record<string, string> = {
+  grounded: "True when my feet are on a platform.",
+  blocked: "True when a wall or gap stopped my last move.",
+  start_x: "My x position when I first appeared.",
+  immunity: "Seconds before I can be hit again.",
+  respawn_x: "Where to return after falling, measured from the left.",
+  respawn_y: "Where to return after falling, measured from the top.",
+  top_down: "True when the player can move in four directions.",
+
   vx: "Pixels across per second. Positive goes right, negative goes left.",
   vy: "Pixels down per second. Negative goes up.",
   ax: "How much vx changes each second. A positive number pushes right.",
@@ -220,8 +222,13 @@ export function suggestions(
   for (const { obj, d, memberSet } of candidates) {
     const hero = d && ["Player", "Explorer"].includes(roleOf(d));
     const fields = {
+      ...(hero ? { vx: 0, vy: 0, grounded: false, immunity: 0 } : {}),
+      ...(d ? { blocked: false, start_x: 0, width: 24, height: 24 } : {}),
+      ...(obj === level
+        ? { width: level.width, height: level.height, top_down: false, respawn_x: 0, respawn_y: 0 }
+        : {}),
       ...(memberSet?.props ?? obj.props),
-      ...(d ? { x: 0, y: 0 } : {}),
+      ...(d ? { x: 0, y: 0, instance_name: "" } : {}),
       name: obj.name,
     };
     const prefix = targets.length === 1 ? obj.name + " · " : "";
@@ -233,6 +240,7 @@ export function suggestions(
       let origin = memberSet?.origins.get(label);
       if (label === "x" && d) detail += " · Pixels from the left. Increase to move right.";
       else if (label === "y" && d) detail += " · Pixels from the top. Increase to move down.";
+      else if (label === "instance_name") detail += " · This copy’s name, like Bunny 2";
       else if (label === "name") detail += " · read only";
       else if (targets.length > 1) {
         const owners = candidates.filter(({ obj, memberSet }) =>
@@ -254,7 +262,7 @@ export function suggestions(
         detail +=
           " · Starts at " +
           (typeof value === "boolean" ? (value ? "True" : "False") : String(value).slice(0, 25));
-      if (origin && fieldTips[label]) detail += " · " + fieldTips[label];
+      if (fieldTips[label]) detail += " · " + fieldTips[label];
       result.set(label, {
         label,
         detail,
@@ -265,6 +273,35 @@ export function suggestions(
     }
     for (const entry of [...common, ...(d ? actor : []), ...(d && !hero ? moving : [])])
       result.set(entry[0], method(entry));
+    if (obj === level)
+      result.set(
+        "broadcast",
+        method([
+          "broadcast",
+          'broadcast("hello")',
+          (game.scriptVersion ?? 1) >= 6
+            ? "Tell the game, this level and every object here. Listen with on_message."
+            : "Tell the objects in this level. Listen with on_message.",
+        ]),
+      );
+    if (d) {
+      result.set(
+        "move",
+        method([
+          "move",
+          "move(2, 0)",
+          "Move by x and y pixels against walls. Use gravity=True to fall and avoid_gaps=True to stop at edges.",
+        ]),
+      );
+      result.set(
+        "move_towards",
+        method([
+          "move_towards",
+          "move_towards(120, 80)",
+          "Move directly toward x and y by one step. Add a third number for speed in pixels per second.",
+        ]),
+      );
+    }
     if (d?.behavior === "Player")
       result.set(
         "jump",
@@ -285,7 +322,7 @@ export function suggestions(
           "From Drift",
         ),
       );
-    if (d && roleOf(d) === "Patrol") {
+    if (d && !d.scriptedRole && roleOf(d) === "Patrol") {
       const origin = "From Patrol";
       result.set(
         "pause_patrol",

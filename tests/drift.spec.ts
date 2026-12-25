@@ -32,6 +32,7 @@ test("a stopped drifter changes direction in on_edge and replays its velocity", 
   await b("Object").click();
   await b("Add Security Bot").click();
   await b("Done").click();
+  await b("Edit Code").click();
   await b("When the game runs").click();
   await b("Drift").click();
   await expect(b("When the player touches me")).toContainText("Hazard");
@@ -44,9 +45,10 @@ test("a stopped drifter changes direction in on_edge and replays its velocity", 
   await b("Object").click();
   await b("Add Security Bot").click();
   await b("Done").click();
+  await b("Edit Code").click();
   await expect(page.getByLabel("At the edge")).toHaveValue("Stop");
   await expect(field).toHaveValue("-220");
-  await b("Edit Code").click();
+  await page.keyboard.press("ControlOrMeta+Shift+f");
   await page.getByLabel("Search methods").fill("set_velocity");
   await expect(page.locator(".lesson").first()).toContainText("From Drift");
   await page.keyboard.press("Escape");
@@ -122,10 +124,10 @@ test("a copy spawned on the right edge can choose its speed in on_start before i
   await b("Object").click();
   await b("Add Spark").click();
   await b("Done").click();
+  await b("Edit Code").click();
   const field = page.getByLabel("Right (vx)", { exact: true });
   await field.fill("60");
   await field.press("Enter");
-  await b("Edit Code").click();
   await writeScript(
     page,
     `import random

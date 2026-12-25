@@ -15,6 +15,7 @@ import { copyName } from "../editor/model";
 import { Pixel } from "../editor/Pixel";
 import { RunLog } from "../editor/RunLog";
 import { Code } from "../python/Code";
+import { Events } from "./inspector";
 import { useStudio } from "./model";
 export function GameActions() {
   const c = useStudio(),
@@ -22,7 +23,6 @@ export function GameActions() {
   return (
     <>
       {" "}
-      <div className="spacer" />
       <button type="button" className="plain" aria-label="Files" onClick={() => c.open("files")}>
         <FolderOpen />
         <span>Files</span>
@@ -47,6 +47,7 @@ export function GameActions() {
       >
         <Redo2 />
       </button>
+      <div className="spacer" />
       <button
         type="button"
         className="plain"
@@ -224,7 +225,8 @@ export function Editors({ close, tabs }: { close: () => void; tabs: boolean }) {
       {mode === "Python" && (
         <div className="mode">
           <Code
-            sheet
+            sheet={!import.meta.env.PANEL_LAB}
+            behaviours={c.def && !import.meta.env.PANEL_LAB ? <Events d={c.def} /> : null}
             edit={c.edit}
             target={c.owner.id}
             line={c.line}

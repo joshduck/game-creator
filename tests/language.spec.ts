@@ -65,7 +65,7 @@ test("messages cannot call an event or a function with a matching name", async (
   await writeScript(
     page,
     `def on_start(self):
-    self.send("start")
+    level.broadcast("start")
     self.after(0.1, "drop")
 
 def on_drop(self):

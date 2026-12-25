@@ -20,7 +20,7 @@ export const triggers = {
   key_release: ["When a key goes up", "Run once when a button is released.", "self, key"],
   message: [
     "When I get a message",
-    "Check message for the name sent by a timer, send or broadcast. value is None when no extra information was sent.",
+    "Check message for the name sent by a timer or broadcast. value is None when no extra information was sent.",
     "self, message, value",
   ],
   second: ["Every second", "Make a countdown or a repeating surprise.", "self"],

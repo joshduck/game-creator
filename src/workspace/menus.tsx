@@ -109,7 +109,7 @@ export function LevelActions({ choose }: { choose?: Pick }) {
     <div className="menuRow">
       <button type="button" className="soft" onClick={copy}>
         <CopyPlus />
-        Copy level
+        Duplicate Level
       </button>
       {choose && (
         <button type="button" className="soft" onClick={() => choose("Map size")}>

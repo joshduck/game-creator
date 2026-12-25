@@ -44,7 +44,7 @@ test("a custom level uses edited player properties", async ({ page }) => {
   await b("Create property").click();
   await page.locator("[data-stage]").click({ position: { x: 50, y: 60 } });
   await b("Done").click();
-  await b("Close properties").click();
+  await b("Object list").click();
   await b("Inspect Cat 1 in Level 1").click();
   await page.getByLabel("hearts", { exact: true }).fill("8");
   await page.getByLabel("hearts", { exact: true }).press("Enter");

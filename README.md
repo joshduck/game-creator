@@ -30,7 +30,7 @@ Play level starts the selected level. Play game begins at the first level in the
 
 Choose Files → Cozy Cats for the latest adventure. It includes title and victory screens, three worlds, enemies, pickups, springboards and checkpoints. The sound effects and pixel art are original. Existing saves keep their own levels when an updated starter ships.
 
-Select an instance, then choose **Edit type → When the game runs** to switch a cat from Player (platformer) to Explorer (free movement). The first player in a level receives controls. Rock stops movement, while grass, wood and clouds support jumping from below. On a Door or Button choose a named destination or Next level. Use the screen layer for a fixed title or button. Mark the player persistent to carry property values between levels with the same player definition.
+Select an instance, then choose **Edit type → Edit Code → When the game runs** to switch a cat from Player (platformer) to Explorer (free movement). The first player in a level receives controls. Rock stops movement, while grass, wood and clouds support jumping from below. On a Door or Button choose a named destination or Next level. Use the screen layer for a fixed title or button. Mark the player persistent to carry property values between levels with the same player definition.
 
 Read [Your first script](docs/python.md) for examples, supported events and runtime boundaries.
 
@@ -92,7 +92,7 @@ Use Add property on a game, level or object to give it a number, text or a yes/n
 
 ## Make an object chase the player
 
-Select a Slime or Security Bot on the map. In **Edit type → When the game runs** choose **Walk towards player** to replace Patrol. Set Speed in pixels per second. In a platformer, the walker lands on the ground and turns towards the player. It stops at a wall or ledge and cannot jump. In a top-down game it moves on both axes and stops at solid tiles. It follows the player directly, so it can get stuck behind obstacles.
+Select a Slime or Security Bot on the map. In **Edit type → Edit Code → When the game runs** choose **Walk towards player** to replace Patrol. Set Speed in pixels per second. In a platformer, the walker lands on the ground and turns towards the player. It stops at a wall or ledge and cannot jump. In a top-down game it moves on both axes and stops at solid tiles. It follows the player directly, so it can get stuck behind obstacles.
 
 Choose **Fly towards player** to cross gaps and pass through walls. Both choices keep other behaviours such as Hazard and Stomp. Turn off Screen layer on a placed copy to let it move. The level needs a Player or Explorer. In Python use `self.speed` to change speed or `on_collision(self, other)` to react to contact. Check Log to see why a walker stopped.
 
@@ -111,9 +111,9 @@ Choose Files to create an editable starter or use a direct link. Direct links re
 
 ## Edit properties and code
 
-Tap the game name for game properties, a level for its settings or an object on the map for that instance. Closing properties reveals the level tree. Choose the object type to change shared settings, or a numbered instance to edit its position, direction and custom values. **Duplicate** creates another instance of the same type.
+Tap the game name for game properties, a level for its settings or an object on the map for that instance. Closing properties returns to Game. Use Object list to open the level tree. Choose the object type to change shared settings, or a numbered instance to edit its position, direction and custom values. **Duplicate** creates another instance of the same type.
 
-**When the game runs** chooses one movement or role. **When the player touches me** lets you combine effects. A Security Bot can have Patrol, Hazard and Stomp together. These settings and their values belong to the type. Opening an older project preserves saved per-instance behaviour values. Editing a setting on the type replaces that value everywhere and can be undone.
+On the code sheet, **When the game runs** chooses one movement or role. **When the player touches me** lets you combine effects. A Security Bot can have Patrol, Hazard and Stomp together. These settings and their values belong to the type. Opening an older project preserves saved per-instance behaviour values. Editing a setting on the type replaces that value everywhere and can be undone.
 
 Game, level and object type properties have **Edit Code**. Object types with artwork and map tiles have **Edit Pixels**. Each editor replaces the map. The properties stay on the right. Use **×** to return to the map. In Files, the classic editor remains available for older workflows. Both layouts use the same local projects and backups.
 
@@ -121,7 +121,7 @@ After playing, choose **Stop → Replay** or **What happened? → Stop & open lo
 
 The replay keeps your latest playtest in this tab. Starting another run replaces it. Changing projects or reloading clears it. An error with a line number can take you back to Python.
 
-Each placed copy has a number in its level, such as Cat 1 and Cat 2. Its object type is Cat. Python still uses the shared name in `self.name`, collision checks and spawn calls. The play log shows the copy's picture, name, action and, where available, the event or settings that explain it.
+Each placed copy has a number in its level, such as Cat 1 and Cat 2. Change Instance name to give one copy a name like Blue Cat. Read it with `self.instance_name`. Its object type is Cat. Python still uses the shared name in `self.name`, collision checks and spawn calls. The play log shows the copy's picture, name, action and, where available, the event or settings that explain it.
 
 **Object** lists the types in your game, including scripted objects that appear during play. **Library** opens the full collection. Choose a type and press Done without placing it to keep it available for later.
 

@@ -23,7 +23,10 @@ function linesFor(owner: Owner) {
         ["log(game.stars)", "See how many stars you have."],
         ["player.jump(360)", "Launch the cat. Bigger numbers go higher."],
         ["player.health -= 1", "Take one health away from the player."],
-        ['game.send("unlock", game.stars)', "Tell Game how many stars you have."],
+        [
+          'level.broadcast("unlock", game.stars)',
+          "Broadcast the star count. Game listens for unlock.",
+        ],
         ['level.spawn("Star", 112, 130)', "Make a star at x 112 and y 130."],
         ['game.load_level("Moon Bridge")', "Go to the second level."],
       );

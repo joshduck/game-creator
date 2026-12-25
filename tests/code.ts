@@ -1,5 +1,10 @@
 import type { Page } from "@playwright/test";
 export async function addEvent(page: Page, name: string) {
+  const picker = page.getByLabel("New Event", { exact: true });
+  if (await picker.count()) {
+    await picker.selectOption(name);
+    return;
+  }
   await page.getByRole("button", { name: "Add event" }).click();
   await page
     .locator(".reference button")
@@ -12,4 +17,4 @@ export async function writeScript(page: Page, source: string) {
   await page.keyboard.insertText(source);
 }
 export const sendPoints =
-  'def on_start(self):\n    self.send("points", 4)\n\ndef on_message(self, message, value):\n    if message == "points":\n        game.stars += value';
+  'def on_start(self):\n    level.broadcast("points", 4)\n\ndef on_message(self, message, value):\n    if message == "points":\n        game.stars += value';

@@ -311,16 +311,16 @@ export const rules: Record<Owner, Rule> = {
   },
   Door: {
     part: "Send unlock",
-    title: "Send a message",
+    title: "Broadcast a message",
     start: 318,
-    tip: "The door sends the star count to Game. Open Game to see how it replies. The door test starts with two stars.",
+    tip: "The door broadcasts the star count. Game listens for unlock. Open Game to see how it replies. The door test starts with two stars.",
     try: "Try sending 0 in place of game.stars. Watch what Game says.",
     methods: [
       {
         ...touch,
-        body: 'game.send("unlock", game.stars)',
+        body: 'level.broadcast("unlock", game.stars)',
         call: "ask_to_open(game.stars)",
-        helper: 'def ask_to_open(stars):\n    game.send("unlock", stars)',
+        helper: 'def ask_to_open(stars):\n    level.broadcast("unlock", stars)',
       },
     ],
   },

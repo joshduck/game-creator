@@ -104,7 +104,7 @@ for (const id of ids) {
       await expect(button(page, "Twilight")).toHaveAttribute("aria-pressed", "true");
     } else {
       await press(page, id === "5B" ? "Inspect level Frost Ridge" : "Level Frost Ridge");
-      await press(page, "Copy level");
+      await press(page, "Duplicate Level");
       await expect(page.locator(".currentLevel")).toContainText("Frost Ridge copy");
       await press(page, "Levels");
       for (let i = 0; i < 3; i++) await press(page, "Move Frost Ridge copy up");

@@ -94,8 +94,7 @@ export function inspect(source: string) {
       if (["add_behavior", "remove_behavior", "run_behavior", "has_behavior"].includes(method))
         notes.push({
           ...origin,
-          message:
-            "Choose Add behaviour in the object’s settings to set up movement and touch actions.",
+          message: "Add behaviours in Edit Code on the object type.",
         });
       let index = 0;
       for (let token = args.firstChild; token; token = token.nextSibling) {
@@ -146,7 +145,7 @@ export function check(scan: Scan, game: Game, object?: Definition) {
   for (const h of scan.handlers) {
     const hint = Object.hasOwn(triggers, h.name) ? triggers[h.name as Trigger] : undefined;
     if (!hint) {
-      if (game.scriptVersion === 5 && h.name !== "collect")
+      if ((game.scriptVersion ?? 1) >= 5 && h.name !== "collect")
         warnings.push({
           ...h,
           message:
@@ -163,7 +162,7 @@ export function check(scan: Scan, game: Game, object?: Definition) {
     const expected = hint[2].split(", ").length;
     const explicit = args[0] === "self";
     if (
-      (game.scriptVersion === 5 && !explicit) ||
+      ((game.scriptVersion ?? 1) >= 5 && !explicit) ||
       args.length !== (explicit ? expected : expected - 1)
     )
       warnings.push({

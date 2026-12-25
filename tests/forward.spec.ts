@@ -55,6 +55,7 @@ test("a walker lands, detects the ledge, turns and takes one safe step", async (
             self.flip()
         if self.flipped and self.direction == "left" and self.x < 225:
             show_message("Turned on the platform")
+            self.flipped = False
         self.move_by(self.speed)`,
   );
   await page.screenshot({ path: info.outputPath("walker.png") });

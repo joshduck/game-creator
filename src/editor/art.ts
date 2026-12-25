@@ -227,6 +227,12 @@ export function paintItem(
   if (x < -w || x > 384 + w) return;
   g.save();
   g.translate(x, y);
+  const rotation = item.props.rotation;
+  if (typeof rotation === "number" && rotation % 360) {
+    g.translate(0, -h / 2);
+    g.rotate(((rotation % 360) * Math.PI) / 180);
+    g.translate(0, h / 2);
+  }
   if (flip) g.scale(-1, 1);
   const left = -Math.floor(w / 2);
   if (def.behavior === "Label" || def.behavior === "Button") {

@@ -75,7 +75,13 @@ export class Bridge {
       return [
         target.id,
         def?.name,
-        { ...this.run.motionProperties(target), ...target.props, x: target.x, y: target.y },
+        {
+          rotation: 0,
+          ...this.run.motionProperties(target),
+          ...target.props,
+          x: target.x,
+          y: target.y,
+        },
         def?.code ?? "",
         def ? roleOf(def) : "Still",
         def ? [roleOf(def), ...effectsOf(def)] : [],
@@ -138,6 +144,26 @@ export class Bridge {
     this.flush(true);
     return false;
   }
+  private templates() {
+    const { game, level } = this.run;
+    const types = Object.values(game.objects);
+    if (![game, level, ...types].some((o) => o.code.includes("create"))) return;
+    const numbers = new Map<string, number>();
+    for (const item of level.items)
+      numbers.set(item.object, Math.max(item.number ?? 0, numbers.get(item.object) ?? 0));
+    const table: Record<string, unknown[]> = Object.create(null);
+    for (const d of types) {
+      if (!Object.hasOwn(table, d.name))
+        table[d.name] = [
+          d.id,
+          d.props,
+          roleOf(d),
+          [roleOf(d), ...effectsOf(d)],
+          numbers.get(d.id) ?? 0,
+        ];
+    }
+    return table;
+  }
   flush(init = false, draining = false) {
     if (this.busy || (!init && !this.frameEvents.length && !this.scheduled && !this.receiving))
       return;
@@ -175,6 +201,7 @@ export class Bridge {
     this.sandbox.send(
       {
         init,
+        templates: init ? this.templates() : undefined,
         behaviorDefaults: init && (game.scriptVersion ?? 1) < 3 ? behaviorDefaults : undefined,
         tick: !init && !draining,
         game: game.id,
@@ -278,7 +305,7 @@ export class Bridge {
       other,
     );
   }
-  private apply([op, id, key, value, extra]: unknown[]) {
+  private apply([op, id, key, value, extra, created]: unknown[]) {
     const obj = typeof id === "string" ? this.map.get(id) : undefined;
     if (!obj) return;
     if (
@@ -291,6 +318,7 @@ export class Bridge {
         op === "fly" ||
         op === "load" ||
         op === "restart" ||
+        op === "create" ||
         op === "spawn")
     ) {
       const method = op === "load" ? "load_level" : op;
@@ -375,15 +403,28 @@ export class Bridge {
     }
     if (op === "load" && typeof key === "string") this.run.go(key);
     if (op === "restart") this.run.restart();
-    if (op === "spawn" && typeof key === "string") {
+    if ((op === "create" || op === "spawn") && typeof key === "string") {
       const def = Object.values(this.run.game.objects).find((d) => d.name === key);
       if (!def || !Number.isFinite(value) || !Number.isFinite(extra))
-        throw Error("Use an object name and two coordinates in spawn.");
+        throw Error("Use an object name and two coordinates in level.create().");
       const item = createItem(
         def.id,
         Math.max(0, Math.min(this.run.level.width, Number(value))),
         Math.max(0, Math.min(this.run.level.height, Number(extra))),
       );
+      if (op === "create") {
+        // @ is outside the persistent ID alphabet. Never let a command
+        // replace another instance in the map.
+        if (
+          obj !== this.run.level ||
+          typeof created !== "string" ||
+          !/^@created[0-9]+$/.test(created) ||
+          this.map.has(created)
+        )
+          throw Error("Invalid instance reference");
+        item.id = created;
+        item.screen = def.behavior === "Button" || def.behavior === "Label";
+      }
       item.props = { ...def.props };
       this.run.add(item);
       this.register(item, true);
@@ -427,6 +468,11 @@ export class Bridge {
           key === "x" ? num(value, 0) : obj.x,
           key === "y" ? num(value, 0) : obj.y,
         );
+      } else if (key === "rotation" && "object" in obj) {
+        if (typeof value !== "number") throw Error("Rotation needs a number of degrees.");
+        obj.props.rotation = value;
+        this.run.replay?.set(obj.id, key, value);
+        this.run.log(this.run.name(obj) + " rotated to " + value + "°", obj, undefined, "rotation");
       } else if (Object.hasOwn(obj.props, key)) {
         if (obj.props[key] !== value)
           this.run.log(

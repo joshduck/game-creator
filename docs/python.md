@@ -27,7 +27,7 @@ Use `self` for the receiver, `game` for the project, `level` for this scene and 
 - Use on_jump(self) on a platform player. An object can respond to on_tap(self) or on_touch(self, other). The built-in behaviors still apply. Use Still to implement your own rules.
 - On Cat, choose **Touches** and pick Star. In `on_touch(self, other)`, `self` is the cat and `other` is the particular star it touched. Pick **Any object** to respond to every type. Older `on_collision` scripts still work.
 - Use on_update(self) sparingly. It runs on every simulation step. Prefer an event for a specific action.
-- Call self.jump(400) for the Player behavior, play_sound("win"), self.destroy(), level.spawn("Star", 120, 80), level.restart() or game.load_level("Sunset Grove") to request an action.
+- Call self.jump(400) for the Player behavior, play_sound("win"), self.destroy(), level.create("Star", 120, 80), level.restart() or game.load_level("Sunset Grove") to request an action.
 
 Use `level.broadcast("party", 8)` to reach the game, the current level and every object here with **Message received**. The value is `None` if omitted. Send two or more values to receive them together, as in Mini Sudoku. Follow the link below a script to see where another sheet checks the message name.
 
@@ -97,7 +97,7 @@ def on_start(self):
 def on_message(self, message, value):
     if message == "drop":
         x = random.randint(40, 344)
-        level.spawn("Asteroid", x, 22)
+        level.create("Asteroid", x, 22)
 ```
 
 ### Moving objects with Drift
@@ -154,9 +154,22 @@ Press Ctrl or Cmd + Shift + F for **Search methods**. On a touch screen tap **Su
 
 **Search methods** and autocomplete show which behavior supplies a name. For instance, Patrol gives you `self.speed`, `self.range`, `self.pause_patrol()` and `self.resume_patrol()`. Pausing holds the current position along the path. Resuming continues from that point. **From Patrol** means Patrol is configured on the type. Its settings stay visible on the right as you code.
 
-Try typing `play_sound("`, `level.spawn("` or `game.load_level("`. Choose from the suggestions or tap inside an existing name and use the picker below the code. It keeps the surrounding arguments. A new spawn call starts at x = 120, y = 80 when coordinates are missing. Use the same picker for level names, key names, `other.name`, and touching checks. Send, broadcast and timer calls suggest names from message checks on the receiver.
+Try typing `play_sound("`, `level.create("` or `game.load_level("`. Choose from the suggestions or tap inside an existing name and use the picker below the code. It keeps the surrounding arguments. A new spawn call starts at x = 120, y = 80 when coordinates are missing. Use the same picker for level names, key names, `other.name`, and touching checks. Send, broadcast and timer calls suggest names from message checks on the receiver.
 
 The Python parser reads source without executing it. It can spot duplicate events, familiar events with the wrong input count, unknown names and calls to retired methods. After playing, open Log and tap an event to pause at that moment. Tap a name in the log to follow one copy. Tap the replay to clear your selection. Drag the timeline or use the arrow keys on it to compare values. Several calls can happen in the same frame. The replay shows the values at the end of that frame.
+
+## Create and change an instance
+
+Keep the result of `level.create` in a variable. The new instance sees your edits when its start event runs.
+
+```python
+def on_start(self):
+    prize = level.create("Star", 140, 90)
+    prize.points = 5
+    prize.rotate(90)
+```
+
+Use `prize.rotation = 45` to set a clockwise angle from the artwork or `prize.rotate(-15)` to turn left by another 15 degrees. The picture turns around its centre. The collision box stays aligned with the map.
 
 ## Build a rule from smaller steps
 

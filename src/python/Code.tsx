@@ -52,7 +52,7 @@ function withPicker(option: Completion): Completion {
   const insert = option.apply;
   if (
     typeof insert !== "string" ||
-    !/^(play_sound|load_level|spawn|touching|is_pressed|is_key_down)\("/.test(insert)
+    !/^(play_sound|load_level|create|spawn|touching|is_pressed|is_key_down)\("/.test(insert)
   )
     return option;
   return {
@@ -743,6 +743,7 @@ function Writer({
       <div className="codeKeys">
         <button
           type="button"
+          onPointerDown={(e) => e.preventDefault()}
           onClick={() => {
             if (ref.current) {
               ref.current.focus();

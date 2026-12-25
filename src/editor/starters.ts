@@ -254,7 +254,7 @@ export function outpost() {
     { speed: 128, jump_strength: 350, energy: 4 },
     `def on_key_press(self, key):
     if key == "action":
-        level.spawn("Rocket", self.x + 17, self.y - 4)
+        level.create("Rocket", self.x + 17, self.y - 4)
         play_sound("jump")`,
   ).propertySettings = { energy: { change: "damage", label: "HP" } };
   actor(
@@ -364,14 +364,15 @@ def on_start(self):
 def on_message(self, message, value):
     if message == "drop":
         x = random.randint(40, 344)
-        level.spawn("Asteroid", x, 22)`;
+        rock = level.create("Asteroid", x, 22)
+        rock.rotate(random.randint(0, 3) * 90)`;
   actor(
     "Shuttle",
     "Explorer",
     { speed: 140 },
     `def on_key_press(self, key):
     if key == "action":
-        level.spawn("Spark", self.x, self.y - 18)
+        level.create("Spark", self.x, self.y - 18)
         play_sound("jump")`,
   );
   put("Shuttle", 44, 118);

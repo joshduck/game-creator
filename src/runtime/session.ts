@@ -478,7 +478,7 @@ export class Session {
       this.name(item) + " appeared",
       item,
       "At x " + Math.round(item.x) + ", y " + Math.round(item.y),
-      "spawn()",
+      item.id.startsWith("@created") ? "create()" : "spawn()",
     );
     this.level.items.push(item);
     this.index(item);

@@ -29,10 +29,10 @@ test("code search navigates to game, levels, classes, copies, and custom functio
   await search.fill("Power Cell on_collision");
   await result("Object · Power Cell").click();
   await expect(page.locator(".cm-activeLine")).toContainText("on_collision");
-  await search.fill("level spawn");
+  await search.fill("level create");
   await result("Level · Launch district").click();
   await expect(page.locator(".scriptTitle")).toContainText("Level · Launch district");
-  await expect(page.locator(".highlight")).toContainText("spawn");
+  await expect(page.locator(".highlight")).toContainText("create");
   await search.fill("game count_cells");
   await result("Game · Outpost Dash").click();
   await expect(page.locator(".cm-activeLine")).toContainText("count_cells");

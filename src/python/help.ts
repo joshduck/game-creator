@@ -51,7 +51,7 @@ const common: Method[] = [
     'cancel_timer("drop")',
     "Stop my timer named drop, whether I used after() or every().",
   ],
-  ["spawn", 'spawn("Star", 120, 80)', "Add a copy at x, y in pixels from the left and top."],
+
   ["load_level", 'load_level("Next")', "Open the next level or use its name."],
   ["restart", "restart()", "Start this level again."],
   ["finish", "finish()", "Stop the game. Use show_message first to show a result."],
@@ -178,6 +178,18 @@ export function suggestions(
   if (root === "game") targets = [game];
   if (root === "level") targets = [level];
   if (root === "player" && player) targets = [player];
+  if (!targets.length && /^[a-zA-Z_]\w*$/.test(root) && root !== "other") {
+    // A simple local assignment in this handler is enough to know the type.
+    for (const line of before.split("\n").reverse()) {
+      if (/^def\s/.test(line)) break;
+      const assignment = line.match(/^\s*(\w+)\s*=(?!=)\s*(.*)$/);
+      if (assignment?.[1] !== root) continue;
+      const name = assignment[2]?.match(/^level\.create\(\s*(['"])(.*?)\1\s*,/)?.[2];
+      const type = Object.values(game.objects).find((d) => d.name === name);
+      if (type) targets = [type];
+      break;
+    }
+  }
   if (root === "other") {
     const lines = before.split("\n").reverse();
     let indent = lines[0]?.match(/^\s*/)?.[0].length ?? 0;
@@ -228,7 +240,7 @@ export function suggestions(
         ? { width: level.width, height: level.height, top_down: false, respawn_x: 0, respawn_y: 0 }
         : {}),
       ...(memberSet?.props ?? obj.props),
-      ...(d ? { x: 0, y: 0, instance_name: "" } : {}),
+      ...(d ? { x: 0, y: 0, rotation: 0, instance_name: "" } : {}),
       name: obj.name,
     };
     const prefix = targets.length === 1 ? obj.name + " · " : "";
@@ -240,6 +252,7 @@ export function suggestions(
       let origin = memberSet?.origins.get(label);
       if (label === "x" && d) detail += " · Pixels from the left. Increase to move right.";
       else if (label === "y" && d) detail += " · Pixels from the top. Increase to move down.";
+      else if (label === "rotation") detail += " · Clockwise degrees from the original artwork.";
       else if (label === "instance_name") detail += " · This copy’s name, like Bunny 2";
       else if (label === "name") detail += " · read only";
       else if (targets.length > 1) {
@@ -273,6 +286,24 @@ export function suggestions(
     }
     for (const entry of [...common, ...(d ? actor : []), ...(d && !hero ? moving : [])])
       result.set(entry[0], method(entry));
+    if (d)
+      result.set(
+        "rotate",
+        method([
+          "rotate",
+          "rotate(90)",
+          "Turn clockwise by this many degrees. Use a negative number to turn left.",
+        ]),
+      );
+    if (obj === level)
+      result.set(
+        "create",
+        method([
+          "create",
+          'create("Star", 120, 80)',
+          "Make a new instance at x, y. Keep it with star = level.create(...) to change it right away.",
+        ]),
+      );
     if (obj === level)
       result.set(
         "broadcast",

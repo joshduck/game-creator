@@ -10,6 +10,7 @@ pub struct Motion {
     pub width: i32,
     pub height: i32,
     pub airborne: bool,
+    pub gravity: f64,
     grace: u8,
     buffer: u8,
     tiles: BTreeMap<(i32, i32), bool>,
@@ -22,6 +23,7 @@ impl Motion {
             width,
             height: 216,
             face: 1,
+            gravity: 900.,
             ..Default::default()
         }
     }
@@ -69,7 +71,7 @@ impl Motion {
         self.vy = if flying {
             dy.clamp(-1, 1) as f64 * speed
         } else {
-            (self.vy + 15.).min(480.)
+            (self.vy + self.gravity / 60.).min(480.)
         };
         if dx != 0 {
             self.face = dx.signum()
@@ -184,6 +186,13 @@ impl Follower {
             let before = (self.x, self.y);
             // The maximum stride is ten pixels, smaller than a solid cell.
             // Test each axis separately to slide along walls in top-down games.
+            if avoid_gaps && dx != 0. && self.floor(world, self.x, self.y) {
+                let x = self.x + dx;
+                let toe = x + dx.signum() * (self.width * 0.5 - 0.01);
+                if !self.floor(world, x, self.y) || !self.floor(world, toe, self.y) {
+                    return Obstacle::Edge;
+                }
+            }
             if fly || !self.blocked(world, self.x + dx, self.y) {
                 self.x += dx;
             }
@@ -201,10 +210,14 @@ impl Follower {
         if self.vy == 0. && self.floor(world, self.x, self.y) {
             self.y = (self.y / 16.).floor() * 16.;
         } else {
-            self.vy = (self.vy + 15.).min(480.);
+            self.vy = (self.vy + world.gravity / 60.).clamp(-900., 480.);
             let y = self.y + self.vy / 60.;
             let top = (y / 16.).floor() * 16.;
-            if self.y <= top && self.floor(world, self.x, y) {
+            if self.vy < 0. && (y < self.height || self.blocked(world, self.x, y)) {
+                self.vy = 0.;
+                return Obstacle::Wall;
+            }
+            if self.vy >= 0. && self.y <= top && self.floor(world, self.x, y) {
                 self.y = top;
                 self.vy = 0.;
             } else {
@@ -312,6 +325,34 @@ mod tests {
         }
         assert!(m.y > 216.);
     }
+    #[test]
+    fn gravity_scales_velocity_and_supports_an_upward_launch() {
+        let mut world = Motion::spawn(60., 60., 384);
+        world.gravity = 450.;
+        world.step(0, 0, false, 0., 0., false);
+        assert_eq!(world.vy, 7.5);
+        world.tile_at(3, 8, true);
+        let mut body = Follower {
+            x: 56.,
+            y: 80.,
+            vy: 0.,
+            width: 12.,
+            height: 16.,
+        };
+        for _ in 0..60 {
+            body.displace(&world, 0., 0., false, true, false);
+        }
+        assert_eq!((body.y, body.vy), (128., 0.));
+        body.vy = -180.;
+        body.displace(&world, 0., 0., false, true, false);
+        assert!(body.y < 128.);
+        world.gravity = 0.;
+        body.vy = 0.;
+        let y = body.y;
+        body.displace(&world, 0., 0., false, true, false);
+        assert_eq!(body.y, y);
+    }
+
     #[test]
     fn wall_blocks_fast_actors_in_top_down_mode() {
         let mut m = Motion::spawn(40., 100., 384);

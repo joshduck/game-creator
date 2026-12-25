@@ -99,6 +99,8 @@ const orientation = z.object({
 });
 export type Orientation = z.infer<typeof orientation>;
 const definition = scope.extend({
+  gravityScale: z.number().min(0).max(4).optional(),
+  avoidGaps: z.boolean().optional(),
   scriptedRole: z.boolean().optional(),
   orientation: orientation.optional(),
   edgeRule: z.enum(edgeRules).optional(),
@@ -125,6 +127,7 @@ const placement = z.object({
   screen: z.boolean(),
 });
 const level = scope.extend({
+  gravity: z.number().min(0).max(1800).optional(),
   controller: id.optional(),
   theme: z.enum(themes),
   backdrop: z

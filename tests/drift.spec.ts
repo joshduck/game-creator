@@ -37,7 +37,7 @@ test("a stopped drifter changes direction in on_edge and replays its velocity", 
   await b("Drift").click();
   await expect(b("When the player touches me")).toContainText("Hazard");
   await page.getByLabel("At the edge").selectOption("Stop");
-  const field = page.getByLabel("Right (vx)", { exact: true });
+  const field = page.getByLabel("Right (speed_x)", { exact: true });
   await field.fill("-220");
   await field.press("Enter");
   await expect(page.locator(".gameTitle small")).toHaveText("Saved on device");
@@ -125,7 +125,7 @@ test("a copy spawned on the right edge can choose its speed in on_start before i
   await b("Add Spark").click();
   await b("Done").click();
   await b("Edit Code").click();
-  const field = page.getByLabel("Right (vx)", { exact: true });
+  const field = page.getByLabel("Right (speed_x)", { exact: true });
   await field.fill("60");
   await field.press("Enter");
   await writeScript(

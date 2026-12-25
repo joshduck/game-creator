@@ -109,7 +109,7 @@ test("converted player moves and a pickup runs readable scoring code once", asyn
   await pickSheet(page, "Cat");
   await b("Convert to code").click();
   await expect(page.locator(".cm-content")).toContainText('controls.is_key_down("right")');
-  await expect(page.locator(".cm-content")).toContainText("self.vy = -self.jump_strength");
+  await expect(page.locator(".cm-content")).toContainText("self.speed_y = -self.jump_strength");
   await pickSheet(page, "Star");
   await b("Convert to code").click();
   await expect(page.locator(".cm-content")).toContainText("game.stars += self.points");

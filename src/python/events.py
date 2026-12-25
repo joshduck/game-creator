@@ -46,6 +46,11 @@ class Receiver:
         self._type_id = record[7] if len(record) > 7 else None
 
     def __getattr__(self, key):
+        if self._type_id is not None and key not in self._props:
+            if key == "speed_x":
+                return self._props["vx"]
+            if key == "speed_y":
+                return self._props["vy"]
         if key == "instance_name" and key not in self._props:
             return self._instance_name
         if key == "send":
@@ -62,6 +67,11 @@ class Receiver:
         if key in ("_id", "name", "_props", "_source", "_kind", "_parts", "_touches", "_type_id", "_instance_name", "_sensors"):
             object.__setattr__(self, key, value)
             return
+        if self._type_id is not None and key not in self._props:
+            if key == "speed_x":
+                key = "vx"
+            elif key == "speed_y":
+                key = "vy"
         if key not in self._props:
             raise AttributeError("Add " + key + " in Properties first")
         if type(value) not in (int, float, str, bool):
@@ -83,8 +93,7 @@ class Receiver:
         if type(speed) not in (int, float) or not 0 <= speed <= 600:
             raise ValueError("Choose a speed from 0 to 600 pixels per second.")
         dx, dy, _ = self._heading()
-        walking = not top_down and dy == 0
-        self.move(dx * speed / 60, dy * speed / 60, gravity=walking, avoid_gaps=walking)
+        self.move(dx * speed / 60, dy * speed / 60, avoid_gaps=self.avoid_gaps and not top_down and dy == 0)
 
     def move_by(self, speed=None):
         self.move_forward(speed)

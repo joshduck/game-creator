@@ -35,10 +35,10 @@ function append(code: string, event: Trigger, body: string) {
 
 function drift(d: Definition) {
   const lines = [
-    "self.vx += self.ax / 60",
-    "self.vy += self.ay / 60",
-    "self.x += self.vx / 60",
-    "self.y += self.vy / 60",
+    "self.speed_x += self.ax / 60",
+    "self.speed_y += self.ay / 60",
+    "self.x += self.speed_x / 60",
+    "self.y += self.speed_y / 60",
   ];
   const edge = inspect(d.code).handlers.some((h) => h.name === "edge");
   for (const [axis, low, high, a, b] of [
@@ -52,7 +52,7 @@ function drift(d: Definition) {
       else if (d.edgeRule === "Wrap") lines.push("    self." + axis + " = " + (left ? high : low));
       else {
         lines.push("    self." + axis + " = " + limit);
-        lines.push("    self.v" + axis + " = " + (d.edgeRule === "Stop" ? "0" : "-self.v" + axis));
+        lines.push("    self.speed_" + axis + " = " + (d.edgeRule === "Stop" ? "0" : "-self.speed_" + axis));
       }
       if (edge) lines.push('    on_edge(self, "' + (left ? a : b) + '")');
       if (d.edgeRule === "Disappear") lines.push("    return");
@@ -61,11 +61,11 @@ function drift(d: Definition) {
   return lines.join("\n");
 }
 
-const horizontal = `self.vx = 0
+const horizontal = `self.speed_x = 0
 if controls.is_key_down("left"):
-    self.vx -= self.speed
+    self.speed_x -= self.speed
 if controls.is_key_down("right"):
-    self.vx += self.speed`;
+    self.speed_x += self.speed`;
 
 export function conversion(d: Definition, kind: "contact" | "movement", game: Game) {
   const role = roleOf(d),
@@ -80,9 +80,9 @@ export function conversion(d: Definition, kind: "contact" | "movement", game: Ga
     const lines: string[] = [];
     if (effects.includes("Stomp"))
       lines.push(
-        "if player.vy > 0 and player.y <= self.y - self.height + 10:",
+        "if player.speed_y > 0 and player.y <= self.y - self.height + 10:",
         "    self.destroy()",
-        "    player.vy = -240",
+        "    player.speed_y = -240",
         '    play_sound("jump")',
         "    return",
       );
@@ -111,7 +111,7 @@ export function conversion(d: Definition, kind: "contact" | "movement", game: Ga
           break;
         }
         case "Bounce":
-          lines.push("player.vy = -self.power", 'play_sound("jump")');
+          lines.push("player.speed_y = -self.power", 'play_sound("jump")');
           break;
         case "Exit":
           lines.push("game.load_level(self.target)");
@@ -123,7 +123,7 @@ export function conversion(d: Definition, kind: "contact" | "movement", game: Ga
           lines.push(
             "if player.immunity <= 0:",
             "    player.immunity = 1.25",
-            "    player.vy = -170",
+            "    player.speed_y = -170",
             '    play_sound("hurt")',
           );
           if (hp)
@@ -144,7 +144,7 @@ export function conversion(d: Definition, kind: "contact" | "movement", game: Ga
           [
             "key_press",
             `if key in ("up", "jump") and self.grounded:
-    self.vy = -self.jump_strength
+    self.speed_y = -self.jump_strength
     play_sound("jump")` +
               (inspect(d.code).handlers.some((h) => h.name === "jump")
                 ? "\n    on_jump(self)"
@@ -158,7 +158,7 @@ export function conversion(d: Definition, kind: "contact" | "movement", game: Ga
           horizontal +
             "\n" +
             horizontal
-              .replaceAll("vx", "vy")
+              .replaceAll("speed_x", "speed_y")
               .replace('"left"', '"up"')
               .replace('"right"', '"down"'),
         ]);

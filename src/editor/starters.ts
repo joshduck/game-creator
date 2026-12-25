@@ -392,7 +392,7 @@ def on_message(self, message, value):
 
 def on_edge(self, side):
     if side == "right":
-        self.vy = -self.vy`,
+        self.speed_y = -self.speed_y`,
   ).edgeRule = "Bounce";
   put("Star", 118, 118);
   put("Star", 244, 66, { vx: 42, vy: 27 });
@@ -423,7 +423,7 @@ def on_edge(self, side):
     "Drift",
     { vx: 52, vy: 0, ax: 0, ay: 0 },
     `def on_tap(self):
-    self.set_velocity(-self.vx, 0)`,
+    self.set_velocity(-self.speed_x, 0)`,
   ).edgeRule = "Wrap";
   put("Satellite", 332, 46);
   return game;

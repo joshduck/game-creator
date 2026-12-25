@@ -1,5 +1,5 @@
 import { dimensions } from "../editor/art";
-import { behaviorDefaults, effectsOf, motionDefaults, roleOf } from "../editor/behaviors";
+import { gravityScale, avoidsGaps, behaviorDefaults, effectsOf, motionDefaults, roleOf } from "../editor/behaviors";
 import {
   createItem,
   type Effect,
@@ -102,6 +102,7 @@ export class Bridge {
         : {
             width: target.width,
             height: target.height,
+            gravity: this.run.gravity,
             top_down: this.run.flying,
             respawn_x: this.run.checkpoint?.x ?? this.run.player?.x ?? 0,
             respawn_y: this.run.checkpoint?.y ?? this.run.player?.y ?? 0,
@@ -164,7 +165,7 @@ export class Bridge {
         const { w, h } = dimensions(d);
         table[d.name] = [
           d.id,
-          { ...motionDefaults, width: w, height: h, ...d.props },
+          { ...motionDefaults, vx:0, vy:0, gravity_scale:gravityScale(d),avoid_gaps:avoidsGaps(d),width: w, height: h, ...d.props },
           roleOf(d),
           [roleOf(d), ...effectsOf(d)],
           numbers.get(d.id) ?? 0,
@@ -446,6 +447,22 @@ export class Bridge {
       if (typeof value === "string" && value.length > 500)
         throw Error("Keep text under 500 characters.");
       if (typeof value === "number" && !Number.isFinite(value)) throw Error("Check your number.");
+      if(obj===this.run.level && key==="gravity" && !Object.hasOwn(obj.props,key)){
+        if(typeof value!=="number" || value<0 || value>1800) throw Error("Set gravity between 0 and 1800.");
+        this.run.level.gravity=value;
+        this.run.replay?.set(obj.id,key,value);
+        return;
+      }
+      if("object" in obj && ["gravity_scale","avoid_gaps","vx","vy"].includes(key)){
+        if(key==="gravity_scale" && (typeof value!=="number" || value<0 || value>4))throw Error("Choose a gravity scale from 0 to 4.");
+        if(key==="avoid_gaps" ? typeof value!=="boolean" : typeof value!=="number")throw Error(key==="avoid_gaps"?"Use True or False for avoid_gaps.":"Use a number for speed.");
+        if(obj!==this.run.player || key==="gravity_scale" || key==="avoid_gaps"){
+          obj.props[key]=value;
+          this.run.trackMotion(obj);
+          this.run.replay?.set(obj.id,key,value);
+          return;
+        }
+      }
       if (
         "object" in obj &&
         this.run.definition(obj)?.behavior === "Drift" &&

@@ -155,6 +155,12 @@ pub extern "C" fn drift(
 
 #[cfg(target_arch = "wasm32")]
 #[unsafe(no_mangle)]
+pub extern "C" fn set_gravity(acceleration: f64) {
+    MOVER.with_borrow_mut(|m| m.gravity = acceleration.clamp(0., 7200.));
+}
+
+#[cfg(target_arch = "wasm32")]
+#[unsafe(no_mangle)]
 pub extern "C" fn grounded() -> bool {
     MOVER.with_borrow(|m| !m.airborne && m.vy == 0.)
 }

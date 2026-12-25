@@ -1,7 +1,7 @@
 import wasm from "../../target/wasm32-unknown-unknown/release/studio_engine.wasm?url";
 import { dimensions, paintItem, scenery, terrain } from "../editor/art";
 import {
-  effectsOf,
+  avoidsGaps, gravityScale, effectsOf,
   followsPlayer,
   info,
   partsOf,
@@ -68,6 +68,7 @@ type Physics = {
     rule: number,
   ) => number;
   grounded: () => boolean;
+  set_gravity: (value:number)=>void;
   displace: (
     x: number,
     y: number,
@@ -286,6 +287,39 @@ export class Session {
     this.replay?.message(this.notice.text);
   }
   hidden = new Set<string>();
+  get gravity() {return this.level.gravity ?? (this.flying ? 0 : 900);}
+  private dynamic = new Set<Item>();
+  private acceleration(item:Item,def:Definition) {
+    return this.gravity * num(item.props.gravity_scale,gravityScale(def));
+  }
+  trackMotion(item:Item) {
+    const def=this.definition(item);
+    if (!def || item.screen || def.behavior==="Drift" || ["Player","Explorer"].includes(def.behavior)) return;
+    if (!def.scriptedRole && def.behavior==="Walk towards player") return;
+    if (num(item.props.gravity_scale, gravityScale(def)) || item.props.vx || item.props.vy) this.dynamic.add(item);
+    else this.dynamic.delete(item);
+  }
+  private applyMotion() {
+    for(const item of this.dynamic) {
+      if(this.hidden.has(item.id)){this.dynamic.delete(item);continue}
+      if(this.moving.has(item.id))continue;
+      const def=this.definition(item)!;
+      const acceleration=this.acceleration(item,def);
+      const vy=num(item.props.vy,0);
+      if (acceleration || vy) {
+        this.body.set_gravity(acceleration);
+        const {w,h}=dimensions(def,item);
+        const state=this.motionState(this.body.displace(item.x,item.y,vy,w,h,0,0,true,false));
+        const y=state[1] ?? item.y;
+        const next=state[2] ?? 0;
+        if(y>this.level.height){this.hide(item.id);continue}
+        if(next!==vy){item.props.vy=next;this.replay?.set(item.id,"vy",next)}
+        if(y!==item.y)this.relocate(item,item.x,y);
+      }
+      const vx=num(item.props.vx,0);
+      if(vx)this.displace(item,vx/60,0,false,Boolean(item.props.avoid_gaps ?? avoidsGaps(def)));
+    }
+  }
   private falling = new Map<string, number>();
   private blockedBy = new Map<string, number>();
   private stateView?: Float64Array;
@@ -363,6 +397,7 @@ export class Session {
     this.moving.clear();
     this.drifters.clear();
     this.startPos.clear();
+    this.dynamic.clear();
     this.falling.clear();
     this.blockedBy.clear();
     this.hidden.clear();
@@ -395,6 +430,7 @@ export class Session {
       const def = this.game.objects[actor.object];
       if (!def) continue;
       actor.props = { ...def.props, ...actor.props, ...this.carried.get(actor.object) };
+      this.trackMotion(actor);
       this.trackDrift(actor, def);
       this.replay?.add(actor);
       this.index(actor);
@@ -472,6 +508,7 @@ export class Session {
   add(item: Item) {
     item.number = (this.numbers.get(item.object) ?? 0) + 1;
     this.numbers.set(item.object, item.number);
+    this.trackMotion(item);
     this.trackDrift(item, this.definition(item), true);
     this.replay?.add(item);
     this.log(
@@ -612,6 +649,7 @@ export class Session {
       }
       this.relocate(m.item, m.item.x + m.vx / 60, m.item.y + m.vy / 60);
     }
+    this.applyMotion();
     this.advanceDrift();
     if (this.immunity > 0) this.immunity--;
     const p = this.player;
@@ -619,6 +657,7 @@ export class Session {
       Number(this.input.has(a)) - Number(this.input.has(b));
     if (p) {
       const scripted = this.definition(p)?.scriptedRole;
+      this.body.set_gravity(this.acceleration(p,this.definition(p)!));
       const vx = num(p.props.vx, 0),
         vy = num(p.props.vy, 0);
       const ptr = this.body.advance(
@@ -720,6 +759,7 @@ export class Session {
   displace(item: Item, dx: number, dy: number, gravity: boolean, avoidGaps: boolean) {
     const def = this.definition(item);
     if (!def || ![dx, dy].every(Number.isFinite)) throw Error("Use two distances in move().");
+    if(gravity)this.body.set_gravity(this.gravity);
     const { w, h } = dimensions(def, item);
     const state = this.motionState(
       this.body.displace(
@@ -746,6 +786,7 @@ export class Session {
   // commits the result. Sample all directions so turning in Python works immediately.
   sensors(item: Item) {
     const { w, h } = dimensions(this.definition(item)!, item);
+    this.body.set_gravity(900);
     const step = Math.min(600, Math.max(0, num(item.props.speed, 60))) / 60;
     const probe = (dx: number, dy: number, walk: boolean) =>
       this.motionState(
@@ -758,7 +799,7 @@ export class Session {
           dx,
           dy,
           walk,
-          walk,
+          !walk && !dy && !this.flying && Boolean(item.props.avoid_gaps ?? avoidsGaps(this.definition(item)!)),
         ),
       );
     const grounded =
@@ -771,14 +812,17 @@ export class Session {
       [0, -step, 4],
       [0, step, 8],
     ] as const) {
-      const state = probe(dx, dy, !this.flying && !dy);
+      const state = probe(dx, dy, false);
       if (!state[3] && (dx ? state[0] !== item.x : state[1] !== item.y)) mask |= bit;
     }
     return mask;
   }
   motionProperties(item: Item) {
-    const { w, h } = dimensions(this.definition(item)!, item);
+    const def=this.definition(item)!;
+    const { w, h } = dimensions(def, item);
     return {
+      gravity_scale:gravityScale(def), avoid_gaps:avoidsGaps(def),
+      vx:0,vy:this.falling.get(item.id)??0,
       width: w,
       height: h,
       blocked: !!this.blockedBy.get(item.id),
@@ -787,7 +831,7 @@ export class Session {
             grounded: !!this.body.grounded(),
             immunity: this.immunity / 60,
             vy: this.vy,
-            vx: item.props.vx ?? 0,
+
           }
         : {}),
     };
@@ -827,7 +871,7 @@ export class Session {
         num(props.vx, 60),
         num(props.vy, 0),
         num(props.ax, 0),
-        num(props.ay, 0),
+        num(props.ay, 0)+this.acceleration(item,this.definition(item)!),
         w,
         h,
         this.level.width,
@@ -861,6 +905,7 @@ export class Session {
   private pursue(item: Item, def: Definition) {
     const { w, h } = dimensions(def, item);
     const fly = def.behavior === "Fly towards player";
+    this.body.set_gravity(this.acceleration(item,def));
     const ptr = this.body.pursue(
       item.x,
       item.y,

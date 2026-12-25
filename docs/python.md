@@ -117,7 +117,7 @@ def on_edge(self, side):
         play_sound("jump")
 ```
 
-Try changing `self.vx`, `self.vy`, `self.ax` and `self.ay` directly in a script. The Python hints show which properties come from Drift. Open Log after playing to see how a speed changed.
+Try changing `self.speed_x`, `self.speed_y`, `self.ax` and `self.ay` directly in a script. The Python hints show which properties come from Drift. Open Log after playing to see how a speed changed.
 
 Use `show_message("Ready!")` to show text for three seconds while play continues. A new message replaces the last one. Use `game.finish()` to stop without a message. To show a result, put both calls together.
 
@@ -214,8 +214,8 @@ For a particular instance use `self.is_touching(player)`. This checks overlap no
 
 ```python
 def on_touch(self, other):
-    if other == player and player.vy > 0:
-        player.vy = -400
+    if other == player and player.speed_y > 0:
+        player.speed_y = -400
 ```
 
 This spring launches a falling player. Down is positive so a negative vertical speed sends the player up. A flying object can ignore tiles with `self.move_towards(player)` or head for a fixed point with `self.move_towards(120, 80, 90)`.

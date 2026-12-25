@@ -150,7 +150,7 @@ def on_update(self):
     self.every(0.5, "drop")
 
 def on_message(self, message, value):
-    level.spawn("Spark", 384, 180)`,
+    level.create("Spark", 384, 180)`,
   );
   await b("Play level").click();
   await expect(page.locator(".gameMessage")).toHaveText("Moving left", { timeout: 10000 });

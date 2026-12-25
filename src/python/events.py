@@ -19,6 +19,8 @@ compiled = {}
 held = ()
 behavior_defaults = {}
 version = 1
+templates = {}
+serial = 0
 
 
 def emit(*parts):
@@ -131,6 +133,32 @@ class Receiver:
 
     def restart(self):
         emit("restart", self._id)
+
+    def create(self, name, x, y):
+        global serial
+        if self._kind != "Level":
+            raise ValueError('Use level.create("Star", 120, 80)')
+        if not isinstance(name, str) or name not in templates:
+            raise ValueError("Choose an object type from the list, like Star.")
+        if type(x) not in (int, float) or type(y) not in (int, float):
+            raise ValueError("Use numbers for x and y.")
+        serial += 1
+        key = "@created" + str(serial)
+        template = templates[name]
+        template[4] += 1
+        props = dict(template[1])
+        props["x"], props["y"] = x, y
+        props.setdefault("rotation", 0)
+        node = type(self)((key, name, props, None, template[2], template[3], [],
+                          template[0], name + " " + str(template[4])))
+        nodes[key] = node
+        emit("create", self._id, name, x, y, key)
+        return node
+
+    def rotate(self, degrees):
+        if type(degrees) not in (int, float) or self._type_id is None:
+            raise ValueError("Rotate an object by a number of degrees, like star.rotate(90).")
+        self.rotation = (self.rotation + degrees) % 360
 
     def spawn(self, name, x, y):
         emit("spawn", self._id, name, x, y)
@@ -323,7 +351,7 @@ def invoke(obj, event, args, sender, hops, origin, message, handler, explicit):
 
 
 def advance(raw):
-    global pending, queued, commands, trace, spaces, nodes, updates, compiled, version
+    global pending, queued, commands, trace, spaces, nodes, updates, compiled, version, templates, serial
     global subscriptions, current, depth, held, behavior_defaults, local_cause, cause
     commands, trace = [], []
     packet = json.loads(raw)
@@ -333,6 +361,7 @@ def advance(raw):
         return json.dumps(None)
     held = packet.get("held", ())
     if packet.get("init"):
+        templates, serial = packet.get("templates", {}), 0
         behavior_defaults = packet.get("behaviorDefaults", {})
         pending, spaces, nodes, updates, compiled = [], {}, {}, [], {}
         local_cause = 0
@@ -361,6 +390,13 @@ def advance(raw):
     for record in packet["records"]:
         key = record[0]
         if key in nodes:
+            # Keep the handle returned by create(). Install its script only after
+            # the host has applied all changes from the creating callback.
+            if nodes[key]._source is None:
+                nodes[key]._source = record[3]
+                nodes[key]._instance_name = record[8]
+                if record[3]:
+                    created.append(nodes[key])
             nodes[key]._props.update(record[2])
             if len(record) > 5:
                 nodes[key]._parts = list(record[5])

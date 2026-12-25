@@ -25,6 +25,7 @@ export function choices(method: string, index: number, game: Game): Menu | undef
         strict: true,
         options: sounds.map(([name, hint]) => ({ name, hint })),
       };
+    case "create":
     case "spawn":
     case "touching":
       return {

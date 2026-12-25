@@ -135,7 +135,9 @@ export function slot(
   const more = end < node.to && doc[end] === ",";
   const close = !more && last?.name !== ")" && !doc.slice(end).trimStart().startsWith(")");
   return {
-    suffix: (method === "spawn" && !more ? ", 120, 80" : "") + (close ? ")" : ""),
+    suffix:
+      ((method === "create" || method === "spawn") && !more ? ", 120, 80" : "") +
+      (close ? ")" : ""),
     from,
     to: from + value.length,
     quote: quote ?? '"',

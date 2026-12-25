@@ -50,8 +50,23 @@ export class Bridge {
       const obj = this.map.get(id);
       if (!obj || this.run.hidden.has(id)) continue;
       const code = "object" in obj ? this.run.definition(obj)?.code : obj.code;
-      if (code?.includes("on_" + name))
-        this.frameEvents.push([id, name, "", this.run.eventCause(), ...values]);
+      if (!code?.includes("on_" + name)) continue;
+      // Old starter scripts can still use Z/X alongside new A/B handlers.
+      const button = values[0];
+      if (
+        (name === "key_press" || name === "key_release") &&
+        (button === "a" || button === "b") &&
+        /["'](action|extra)["']/.test(code) &&
+        !/["'][ab]["']/.test(code)
+      )
+        this.frameEvents.push([
+          id,
+          name,
+          "",
+          this.run.eventCause(),
+          button === "a" ? "action" : "extra",
+        ]);
+      else this.frameEvents.push([id, name, "", this.run.eventCause(), ...values]);
     }
   }
   private describe(target: Receiver) {
@@ -65,6 +80,7 @@ export class Bridge {
         def ? roleOf(def) : "Still",
         def ? [roleOf(def), ...effectsOf(def)] : [],
         this.run.touchingNames(target),
+        target.object,
       ];
     }
     return [
@@ -232,6 +248,8 @@ export class Bridge {
     const text = new Map([
       ["key_press", "responded to pressing " + key],
       ["key_release", "responded to releasing " + key],
+      ["touch", "ran its touch code with " + input],
+      ["timer", "ran its timer"],
       ["collision", "ran its collision code with " + input],
       ["collect", "picked up " + input],
       ["start", "ran its starting code"],
@@ -279,6 +297,8 @@ export class Bridge {
     }
     if ((op === "after" || op === "every") && typeof value === "string")
       this.run.after(obj, Number(key), value, op === "every");
+    if (op === "sheet_timer" && typeof value === "number" && Number.isInteger(value))
+      this.run.after(obj, Number(key), value, true);
     if (op === "cancel_timer" && typeof key === "string") this.run.cancelTimer(obj, key);
     if (op === "finish") {
       this.run.end = true;

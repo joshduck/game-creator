@@ -53,12 +53,13 @@ export function Player({
   const [inputs] = useState(() =>
     [game, ...game.levels, ...Object.values(game.objects)]
       .map((o) => o.code)
-      .filter((c) => /on_key_|is_pressed/.test(c))
+      .filter((c) => /on_key_|is_pressed|is_key_down/.test(c))
       .join("\n"),
   );
   const actions = inputs.length > 0;
   const useExtra = /["']extra["']/.test(inputs);
   const useAction = /["']action["']/.test(inputs);
+  const buttons = actions && ((!useExtra && !useAction) || /["'][ab]["']/.test(inputs));
   const [restart, reboot] = useState(0);
   const [sound] = useState(() => new Soundtrack());
   const dialog = useRef<HTMLDialogElement>(null);
@@ -133,7 +134,7 @@ export function Player({
         .catch(() => setError("Game could not load. Reopen the project and try again."));
     const keys: Record<string, string> = {
       ArrowLeft: "left",
-      KeyA: "left",
+      KeyA: buttons ? "a" : "left",
       ArrowRight: "right",
       KeyD: "right",
       Space: "jump",
@@ -141,8 +142,8 @@ export function Player({
       ArrowDown: "down",
       KeyW: "up",
       KeyS: "down",
-      KeyZ: "action",
-      KeyX: "extra",
+      KeyZ: buttons ? "a" : "action",
+      KeyX: buttons ? "b" : "extra",
     };
     function key(e: KeyboardEvent) {
       if (!sim.current || paused || sim.current.end) return;
@@ -181,13 +182,13 @@ export function Player({
       window.removeEventListener("blur", clear);
       document.removeEventListener("visibilitychange", clear);
     };
-  }, [paused, game, start, source, sound, restart, record]);
-  function pad(action: Controls | "action" | "extra", Icon?: typeof ArrowLeft) {
+  }, [buttons, paused, game, start, source, sound, restart, record]);
+  function pad(action: Controls | "a" | "b" | "action" | "extra", Icon?: typeof ArrowLeft) {
     return (
       <button
         type="button"
         key={action}
-        aria-label={action}
+        aria-label={action === "a" || action === "b" ? action.toUpperCase() : action}
         disabled={paused || !!status?.end || !!error || !status}
         className={"key " + action}
         onPointerDown={(e) => {
@@ -195,12 +196,20 @@ export function Player({
           if (!sim.current || sim.current.end || paused) return;
           e.currentTarget.setPointerCapture(e.pointerId);
           sim.current?.key(action, true);
-          if (action === "jump" && sim.current) sim.current.jump = true;
+          if ((action === "jump" || action === "up") && sim.current) sim.current.jump = true;
         }}
         onLostPointerCapture={() => sim.current?.key(action, false)}
         onContextMenu={(e) => e.preventDefault()}
       >
-        {Icon ? <Icon /> : action === "action" ? "Z" : "X"}
+        {Icon ? (
+          <Icon />
+        ) : action === "action" ? (
+          "Z"
+        ) : action === "extra" ? (
+          "X"
+        ) : (
+          action.toUpperCase()
+        )}
         {action === "jump" ? "Jump" : ""}
       </button>
     );
@@ -387,11 +396,11 @@ export function Player({
       <div className="keys" data-swap={game.controls?.moveRight} data-large={game.controls?.large}>
         {actions && (
           <div className="keyGroup">
-            {(useAction || !useExtra) && pad("action")}
-            {(useExtra || !useAction) && pad("extra")}
+            {buttons ? pad("a") : useAction && pad("action")}
+            {buttons ? pad("b") : useExtra && pad("extra")}
           </div>
         )}
-        {status?.mode === "screen" ? (
+        {status?.mode === "screen" && !buttons ? (
           <span>
             {sim.current?.level.items.some((i) => game.objects[i.object]?.behavior === "Button")
               ? "Tap a button in your game"
@@ -407,7 +416,7 @@ export function Player({
             </div>
             <div className="grow" />
             <div className="keyGroup">
-              {status?.mode === "explore" ? (
+              {status?.mode === "explore" || buttons ? (
                 <>
                   {pad("up", ArrowUp)}
                   {pad("down", ArrowDown)}

@@ -224,6 +224,7 @@ export function Editors({ close, tabs }: { close: () => void; tabs: boolean }) {
       {mode === "Python" && (
         <div className="mode">
           <Code
+            sheet
             edit={c.edit}
             target={c.owner.id}
             line={c.line}

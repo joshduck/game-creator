@@ -135,8 +135,12 @@ export class Session {
     string,
     { item: Item; w: number; h: number; rule: number; waitForStart: boolean }
   >();
-  private timers: { at: number; interval: number; target: Game | Level | Item; event: string }[] =
-    [];
+  private timers: {
+    at: number;
+    interval: number;
+    target: Game | Level | Item;
+    event: string | number;
+  }[] = [];
   private moving = new Map<string, { item: Item; vx: number; vy: number; expires: number }>();
   private taps: [number, number][] = [];
   private keys: [string, boolean][] = [];
@@ -187,10 +191,10 @@ export class Session {
     else this.input.delete(name);
     if (this.scripts && this.keys.length < 128) this.keys.push([name, down]);
   }
-  cancelTimer(target: Game | Level | Item, event: string) {
+  cancelTimer(target: Game | Level | Item, event: string | number) {
     this.timers = this.timers.filter((t) => t.target !== target || t.event !== event);
   }
-  after(target: Game | Level | Item, seconds: number, event: string, repeat = false) {
+  after(target: Game | Level | Item, seconds: number, event: string | number, repeat = false) {
     if (!Number.isFinite(seconds) || seconds < 0 || (repeat && !seconds))
       throw Error("Use a positive number of seconds, like 0.5.");
     if (repeat) this.cancelTimer(target, event);
@@ -577,7 +581,12 @@ export class Session {
       this.timers = this.timers.filter((t) => {
         if (this.hidden.has(t.target.id)) return false;
         if (t.at > this.time) return true;
-        this.scripts?.event(t.target, "@timer", undefined, t.event);
+        this.scripts?.event(
+          t.target,
+          typeof t.event === "number" ? "@sheet_timer" : "@timer",
+          undefined,
+          t.event,
+        );
         t.at += t.interval;
         return t.interval > 0;
       });
@@ -854,7 +863,8 @@ export class Session {
       if (item === this.player || item.screen || this.hidden.has(item.id)) continue;
       const def = this.definition(item);
       if (
-        !def?.code.includes("on_collision") ||
+        !def ||
+        (!def.code.includes("on_collision") && !def.code.includes("on_touch")) ||
         !["Auto", "Script"].includes(def.contact ?? "Auto")
       )
         continue;

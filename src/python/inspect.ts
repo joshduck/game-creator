@@ -5,7 +5,7 @@ import { choices } from "./choices";
 import { type Trigger, triggers } from "./triggers";
 
 type Origin = { from: number; line: number };
-type Handler = Origin & { name: string; params: string; to: number };
+type Handler = Origin & { decorator?: string; name: string; params: string; to: number };
 type Note = Origin & { message: string };
 // Only treat direct calls with simple literal arguments as known values.
 // Never evaluate a script, import it, or infer that a branch must run.
@@ -43,7 +43,15 @@ export function inspect(source: string) {
         const value = read(n.lastChild).match(/^(['"])([^'"\\\n]+)\1$/)?.[2];
         if (value) messageNames.add(value);
       }
-      if (n.name === "FunctionDefinition" && n.parent?.name === "Script") {
+      if (
+        n.name === "FunctionDefinition" &&
+        (n.parent?.name === "Script" ||
+          (n.parent?.name === "DecoratedStatement" && n.parent.parent?.name === "Script"))
+      ) {
+        const decorator =
+          n.parent.name === "DecoratedStatement"
+            ? source.slice(n.parent.from, n.from).trim()
+            : undefined;
         const label = read(n.getChild("VariableName"));
         if (label)
           functions.push({
@@ -57,13 +65,13 @@ export function inspect(source: string) {
         const name = label.slice(3),
           params = read(n.getChild("ParamList"));
         const origin = { from: n.from, line: number(n.from) };
-        if (seen.has(name))
+        if (seen.has(name) && !(name === "timer" || name === "touch"))
           notes.push({
             ...origin,
             message: "Two functions named " + label + ". Python uses the last one.",
           });
         seen.add(name);
-        handlers.push({ ...origin, name, params, to: n.to });
+        handlers.push({ ...origin, name, params, decorator, to: n.to });
       }
       if (n.name !== "CallExpression") return;
       const callee = read(n.firstChild).replace(/\s/g, "");

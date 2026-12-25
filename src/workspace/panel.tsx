@@ -140,7 +140,7 @@ export function Panel({ close, gameFirst = false }: { close: () => void; gameFir
             </div>
           </Section>
         ) : (
-          <Instances />
+          !import.meta.env.PANEL_LAB && <Instances />
         ))
       }
     >

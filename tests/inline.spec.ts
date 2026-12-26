@@ -107,7 +107,7 @@ test("converted player moves and a pickup runs readable scoring code once", asyn
   await b("Edit Code").click();
   await pickSheet(page, "Cat");
   await b("Convert to Python").click();
-  await expect(page.locator(".cm-content")).toContainText('controls.is_key_down("right")');
+  await expect(page.locator(".cm-content")).toContainText('if key == "right":');
   await expect(page.locator(".cm-content")).toContainText("self.speed_y = -330");
   await pickSheet(page, "Star");
   await b("Convert to Python").click();

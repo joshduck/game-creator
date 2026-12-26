@@ -98,7 +98,7 @@ function Writer({
       ["Label", "Button"].includes(object.behavior));
   const events = available(object).filter(
     (name) =>
-      !(screenOnly && (name === "collision" || name === "touch")) &&
+      !(screenOnly && (name === "collision" || name === "touch" || name === "touch_wall")) &&
       (sheet
         ? !["collision", "second", "key_press", "key_release"].includes(name)
         : name !== "touch" && name !== "timer"),

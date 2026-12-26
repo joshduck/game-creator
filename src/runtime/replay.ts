@@ -12,6 +12,7 @@ export type Track = {
   item?: Item;
   from: number;
   removed?: number;
+  flashes?: { at: number; until: number }[];
   path?: number[];
   changes?: Map<string, History>;
   actions?: LogEntry[];
@@ -172,6 +173,13 @@ export class Replay {
     } else {
       points.push(this.tick, item.x, item.y);
       this.moves++;
+    }
+  }
+  flash(item: Item, until: number) {
+    const track = this.visit.tracks.get(item.id);
+    if (track) {
+      track.flashes ??= [];
+      track.flashes.push({ at: this.tick, until: this.visit.from + until });
     }
   }
   camera(x: number, y: number, player: Item | undefined, flags: number) {

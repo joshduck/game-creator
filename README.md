@@ -30,13 +30,13 @@ Play level starts the selected level. Play game begins at the first level in the
 
 Choose Files → Cozy Cats for the latest adventure. It includes title and victory screens, three worlds, enemies, pickups, springboards and checkpoints. The sound effects and pixel art are original. Existing saves keep their own levels when an updated starter ships.
 
-Select an instance, then choose **Edit Type Code → New Behaviour** to switch a cat from Player (platformer) to Explorer (free movement). The first player in a level receives controls. Rock stops movement, while grass, wood and clouds support jumping from below. On a Door or Button choose a named destination or Next level. Use the screen layer for a fixed title or button. Mark the player persistent to carry property values between levels with the same player definition.
+Open Game, choose a level and pick its **Player**, or select an instance on the map and choose **Make this the player**. Choose **No player** for a menu or puzzle. Use **Edit Type Code → New Behaviour** to switch between **Player - Platform** and **Player - Free Movement**. Rock stops movement, while grass, wood and clouds support jumping from below. On a Door or Button choose a named destination or Next level. Use the screen layer for a fixed title or button. Mark the player persistent to carry property values between levels with the same player definition.
 
 Read [Your first script](docs/python.md) for examples, supported events and runtime boundaries.
 
 ## Flip or turn an object
 
-Choose a placed object on the map. In **Flip & rotate** use **Left/right**, **Up/down** or **Turn 90°**. X and Y stay at the bottom centre. Choose **Use type’s direction** to remove the override. Select the object type to change the default for all copies without overrides. Edit Pixels opens the original pixels. Play, replay and exported games use the same orientation. The Player and Explorer keep their standard movement hitbox.
+Choose a placed object on the map. In **Flip & rotate** use **Left/right**, **Up/down** or **Turn 90°**. X and Y stay at the bottom centre. Choose **Use type’s direction** to remove the override. Select the object type to change the default for all copies without overrides. Edit Pixels opens the original pixels. Play, replay and exported games use the same orientation. Both player movement presets keep their standard movement hitbox.
 
 ## Make your own art
 

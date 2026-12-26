@@ -55,6 +55,21 @@ class Receiver:
                 return self._props["vx"]
             if key == "speed_y":
                 return self._props["vy"]
+            if key == "left":
+                return self.x - self.width / 2
+            if key == "right":
+                return self.x + self.width / 2
+            if key == "top":
+                return self.y - self.height
+            if key == "bottom":
+                return self.y
+        if self._kind == "Level" and key not in self._props:
+            if key in ("top", "left"):
+                return 0
+            if key == "right":
+                return self.width
+            if key == "bottom":
+                return self.height
         if key == "instance_name" and key not in self._props:
             return self._instance_name
         if key == "send":
@@ -76,6 +91,12 @@ class Receiver:
                 key = "vx"
             elif key == "speed_y":
                 key = "vy"
+            elif key in ("left", "right"):
+                value += self.width / 2 if key == "left" else -self.width / 2
+                key = "x"
+            elif key in ("top", "bottom"):
+                value += self.height if key == "top" else 0
+                key = "y"
         if key not in self._props and not (starting and current is self and not key.startswith("_")):
             raise AttributeError("Add " + key + " in Properties first")
         if type(value) not in (int, float, str, bool):
@@ -143,6 +164,8 @@ class Receiver:
         if y is None:
             return self.move_forward(x)
         amount = self._travel(x, y)
+        if amount < 1 and x and self.is_at_wall(x):
+            emit("wall", self._id, "left" if x < 0 else "right")
         if x and amount:
             self.x += x * amount
         if y and amount:
@@ -162,6 +185,14 @@ class Receiver:
     def stop_timer(self, name):
         emit("stop_timer",self._id,name)
 
+    def flash(self, seconds=1):
+        if type(seconds) not in (int,float) or not 0 <= seconds <= 60:
+            raise ValueError("Use 0 to 60 seconds, like self.flash(1).")
+        emit("flash", self._id, seconds)
+
+    def is_falling(self):
+        return self.speed_y > 0
+
     def is_on_ground(self):
         if self._sensors is None:
             raise ValueError("Check the ground in the new object's on_start or on_update.")
@@ -174,7 +205,7 @@ class Receiver:
         return bool(self._sensors & {"right": 1, "left": 2, "up": 4, "down": 8}[self.direction])
 
     def is_touching(self, obj):
-        if obj is None or obj is self:
+        if obj is None or obj is missing_player or obj is self:
             return False
         if not isinstance(obj, Receiver) or obj._type_id is None:
             raise ValueError("Use an object like self.is_touching(player).")
@@ -333,6 +364,32 @@ def show_message(text):
     emit("show_message", current._id, text[:120])
 
 
+# A missing player is never a collision target. A pursuer aims at its own
+# position, so it waits in place until the designer chooses a player.
+class MissingPlayer:
+    def __bool__(self):
+        return False
+
+    def __getattr__(self, key):
+        if key in ("x", "y", "top", "bottom", "left", "right"):
+            return getattr(current, key, 0) if current and current._type_id else 0
+        if key == "name" or key == "instance_name":
+            return "No player"
+        if key in ("speed_x", "speed_y", "immunity", "width", "height"):
+            return 0
+        if key.startswith("is_") or (not key.startswith("_") and hasattr(Receiver, key)):
+            return self._ignore
+        raise AttributeError("Choose a player in Level properties to use player." + key)
+
+    def _ignore(self, *args):
+        return False
+
+    def __setattr__(self, key, value):
+        pass
+
+missing_player = MissingPlayer()
+
+
 class VersionFive(Receiver):
     def send(self, message, *values):
         if "on_message" in spaces.get(self._id, {}):
@@ -407,7 +464,7 @@ def step_towards(start, target, speed):
 
 
 def is_pressed(key):
-    return key in held or (key == "a" and "jump" in held) or (key == "action" and "a" in held) or (key == "extra" and "b" in held)
+    return key in held or (key in ("up", "a") and "jump" in held) or (key == "action" and "a" in held) or (key == "extra" and "b" in held)
 
 
 def log(*values):
@@ -578,8 +635,14 @@ def advance(raw):
     level = nodes[packet["level"]]
     scene = level
     top_down = level._props.get("top_down", False)
+    previous_player = controlled
     player = nodes.get(packet["player"])
     controlled = player
+    if player is None and version >= 6:
+        player = missing_player
+    if controlled is not previous_player:
+        for scope in spaces.values():
+            scope["player"] = player
     for node in created:
         key = node._id
         scope = {"__events": {}, "self": node, "game": game, "level": level, "player": player,

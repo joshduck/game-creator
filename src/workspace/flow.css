@@ -299,7 +299,17 @@
     display: none;
   }
 }
+.playerBadge {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #006456;
+  font-weight: 700;
+  padding: 8px 0;
+}
 .instanceIdentity {
+  display: grid;
+  gap: 8px;
   padding: 0 var(--pad) var(--pad);
 }
 .typeLinks,

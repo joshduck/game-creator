@@ -66,4 +66,8 @@ The main editor reads top-level handlers from each owner’s saved Python. CodeM
 
 ### Converting built-in rules
 
-Conversion emits editable Python into the owning type’s sheet in a single undo step. It removes the automatic contact effects together so a successful stomp can return before damage. The generated code checks the player, changes the project’s own properties, plays effects and controls lifetime. The engine still provides basic spatial operations and tile collisions. Converted players retain camera and physics ownership, with Python supplying velocity. The other converted movement rules run in on_update. Conversion does not pass behaviour names to a runtime dispatcher.
+Conversion emits editable Python into the owning type’s sheet in a single undo step. It removes the automatic contact effects together so a successful stomp can return before damage. The generated code checks the player, changes the project’s own properties, plays effects and controls lifetime. The engine still provides basic spatial operations and tile collisions. Converted players retain camera and physics ownership, with Python supplying velocity. Drift keeps velocity integration in physics and uses on_edge for the scripted response. Older converted drifters keep their own integration. Player movement listens to key events. Walking checks the path in on_update. Conversion does not pass behaviour names to a runtime dispatcher.
+
+### Player selection
+
+Level.controller stores a placement ID. Level.noPlayer remembers an explicit empty choice. Levels with neither use the first world instance with a player movement preset. The camera, Python, suggestions and inspector resolve the same instance. Selecting a player leaves shared behaviour definitions intact. A custom player keeps its own movement code. An unassigned player in current scripts is false in a condition and returns the caller's coordinates to a pursuer. It never participates in contact dispatch.

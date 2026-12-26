@@ -105,6 +105,7 @@ const definition = scope.extend({
   helpers: z.partialRecord(z.enum(extras), props).optional(),
   gravity: z.boolean().optional(),
   scriptedRole: z.boolean().optional(),
+  scriptedEdges: z.boolean().optional(),
   orientation: orientation.optional(),
   edgeRule: z.enum(edgeRules).optional(),
   inGame: z.boolean().optional(),
@@ -131,6 +132,7 @@ const placement = z.object({
 });
 const level = scope.extend({
   controller: id.optional(),
+  noPlayer: z.boolean().optional(),
   theme: z.enum(themes),
   backdrop: z
     .object({

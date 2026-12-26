@@ -1,6 +1,13 @@
 import type { Completion } from "@codemirror/autocomplete";
-import { behaviorDefaults, effectsOf, motionDefaults, roleOf } from "../editor/behaviors";
+import {
+  behaviorDefaults,
+  effectsOf,
+  levelPlayer,
+  motionDefaults,
+  roleOf,
+} from "../editor/behaviors";
 import type { Behavior, Definition, Effect, Game, Level, Props, Scope } from "../editor/model";
+import { ruleName } from "./convert";
 import { inspect } from "./inspect";
 import { type Trigger, triggers } from "./triggers";
 
@@ -9,7 +16,7 @@ export const triggerNames = Object.keys(triggers) as Trigger[];
 export function available(d?: Definition) {
   return triggerNames.filter((k) => {
     if (k === "edge") return d?.behavior === "Drift";
-    if (k === "land") return !!d;
+    if (k === "land" || k === "touch_wall") return !!d;
     if (k === "jump") return d?.behavior === "Player";
     if (k === "tap" || k === "collision" || k === "touch") return !!d;
     return true;
@@ -32,6 +39,7 @@ export function eventCode(name: Trigger) {
     key_down: 'if key == "a":\n        log(key)',
     key_pressed: 'if key == "right":\n        log(key)',
     key_up: "log(key)",
+    touch_wall: 'log("Wall on the", side)',
     land: 'log("Landed")',
     touch: 'log("Touched", other.name)',
     collision: 'log("Touched", other.name)',
@@ -39,10 +47,7 @@ export function eventCode(name: Trigger) {
   return "def on_" + name + "(" + args + "):\n    " + (examples[name] ?? "pass");
 }
 export function activePlayer(game: Game, level: Level) {
-  const candidate = level.items.find((i) => i.id === level.controller && !i.screen);
-  const hero = (d?: Definition) => d && (d.behavior === "Player" || d.behavior === "Explorer");
-  if (candidate && hero(game.objects[candidate.object])) return game.objects[candidate.object];
-  const actor = level.items.find((i) => !i.screen && hero(game.objects[i.object]));
+  const actor = levelPlayer(game, level);
   return actor && game.objects[actor.object];
 }
 type Method = [string, string, string];
@@ -86,6 +91,8 @@ const actor: Method[] = [
     "is_touching(player)",
     "True if I overlap this particular object. Try other inside a touch event.",
   ],
+  ["flash", "flash(1)", "Blink for one second. This only changes how I look."],
+  ["is_falling", "is_falling()", "True while I am moving down."],
   ["is_on_ground", "is_on_ground()", "True when my feet are resting on a platform."],
   ["move_by", "move_by(2, 0)", "Move this many pixels across and down once. Walls stop the move."],
   ["can_move_by", "can_move_by(2, 0)", "Can I move this many pixels without hitting a wall?"],
@@ -105,16 +112,6 @@ const moving: Method[] = [
 ];
 const helpers: Method[] = [
   [
-    "per_tick",
-    "per_tick(60)",
-    "Turn an amount per second into one step. At 60 pixels per second, each step is 1 pixel.",
-  ],
-  [
-    "step_towards",
-    "step_towards(self.x, player.x, 40)",
-    "How far to move this tick to get closer. Stops at the target. The last number is pixels per second.",
-  ],
-  [
     "broadcast_message",
     'broadcast_message("hello")',
     "Send a message to the game, level and every object here.",
@@ -130,7 +127,7 @@ const fieldTips: Record<string, string> = {
   direction: 'Where I move next. Use "left", "right", "up" or "down".',
   blocked: "True when a wall or gap stopped my last move.",
   start_x: "My x position when I first appeared.",
-  immunity: "Seconds left to flash and ignore hits. Set to 0 to stop.",
+  immunity: "Seconds left to ignore hits. Set to 0 to stop.",
   respawn_x: "Where to return after falling, measured from the left.",
   respawn_y: "Where to return after falling, measured from the top.",
   top_down: "True when the player can move in four directions.",
@@ -148,7 +145,7 @@ const fieldTips: Record<string, string> = {
   points: "How much to add to game.stars when picked up.",
   healing: "How much to add to game.shields when picked up.",
   persistent: "Keep my values when I enter another level.",
-  target: "Which level to open. Next follows the list in Levels.",
+  target: "Text on a button or exit. Next opens the next level. A chosen level uses its saved ID.",
   width: "How many pixels wide.",
   height: "How many pixels tall.",
   size: "How big the letters are.",
@@ -173,7 +170,7 @@ function membersOf(d: Definition) {
             : [];
     for (const key of [...Object.keys(fields), ...extra]) {
       if (key === "points" && props.healing !== undefined) continue;
-      if (key in props || fields[key] !== undefined) origins.set(key, "From " + part);
+      if (key in props || fields[key] !== undefined) origins.set(key, "From " + ruleName(part, d));
       const value = fields[key];
       if (value !== undefined) props[key] ??= value;
     }
@@ -206,7 +203,7 @@ export function suggestions(
       ["controls", "Check which buttons are held down"],
       ["game", game.name],
       ["level", level.name],
-      ...(player ? [["player", player.name]] : []),
+      ["player", player?.name ?? "No player. Choose one in Level properties."],
     ];
     if (/def on_(?:collision|touch)\((?:self,\s*)?other\)/.test(before))
       names.push(["other", "The object that touched me"]);
@@ -237,7 +234,15 @@ export function suggestions(
   if (root === "self") targets = [scope];
   if (root === "game") targets = [game];
   if (root === "level") targets = [level];
-  if (root === "player" && player) targets = [player];
+  if (root === "player") {
+    if (!player)
+      return ["x", "y", "left", "right", "top", "bottom", "speed_x", "speed_y"].map((label) => ({
+        label,
+        type: "property",
+        detail: "No player. Choose one in Level properties.",
+      }));
+    targets = [player];
+  }
   if (!targets.length && /^[a-zA-Z_]\w*$/.test(root) && root !== "other") {
     // A simple local assignment in this handler is enough to know the type.
     for (const line of before.split("\n").reverse()) {
@@ -293,9 +298,10 @@ export function suggestions(
     return { obj, d, memberSet: d && membersOf(d) };
   });
   for (const { obj, d, memberSet } of candidates) {
-    const hero = d && ["Player", "Explorer"].includes(roleOf(d));
+    const hero = d && (d === player || ["Player", "Explorer"].includes(roleOf(d)));
     const starts = inspect(obj.code).initials;
     const fields = {
+      ...(d || obj === level ? { left: 0, right: 0, top: 0, bottom: 0 } : {}),
       ...(d?.helpers?.Shoot ? { ready: true } : {}),
       ...(d?.helpers?.Carry ? { carried: false } : {}),
       ...(d?.pythonRules && !d.scriptedRole && d.behavior === "Patrol" ? { step: 0 } : {}),
@@ -324,6 +330,7 @@ export function suggestions(
         result.has(label) ||
         (d &&
           (["vx", "vy", "direction"].includes(label) ||
+            (sheet && ["ax", "ay"].includes(label) && d.behavior === "Drift") ||
             (label === "speed" && (sheet || !memberSet?.origins.get(label)))))
       )
         continue;
@@ -332,7 +339,15 @@ export function suggestions(
         (typeof value === "boolean" ? "yes/no" : typeof value === "number" ? "number" : "text");
       let origin = starts.has(label) ? "From Start" : memberSet?.origins.get(label);
       if (starts.has(label) && Number.isNaN(value)) detail = prefix + "calculated in Start";
-      if (label === "x" && d) detail += " · Pixels from the left. Increase to move right.";
+      if ((d || obj === level) && ["left", "right", "top", "bottom"].includes(label))
+        detail +=
+          " · " +
+          (label === "left" || label === "right" ? "X" : "Y") +
+          " position of the " +
+          label +
+          " edge." +
+          (d ? " Moving this edge moves the object." : " Read only.");
+      else if (label === "x" && d) detail += " · Pixels from the left. Increase to move right.";
       else if (label === "y" && d) detail += " · Pixels from the top. Increase to move down.";
       else if (label === "rotation") detail += " · Clockwise degrees from the original artwork.";
       else if (label === "instance_name") detail += " · This copy’s name, like Bunny 2";

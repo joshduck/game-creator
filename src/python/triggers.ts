@@ -10,6 +10,7 @@ export const triggers = {
   key_down: ["Key down", "Once when a button goes down.", "self, key"],
   key_pressed: ["Key pressed", "Every update for each held button.", "self, key"],
   key_up: ["Key up", "Once when a button is released.", "self, key"],
+  touch_wall: ["Touches wall", "When a wall stops me, side is left or right.", "self, side"],
   land: ["Lands", "Once when my feet land after falling.", "self"],
   collision: [
     "When we touch",

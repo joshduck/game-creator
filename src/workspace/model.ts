@@ -1,5 +1,5 @@
 import { createContext, useContext, useState } from "react";
-import { updateDefinition } from "../editor/behaviors";
+import { choosePlayer, levelPlayer as player, updateDefinition } from "../editor/behaviors";
 import { bound, type Tool } from "../editor/Canvas";
 import {
   builtinTile,
@@ -125,8 +125,9 @@ export function useWorkspace(
     });
   }
   function patch(props: Partial<Item>) {
-    change((l) => {
+    change((l, g) => {
       const i = l.items.find((i) => i.id === selection);
+      if (i && props.screen && player(g, l) === i) choosePlayer(l, "");
       if (i) Object.assign(i, props);
     });
   }
@@ -168,14 +169,7 @@ export function useWorkspace(
     goTo("Levels");
     select("");
     list(outline);
-    if (l)
-      camera(
-        l,
-        l.items.find(
-          (i) =>
-            !i.screen && ["Player", "Explorer"].includes(game.objects[i.object]?.behavior ?? ""),
-        ),
-      );
+    if (l) camera(l, player(game, l));
     else {
       pan(0);
       raise(0);
@@ -366,9 +360,9 @@ export function useWorkspace(
   }
   function remove() {
     if (!item) return;
-    change((l) => {
+    change((l, g) => {
+      if (player(g, l)?.id === item.id) choosePlayer(l, "");
       l.items = l.items.filter((i) => i.id !== item.id);
-      if (l.controller === item.id) delete l.controller;
     });
     chooseType(type);
     open(undefined);
@@ -572,14 +566,7 @@ export function useStudio() {
   if (!c) throw Error("Choose a workspace");
   return c;
 }
-export function player(g: Game, l: Level) {
-  return l.items.find(
-    (i) =>
-      !i.screen &&
-      ["Player", "Explorer"].includes(g.objects[i.object]?.behavior ?? "") &&
-      (!l.controller || l.controller === i.id),
-  );
-}
+export { player };
 
 // A title screen still plays first. Start design work on the first playable map.
 function editingLevel(game: Game) {

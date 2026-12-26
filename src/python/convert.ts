@@ -9,44 +9,43 @@ import {
   type Props,
 } from "../editor/model";
 
+// The physics step moves in pixels per second. Python only decides what
+// happens on arrival. The edge names also work on objects and on levels.
 function drift(d: Definition) {
-  const lines = [
-    "# Change speed, then move",
-    "self.speed_x += per_tick(self.ax)",
-    "self.speed_y += per_tick(self.ay)",
-    "if self.gravity:",
-    "    self.speed_y += per_tick(900)",
-    "self.x += per_tick(self.speed_x)",
-    "self.y += per_tick(self.speed_y)",
-    "",
-    "# Keep the whole picture inside the level",
-    "left = self.width / 2",
-    "right = level.width - left",
-    "top = self.height",
-    "bottom = level.height",
-  ];
-  const edge = /^def on_edge\(/m.test(d.code);
-  for (const [axis, low, high] of [
-    ["x", "left", "right"],
-    ["y", "top", "bottom"],
-  ] as const) {
-    for (const side of [low, high]) {
-      const smaller = side === low;
-      const position = "self." + axis;
-      const speed = "self.speed_" + axis;
-      lines.push("if " + position + (smaller ? " < " : " > ") + side + ":");
-      if (d.edgeRule === "Disappear") lines.push("    self.destroy()");
-      else if (d.edgeRule === "Wrap")
-        lines.push("    " + position + " = " + (smaller ? high : low));
-      else {
-        lines.push("    " + position + " = " + side);
-        lines.push("    " + speed + " = " + (d.edgeRule === "Stop" ? "0" : "-" + speed));
-      }
-      if (edge) lines.push('    on_edge(self, "' + side + '")');
-      if (d.edgeRule === "Disappear") lines.push("    return");
+  const start = "def on_edge(self, side):\n    ";
+  switch (d.edgeRule) {
+    case "Disappear":
+      return start + "self.destroy()";
+    case "Wrap":
+      return (
+        start +
+        `if side == "left":
+        self.right = level.right
+    if side == "right":
+        self.left = level.left
+    if side == "top":
+        self.bottom = level.bottom
+    if side == "bottom":
+        self.top = level.top`
+      );
+    default: {
+      const stop = d.edgeRule === "Stop";
+      return (
+        start +
+        `if side == "left" or side == "right":
+        self.speed_x = ${stop ? "0" : "-self.speed_x"}
+    if side == "top" or side == "bottom":
+        self.speed_y = ${stop ? "0" : "-self.speed_y"}`
+      );
     }
   }
-  return lines.join("\n");
+}
+export function ruleName(part: Part, d?: Definition) {
+  if (part === "Player") return "Player - Platform";
+  if (part === "Explorer") return "Player - Free Movement";
+  if (part === "Fly towards player") return "Move towards player";
+  if (part === "Drift") return "Drift - " + (d?.edgeRule ?? "Bounce");
+  return part;
 }
 
 export type Part = Role | Effect | Extra;
@@ -90,17 +89,31 @@ export function defaults(part: Extra, game: Game): Props {
 }
 const touch = '@touch("@player")\ndef on_touch(self, other):\n    ';
 const oldLanding = "player.speed_y > 0 and player.y <= self.y - self.height + 10";
-const landing = `top = self.y - self.height
-    falling = player.speed_y > 0
-    near_top = player.y <= top + 10
-    if falling and near_top:`;
-const horizontal = `def on_update(self):
+const checkpointTouch =
+  touch +
+  `level.respawn_x = self.x
+    level.respawn_y = self.y
+    play_sound("win")`;
+const checkpointReturn = `def on_update(self):
+    if player and player.y > level.bottom:
+        player.move_to(level.respawn_x, level.respawn_y)
+        player.speed_y = 0`;
+const landing = "if player.is_falling() and player.bottom <= self.top + 10:";
+const horizontal = `def on_key_pressed(self, key):
+    if self is not player:
+        return
     speed = {{speed}}
-    self.speed_x = 0
-    if controls.is_key_down("left"):
-        self.speed_x -= speed
-    if controls.is_key_down("right"):
-        self.speed_x += speed`;
+    if key == "left":
+        self.speed_x = -speed
+    if key == "right":
+        self.speed_x = speed`;
+const release = `
+
+def on_key_up(self, key):
+    if self is not player:
+        return
+    if key == "left" or key == "right":
+        self.speed_x = 0`;
 
 // Literal slots are the only editable parts of a preset. Preview, play and
 // conversion all render this same source. Never interpolate raw text as Python.
@@ -120,11 +133,13 @@ export function recipe(d: Definition, part: Part, game: Game) {
     case "Player":
       return (
         horizontal +
+        release +
         `
 
 def on_key_down(self, key):
-    jump = key == "up" or key == "a"
-    if jump and self.is_on_ground():
+    if self is not player:
+        return
+    if key == "up" and self.is_on_ground():
         self.speed_y = -{{jump_strength}}
         play_sound("jump")` +
         (/^def on_jump\(/m.test(d.code) ? "\n        on_jump(self)" : "")
@@ -133,23 +148,30 @@ def on_key_down(self, key):
       return (
         horizontal +
         `
-    self.speed_y = 0
-    if controls.is_key_down("up"):
-        self.speed_y -= speed
-    if controls.is_key_down("down"):
-        self.speed_y += speed`
+    if key == "up":
+        self.speed_y = -speed
+    if key == "down":
+        self.speed_y = speed` +
+        release +
+        `
+    if key == "up" or key == "down":
+        self.speed_y = 0`
       );
     case "Patrol":
       return `def on_start(self):
-    self.step = per_tick({{speed}})
+    # Split one second of walking into 60 small steps.
+    self.step = {{speed}} / 60
+    distance = {{range}}
+    self.left_x = self.x - distance
+    self.right_x = self.x + distance
 
 def on_update(self):
     next_x = self.x + self.step
-    too_far = abs(next_x - self.start_x) > {{range}}
+    outside = next_x < self.left_x or next_x > self.right_x
     wall = self.is_at_wall(self.step)
     gap = self.is_at_edge(self.step)
 
-    if too_far or wall or gap:
+    if outside or wall or gap:
         self.step = -self.step
         self.flip()
 
@@ -157,21 +179,19 @@ def on_update(self):
         self.move_by(self.step, 0)`;
     case "Walk towards player":
       return `def on_update(self):
-    if not player:
-        return
-
-    speed = {{speed}}
-    across = step_towards(self.x, player.x, speed)
-    if not self.is_at_edge(across):
-        self.move_by(across, 0)
-
-    if level.top_down:
-        down = step_towards(self.y, player.y, speed)
-        self.move_by(0, down)`;
+    # Split one second of walking into 60 small steps.
+    step = {{speed}} / 60
+    if player.x < self.x:
+        left = min(step, self.x - player.x)
+        if not self.is_at_edge(-left):
+            self.move_by(-left, 0)
+    elif player.x > self.x:
+        right = min(step, player.x - self.x)
+        if not self.is_at_edge(right):
+            self.move_by(right, 0)`;
     case "Fly towards player":
       return `def on_update(self):
-    if player:
-        self.move_towards(player.x, player.y, {{speed}})`;
+    self.move_towards(player.x, player.y, {{speed}})`;
     case "Follow":
       return `def on_update(self):
     if player:
@@ -242,6 +262,7 @@ def on_key_down(self, key):
         return
 
     # Flash and ignore hits for a moment
+    player.flash(1.25)
     player.immunity = 1.25
     player.speed_y = -170
     play_sound("hurt")
@@ -259,9 +280,7 @@ def on_key_down(self, key):
     case "Bounce":
       return touch + 'player.speed_y = -{{power}}\n    play_sound("jump")';
     case "Checkpoint":
-      return (
-        touch + 'level.respawn_x = self.x\n    level.respawn_y = self.y\n    play_sound("win")'
-      );
+      return checkpointTouch + "\n\n" + checkpointReturn;
     case "Exit":
       return touch + "game.load_level(self.target)";
     case "Button":
@@ -269,7 +288,7 @@ def on_key_down(self, key):
     case "Label":
       return "def on_start(self):\n    self.text = self.start_text";
     case "Drift":
-      return "def on_update(self):\n    " + drift(d).replaceAll("\n", "\n    ");
+      return drift(d);
     case "Still":
       return "";
   }
@@ -303,10 +322,11 @@ export function convert(game: Game, d: Definition, part: Part, python = source(d
   setup(game, d, part);
   if (part === roleOf(d)) {
     d.scriptedRole = true;
+    if (part === "Drift") d.scriptedEdges = true;
     d.props = { ...behaviorDefaults[part], ...d.props };
     if (part === "Label") d.props.start_text ??= d.props.text ?? "Hello!";
   } else remove(d, part);
-  d.code = [d.code, python].filter(Boolean).join("\n\n");
+  d.code = (part === "Drift" ? [python, d.code] : [d.code, python]).filter(Boolean).join("\n\n");
   delete d.contact;
   delete d.reward;
 }
@@ -316,10 +336,13 @@ export function prepareRules(game: Game) {
   const playerOnly = new Set<string>();
   for (const d of Object.values(game.objects)) {
     if (!d.pythonRules && !d.helpers) continue;
+    // An earlier conversion emitted only the touch half. Keep those exact
+    // saved flags playable without rewriting the author's project.
+    if (d.code === checkpointTouch) d.code += "\n\n" + checkpointReturn;
     const code = d.code;
     // Presets only generate player contacts. Avoid checking every pair of
     // non-player instances for these automatically generated touch handlers.
-    if (!code.includes("on_collision") && !code.includes("on_touch")) playerOnly.add(d.id);
+    if (!code.includes("on_collision") && !/on_touch\b/.test(code)) playerOnly.add(d.id);
     // A plain Patrol can take the exact same bounded steps with the Rust
     // tile probe. User code, other update blocks and custom strides always
     // run in Python to preserve handler order and shared state.

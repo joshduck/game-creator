@@ -294,6 +294,16 @@
 .shelfTile .inspector .inspectBody {
   overflow: visible;
 }
+.mapCoordinates {
+  position: absolute;
+  font: 600 14px / 1.5 monospace;
+  color: white;
+  background: #211d40eb;
+  padding: 4px 8px;
+  white-space: pre;
+  border-radius: 6px;
+  pointer-events: none;
+}
 .stampPreview {
   border-radius: 12px;
 }

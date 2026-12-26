@@ -74,7 +74,8 @@ export function ReplayScreen({
       const item = { ...base, ...pos, props: valuesAt(track, tick) };
       if (player && flags & 2) item.y--;
       const chosen = track.id === selected || track.id === other?.id;
-      if (player && flags & 4 && !chosen) return;
+      const flash = track.flashes?.findLast((f) => f.at <= tick);
+      if (!chosen && ((player && flags & 4) || (flash && (flash.until - tick) % 8 >= 5))) return;
       const flip = player
         ? !!(flags & 1)
         : followsPlayer(def.behavior) && playerX !== undefined && pos.x > playerX;

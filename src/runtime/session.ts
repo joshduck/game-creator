@@ -5,6 +5,7 @@ import {
   followsPlayer,
   hasGravity,
   info,
+  levelPlayer,
   partsOf,
   roleOf,
   settingsOf,
@@ -28,7 +29,7 @@ import {
   tileSettings,
 } from "../editor/model";
 import type { Bridge } from "../python/bridge";
-import { prepareRules } from "../python/convert";
+import { prepareRules, ruleName } from "../python/convert";
 import type { Soundtrack } from "./audio";
 import type { Replay } from "./replay";
 
@@ -280,7 +281,27 @@ export class Session {
   }
 
   jump = false;
+  private flashes = new Map<string, number>();
+  flash(item: Item, seconds: number) {
+    const until = this.time + Math.round(seconds * 60);
+    this.flashes.set(item.id, until);
+    this.replay?.flash(item, until);
+  }
+  private blinking(item: Item) {
+    const left = (this.flashes.get(item.id) ?? 0) - this.time;
+    return left > 0 && left % 8 >= 5;
+  }
+  private walls = new Map<string, number>();
+  wall(item: Item, side: string) {
+    if (!this.definition(item)?.code.includes("on_touch_wall")) return;
+    const key = item.id + ":" + side;
+    const previous = this.walls.get(key);
+    this.walls.set(key, this.time);
+    if (previous === undefined || previous < this.time - 1)
+      this.scripts?.event(item, "touch_wall", undefined, side);
+  }
   immunity = 0;
+  spawnPoint = { x: 0, y: 0 };
   checkpoint?: { x: number; y: number };
   // A script can stop the simulation silently. Built-in endings may supply a title.
   end: Status["end"] = "";
@@ -344,7 +365,12 @@ export class Session {
         if (y !== item.y) this.relocate(item, item.x, y);
       }
       const vx = Math.min(600, Math.max(-600, num(item.props.vx, 0)));
-      if (vx) this.displace(item, vx / 60, 0, false, false);
+      if (vx) {
+        const before = item.x;
+        this.displace(item, vx / 60, 0, false, false);
+        if (Math.abs(item.x - before) + 0.0001 < Math.abs(vx / 60))
+          this.wall(item, vx < 0 ? "left" : "right");
+      }
       if (def.pythonRules && !def.scriptedRole && def.behavior === "Patrol") this.patrol(item, def);
     }
   }
@@ -458,6 +484,8 @@ export class Session {
     this.top = 0;
     this.time = 0;
     this.immunity = 0;
+    this.flashes.clear();
+    this.walls.clear();
     this.face = 1;
     this.vy = 0;
     this.next = "";
@@ -469,12 +497,8 @@ export class Session {
     this.checkpoint = undefined;
     this.jump = false;
     this.input.clear();
-    const controlled = this.level.items.find(
-      (i) =>
-        i.id === this.level.controller &&
-        !i.screen &&
-        ["Player", "Explorer"].includes(this.game.objects[i.object]?.behavior ?? ""),
-    );
+    const controlled = levelPlayer(this.game, this.level);
+    this.spawnPoint = { x: controlled?.x ?? 0, y: controlled?.y ?? 0 };
     let setupEntries = 0;
     for (const actor of this.level.items) {
       const def = this.game.objects[actor.object];
@@ -489,7 +513,7 @@ export class Session {
           if (def.scriptedRole && part === roleOf(def)) continue;
           const values = settingsOf(def, part).map((key) => key + " " + actor.props[key]);
           this.log(
-            this.name(actor) + " added behaviour " + part,
+            this.name(actor) + " added behaviour " + (def.pythonRules ? ruleName(part, def) : part),
             actor,
             [info[part], values.join(", ")].filter(Boolean).join(" · "),
             part,
@@ -497,14 +521,10 @@ export class Session {
           if (++setupEntries === setupLogLimit) break;
         }
       }
-      if (
-        !this.player &&
-        !actor.screen &&
-        (!controlled || actor === controlled) &&
-        ["Player", "Explorer"].includes(def.behavior)
-      ) {
+      if (actor === controlled) {
         this.player = actor;
-        this.flying = def.behavior === "Explorer";
+        this.flying =
+          def.behavior === "Explorer" || (def.behavior !== "Player" && !hasGravity(def));
         this.body.spawn(actor.x, actor.y, this.level.width);
       }
     }
@@ -650,6 +670,7 @@ export class Session {
       return;
     }
     this.immunity = 75;
+    this.flash(p, 1.25);
     if (reset) {
       const point =
         this.checkpoint ?? this.game.levels[this.levelNumber]?.items.find((i) => i.id === p.id);
@@ -657,6 +678,9 @@ export class Session {
       p.y = point?.y ?? 24;
     }
     this.body.move_to(p.x, p.y, -170);
+  }
+  usesPlayerPhysics(item: Item) {
+    return item === this.player && ["Player", "Explorer"].includes(this.definition(item)!.behavior);
   }
   tick() {
     if (this.end || (this.scripts && !this.scripts.before())) return;
@@ -677,12 +701,12 @@ export class Session {
     this.time++;
     for (const [name, down] of this.keys.splice(0)) {
       this.scripts?.signal(down ? "key_press" : "key_release", name);
-      this.scripts?.signal(down ? "key_down" : "key_up", name === "jump" ? "a" : name);
+      this.scripts?.signal(down ? "key_down" : "key_up", name === "jump" ? "up" : name);
     }
     if (this.scripts)
       for (const key of this.input)
         if (["left", "right", "up", "down", "a", "b", "jump"].includes(key))
-          this.scripts.signal("key_pressed", key === "jump" ? "a" : key);
+          this.scripts.signal("key_pressed", key === "jump" ? "up" : key);
     if (this.time % 60 === 0) this.scripts?.signal("second");
     if (this.timers.length)
       this.timers = this.timers.filter((t) => {
@@ -715,7 +739,7 @@ export class Session {
     const p = this.player;
     const direction = (a: Controls, b: Controls) =>
       Number(this.input.has(a)) - Number(this.input.has(b));
-    if (p) {
+    if (p && this.usesPlayerPhysics(p)) {
       const scripted = this.definition(p)?.scriptedRole;
       const gravity = this.acceleration(p, this.definition(p)!);
       this.body.set_gravity(gravity);
@@ -724,6 +748,7 @@ export class Session {
       const vx = num(p.props.vx, scripted ? 0 : direction("right", "left") * pace);
       const vy = num(p.props.vy, scripted ? 0 : direction("down", "up") * pace);
       const wasFalling = this.vy > 0;
+      const previousX = p.x;
       const ptr = this.body.advance_axes(
         Math.sign(vx),
         Math.sign(vy),
@@ -738,6 +763,8 @@ export class Session {
       p.y = state[1] ?? 0;
       this.face = state[2] ?? 1;
       this.vy = state[3] ?? 0;
+      if (vx && Math.abs(p.x - previousX) + 0.0001 < Math.min(600, Math.abs(vx)) / 60)
+        this.wall(p, vx < 0 ? "left" : "right");
       if (wasFalling && this.body.grounded()) this.scripts?.event(p, "land");
       if (state[4]) {
         this.inChain(() => {
@@ -812,6 +839,12 @@ export class Session {
   }
   hide(id: string) {
     this.hidden.add(id);
+    this.flashes.delete(id);
+    if (this.walls.size) {
+      this.walls.delete(id + ":left");
+      this.walls.delete(id + ":right");
+    }
+    if (this.player?.id === id) this.player = undefined;
     this.drifters.delete(id);
     this.replay?.remove(id);
   }
@@ -819,7 +852,8 @@ export class Session {
     if (!this.replay) return;
     const hop =
       (this.input.has("left") || this.input.has("right")) && Math.floor(this.time / 6) % 2;
-    const flags = (this.face < 0 ? 1 : 0) | (hop ? 2 : 0) | (this.immunity % 8 >= 5 ? 4 : 0);
+    const flags =
+      (this.face < 0 ? 1 : 0) | (hop ? 2 : 0) | (this.player && this.blinking(this.player) ? 4 : 0);
     this.replay.camera(this.cam, this.top, this.player, flags);
   }
   displace(item: Item, dx: number, dy: number, gravity: boolean, avoidGaps: boolean) {
@@ -868,8 +902,9 @@ export class Session {
           false,
         ),
       );
-    const grounded =
-      item === this.player ? !!this.body.grounded() : !this.flying && probe(0, 0, true)[2] === 0;
+    const grounded = this.usesPlayerPhysics(item)
+      ? !!this.body.grounded()
+      : !this.flying && probe(0, 0, true)[2] === 0;
     let mask = grounded ? 16 : 0;
     if (!step) return mask;
     for (const [dx, dy, bit] of [
@@ -906,9 +941,9 @@ export class Session {
       blocked: !!this.blockedBy.get(item.id),
       ...(item === this.player
         ? {
-            grounded: !!this.body.grounded(),
+            grounded: this.usesPlayerPhysics(item) && !!this.body.grounded(),
             immunity: this.immunity / 60,
-            vy: this.vy,
+            vy: this.usesPlayerPhysics(item) ? this.vy : (this.falling.get(item.id) ?? 0),
           }
         : {}),
     };
@@ -919,7 +954,8 @@ export class Session {
     this.body.move_to(this.player.x, this.player.y, vy);
   }
   private trackDrift(item: Item, def?: Definition, spawned = false) {
-    if (def?.behavior !== "Drift" || def.scriptedRole || item.screen) return;
+    if (def?.behavior !== "Drift" || (def.scriptedRole && !def.scriptedEdges) || item.screen)
+      return;
     const { w, h } = dimensions(def, item);
     // A new copy receives on_start in the next Python batch. Let that
     // batch choose its initial speed before testing the level edges.
@@ -929,7 +965,9 @@ export class Session {
       w,
       h,
       waitForStart,
-      rule: edgeRules.indexOf(def.edgeRule ?? "Bounce"),
+      // The Remove probe stops at the boundary with velocity intact.
+      // Converted scripts decide how to react to the recorded side.
+      rule: def.scriptedRole ? -1 : edgeRules.indexOf(def.edgeRule ?? "Bounce"),
     });
   }
   // Move independently of the camera so a distant object can arrive on screen.
@@ -953,7 +991,7 @@ export class Session {
         h,
         this.level.width,
         this.level.height,
-        rule,
+        rule === -1 ? 2 : rule,
       );
       const state = this.motionState(ptr);
       const vx = state[2] ?? 0,
@@ -968,12 +1006,13 @@ export class Session {
       this.inChain(() => {
         const action = ["bounced", "wrapped around", "disappeared", "stopped"][rule];
         const sides = ["left", "right", "top", "bottom"].filter((_, i) => hits & (1 << i));
-        this.log(
-          this.name(item) + " " + action + " at the " + sides.join(" and ") + " edge",
-          item,
-          "Drift",
-          edgeRules[rule],
-        );
+        if (rule !== -1)
+          this.log(
+            this.name(item) + " " + action + " at the " + sides.join(" and ") + " edge",
+            item,
+            "Drift",
+            edgeRules[rule],
+          );
         for (const side of sides) this.scripts?.event(item, "edge", undefined, side);
         if (edgeRules[rule] === "Disappear") this.hide(item.id);
       });
@@ -1002,7 +1041,7 @@ export class Session {
         this.log(
           this.name(item) + (obstacle === 1 ? " stopped at a wall" : " stopped at an edge"),
           item,
-          "Walk towards player stays on the ground. Try Fly towards player to go across.",
+          "Walk towards player stays on the ground. Try Move towards player to go across.",
           obstacle === 1 ? "Wall" : "Edge",
         );
       } else this.blockedBy.delete(item.id);
@@ -1090,7 +1129,7 @@ export class Session {
       if (
         !def ||
         this.playerOnly.has(def.id) ||
-        (!def.code.includes("on_collision") && !def.code.includes("on_touch")) ||
+        (!def.code.includes("on_collision") && !/on_touch\b/.test(def.code)) ||
         !["Auto", "Script"].includes(def.contact ?? "Auto")
       )
         continue;
@@ -1131,13 +1170,19 @@ export class Session {
     for (const screen of [false, true]) {
       for (const item of this.nearby) {
         const def = this.definition(item);
-        if (!def || item === this.player || item.screen !== screen || this.hidden.has(item.id))
+        if (
+          !def ||
+          item === this.player ||
+          item.screen !== screen ||
+          this.hidden.has(item.id) ||
+          this.blinking(item)
+        )
           continue;
 
         const flip = followsPlayer(def.behavior) && !!this.player && this.player.x < item.x;
         paintItem(g, item, def, this.cam, false, this.time, flip, this.top);
       }
-      if (!screen && this.player && this.immunity % 8 < 5) {
+      if (!screen && this.player && !this.blinking(this.player)) {
         const def = this.game.objects[this.player.object];
         const run = this.input.has("left") || this.input.has("right");
         const hop = run ? Math.floor(this.time / 6) % 2 : 0;

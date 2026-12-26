@@ -22,6 +22,7 @@ import { type ReactNode, useLayoutEffect, useMemo, useRef, useState } from "reac
 import {
   acceptsTouch,
   behaviorKeys,
+  choosePlayer,
   effectsOf,
   hasGravity,
   info,
@@ -45,7 +46,6 @@ import {
 } from "../editor/model";
 import { OrientationTools } from "../editor/Orientation";
 import { Field, Properties } from "../editor/ui";
-
 import { inspect } from "../python/inspect";
 import { Defaults, Icon, short } from "./fields";
 import { player, useStudio } from "./model";
@@ -150,7 +150,7 @@ export function Events({ d }: { d: Definition }) {
         );
       })}
       {acceptsTouch(role) && !player(c.game, c.level) && (
-        <p>Place a Player or Explorer to trigger player events.</p>
+        <p>Choose a player in Level properties to trigger player events.</p>
       )}
       {d.contact && <p>Changing behaviours will replace the old touch rule.</p>}
     </div>
@@ -191,9 +191,22 @@ function TypeFields({ d, simple }: { d: Definition; simple: boolean }) {
           levels={c.game.levels}
           defaults={d.props}
           edit={c.edit}
-          omit={partsOf(d)
-            .filter((p) => !d.scriptedRole || p !== roleOf(d))
-            .flatMap((p) => settingsOf(d, p))}
+          labels={
+            d.scriptedEdges
+              ? {
+                  vx: "speed_x",
+                  vy: "speed_y",
+                  ax: "Horizontal acceleration",
+                  ay: "Vertical acceleration",
+                }
+              : undefined
+          }
+          omit={[
+            ...partsOf(d)
+              .filter((p) => !d.scriptedRole || p !== roleOf(d))
+              .flatMap((p) => settingsOf(d, p)),
+            ...(d.scriptedEdges ? ["ax", "ay"].filter((key) => !d.props[key]) : []),
+          ]}
           change={(props) => c.redefine({ props })}
         />
       </Section>
@@ -255,6 +268,21 @@ function InstanceFields({ d, i, simple }: { d: Definition; i: Item; simple: bool
             value={copyName(i, d)}
             change={(v) => c.patch({ name: String(v).trim() || undefined })}
           />
+          {!i.screen &&
+            !import.meta.env.PANEL_LAB &&
+            (i === player(c.game, c.level) ? (
+              <div className="playerBadge">
+                <Gamepad2 size={18} /> Player for this level
+              </div>
+            ) : (
+              <button
+                type="button"
+                className="soft wide"
+                onClick={() => c.change((l) => choosePlayer(l, i.id))}
+              >
+                <Gamepad2 size={18} /> Make this the player
+              </button>
+            ))}
         </div>
       )}
       {(!simple || import.meta.env.PANEL_LAB) && (
@@ -343,7 +371,8 @@ function InstanceFields({ d, i, simple }: { d: Definition; i: Item; simple: bool
           </button>
         )}
         <OrientationTools def={d} item={i} change={(orientation) => c.patch({ orientation })} />
-        {!i.screen &&
+        {(!simple || import.meta.env.PANEL_LAB) &&
+          !i.screen &&
           ["Player", "Explorer"].includes(d.behavior) &&
           i !== player(c.game, c.level) && (
             <button
@@ -351,7 +380,7 @@ function InstanceFields({ d, i, simple }: { d: Definition; i: Item; simple: bool
               className="soft wide"
               onClick={() =>
                 c.change((l) => {
-                  l.controller = i.id;
+                  choosePlayer(l, i.id);
                 })
               }
             >

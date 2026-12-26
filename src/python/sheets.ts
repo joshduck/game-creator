@@ -16,6 +16,7 @@ export const titles: Record<Trigger, string> = {
   collision: "Touches",
   timer: "Timer",
   every: "Every",
+  touch_wall: "Touches wall",
   land: "Lands",
   key_down: "Key down",
   key_up: "Key up",

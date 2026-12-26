@@ -39,7 +39,15 @@ import { Player, type Report } from "../runtime/Player";
 import { image } from "./art";
 import { Backdrops } from "./Backdrops";
 import { Behaviors } from "./Behaviors";
-import { behaviorKeys, driftLabels, partsOf, settingsOf, updateDefinition } from "./behaviors";
+import {
+  behaviorKeys,
+  choosePlayer,
+  driftLabels,
+  levelPlayer,
+  partsOf,
+  settingsOf,
+  updateDefinition,
+} from "./behaviors";
 import { bound, Canvas, coords, type Tool } from "./Canvas";
 import { Files } from "./Files";
 import { Inspector, PythonButton, Section, TypeSummary } from "./Inspector";
@@ -187,7 +195,7 @@ export function Editor() {
     const o = game.objects[i.object];
     return !i.screen && o && isPlayer(o);
   });
-  const driving = drivers.find((i) => i.id === level.controller) ?? drivers[0];
+  const driving = levelPlayer(game, level);
   const top = bound(vertical, level.height - 216);
   const camera = bound(cam, level.width - 384);
   const uses = def
@@ -1262,7 +1270,7 @@ export function Editor() {
                           type="button"
                           onClick={() =>
                             change((l) => {
-                              l.controller = item.id;
+                              choosePlayer(l, item.id);
                             })
                           }
                         >

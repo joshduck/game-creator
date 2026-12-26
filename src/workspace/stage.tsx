@@ -140,7 +140,15 @@ export function MapBoard({
     </div>
   );
 }
-export function Editors({ close, tabs }: { close: () => void; tabs: boolean }) {
+export function Editors({
+  close,
+  tabs,
+  feedback,
+}: {
+  close: () => void;
+  tabs: boolean;
+  feedback?: HTMLElement | null;
+}) {
   const c = useStudio(),
     { mode, art } = c;
   const isPixel = mode === "Pixels";
@@ -159,74 +167,78 @@ export function Editors({ close, tabs }: { close: () => void; tabs: boolean }) {
       data-editor={mode}
       aria-label={heading}
     >
-      <div className="overlayTitle">
-        {tabs && (
-          <div className="modeSwitch">
-            <button type="button" className="plain" onClick={close}>
-              <MapIcon />
-              Map
-            </button>
+      {(mode !== "Python" || import.meta.env.PANEL_LAB) && (
+        <div className="overlayTitle">
+          {tabs && (
+            <div className="modeSwitch">
+              <button type="button" className="plain" onClick={close}>
+                <MapIcon />
+                Map
+              </button>
+              <button
+                type="button"
+                aria-pressed={mode === "Python"}
+                className="plain"
+                disabled={!c.def && c.panel !== "Game" && c.panel !== "Levels"}
+                onClick={() => c.view("Python")}
+              >
+                <CodeXml />
+                Python
+              </button>
+              <button
+                type="button"
+                aria-pressed={isPixel}
+                className="plain"
+                disabled={!art && (!c.def || ["Label", "Button"].includes(c.def.behavior))}
+                onClick={() => {
+                  if (art) c.draw(art);
+                  else if (c.def) c.draw(c.def);
+                }}
+              >
+                <Palette />
+                Pixels
+              </button>
+            </div>
+          )}
+          <strong>{heading}</strong>
+          {isPixel && (
+            <>
+              <small>
+                {c.dirty ? "Draft kept until you save or discard" : "Save to apply your changes"}
+              </small>
+              <button
+                type="button"
+                className="plain"
+                onClick={() => {
+                  if (c.dirty && !confirm("Discard this drawing?")) return;
+                  c.drawing(undefined);
+                  c.mark(false);
+                  close();
+                }}
+              >
+                Discard
+              </button>
+            </>
+          )}
+          {!tabs && (
             <button
               type="button"
-              aria-pressed={mode === "Python"}
-              className="plain"
-              disabled={!c.def && c.panel !== "Game" && c.panel !== "Levels"}
-              onClick={() => c.view("Python")}
+              className="soft square"
+              aria-label="Close editor"
+              title="Back to map"
+              onClick={close}
             >
-              <CodeXml />
-              Python
+              <X />
             </button>
-            <button
-              type="button"
-              aria-pressed={isPixel}
-              className="plain"
-              disabled={!art && (!c.def || ["Label", "Button"].includes(c.def.behavior))}
-              onClick={() => {
-                if (art) c.draw(art);
-                else if (c.def) c.draw(c.def);
-              }}
-            >
-              <Palette />
-              Pixels
-            </button>
-          </div>
-        )}
-        <strong>{heading}</strong>
-        {isPixel && (
-          <>
-            <small>
-              {c.dirty ? "Draft kept until you save or discard" : "Save to apply your changes"}
-            </small>
-            <button
-              type="button"
-              className="plain"
-              onClick={() => {
-                if (c.dirty && !confirm("Discard this drawing?")) return;
-                c.drawing(undefined);
-                c.mark(false);
-                close();
-              }}
-            >
-              Discard
-            </button>
-          </>
-        )}
-        {!tabs && (
-          <button
-            type="button"
-            className="soft square"
-            aria-label="Close editor"
-            title="Back to map"
-            onClick={close}
-          >
-            <X />
-          </button>
-        )}
-      </div>
+          )}
+        </div>
+      )}
       {mode === "Python" && (
         <div className="mode">
           <Code
             sheet={!import.meta.env.PANEL_LAB}
+            feedback={feedback}
+            close={close}
             behaviours={
               c.def && !import.meta.env.PANEL_LAB
                 ? { blocks: <Rules d={c.def} />, picker: <BehaviourPicker d={c.def} /> }

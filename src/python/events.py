@@ -36,6 +36,24 @@ def emit(*parts):
     commands.append((cause, parts))
 
 
+# Dictionaries preserve level order and give new lookups the same handles
+# passed to touch events. Snapshot lists are safe to iterate while destroying.
+by_type = {}
+by_name = {}
+
+def index_node(node, remove=False):
+    if node._type_id is None:
+        return
+    for table, name in ((by_name, node._instance_name), (by_type, node.name)):
+        if remove:
+            bucket = table.get(name)
+            if bucket:
+                bucket.pop(node._id, None)
+                if not bucket:
+                    del table[name]
+        else:
+            table.setdefault(name, {})[node._id] = node
+
 class Receiver:
     def __init__(self, record):
         self._destroyed = False
@@ -71,6 +89,8 @@ class Receiver:
                 return self.width
             if key == "bottom":
                 return self.height
+        if key == "type_name" and self._type_id is not None:
+            return self.name
         if key == "instance_name" and key not in self._props:
             return self._instance_name
         if key == "send":
@@ -299,6 +319,7 @@ class Receiver:
 
     def destroy(self):
         self._destroyed = True
+        index_node(self, True)
         emit("destroy", self._id)
 
     def jump(self, power=None):
@@ -311,6 +332,24 @@ class Receiver:
 
     def restart(self):
         emit("restart", self._id)
+
+    def next_level(self):
+        self.load_level("Next")
+
+    def get_object(self, name):
+        if self is not scene or not isinstance(name, str):
+            raise ValueError('Use level.get_object("Front Door") with an instance name.')
+        found = by_name.get(name, {})
+        if len(found) > 1:
+            raise ValueError('More than one object is called "' + name + '". Give each a different instance name.')
+        return next(iter(found.values()), None)
+
+    def get_objects(self, type_name=None):
+        if self is not scene or (type_name is not None and not isinstance(type_name, str)):
+            raise ValueError('Use level.get_objects("Slime") with an object type name.')
+        if type_name is None:
+            return [o for o in nodes.values() if o._type_id is not None and not o._destroyed]
+        return list(by_type.get(type_name, {}).values())
 
     def create(self, name, x, y):
         global serial
@@ -330,6 +369,7 @@ class Receiver:
         node = type(self)((key, name, props, None, template[2], template[3], [],
                           template[0], name + " " + str(template[4]), None, template[5]))
         nodes[key] = node
+        index_node(node)
         emit("create", self._id, name, x, y, key)
         return node
 
@@ -387,7 +427,7 @@ class MissingPlayer:
     def __getattr__(self, key):
         if key in ("x", "y", "top", "bottom", "left", "right"):
             return getattr(current, key, 0) if current and current._type_id else 0
-        if key == "name" or key == "instance_name":
+        if key in ("name", "type_name", "instance_name"):
             return "No player"
         if key in ("speed_x", "speed_y", "immunity", "width", "height"):
             return 0
@@ -602,11 +642,15 @@ def advance(raw):
         terrain = packet.get("terrain", {})
         templates, serial = packet.get("templates", {}), 0
         behavior_defaults = packet.get("behaviorDefaults", {})
+        by_type.clear()
+        by_name.clear()
         pending, spaces, nodes, updates, compiled = [], {}, {}, [], {}
         local_cause = 0
         subscriptions, current, depth = {}, None, 0
     for key in packet.get("gone", ()):
         removed = nodes.pop(key, None)
+        if removed:
+            index_node(removed, True)
         if removed in updates:
             updates.remove(removed)
         for name in spaces.pop(key, {}):
@@ -643,6 +687,8 @@ def advance(raw):
                 nodes[key]._sensors = record[9] if len(record)>9 else None
         else:
             nodes[key] = receiver_type(record)
+            if packet.get("index"):
+                index_node(nodes[key])
             if record[3]:
                 created.append(nodes[key])
     game = nodes[packet["game"]]

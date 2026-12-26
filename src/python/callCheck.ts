@@ -1,7 +1,7 @@
 import type { SyntaxNode } from "@lezer/common";
+import { catalogue, type Owner, parameters } from "./catalogue";
 import type { Scan } from "./inspect";
 import { libraryEntry } from "./modules";
-import { parameters } from "./parameters";
 
 type Argument = { key?: string; value: SyntaxNode; from: number };
 export type CallIssue = { from: number; to: number; line: number; message: string };
@@ -123,7 +123,12 @@ function mismatch(
   const missing = params.filter((p) => !p.includes("=") && !p.startsWith("*") && !used.has(p));
   if (!missing.length) return;
   if (kind === "studio" && used.has("x") && missing[0] === "y") {
-    if (method === "move_by") return; // Older scripts accept a single step.
+    if (method === "move_by")
+      return {
+        from: call.from,
+        to: call.to,
+        message: "Give both distances. Try self.move_by(2, 0).",
+      };
     if (
       method === "move_towards" &&
       !["Number", "UnaryExpression"].includes(args[0]?.value.name ?? "")
@@ -137,7 +142,12 @@ function mismatch(
   };
 }
 
-export function checkCalls(scan: Scan, source: string, frames?: number): CallIssue[] {
+export function checkCalls(
+  scan: Scan,
+  source: string,
+  frames?: number,
+  self: Owner = "object",
+): CallIssue[] {
   const issues: CallIssue[] = [];
   const locals = new Set<string>();
   const functions = new Map(scan.functions.map((fn) => [fn.name, fn.params]));
@@ -148,8 +158,12 @@ export function checkCalls(scan: Scan, source: string, frames?: number): CallIss
       if (call.name === "FunctionDefinition") locals.clear();
       if (call.name === "AssignStatement" && call.firstChild?.name === "VariableName") {
         const id = read(call.firstChild);
-        if (/^level\.create\s*\(/.test(read(call.lastChild!))) locals.add(id);
+        if (/^level\.(create|get_object)\s*\(/.test(read(call.lastChild!))) locals.add(id);
         else locals.delete(id);
+      }
+      if (call.name === "ForStatement") {
+        const variable = read(call).match(/^for\s+(\w+)\s+in\s+level\.get_objects\(/)?.[1];
+        if (variable) locals.add(variable);
       }
       if (call.name !== "CallExpression" || !call.firstChild) return;
       const list = call.getChild("ArgList");
@@ -177,6 +191,34 @@ export function checkCalls(scan: Scan, source: string, frames?: number): CallIss
               method,
             ))
       ) {
+        const owner =
+          root === "self"
+            ? self
+            : !root
+              ? "global"
+              : ["game", "level", "controls"].includes(root)
+                ? root
+                : "object";
+        const entries = catalogue.filter((e) => e.name === method);
+        if (
+          entries.length &&
+          !entries.some((e) => e.owner === owner || (e.owner === "any" && owner !== "controls"))
+        ) {
+          const use = entries[0]!;
+          const prefix =
+            use.owner === "global"
+              ? ""
+              : use.owner === "object"
+                ? "an object like player."
+                : use.owner + ".";
+          issues.push({
+            from: call.from,
+            to: call.firstChild.to,
+            line: source.slice(0, call.from).split("\n").length,
+            message: "Use " + prefix + use.example + " here.",
+          });
+          return;
+        }
         const params = parameters[method]!.split(", ").filter(Boolean);
         issue = mismatch(call, source, args, name, method, params, "studio");
         const frame = args[0]?.value;

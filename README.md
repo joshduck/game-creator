@@ -94,7 +94,7 @@ Use Add property on a game, level or object to give it a number, text or a yes/n
 
 Select a Slime or Security Bot on the map. In **Edit Type Code → New Behaviour** choose **Walk towards player** to replace Patrol. Set Speed in pixels per second. In a platformer, the walker lands on the ground and turns towards the player. It stops at a wall or ledge and cannot jump. In a top-down game it moves on both axes and stops at solid tiles. It follows the player directly, so it can get stuck behind obstacles.
 
-Choose **Fly towards player** to cross gaps and pass through walls. Both choices keep other behaviours such as Hazard and Stomp. Turn off Screen layer on a placed copy to let it move. The level needs a Player or Explorer. In Python use `self.speed` to change speed or `on_collision(self, other)` to react to contact. Check Log to see why a walker stopped.
+Choose **Fly towards player** to cross gaps and pass through walls. Both choices keep other behaviours such as Hazard and Stomp. Turn off Screen layer on a placed copy to let it move. The level needs a Player or Explorer. In Python use `self.speed` to change speed or `on_touch(self, other)` to react to contact. Check Log to see why a walker stopped.
 
 ## Playtest starters
 
@@ -121,7 +121,7 @@ After playing, choose **Stop → Replay** or **What happened? → Stop & open lo
 
 The replay keeps your latest playtest in this tab. Starting another run replaces it. Changing projects or reloading clears it. An error with a line number can take you back to Python.
 
-Each placed copy has a number in its level, such as Cat 1 and Cat 2. Change Instance name to give one copy a name like Blue Cat. Read it with `self.instance_name`. Its object type is Cat. Python still uses the shared name in `self.name`, collision checks and spawn calls. The play log shows the copy's picture, name, action and, where available, the event or settings that explain it.
+Each placed copy has a number in its level, such as Cat 1 and Cat 2. Change Instance name to give one copy a name like Blue Cat. Read it with `self.instance_name`. Its object type is Cat. Use `self.type_name` for the shared type name and `level.create()` to make a new instance. The play log shows the copy's picture, name, action and, where available, the event or settings that explain it.
 
 Select an object type and choose **Duplicate type** to make an independent copy with its own artwork, properties, behaviours and Python. Existing instances stay with the original. Place the new type from **Object**.
 
@@ -131,4 +131,4 @@ Select an object type and choose **Duplicate type** to make an independent copy 
 
 Press Ctrl or Command with Enter to run a level, or add Shift to play from the start. Escape stops play or returns to the map. V selects, H moves the map, E erases and G switches grid snapping. Arrow keys nudge a selected instance and Shift moves ten pixels. Use Ctrl or Command with C, V or D to copy, paste or duplicate. Delete removes the selected instance. Ctrl or Command with Z undoes, Shift Z redoes and S saves a pixel draft. Project edits save automatically. In Python, Tab and Shift+Tab indent and unindent. Ctrl or Command with Shift+F searches methods.
 
-Choose an object, level or Game to edit Python. The editor keeps one horizontal line for each line of Python. Events receive `self` first. For instance, `on_collision(self, other)` receives the two objects. Timers and messages use `on_message(self, message, value)`. Call `play_sound("jump")` or `show_message("Go!")` directly. See the [Python guide](docs/python.md) for examples.
+Choose an object, level or Game to edit Python. The editor keeps one horizontal line for each line of Python. Events receive `self` first. For instance, `on_touch(self, other)` receives the two objects. Named timers use `on_timer(self, timer)`. Messages use `on_message(self, message, value)`. Call `play_sound("jump")` or `show_message("Go!")` directly. See the [Python guide](docs/python.md) for examples.

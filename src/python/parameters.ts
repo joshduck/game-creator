@@ -1,48 +1,7 @@
 import type { SyntaxNode, Tree } from "@lezer/common";
+import { parameters } from "./catalogue";
 import { libraryEntry } from "./modules";
 
-// The learner sees the parameter names. Autocomplete still inserts a runnable example.
-export const parameters: Record<string, string> = {
-  restart: "",
-  pause_animation: "",
-  play_animation: "",
-  flip: "",
-  is_falling: "",
-  is_on_ground: "",
-  destroy: "",
-  pause_patrol: "",
-  resume_patrol: "",
-  start_timer: "name, seconds",
-  stop_timer: "name",
-  after: "seconds, message",
-  every: "seconds, message",
-  cancel_timer: "event",
-  load_level: "name",
-  rotate_by: "degrees",
-  rotate_to: "direction",
-  is_touching: "obj",
-  go_to_frame: "num",
-  flash: "seconds=1",
-  move_by: "x, y",
-  can_move_by: "x, y",
-  is_at_wall: "step=1",
-  is_at_edge: "step=1",
-  move_to: "x, y",
-  distance_to: "x, y",
-  touching: "name",
-  fly: "vx, vy, seconds=3",
-  broadcast_message: "message, *values",
-  show_message: "text",
-  play_sound: "sound",
-  log: "*values",
-  is_pressed: "key",
-  is_key_down: "key",
-  create: "name, x, y",
-  broadcast: "message, *values",
-  move_towards: "x, y, speed=None",
-  jump: "power=None",
-  set_velocity: "vx, vy",
-};
 export function signature(name: string) {
   return name + "(" + (Object.hasOwn(parameters, name) ? parameters[name] : "") + ")";
 }
@@ -54,6 +13,8 @@ const tips: Record<string, string> = {
   "can_move_by.y": down,
   "move_by.x": across,
   "move_by.y": down,
+  "get_object.name": "The name of one instance in this level.",
+  type_name: "An object type, or leave this empty to get all instances.",
   "create.name": "The object type to make.",
   "go_to_frame.num": "Frame number in Edit Pixels. Start at 1.",
   "load_level.name": "The level to open.",

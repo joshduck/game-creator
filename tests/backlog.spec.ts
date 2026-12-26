@@ -1,0 +1,71 @@
+import { expect, type Page, test } from "@playwright/test";
+import { pickSheet, writeScript } from "./code";
+
+const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
+test.beforeEach(async ({ page }) => {
+  await page.goto("/");
+  await button(page, "Edit Code").click();
+});
+test("instance indexes include scenery, preserve identity and track creation and removal", async ({
+  page,
+}) => {
+  await writeScript(
+    page,
+    `def on_start(self):
+    assert level.get_object("Cat 1") is player
+    assert level.get_object("Pine 1").type_name == "Pine"
+    assert level.get_object("Missing") is None
+    stars = level.get_objects("Star")
+    assert len(stars) == 7
+    for star in stars:
+        star.destroy()
+    assert not level.get_objects("Star")
+    assert level.get_object("Star 1") is None
+    star = level.create("Star", 100, 20)
+    star.rotation = 90
+    assert level.get_object(star.instance_name) is star
+    self.start_timer("check", 0.1)
+
+def on_timer(self, timer):
+    assert level.get_objects("Star")[0].rotation == 90
+    show_message("Found them")`,
+  );
+  await button(page, "Play level").click();
+  await expect(page.locator(".gameMessage")).toHaveText("Found them", { timeout: 9000 });
+});
+test("lookup variables and loops suggest the right properties", async ({ page }, info) => {
+  for (const code of [
+    'star = level.get_object("Star 1")\n    star.poi',
+    'for star in level.get_objects("Star"):\n        star.poi',
+  ]) {
+    await writeScript(page, "def on_start(self):\n    " + code);
+    await button(page, "Suggest").click();
+    await expect(page.locator(".cm-tooltip-autocomplete")).toContainText("points");
+    await page.screenshot({ path: info.outputPath("type-hints.png") });
+    await page.keyboard.press("Escape");
+  }
+});
+
+test("collect gives the same reward and removes the same star after conversion", async ({
+  page,
+}) => {
+  await writeScript(
+    page,
+    `def on_start(self):
+    player.move_to(86, 176)
+    self.start_timer("check", 0.3)
+
+def on_timer(self, timer):
+    show_message(str(game.stars) + " collected, " + str(len(level.get_objects("Star"))) + " left")`,
+  );
+  for (const converted of [false, true]) {
+    if (converted) {
+      if (!(await page.locator(".sheetOwner").isVisible())) await button(page, "Edit Code").click();
+      await pickSheet(page, "Star");
+      await button(page, "Convert to Python").first().click();
+    }
+    await button(page, "Play level").click();
+    await expect(page.locator(".gameMessage")).toHaveText("1 collected, 6 left", { timeout: 9000 });
+    await button(page, "Stop").click();
+  }
+});

@@ -202,8 +202,7 @@ export function check(scan: Scan, game: Game, object?: Definition) {
     if (old)
       warnings.push({
         ...old,
-        message:
-          "Use on_collision(self, other) on the object or player to run code when they touch.",
+        message: "Use on_touch(self, other) on the object or player to run code when they touch.",
       });
   }
   const sets = new Map<string, ReturnType<typeof choices>>();

@@ -449,6 +449,7 @@ export class Session {
   private next = "";
   flying = false;
   private levelNumber = 0;
+  private initialProps: Props;
   constructor(
     source: Game,
     first: string,
@@ -459,6 +460,7 @@ export class Session {
     this.game = structuredClone(source);
     this.playerOnly = prepareRules(this.game);
     applyPropertyConventions(this.game);
+    this.initialProps = structuredClone(this.game.props);
     this.load(first);
   }
   private displays: { name: string; key: string; label: string; owner: Game | Level | Item }[] = [];
@@ -641,6 +643,11 @@ export class Session {
       return;
     }
     this.load(target);
+  }
+  restartGame() {
+    this.carried.clear();
+    this.game.props = structuredClone(this.initialProps);
+    this.load(this.game.levels[0]!.id);
   }
   restart() {
     this.game.props = { ...this.propsAtEntry };

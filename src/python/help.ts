@@ -7,6 +7,8 @@ import {
   roleOf,
 } from "../editor/behaviors";
 import type { Behavior, Definition, Effect, Game, Level, Props, Scope } from "../editor/model";
+import { copyName } from "../editor/model";
+import { forOwner, type Method } from "./catalogue";
 import { ruleName } from "./convert";
 import { inspect } from "./inspect";
 import { signature } from "./parameters";
@@ -51,7 +53,7 @@ export function activePlayer(game: Game, level: Level) {
   const actor = levelPlayer(game, level);
   return actor && game.objects[actor.object];
 }
-type Method = [string, string, string];
+
 const common: Method[] = [
   [
     "start_timer",
@@ -210,6 +212,7 @@ export function suggestions(
 ): Member[] {
   const player = activePlayer(game, level),
     self = game.objects[scope.id];
+  if (root === "controls" && sheet) return forOwner("controls").map((m) => method(m));
   if (root === "controls")
     return [
       method(["is_key_down", 'is_key_down("right")', "True while this button is held down."]),
@@ -226,7 +229,7 @@ export function suggestions(
       names.push(["other", "The object that touched me"]);
     return [
       ...names.map(([name, title]) => ({ label: name ?? "", type: "variable", detail: title })),
-      ...helpers.map((m) => method(m)),
+      ...(sheet ? forOwner("global") : helpers).map((m) => method(m)),
       ...available(self)
         .filter((k) =>
           sheet
@@ -265,10 +268,20 @@ export function suggestions(
     // A simple local assignment in this handler is enough to know the type.
     for (const line of before.split("\n").reverse()) {
       if (/^def\s/.test(line)) break;
+      const loop = line.match(/^\s*for\s+(\w+)\s+in\s+level\.get_objects\((.*)\)\s*:/);
       const assignment = line.match(/^\s*(\w+)\s*=(?!=)\s*(.*)$/);
-      if (assignment?.[1] !== root) continue;
-      const name = assignment[2]?.match(/^level\.create\(\s*(['"])(.*?)\1\s*,/)?.[2];
-      const type = Object.values(game.objects).find((d) => d.name === name);
+      if (loop?.[1] !== root && assignment?.[1] !== root) continue;
+      const call = loop ? "level.get_objects(" + loop[2] + ")" : assignment?.[2];
+      const match = call?.match(/^level\.(create|get_object|get_objects)\(\s*(['"])(.*?)\2\s*[,)]/);
+      const name = match?.[3];
+      const item =
+        match?.[1] === "get_object" &&
+        level.items.find(
+          (i) => game.objects[i.object] && copyName(i, game.objects[i.object]!) === name,
+        );
+      const type = item
+        ? game.objects[item.object]
+        : Object.values(game.objects).find((d) => d.name === name);
       if (type) targets = [type];
       break;
     }
@@ -294,7 +307,7 @@ export function suggestions(
         targets = [player];
         break;
       }
-      const name = line.match(/if other\.name\s*==\s*["']([^"']+)["']\s*:/)?.[1];
+      const name = line.match(/if other\.(?:type_name|name)\s*==\s*["']([^"']+)["']\s*:/)?.[1];
       if (name) {
         targets = Object.values(game.objects).filter((d) => d.name === name);
         break;
@@ -340,7 +353,7 @@ export function suggestions(
         : {}),
       ...(memberSet?.props ?? obj.props),
       ...(d ? { x: 0, y: 0, rotation: 0, instance_name: "" } : {}),
-      name: obj.name,
+      ...(sheet && d ? { type_name: obj.name } : { name: obj.name }),
     };
     const prefix = targets.length === 1 ? obj.name + " · " : "";
     for (const [label, value] of Object.entries(fields)) {
@@ -369,6 +382,7 @@ export function suggestions(
       else if (label === "y" && d) detail += " · Pixels from the top. Increase to move down.";
       else if (label === "rotation") detail += " · Clockwise degrees from the original artwork.";
       else if (label === "instance_name") detail += " · This copy’s name, like Bunny 2";
+      else if (label === "type_name") detail += " · Shared object type, like Bunny.";
       else if (label === "name") detail += " · read only";
       else if (targets.length > 1) {
         const owners = candidates.filter(({ obj, memberSet }) =>
@@ -398,6 +412,13 @@ export function suggestions(
         origin,
         info: "Use " + root + "." + label + ". " + detail,
       });
+    }
+    if (sheet) {
+      for (const entry of forOwner(d ? "object" : obj === game ? "game" : "level")) {
+        if (hero && entry[0] === "destroy") continue;
+        result.set(entry[0], method(entry));
+      }
+      continue;
     }
     for (const entry of [...common, ...(d ? actor : []), ...(d && !hero ? moving : [])])
       if (!sheet || !["after", "every", "cancel_timer", "fly"].includes(entry[0]))
@@ -469,4 +490,4 @@ export function suggestions(
   }
   return [...result.values()];
 }
-export const toolbox = helpers.map((m) => method(m));
+export const toolbox = forOwner("global").map((m) => method(m));

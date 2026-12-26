@@ -269,8 +269,8 @@ def on_timer(self, timer):
     if timer == "expire":
         self.destroy()
 
-def on_collision(self, other):
-    if other.name == "Security Bot":
+def on_touch(self, other):
+    if other.type_name == "Security Bot":
         play_sound("win")
         other.destroy()
         self.destroy()`,
@@ -280,7 +280,7 @@ def on_collision(self, other):
     "PowerCell",
     "Still",
     {},
-    `def on_collision(self, other):
+    `def on_touch(self, other):
     if other is player:
         game.cells += 1
         play_sound("collect")
@@ -291,7 +291,7 @@ def on_collision(self, other):
     "RuneGate",
     "Still",
     {},
-    `def on_collision(self, other):
+    `def on_touch(self, other):
     if other is player:
         show_message("Dock reached! Cells " + str(game.cells))
         game.finish()`,
@@ -315,7 +315,8 @@ export function relay() {
   const { game, actor, put, label } = build("Relay Hunt", "Harbour");
   game.props = { seconds: 20, found: 0 };
   game.propertySettings = { found: { label: "◆" } };
-  game.code = `def on_second(self):
+  game.code = `@timer(1)
+def on_every(self):
     game.seconds -= 1
     broadcast_message("clock", game.seconds)
     if game.seconds == 0:
@@ -328,7 +329,7 @@ export function relay() {
     {},
     `import random
 
-def on_collision(self, other):
+def on_touch(self, other):
     if other is player:
         game.found += 1
         play_sound("collect")
@@ -382,13 +383,12 @@ def on_every(self):
     "Star",
     "Drift",
     { vx: -40, vy: 0, ax: 0, ay: 0 },
-    `def on_collision(self, other):
+    `def on_touch(self, other):
     if other is player:
         game.stars += 1
         play_sound("collect")
         self.destroy()
         if game.stars == 3:
-            level.cancel_timer("drop")
             show_message("All three stars caught!")
             game.finish()
 
@@ -403,7 +403,7 @@ def on_edge(self, side):
     "Asteroid",
     "Drift",
     { vx: 0, vy: 35, ax: 0, ay: 60 },
-    `def on_collision(self, other):
+    `def on_touch(self, other):
     if other is player:
         self.destroy()
         game.shields -= 1
@@ -411,7 +411,7 @@ def on_edge(self, side):
         if game.shields == 0:
             show_message("Out of shields. Try again!")
             game.finish()
-    elif other.name == "Spark":
+    elif other.type_name == "Spark":
         self.destroy()
         other.destroy()
         play_sound("collect")`,
@@ -425,7 +425,7 @@ def on_edge(self, side):
     "Drift",
     { vx: 52, vy: 0, ax: 0, ay: 0 },
     `def on_tap(self):
-    self.set_velocity(-self.speed_x, 0)`,
+    self.speed_x = -self.speed_x`,
   ).edgeRule = "Wrap";
   put("Satellite", 332, 46);
   return game;

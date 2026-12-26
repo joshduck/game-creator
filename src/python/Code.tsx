@@ -67,7 +67,9 @@ function withPicker(option: Completion): Completion {
   const insert = option.apply;
   if (
     typeof insert !== "string" ||
-    !/^(play_sound|load_level|create|spawn|touching|is_pressed|is_key_down)\("/.test(insert)
+    !/^(play_sound|load_level|create|get_object|get_objects|spawn|touching|is_pressed|is_key_down)\("/.test(
+      insert,
+    )
   )
     return option;
   return {
@@ -172,8 +174,16 @@ function Writer({
   }, [sheet, game, level, scope, scan, open]);
   const frames = object && frameCount(object);
   const calls = useMemo(
-    () => (sheet ? checkCalls(scan, scope.code, frames) : []),
-    [scan, scope.code, sheet, frames],
+    () =>
+      sheet
+        ? checkCalls(
+            scan,
+            scope.code,
+            frames,
+            object ? "object" : scope === game ? "game" : "level",
+          )
+        : [],
+    [scan, scope, sheet, frames, game, object],
   );
   const warnings = useMemo(
     () => [...check(scan, game, object), ...calls].sort((a, b) => a.from - b.from),
@@ -497,7 +507,13 @@ function Writer({
       return;
     }
     if (!sheet) setTip(triggers[name][1]);
-    const example = setting(name) + eventCode(name);
+    const example =
+      setting(name) +
+      (sheet && object
+        ? eventCode(name)
+            .replace("self.name", "self.type_name")
+            .replace("other.name", "other.type_name")
+        : eventCode(name));
     const timer = scan.literals.find(
       (l) => l.receiver === "self" && ["after", "every"].includes(l.method) && l.index === 1,
     );

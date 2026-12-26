@@ -70,7 +70,7 @@ import {
 } from "./model";
 import { ObjectLibrary } from "./ObjectLibrary";
 import { OrientationTools } from "./Orientation";
-import { type Drawing, Pixel } from "./Pixel";
+import { type Drawing, Pixel, useFrameClipboard } from "./Pixel";
 import { ProjectSettings } from "./ProjectSettings";
 import { RunLog } from "./RunLog";
 import { TilePalette, TileSettings, tileDrawing } from "./Tiles";
@@ -120,6 +120,7 @@ export function Editor() {
   const [lastRun, report] = useState<Report>();
   const [dirty, mark] = useState(false);
   const [art, setArt] = useState<Drawing>();
+  const frameClipboard = useFrameClipboard();
   const [hasOpenedCode, showCode] = useState(false);
   const [line, jumpTo] = useState(0);
   const [playing, play] = useState("");
@@ -906,6 +907,7 @@ export function Editor() {
                 </button>
               </div>
               <Pixel
+                clipboard={frameClipboard}
                 key={art.id}
                 object={art}
                 active={view === "Pixels"}

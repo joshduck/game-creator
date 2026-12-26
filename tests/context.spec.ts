@@ -81,7 +81,7 @@ test("canvas shortcuts edit numbered copies, respect text editing and stop play"
   await press("g");
   await expect(b("Snap to grid")).toHaveAttribute("aria-pressed", "true");
   await press("3");
-  await b("Copy frame").click();
+  await b("Duplicate frame").click();
   await press("ControlOrMeta+z");
   await expect(b("Redo stroke")).toBeEnabled();
   await press("ControlOrMeta+s");

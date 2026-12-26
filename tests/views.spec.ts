@@ -11,7 +11,7 @@ test("four workspaces preserve the object, drawing and script across switches", 
   await choose("Power Cell");
   await choose("Pixels");
   await expect(page.getByLabel("Artwork name")).toHaveValue("Power Cell");
-  await choose("Copy frame");
+  await choose("Duplicate frame");
   await choose("Python");
   await expect(page.locator(".scriptTitle")).toHaveText("Power Cell");
   await expect(page.getByRole("dialog")).toHaveCount(0);
@@ -33,8 +33,8 @@ test("four workspaces preserve the object, drawing and script across switches", 
   await page.keyboard.up("ArrowRight");
   await choose("What happened?");
   await choose("Stop & open log");
-  await expect(page.locator(".runLog")).toContainText("cells → 10");
-  const group = page.locator(".eventGroup").filter({ hasText: "cells → 10" });
+  await expect(page.locator(".runLog")).toContainText("set cells = 10");
+  const group = page.locator(".eventGroup").filter({ hasText: "set cells = 10" });
   await expect(group).toContainText("Power Cell 1");
   await expect(group.locator(".participant")).toHaveCount(2);
   await choose("Canvas");

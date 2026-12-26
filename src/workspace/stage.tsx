@@ -32,8 +32,8 @@ export function GameActions() {
         className="plain"
         aria-label="Undo"
         title="Undo"
-        disabled={!p.history?.past.length || c.mode === "Pixels"}
-        onClick={p.undo}
+        disabled={c.mode === "Pixels" ? !c.pixelHistory.undo : !p.history?.past.length}
+        onClick={c.mode === "Pixels" ? c.pixelHistory.undo : p.undo}
       >
         <Undo2 />
       </button>
@@ -42,8 +42,8 @@ export function GameActions() {
         className="plain"
         aria-label="Redo"
         title="Redo"
-        disabled={!p.history?.future.length || c.mode === "Pixels"}
-        onClick={p.redo}
+        disabled={c.mode === "Pixels" ? !c.pixelHistory.redo : !p.history?.future.length}
+        onClick={c.mode === "Pixels" ? c.pixelHistory.redo : p.redo}
       >
         <Redo2 />
       </button>
@@ -158,7 +158,10 @@ export function Editors({
       : mode === "Log"
         ? "Replay"
         : art
-          ? "Pixels · " + art.name
+          ? "Pixels · " +
+            (c.draftName ||
+              ("tile" in art ? c.game.tileTypes?.[art.id]?.name : c.game.objects[art.id]?.name) ||
+              art.name)
           : "";
   return (
     <section
@@ -257,7 +260,15 @@ export function Editors({
       )}
       {art && (
         <div className="mode pixelMode" hidden={!isPixel}>
-          <Pixel key={art.id} object={art} save={c.saveArt} active={isPixel} mark={c.mark} />
+          <Pixel
+            history={import.meta.env.PANEL_LAB ? undefined : c.setPixelHistory}
+            draftName={c.draftName}
+            key={art.id}
+            object={art}
+            save={c.saveArt}
+            active={isPixel}
+            mark={c.mark}
+          />
         </div>
       )}
       {mode === "Log" && <RunLog run={c.report} game={c.game} code={c.code} />}

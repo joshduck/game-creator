@@ -40,7 +40,7 @@ Choose a placed object on the map. In **Flip & rotate** use **Left/right**, **Up
 
 ## Make your own art
 
-Choose **Object → Draw New**. Paint on the 24 × 24 grid or import a PNG, JPEG or WebP. **Brush size** gives Draw and Erase a round tip 1, 3, 5 or 7 pixels across. Undo reverses a whole stroke. Fill colors a connected area at any brush size. Copy the current frame and edit the new one to animate. Save artwork, then tap the level to place it. Select a placement → Edit type → Edit Pixels to change all copies. Close with × to return to the map. Resume an unfinished drawing from the palette icon in the top bar before closing the tab.
+Choose **Object → Draw New**. Paint on the 24 × 24 grid or import a PNG, JPEG or WebP. **Brush size** gives Draw and Erase a round tip 1, 3, 5 or 7 pixels across. Open **Colour** to pick a swatch or tap **All colours**. Tap **Pick** and a pixel to draw with its colour. Picking an empty pixel selects Erase. The top Undo and Redo buttons work on strokes and frames until you save, then switch back to project edits. Fill colors a connected area at any brush size. Copy the current frame and edit the new one to animate. Save artwork, then tap the level to place it. Select a placement → Edit type → Edit Pixels to change all copies. Close with × to return to the map. Resume an unfinished drawing from the palette icon in the top bar before closing the tab.
 
 Files → Garden Trail is a top-down starter using the same engine and object system. Explore with four directional buttons instead of gravity and jumping. Find the fish and reach the door.
 

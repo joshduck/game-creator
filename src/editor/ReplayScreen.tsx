@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef } from "react";
 import {
   actionsAt,
   cameraAt,
+  imageTime,
   positionAt,
   type Track,
   type Visit,
@@ -79,7 +80,9 @@ export function ReplayScreen({
       const flip = player
         ? !!(flags & 1)
         : followsPlayer(def.behavior) && playerX !== undefined && pos.x > playerX;
-      paintItem(g, item, def, cam, chosen, tick - visit.from, flip, top);
+      const time = tick - visit.from;
+      const clock = track.animation?.findLast((event) => event.at <= tick);
+      paintItem(g, item, def, cam, chosen, time, flip, top, imageTime(clock, time));
     }
     for (const track of tracks.values())
       if (track !== hero && track.item && !track.item.screen) paint(track);

@@ -46,6 +46,7 @@ class Receiver:
         self._touches = record[6] if len(record) > 6 else []
         self._parts = list(record[5]) if len(record) > 5 else []
         self._instance_name = record[8] if len(record)>8 else None
+        self._frame_count = record[10] if len(record)>10 else 1
         self._sensors = record[9] if len(record)>9 else None
         self._type_id = record[7] if len(record) > 7 else None
 
@@ -83,7 +84,7 @@ class Receiver:
         raise AttributeError(self.name + " has no property " + key)
 
     def __setattr__(self, key, value):
-        if key in ("_destroyed", "_id", "name", "_props", "_source", "_kind", "_parts", "_touches", "_type_id", "_instance_name", "_sensors"):
+        if key in ("_destroyed", "_id", "name", "_props", "_source", "_kind", "_parts", "_touches", "_type_id", "_instance_name", "_sensors", "_frame_count"):
             object.__setattr__(self, key, value)
             return
         if self._type_id is not None and key not in self._props:
@@ -184,6 +185,19 @@ class Receiver:
 
     def stop_timer(self, name):
         emit("stop_timer",self._id,name)
+
+    def pause_animation(self):
+        emit("pause_animation", self._id)
+
+    def go_to_frame(self, num):
+        if type(num) is not int or not 1 <= num <= self._frame_count:
+            if self._frame_count == 1:
+                raise ValueError(self.name + " has only frame 1. Use Copy in Edit Pixels to add another frame.")
+            raise ValueError("Choose a frame from 1 to " + str(self._frame_count) + " for " + self.name + ".")
+        emit("go_to_frame", self._id, num)
+
+    def play_animation(self):
+        emit("play_animation", self._id)
 
     def flash(self, seconds=1):
         if type(seconds) not in (int,float) or not 0 <= seconds <= 60:
@@ -314,7 +328,7 @@ class Receiver:
         props["x"], props["y"] = x, y
         props.setdefault("rotation", 0)
         node = type(self)((key, name, props, None, template[2], template[3], [],
-                          template[0], name + " " + str(template[4])))
+                          template[0], name + " " + str(template[4]), None, template[5]))
         nodes[key] = node
         emit("create", self._id, name, x, y, key)
         return node

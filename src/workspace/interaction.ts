@@ -150,6 +150,17 @@ export function useInteraction(
         return;
       const k = e.key.toLowerCase(),
         mod = e.ctrlKey || e.metaKey;
+      if (
+        c.mode === "Pixels" &&
+        mod &&
+        (k === "z" || k === "y") &&
+        !(e.target instanceof HTMLInputElement)
+      ) {
+        const action = k === "y" || e.shiftKey ? c.pixelHistory.redo : c.pixelHistory.undo;
+        action?.();
+        e.preventDefault();
+        return;
+      }
       if (k === "escape" && overlay) {
         close();
         e.preventDefault();

@@ -1,15 +1,17 @@
 import {
   Check,
+  ChevronDown,
   Eraser,
   PaintBucket,
   Pencil,
+  Pipette,
   Plus,
   Redo2,
   Trash2,
   Undo2,
   Upload,
 } from "lucide-react";
-import { type PointerEvent, useEffect, useRef, useState } from "react";
+import { type PointerEvent, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { artwork, rawImage } from "./art";
 import type { Definition, Tile, TileType } from "./model";
 
@@ -68,6 +70,95 @@ function draw(c: HTMLCanvasElement | null, pixels: string[]) {
     }
   });
 }
+function InkPicker({ color, pick }: { color: string; pick: (ink: string) => void }) {
+  const anchor = useRef<HTMLButtonElement>(null);
+  const menu = useRef<HTMLFieldSetElement>(null);
+  const [open, show] = useState(false);
+  useLayoutEffect(() => {
+    if (!open) return;
+    function place() {
+      const box = anchor.current?.getBoundingClientRect();
+      const panel = menu.current;
+      if (!box || !panel) return;
+      const below = box.bottom + 4;
+      const top =
+        below + panel.offsetHeight < innerHeight ? below : box.top - panel.offsetHeight - 4;
+      panel.style.left = Math.max(6, Math.min(box.left, innerWidth - panel.offsetWidth - 6)) + "px";
+      panel.style.top = Math.max(6, top) + "px";
+    }
+    function dismiss(e: Event) {
+      if (
+        e.target instanceof Node &&
+        !menu.current?.contains(e.target) &&
+        !anchor.current?.contains(e.target)
+      )
+        show(false);
+    }
+    function closeOnEscape(e: KeyboardEvent) {
+      if (e.key !== "Escape") return;
+      e.preventDefault();
+      show(false);
+      anchor.current?.focus();
+    }
+    place();
+    document.addEventListener("pointerdown", dismiss, true);
+    document.addEventListener("focusin", dismiss);
+    document.addEventListener("keydown", closeOnEscape, true);
+    document.addEventListener("scroll", place, true);
+    window.addEventListener("resize", place);
+    return () => {
+      document.removeEventListener("pointerdown", dismiss, true);
+      document.removeEventListener("focusin", dismiss);
+      document.removeEventListener("keydown", closeOnEscape, true);
+      document.removeEventListener("scroll", place, true);
+      window.removeEventListener("resize", place);
+    };
+  }, [open]);
+  return (
+    <>
+      <button
+        ref={anchor}
+        type="button"
+        className="plain inkButton"
+        aria-expanded={open}
+        onClick={() => show(!open)}
+      >
+        <span style={{ background: color }} /> Colour <code>{color}</code> <ChevronDown size={18} />
+      </button>
+      {open && (
+        <fieldset className="inkMenu" ref={menu} aria-label="Choose colour">
+          <div className="swatches">
+            {colors.map((c) => (
+              <button
+                type="button"
+                key={c}
+                style={{ background: c }}
+                aria-label={c}
+                aria-pressed={c === color}
+                onClick={() => {
+                  pick(c);
+                  show(false);
+                  anchor.current?.focus();
+                }}
+              />
+            ))}
+          </div>
+          <label className="fullInk">
+            <span style={{ background: color }} /> All colours
+            <input
+              type="color"
+              aria-label="Custom ink"
+              value={color}
+              onChange={(e) => pick(e.target.value)}
+            />
+          </label>
+        </fieldset>
+      )}
+    </>
+  );
+}
+
+export type PixelHistory = { undo?: () => void; redo?: () => void };
 type Snapshot = { frames: string[][]; index: number };
 export type Drawing = Definition | (TileType & { tile: true; id: Tile; pixels: string[] });
 export function Pixel({
@@ -75,7 +166,11 @@ export function Pixel({
   save,
   active,
   mark,
+  history,
+  draftName,
 }: {
+  history?: (actions: PixelHistory) => void;
+  draftName?: string;
   object: Drawing;
   save: (data: {
     name: string;
@@ -101,9 +196,10 @@ export function Pixel({
           ),
     index: 0,
   }));
-  const [name, rename] = useState(object.name);
+  const [localName, rename] = useState(object.name);
+  const name = history ? (draftName ?? object.name) : localName;
   const [color, select] = useState("#fc9448");
-  const [tool, choose] = useState<"Draw" | "Fill" | "Erase">("Draw");
+  const [tool, choose] = useState<"Draw" | "Fill" | "Erase" | "Eyedropper">("Draw");
   const [brush, setBrush] = useState(roundBrushes[0]!);
   const tip = useRef<HTMLDivElement>(null);
   const [past, remember] = useState<Snapshot[]>([]);
@@ -118,6 +214,36 @@ export function Pixel({
     ahead([]);
     set(next);
   }
+  const actions = useMemo<PixelHistory>(() => {
+    const last = past.at(-1);
+    const next = future[0];
+    return {
+      undo:
+        last &&
+        (() => {
+          ahead([current, ...future]);
+          remember(past.slice(0, -1));
+          set(last);
+        }),
+      redo:
+        next &&
+        (() => {
+          remember([...past, current]);
+          ahead(future.slice(1));
+          set(next);
+        }),
+    };
+  }, [current, past, future]);
+  useLayoutEffect(() => {
+    if (active && history) history(actions);
+    return () => {
+      if (active && history) history({});
+    };
+  }, [active, history, actions]);
+  function pick(ink: string) {
+    select(ink);
+    if (tool !== "Fill") choose("Draw");
+  }
   function replace(pixels: string[]) {
     apply({ index, frames: frames.map((p, i) => (i === index ? pixels : p)) });
   }
@@ -130,7 +256,8 @@ export function Pixel({
     const timer = setInterval(animate, 155);
     return () => clearInterval(timer);
   }, [frames, active]);
-  const dirty = past.length > 0 || name !== object.name;
+  const original = useRef(frames);
+  const dirty = frames !== original.current || name !== object.name;
   useEffect(() => {
     mark(dirty);
     if (!dirty) return;
@@ -151,7 +278,7 @@ export function Pixel({
     const box = tip.current;
     if (!box) return;
     const cell = at(e);
-    box.hidden = cell < 0 || tool === "Fill" || e.pointerType === "touch";
+    box.hidden = cell < 0 || tool === "Fill" || tool === "Eyedropper" || e.pointerType === "touch";
     if (box.hidden) return;
     box.style.left = ((cell % width) * 100) / width + "%";
     box.style.top = (Math.floor(cell / width) * 100) / height + "%";
@@ -181,6 +308,12 @@ export function Pixel({
   function start(e: PointerEvent<HTMLCanvasElement>) {
     const from = at(e);
     if (!e.isPrimary || from < 0) return;
+    if (tool === "Eyedropper") {
+      const ink = page[from];
+      if (ink) pick(ink);
+      else choose("Erase");
+      return;
+    }
     const pixels = [...page];
     if (tool === "Fill") {
       const prev = pixels[from];
@@ -250,21 +383,24 @@ export function Pixel({
         </div>
       </div>
       <div className="palette">
-        <label className="artName">
-          {tile ? "Tile name" : "Artwork name"}
-          <input
-            aria-label={tile ? "Tile name" : "Artwork name"}
-            value={name}
-            maxLength={64}
-            onChange={(e) => rename(e.target.value)}
-          />
-        </label>
+        {!history && (
+          <label className="artName">
+            {tile ? "Tile name" : "Artwork name"}
+            <input
+              aria-label={tile ? "Tile name" : "Artwork name"}
+              value={name}
+              maxLength={64}
+              onChange={(e) => rename(e.target.value)}
+            />
+          </label>
+        )}
         <div className="row paintTools">
           {(
             [
               ["Draw", Pencil],
               ["Fill", PaintBucket],
               ["Erase", Eraser],
+              ...(history ? [["Eyedropper", Pipette] as const] : []),
             ] as const
           ).map(([t, Icon]) => (
             <button
@@ -277,46 +413,35 @@ export function Pixel({
               onClick={() => choose(t)}
             >
               <Icon size={18} />
-              {t}
+              {t === "Eyedropper" ? "Pick" : t}
             </button>
           ))}
-          <button
-            type="button"
-            className="plain square"
-            data-undo-art
-            aria-label="Undo stroke"
-            disabled={!past.length}
-            onClick={() => {
-              const last = past.at(-1);
-              if (last) {
-                ahead([current, ...future]);
-                remember(past.slice(0, -1));
-                set(last);
-              }
-            }}
-          >
-            <Undo2 size={18} />
-            Undo
-          </button>
-          <button
-            type="button"
-            className="plain square"
-            data-redo-art
-            aria-label="Redo stroke"
-            disabled={!future.length}
-            onClick={() => {
-              const next = future[0];
-              if (next) {
-                remember([...past, current]);
-                ahead(future.slice(1));
-                set(next);
-              }
-            }}
-          >
-            <Redo2 size={18} />
-            Redo
-          </button>
+          {!history && (
+            <>
+              <button
+                type="button"
+                className="plain square"
+                data-undo-art
+                aria-label="Undo stroke"
+                disabled={!actions.undo}
+                onClick={actions.undo}
+              >
+                <Undo2 size={18} /> Undo
+              </button>
+              <button
+                type="button"
+                className="plain square"
+                data-redo-art
+                aria-label="Redo stroke"
+                disabled={!actions.redo}
+                onClick={actions.redo}
+              >
+                <Redo2 size={18} /> Redo
+              </button>
+            </>
+          )}
         </div>
+        {history && <InkPicker color={color} pick={pick} />}
         <div className="brushSizes">
           <span>Brush size</span>
           {roundBrushes.map((option) => {
@@ -330,7 +455,7 @@ export function Pixel({
                 title={label}
                 aria-label={"Brush size " + label}
                 aria-pressed={brush === option}
-                disabled={tool === "Fill"}
+                disabled={tool === "Fill" || tool === "Eyedropper"}
                 onClick={() => setBrush(option)}
               >
                 <span style={{ width: 3 * side, height: 3 * side }} />
@@ -339,31 +464,35 @@ export function Pixel({
             );
           })}
         </div>
-        <div className="swatches">
-          {colors.map((c) => (
-            <button
-              type="button"
-              key={c}
-              style={{ background: c }}
-              aria-label={c}
-              aria-pressed={c === color}
-              onClick={() => {
-                select(c);
-                if (tool === "Erase") choose("Draw");
+        {!history && (
+          <div className="swatches">
+            {colors.map((c) => (
+              <button
+                type="button"
+                key={c}
+                style={{ background: c }}
+                aria-label={c}
+                aria-pressed={c === color}
+                onClick={() => {
+                  select(c);
+                  if (tool === "Erase") choose("Draw");
+                }}
+              />
+            ))}
+          </div>
+        )}
+        <div className="row">
+          {!history && (
+            <input
+              type="color"
+              aria-label="Custom ink"
+              value={color}
+              onChange={(e) => {
+                select(e.target.value);
+                choose("Draw");
               }}
             />
-          ))}
-        </div>
-        <div className="row">
-          <input
-            type="color"
-            aria-label="Custom ink"
-            value={color}
-            onChange={(e) => {
-              select(e.target.value);
-              choose("Draw");
-            }}
-          />
+          )}
           <button className="plain" type="button" onClick={() => replace(blank(size))}>
             Clear
           </button>

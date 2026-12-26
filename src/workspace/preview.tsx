@@ -23,6 +23,7 @@ const paint = cursor(
 // The canvas handles placement. This sibling layer only draws the next target.
 export function StampPreview() {
   const c = useStudio();
+  const label = useRef<HTMLSpanElement>(null);
   const layer = useRef<HTMLCanvasElement>(null);
   useLayoutEffect(() => {
     const ghost = layer.current;
@@ -53,6 +54,7 @@ export function StampPreview() {
               : paint;
     const touches = new Set<number>();
     const clear = () => {
+      if (label.current) label.current.hidden = true;
       ctx.clearRect(0, 0, 384, 216);
       target.style.cursor = pointer;
     };
@@ -83,6 +85,20 @@ export function StampPreview() {
             dy <= (i.screen ? 0 : 4)
           );
         });
+      const badge = label.current;
+      if (tool === "Select" && !batch && badge && ghost.parentElement) {
+        const rect = ghost.parentElement.getBoundingClientRect();
+        const left = e.clientX - rect.left,
+          above = e.clientY - rect.top;
+        badge.textContent =
+          "x " +
+          Math.round(x + (hit && hit.screen ? 0 : cam)) +
+          "   y " +
+          Math.round(y + (hit && hit.screen ? 0 : top));
+        badge.hidden = false;
+        badge.style.left = Math.max(0, Math.min(left + 14, rect.width - badge.offsetWidth)) + "px";
+        badge.style.top = (above > 48 ? above - 42 : above + 18) + "px";
+      }
       const left = Math.floor((x + cam) / 16) * 16 - cam,
         upper = Math.floor((y + top) / 16) * 16 - top;
       ctx.imageSmoothingEnabled = false;
@@ -130,6 +146,7 @@ export function StampPreview() {
   return (
     <div className="startPoint stampPreview" aria-hidden="true">
       <canvas width="384" height="216" ref={layer} />
+      <span hidden ref={label} className="mapCoordinates" />
     </div>
   );
 }

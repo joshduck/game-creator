@@ -65,7 +65,17 @@ export class Bridge {
     for (const id of this.listeners) {
       const obj = this.map.get(id);
       if (!obj || this.run.hidden.has(id)) continue;
-      const code = "object" in obj ? this.run.definition(obj)?.code : obj.code;
+      const type = "object" in obj ? this.run.definition(obj) : undefined;
+      // Both movement presets keep their player role after conversion.
+      // Other object types, the level and the game still get their own key events.
+      if (
+        name.startsWith("key_") &&
+        obj !== this.run.player &&
+        (type?.behavior === "Player" || type?.behavior === "Explorer") &&
+        (type.pythonRules || type.scriptedRole)
+      )
+        continue;
+      const code = "object" in obj ? type?.code : obj.code;
       if (!code?.includes("on_" + name)) continue;
       // Old starter scripts can still use Z/X alongside new A/B handlers.
       const button = values[0];
@@ -118,8 +128,8 @@ export class Bridge {
             height: target.height,
 
             top_down: this.run.flying,
-            respawn_x: this.run.checkpoint?.x ?? this.run.player?.x ?? 0,
-            respawn_y: this.run.checkpoint?.y ?? this.run.player?.y ?? 0,
+            respawn_x: this.run.spawnPoint.x,
+            respawn_y: this.run.spawnPoint.y,
             ...target.props,
           },
       this.source(target.code),
@@ -321,6 +331,7 @@ export class Bridge {
       input === "action" ? "Z" : input === "extra" ? "X" : input === "jump" ? "Space" : input;
     const text = new Map([
       ["land", "landed"],
+      ["touch_wall", "touched the wall on the " + input],
       ["key_down", "pressed " + key],
       ["key_up", "released " + key],
       ["key_pressed", "held " + key],
@@ -358,6 +369,7 @@ export class Bridge {
         op === "stop_timer" ||
         op === "set_velocity" ||
         op === "jump" ||
+        op === "flash" ||
         op === "fly" ||
         op === "load" ||
         op === "restart" ||
@@ -417,6 +429,9 @@ export class Bridge {
         this.run.replay?.set(obj.id, "vy", value);
       }
       if (op === "pause_patrol" && typeof key === "boolean") this.run.pausePatrol(obj, key);
+      if (op === "wall" && (key === "left" || key === "right")) this.run.wall(obj, key);
+      if (op === "flash" && typeof key === "number" && key >= 0 && key <= 60)
+        this.run.flash(obj, key);
       if (op === "fly") this.run.move(obj, Number(key), Number(value), Number(extra));
       if (
         op === "part" &&
@@ -488,7 +503,7 @@ export class Bridge {
           throw Error(
             key === "gravity" ? "Use True or False for gravity." : "Use a number for speed.",
           );
-        if (obj !== this.run.player || key === "gravity") {
+        if (!this.run.usesPlayerPhysics(obj) || key === "gravity") {
           obj.props[key] = value;
           this.run.trackMotion(obj);
           this.run.replay?.set(obj.id, key, value);
@@ -518,8 +533,8 @@ export class Bridge {
         (key === "respawn_x" || key === "respawn_y") &&
         typeof value === "number"
       ) {
-        this.run.checkpoint ??= { x: this.run.player?.x ?? 0, y: this.run.player?.y ?? 0 };
-        this.run.checkpoint[key === "respawn_x" ? "x" : "y"] = value;
+        obj.props[key] = value;
+        this.run.replay?.set(obj.id, key, value);
         return;
       }
       if ((key === "x" || key === "y") && "object" in obj) {

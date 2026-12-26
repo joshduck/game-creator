@@ -1,6 +1,7 @@
-import { Boxes, CodeXml, Layers3, Palette, Ruler, X } from "lucide-react";
+import { Boxes, CodeXml, Gamepad2, Layers3, Palette, Ruler, X } from "lucide-react";
 import { useState } from "react";
 import { tileImage } from "../editor/art";
+import { choosePlayer, levelPlayer } from "../editor/behaviors";
 import { Section } from "../editor/Inspector";
 import { copyName, tileSettings } from "../editor/model";
 import { TileSettings } from "../editor/Tiles";
@@ -11,9 +12,44 @@ import { ManageLevels } from "./levels";
 import { LevelActions, Size } from "./menus";
 import { useStudio } from "./model";
 
+function PlayerPicker() {
+  const c = useStudio();
+  const selected = levelPlayer(c.game, c.level);
+  const items = c.level.items.filter((i) => !i.screen);
+  return (
+    <Section title="Player" icon={Gamepad2} tone="teal">
+      <select
+        className="wide"
+        aria-label="Level player"
+        value={selected?.id ?? ""}
+        onChange={(e) => {
+          const id = e.target.value;
+          c.change((l) => choosePlayer(l, id));
+        }}
+      >
+        <option value="">No player</option>
+        {items.map((i) => (
+          <option key={i.id} value={i.id}>
+            {copyName(i, c.game.objects[i.object]!)}
+          </option>
+        ))}
+      </select>
+      <small>
+        {!selected
+          ? "Choose an instance for the camera to follow, or leave this level without a player."
+          : ["Player", "Explorer"].includes(c.game.objects[selected.object]!.behavior)
+            ? "The controls move this instance. Python calls it player."
+            : "The camera follows this instance. Python calls it player. Add movement in Edit Type Code."}
+      </small>
+    </Section>
+  );
+}
+
 function Instances() {
   const c = useStudio();
-  const items = c.def ? c.instances : c.level.items;
+  const player = levelPlayer(c.game, c.level);
+  const all = c.def ? c.instances : c.level.items;
+  const items = player && all.includes(player) ? [player, ...all.filter((i) => i !== player)] : all;
   const [limit, show] = useState(8);
   return (
     <Section title={c.def ? "Instances in " + c.level.name : "Instances"} icon={Boxes} tone="blue">
@@ -35,7 +71,10 @@ function Instances() {
               }}
             >
               <Icon def={d} i={i} />
-              <span>{name}</span>
+              <span>
+                {name}
+                {player === i && " · Player"}
+              </span>
             </button>
           );
         })}
@@ -140,7 +179,12 @@ export function Panel({ close, gameFirst = false }: { close: () => void; gameFir
             </div>
           </Section>
         ) : (
-          !import.meta.env.PANEL_LAB && <Instances />
+          !import.meta.env.PANEL_LAB && (
+            <>
+              {!d && <PlayerPicker />}
+              <Instances />
+            </>
+          )
         ))
       }
     >

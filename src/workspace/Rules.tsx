@@ -1,7 +1,7 @@
 import { ArrowRight } from "lucide-react";
 import { Fragment } from "react";
 import { acceptsTouch, effectsOf, type Role, roleOf, roles, togglePart } from "../editor/behaviors";
-import { type Definition, effects, extras } from "../editor/model";
+import { type Definition, edgeRules, effects, extras } from "../editor/model";
 import {
   activeRules,
   convert,
@@ -10,12 +10,13 @@ import {
   type Part,
   recipe,
   remove,
+  ruleName,
   setup,
   source,
   values,
 } from "../python/convert";
 import { inspect } from "../python/inspect";
-import { Defaults, short } from "./fields";
+import { short } from "./fields";
 import { player, useStudio } from "./model";
 
 const labels: Record<string, string> = {
@@ -110,7 +111,7 @@ function Preview({ d, part }: { d: Definition; part: Part }) {
   const c = useStudio();
   const text = recipe(d, part, c.game).replaceAll('@touch("@player")\n', "");
   const pieces = text.split(
-    /(\{\{\w+\}\}|#[^\n]*|"[^"\n]*"|\b(?:def|if|else|and|not|or|in|True|False|return|on_\w+)\b)/g,
+    /(\{\{\w+\}\}|#[^\n]*|"[^"\n]*"|\b(?:def|if|else|elif|is|and|not|or|in|True|False|return|on_\w+)\b)/g,
   );
   return (
     <pre className="presetPython">
@@ -146,22 +147,27 @@ export function Rules({ d }: { d: Definition }) {
     <div className="ruleStack">
       {parts.map((part) => {
         const contact = effects.some((e) => e === part) || part === "Carry";
-        const trigger = contact
-          ? "Touches"
-          : part === "Button" || part === "Broadcast"
-            ? "Tapped"
-            : part === "Face" || part === "Label"
-              ? "Start"
-              : part === "Jump" || part === "Shoot"
-                ? "Key down"
-                : "Always";
+        const trigger =
+          part === "Player" || part === "Explorer"
+            ? "Keys"
+            : part === "Drift"
+              ? "Reached edge"
+              : contact
+                ? "Touches"
+                : part === "Button" || part === "Broadcast"
+                  ? "Tapped"
+                  : part === "Face" || part === "Label"
+                    ? "Start"
+                    : part === "Jump" || part === "Shoot"
+                      ? "Key down"
+                      : "Always";
         return (
           <Fragment key={part}>
             <div className="eventHeader presetHeader">
               <span>{trigger}</span>
               {contact && <span>Player</span>}
               <ArrowRight size={15} />
-              <strong>{part}</strong>
+              <strong>{ruleName(part, d)}</strong>
               <button
                 type="button"
                 onClick={() => {
@@ -186,13 +192,25 @@ export function Rules({ d }: { d: Definition }) {
               <button
                 type="button"
                 className="removeEvent"
-                aria-label={"Delete " + part}
+                aria-label={"Delete " + ruleName(part, d)}
                 onClick={() => c.edit((g) => remove(g.objects[d.id]!, part))}
               >
                 Delete
               </button>
             </div>
-            {part === "Drift" && <Defaults part="Drift" />}
+            {part === "Drift" && (
+              <pre className="presetPython">
+                self.speed_x = <Slot d={d} part={part} name="vx" />
+                {"\n"}self.speed_y = <Slot d={d} part={part} name="vy" />
+                {"  # pixels per second"}
+              </pre>
+            )}
+            {(part === "Button" || part === "Exit") && (
+              <small>
+                self.target is text saved on this {part}. It holds a level ID or “Next”. Choose the
+                level in Go to.
+              </small>
+            )}
             <Preview d={d} part={part} />
           </Fragment>
         );
@@ -204,13 +222,21 @@ export function BehaviourPicker({ d }: { d: Definition }) {
   const c = useStudio();
   const parts = activeRules(d),
     role = roleOf(d);
-  function add(part: Part) {
+  function add(value: string) {
+    const edge = edgeRules.find((r) => value === "Drift - " + r);
+    const part = edge ? "Drift" : (value as Part);
     if (!part) return;
     if (
       roles.some((r) => r === part) &&
       !acceptsTouch(part as Role) &&
       effectsOf(d).length &&
-      !confirm("Switching to " + part + " removes " + effectsOf(d).join(" and ") + ". Continue?")
+      !confirm(
+        "Switching to " +
+          ruleName(part, d) +
+          " removes " +
+          effectsOf(d).join(" and ") +
+          ". Continue?",
+      )
     )
       return;
     c.edit((g) => {
@@ -221,6 +247,14 @@ export function BehaviourPicker({ d }: { d: Definition }) {
       } else {
         if (roles.some((r) => r === part)) delete obj.scriptedRole;
         if (part === "Patrol") obj.gravity ??= true;
+        if (part === "Player" || part === "Walk towards player") obj.gravity = true;
+        if (part === "Explorer" || part === "Fly towards player" || edge) obj.gravity = false;
+        if (edge) {
+          obj.edgeRule = edge;
+          delete obj.scriptedEdges;
+          obj.props.ax = 0;
+          obj.props.ay = 0;
+        }
         togglePart(obj, part, true);
         obj.pythonRules = true;
         delete obj.contact;
@@ -231,17 +265,28 @@ export function BehaviourPicker({ d }: { d: Definition }) {
   }
   return (
     <>
-      <select aria-label="New behaviour" value="" onChange={(e) => add(e.target.value as Part)}>
+      <select aria-label="New behaviour" value="" onChange={(e) => add(e.target.value)}>
         <option value="" disabled>
           New Behaviour…
         </option>
         <optgroup
-          label={role === "Still" || d.scriptedRole ? "Movement or role" : "Replace " + role}
+          label={
+            role === "Still" || d.scriptedRole ? "Movement or role" : "Replace " + ruleName(role, d)
+          }
         >
           {roles
-            .filter((p) => p !== "Still" && !parts.includes(p))
+            .filter((p) => p !== "Still" && p !== "Drift" && !parts.includes(p))
             .map((p) => (
-              <option key={p}>{p}</option>
+              <option key={p} value={p}>
+                {ruleName(p)}
+              </option>
+            ))}
+        </optgroup>
+        <optgroup label="Move through tiles">
+          {edgeRules
+            .filter((r) => !parts.includes("Drift") || r !== (d.edgeRule ?? "Bounce"))
+            .map((r) => (
+              <option key={r}>{"Drift - " + r}</option>
             ))}
         </optgroup>
         {acceptsTouch(role) && (
@@ -265,7 +310,7 @@ export function BehaviourPicker({ d }: { d: Definition }) {
         parts.some(
           (p) =>
             effects.some((e) => e === p) || p.includes("player") || p === "Carry" || p === "Follow",
-        ) && <small>Place a Player or Explorer in this level.</small>}
+        ) && <small>No player. Choose one in Level properties.</small>}
     </>
   );
 }

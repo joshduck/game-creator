@@ -1,4 +1,21 @@
-import type { Behavior, Definition, Effect, Game, Props } from "./model";
+import type { Behavior, Definition, Effect, Game, Level, Props } from "./model";
+
+// An unconfigured level keeps the first-character shortcut used by older games.
+// A deliberate "No player" must survive saving and adding more objects.
+export function levelPlayer(game: Game, level: Level) {
+  if (level.noPlayer) return;
+  return level.items.find(
+    (i) =>
+      !i.screen &&
+      (level.controller
+        ? level.controller === i.id
+        : ["Player", "Explorer"].includes(game.objects[i.object]?.behavior ?? "")),
+  );
+}
+export function choosePlayer(level: Level, id: string) {
+  level.controller = id || undefined;
+  level.noPlayer = !id;
+}
 
 export const info: Record<Behavior | Effect, string> = {
   Player: "Run and jump with the controls",
@@ -82,8 +99,8 @@ export const behaviorDefaults: Partial<Record<Behavior | Effect, Props>> = {
 export const driftLabels: Record<string, string> = {
   vx: "Right (speed_x)",
   vy: "Down (speed_y)",
-  ax: "Change speed_x (ax)",
-  ay: "Change speed_y (ay)",
+  ax: "Horizontal acceleration",
+  ay: "Vertical acceleration",
 };
 export function partsOf(d: Definition): (Role | Effect)[] {
   const role = roleOf(d);

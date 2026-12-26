@@ -33,9 +33,8 @@ test("a stopped drifter changes direction in on_edge and replays its velocity", 
   await b("Add Security Bot").click();
   await b("Done").click();
   await b("Edit Code").click();
-  await page.getByLabel("New behaviour").selectOption("Drift");
+  await page.getByLabel("New behaviour").selectOption("Drift - Stop");
   await expect(page.locator(".ruleStack")).toContainText("Hazard");
-  await page.getByLabel("At the edge").selectOption("Stop");
   const field = page.getByLabel("Right (speed_x)", { exact: true });
   await field.fill("-220");
   await field.press("Enter");
@@ -45,7 +44,7 @@ test("a stopped drifter changes direction in on_edge and replays its velocity", 
   await b("Add Security Bot").click();
   await b("Done").click();
   await b("Edit Code").click();
-  await expect(page.getByLabel("At the edge")).toHaveValue("Stop");
+  await expect(page.locator(".ruleStack")).toContainText("Drift - Stop");
   await expect(field).toHaveValue("-220");
   await page.keyboard.press("ControlOrMeta+Shift+f");
   await page.getByLabel("Search methods").fill("set_velocity");

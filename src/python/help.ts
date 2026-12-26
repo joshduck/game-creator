@@ -9,6 +9,7 @@ import {
 import type { Behavior, Definition, Effect, Game, Level, Props, Scope } from "../editor/model";
 import { ruleName } from "./convert";
 import { inspect } from "./inspect";
+import { signature } from "./parameters";
 import { type Trigger, triggers } from "./triggers";
 
 export { type Trigger, triggers };
@@ -189,6 +190,7 @@ function membersOf(d: Definition) {
 function method([label, apply, detail]: Method, origin?: string): Member {
   return {
     label,
+    displayLabel: signature(label),
     apply,
     type: "function",
     detail,
@@ -233,6 +235,7 @@ export function suggestions(
         )
         .map((k) => ({
           label: "on_" + k,
+          displayLabel: "on_" + k + "(" + triggers[k][2] + ")",
           detail: triggers[k][0],
           info: triggers[k][1],
           type: "function",

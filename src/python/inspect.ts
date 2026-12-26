@@ -144,7 +144,7 @@ export function inspect(source: string) {
       }
     },
   });
-  return { initials, handlers, functions, messageNames, notes, literals, syntaxLine };
+  return { tree, initials, handlers, functions, messageNames, notes, literals, syntaxLine };
 }
 export type Scan = ReturnType<typeof inspect>;
 

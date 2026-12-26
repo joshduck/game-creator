@@ -195,6 +195,7 @@ function method([label, apply, detail]: Method, origin?: string): Member {
     type: "function",
     detail,
     origin,
+    boost: origin ? 5 : 0,
     info: apply + " — " + detail,
   };
 }

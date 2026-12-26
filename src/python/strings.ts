@@ -88,6 +88,20 @@ export function slot(
   let node: SyntaxNode | null = tree.resolveInner(pos, -1);
   while (node && node.name !== "ArgList") {
     if (node.name === "Comment") return;
+    if (node.name === "String") {
+      const member = doc
+        .slice(doc.lastIndexOf("\n", node.from) + 1, node.from)
+        .match(/\b(self|game|level)\.(\w+)\s*(?:==|!=|=)\s*$/);
+      if (member) {
+        const owner = member[1] === "game" ? game : member[1] === "level" ? level : scope;
+        const kind = owner.propertySettings?.[member[2]!]?.kind;
+        const menu =
+          kind && ["level", "instance", "object"].includes(kind) && choices(kind, 0, game, level);
+        const quote = doc[node.from];
+        if (menu && (quote === "'" || quote === '"'))
+          return { menu, from: node.from, to: node.to, quote, prefix: node.from + 1, suffix: "" };
+      }
+    }
     if (
       node.name === "String" &&
       /(?:^|\s)[a-zA-Z_]\w*\.direction\s*(?:==|!=|=)\s*$/.test(

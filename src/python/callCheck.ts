@@ -4,7 +4,7 @@ import type { Scan } from "./inspect";
 import { libraryEntry } from "./modules";
 
 type Argument = { key?: string; value: SyntaxNode; from: number };
-export type CallIssue = { from: number; to: number; line: number; message: string };
+export type CallIssue = { fix?: string; from: number; to: number; line: number; message: string };
 
 // Read immediate children only. A list or a nested call is a single argument.
 function argumentsOf(list: SyntaxNode, source: string) {
@@ -215,6 +215,7 @@ export function checkCalls(
             from: call.from,
             to: call.firstChild.to,
             line: source.slice(0, call.from).split("\n").length,
+            fix: use.owner === "object" ? undefined : prefix + method,
             message: "Use " + prefix + use.example + " here.",
           });
           return;

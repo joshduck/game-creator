@@ -52,7 +52,10 @@ function catalogue(game: Game, level: Level, active: Scope, sheet: boolean) {
         id,
         member,
         title: (toolbox.includes(member) ? "" : root + ".") + text,
-        hint: member.detail,
+        hint:
+          typeof member.apply === "string" && member.apply !== text
+            ? "Try " + member.apply + " · " + member.detail
+            : member.detail,
       });
     }
   }

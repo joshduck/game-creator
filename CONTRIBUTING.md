@@ -6,6 +6,12 @@
 4. Queue the exact reviewed head from its checkout with `npm run queue -- N "$(git rev-parse HEAD)"`. This repository uses an agent-run serial queue with authenticated GitHub CLI. Keep it running to completion. It waits for the matching Studio run on the current base, successful check and pages jobs, clean mergeability and no failing additional checks or statuses. It supplies the expected SHA to GitHub. It exits on failed checks, a changed head or timeout. Inspect failures before requeueing. Only run one merge at a time. This is workflow automation, not server-enforced branch protection.
 5. After the parent merges, retarget its children to main with `gh pr edit N --base main` if necessary. Merge the latest origin/main into each child and push to trigger fresh checks. Recheck its diff, deployment and SHA before queueing. Never merge a child into an unmerged parent. Leave higher levels of the stack on their immediate parent. Resolve conflicts without force pushing over someone else's changes.
 
+## Preview costs
+
+Routine PRs and main pushes run lint, Rust checks, Node tests, the production build and three short Chrome checks for editing, play and offline Python. They use the runner’s existing Chrome. Run affected tests locally in Chromium and touch WebKit before queueing, especially for iPad changes. Editing a PR description or retargeting it no longer starts another build. Always push the updated branch after retargeting.
+
+Use `gh workflow run studio.yml --ref main` for a full release check. This runs the complete Chromium and WebKit suites and the native and iOS builds. A regular preview cannot be published as an edition.
+
 ## Pages setup
 
 Use a trusted private repository. Review workflow changes before giving anyone write access. Never run fork code in a privileged workflow. The deployment job skips forks, uses the GitHub environment **Dev** and does not check out the PR. Its only input from the build is static site content. No secrets belong in client code.
@@ -22,7 +28,7 @@ The workflow also accepts the standard secret name `CLOUDFLARE_API_TOKEN`. A glo
 
 Only run the edition workflow on an explicit release request. Routine PR and main previews do not publish numbered editions. Once an edition exists, use the versioned production link for new installations. The [original iPad address](https://studio.game-creator-4gb.pages.dev/) stays on v1, including the scrolling fix. Keep the same icon for access to its existing local saves.
 
-1. Verify the main push run, the studio-dev URL and the browser checks at the exact commit. Within the three-day lifetime of the tested artifact, run `gh workflow run edition.yml --ref main -f version=v1` for the first release. Use v2, v3 and so on for subsequent releases. If the build artifact has expired, rerun the matching successful main workflow first.
+1. Run the full release check above. Verify its success, the studio-dev URL and the browser checks at the exact commit. Within the three-day lifetime of the tested artifact, run `gh workflow run edition.yml --ref main -f version=v1` for the first release. Use v2, v3 and so on for subsequent releases. If the build artifact has expired, repeat the full release check first.
 2. The release workflow runs only from main. It uses the tested main site, excludes the UX labs, records the source commit in the studio-vN tag and saves the editor ZIP in a GitHub release. It retrieves each earlier ZIP, verifies the GitHub digest, checks the live editions.json inventory and refuses to replace or omit a version. Never retag, overwrite or delete an edition. The workflow can retry the current edition from the same source after an interrupted publication.
 3. A dedicated Pages project named game-studio-4gb serves every edition in its current production deployment. The original development project's production branch is untouched. Verify the edition link in the run summary online, then reopen it offline. Check an older version too. Each folder has its own manifest and offline cache. All versions on one origin share browser projects. Keep a backup before editing a project in a different edition.
 

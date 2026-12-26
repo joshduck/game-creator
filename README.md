@@ -123,6 +123,9 @@ The replay keeps your latest playtest in this tab. Starting another run replaces
 
 Each placed copy has a number in its level, such as Cat 1 and Cat 2. Change Instance name to give one copy a name like Blue Cat. Read it with `self.instance_name`. Its object type is Cat. Python still uses the shared name in `self.name`, collision checks and spawn calls. The play log shows the copy's picture, name, action and, where available, the event or settings that explain it.
 
+Select an object type and choose **Duplicate type** to make an independent copy with its own artwork, properties, behaviours and Python. Existing instances stay with the original. Place the new type from **Object**.
+
+
 **Object** lists the types in your game, including scripted objects that appear during play. **Library** opens the full collection. Choose a type and press Done without placing it to keep it available for later.
 
 ## Keyboard shortcuts

@@ -1,4 +1,4 @@
-import { Boxes, CodeXml, Gamepad2, Layers3, Palette, Ruler, X } from "lucide-react";
+import { Boxes, CodeXml, CopyPlus, Gamepad2, Layers3, Palette, Ruler, X } from "lucide-react";
 import { useState } from "react";
 import { tileImage } from "../editor/art";
 import { choosePlayer, levelPlayer } from "../editor/behaviors";
@@ -206,6 +206,17 @@ export function Panel({ close, gameFirst = false }: { close: () => void; gameFir
         ))
       }
     >
+      {gameFirst && !import.meta.env.PANEL_LAB && d && !c.item && (
+        <div className="fixedActions">
+          {c.dirty && c.art?.id === d.id ? (
+            <small>Save your drawing before duplicating this type.</small>
+          ) : (
+            <button type="button" className="soft" onClick={c.duplicateType}>
+              <CopyPlus size={18} /> Duplicate type
+            </button>
+          )}
+        </div>
+      )}
       {c.panel === "Levels" && (
         <>
           <Section title="Level size" icon={Ruler} tone="teal">

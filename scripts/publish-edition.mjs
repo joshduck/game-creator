@@ -28,7 +28,7 @@ for (let i = 1; i <= n; i++) {
       "--branch",
       "main",
       "--event",
-      "push",
+      "workflow_dispatch",
       "--commit",
       GITHUB_SHA,
       "--status",
@@ -40,7 +40,8 @@ for (let i = 1; i <= n; i++) {
       "--jq",
       ".[0].databaseId",
     );
-    if (!/^\d+$/.test(run)) throw Error("Wait for the matching Studio main run to succeed");
+    if (!/^\d+$/.test(run))
+      throw Error("Run the full Studio workflow manually on the matching main commit first");
     gh("run", "download", run, "--name", "site", "--dir", "tested");
     const bytes = packEditor("tested");
     writeFileSync(filename(version), bytes, { flag: "wx" });

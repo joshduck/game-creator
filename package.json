@@ -22,6 +22,7 @@
     "preview": "vite preview",
     "lint": "biome check .",
     "test": "node --test scripts/*.test.mjs",
+    "smoke": "playwright test --project=desktop tests/workspace.spec.ts tests/portable.spec.ts tests/play.spec.ts --grep 'the live workspace edits|installed app reloads|walk, pick up a star'",
     "e2e": "playwright test",
     "check": "npm run lint && npm run rust && npm test && npm run build && npm run e2e",
     "queue": "node scripts/queue.mjs",

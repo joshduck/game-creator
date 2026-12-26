@@ -34,6 +34,7 @@ function drift(d: Definition) {
 }
 export function ruleName(part: Part, d?: Definition) {
   if (part === "Patrol") return "Patrol - " + (d?.patrolMode ?? "Side to side");
+  if (part === "Navigate") return "Go to level";
   if (part === "Player") return "Player - Platform";
   if (part === "Explorer") return "Player - Free Movement";
   if (part === "Fly towards player") return "Move towards player";
@@ -56,6 +57,8 @@ export function activeRules(d: Definition): Part[] {
 }
 export function defaults(part: Extra, game: Game): Props {
   switch (part) {
+    case "Navigate":
+      return {};
     case "Follow":
       return { offset_x: -30, offset_y: -20, pace: 100 };
     case "Jump":
@@ -303,6 +306,7 @@ def on_key_down(self, key):
       return checkpointTouch + "\n\n" + checkpointReturn;
     case "Exit":
       return touch + "game.load_level(self.target)";
+    case "Navigate":
     case "Button":
       return "def on_tap(self):\n    game.load_level(self.target)";
     case "Label":

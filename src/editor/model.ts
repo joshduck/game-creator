@@ -69,6 +69,7 @@ const props = z.record(
   z.union([z.boolean(), z.number(), z.string().max(500)]),
 );
 const propertyOptions = z.object({
+  kind: z.enum(["colour", "level", "instance", "object"]).optional(),
   label: z.string().max(32).optional(),
   change: z.enum(["damage", "reward"]).optional(),
 });
@@ -98,7 +99,16 @@ const orientation = z.object({
   flipY: z.boolean(),
 });
 export type Orientation = z.infer<typeof orientation>;
-export const extras = ["Follow", "Shoot", "Jump", "Carry", "Face", "Spin", "Broadcast"] as const;
+export const extras = [
+  "Follow",
+  "Shoot",
+  "Jump",
+  "Carry",
+  "Face",
+  "Spin",
+  "Broadcast",
+  "Navigate",
+] as const;
 export type Extra = (typeof extras)[number];
 const definition = scope.extend({
   pythonRules: z.boolean().optional(),
@@ -317,12 +327,29 @@ const defaults: Partial<Record<Art, [Behavior, Props]>> = {
   Flag: ["Checkpoint", {}],
   Bee: ["Hazard", {}],
   Gem: ["Collect", { points: 10 }],
-  Button: ["Button", { text: "Play", target: "Next", width: 104, height: 28 }],
+  Button: ["Button", { text: "Play", width: 104, height: 28 }],
   Text: ["Label", { text: "Hello!", width: 104, height: 28, size: 14, fill: "", color: "#ffffff" }],
   Box: ["Still", {}],
 };
 
 function addPack(objects: Game["objects"], taken = new Set<string>()) {
+  if (
+    !objects.LevelButton &&
+    !taken.has("LevelButton") &&
+    !Object.values(objects).some((d) => d.name === "Level Button")
+  ) {
+    objects.LevelButton = {
+      id: "LevelButton",
+      name: "Level Button",
+      art: "Button",
+      behavior: "Button",
+      scriptedRole: true,
+      pythonRules: true,
+      helpers: { Navigate: { owns_target: true } },
+      props: { text: "Play", target: "Next", width: 104, height: 28 },
+      code: "",
+    };
+  }
   for (const id of packIds) {
     const entry = catalogue[id];
     if (entry && !objects[id] && !taken.has(id))
@@ -346,6 +373,11 @@ export function fresh(starter: boolean): Game {
     objects[art] = { id: art, name: art, art, behavior, props: { ...props }, code: "" };
   }
   addPack(objects);
+  if (objects.Button) {
+    objects.Button.scriptedRole = true;
+    objects.Button.inGame = true;
+  }
+  if (objects.LevelButton) objects.LevelButton.inGame = true;
   const game: Game = {
     version: 1,
     scriptVersion: 6,
@@ -449,7 +481,7 @@ export function fresh(starter: boolean): Game {
       const l = emptyLevel(name);
       const text = createItem("Text", 192, 77, true);
       text.props.text = title;
-      const button = createItem("Button", 192, 139, true);
+      const button = createItem("LevelButton", 192, 139, true);
       button.props = { text: caption, target: level.id };
       l.items.push(
         text,
@@ -470,16 +502,13 @@ export function fresh(starter: boolean): Game {
       code: "",
     };
     const title = menu("Title screen", "Cozy Cats", "Start");
-    const play = title.items.find((i) => i.object === "Button")!;
+    const play = title.items.find((i) => i.object === "LevelButton")!;
     play.props.text = "Go to Level 1";
-    const another = createItem("Button", 192, 177, true);
+    const another = createItem("LevelButton", 192, 177, true);
     another.props = { text: "Go to Level 2", target: second.id };
     title.items.push(another);
     const mascot = title.items.find((i) => i.object === "Mascot")!;
     mascot.x = 76;
-    const buttonType = objects.Button!;
-    buttonType.scriptedRole = true;
-    buttonType.code = "def on_tap(self):\n    game.load_level(self.target)";
     const win = menu("Victory", "You did it!", "Play again");
     win.theme = "Sunset";
     game.entry = title.id;

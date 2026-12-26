@@ -7,6 +7,7 @@ import {
   type Level,
   type Props,
 } from "./model";
+import { kinds, type PropertyContext, TypedValue } from "./propertyKinds";
 import type { Edit } from "./useProject";
 
 export function Modal({
@@ -70,6 +71,8 @@ export function Field({
 }
 
 export function Properties({
+  context,
+  definition,
   labels,
   levels,
   defaults,
@@ -79,6 +82,8 @@ export function Properties({
   values,
   change,
 }: {
+  context?: PropertyContext;
+  definition?: Definition;
   levels?: Level[];
   scope?: Game | Level | Definition;
   edit?: Edit;
@@ -88,61 +93,91 @@ export function Properties({
   labels?: Record<string, string>;
   change: (props: Props) => void;
 }) {
+  const propertyId = useId();
   const [editing, open] = useState<string>();
   return (
     <>
       {Object.entries(defaults)
         .filter(([key]) => !omit?.includes(key))
-        .map(([name, value]) => (
-          <div className="property" key={name}>
-            {levels && name === "target" ? (
-              <label className="field">
-                Go to
-                <select
-                  value={String(values?.target ?? value)}
-                  onChange={(e) => change({ ...(values ?? defaults), target: e.target.value })}
+        .map(([name, value]) => {
+          const kind = (definition ?? scope)?.propertySettings?.[name]?.kind;
+          const label =
+            labels?.[name] ??
+            (context ? name[0]?.toUpperCase() + name.slice(1).replaceAll("_", " ") : name);
+          const owner = definition ?? scope;
+          const navigation =
+            levels &&
+            name === "target" &&
+            !kind &&
+            (!context ||
+              (owner &&
+                "behavior" in owner &&
+                (owner.helpers?.Navigate ||
+                  owner.code.includes("self.target") ||
+                  owner.behavior === "Exit" ||
+                  (owner.behavior === "Button" && !owner.scriptedRole))));
+          return (
+            <div className="property" key={name}>
+              {kind && context ? (
+                <label className="field" htmlFor={propertyId + name}>
+                  {label}
+                  <TypedValue
+                    id={propertyId + name}
+                    kind={kind}
+                    context={context}
+                    value={String(values?.[name] ?? value)}
+                    change={(v) => change({ ...(values ?? defaults), [name]: v })}
+                  />
+                </label>
+              ) : navigation ? (
+                <label className="field">
+                  Go to
+                  <select
+                    value={String(values?.target ?? value)}
+                    onChange={(e) => change({ ...(values ?? defaults), target: e.target.value })}
+                  >
+                    <option value="Next">Next level</option>
+                    {levels.map((l) => (
+                      <option key={l.id} value={l.id}>
+                        {l.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              ) : (
+                <Field
+                  label={label}
+                  value={values?.[name] ?? value}
+                  change={(v) => change({ ...(values ?? defaults), [name]: v })}
+                />
+              )}
+              {scope && !navigation && (
+                <button
+                  type="button"
+                  className="soft propertyEdit"
+                  aria-label={"Edit property " + name}
+                  onClick={() => open(name)}
                 >
-                  <option value="Next">Next level</option>
-                  {levels.map((l) => (
-                    <option key={l.id} value={l.id}>
-                      {l.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            ) : (
-              <Field
-                label={labels?.[name] ?? name}
-                value={values?.[name] ?? value}
-                change={(v) => change({ ...(values ?? defaults), [name]: v })}
-              />
-            )}
-            {scope && name !== "target" && (
-              <button
-                type="button"
-                className="soft propertyEdit"
-                aria-label={"Edit property " + name}
-                onClick={() => open(name)}
-              >
-                Edit
-              </button>
-            )}
-            {values && name in values && (
-              <button
-                type="button"
-                className="soft"
-                aria-label={"Reset " + name}
-                onClick={() => {
-                  const props = { ...values };
-                  delete props[name];
-                  change(props);
-                }}
-              >
-                Reset
-              </button>
-            )}
-          </div>
-        ))}
+                  Edit
+                </button>
+              )}
+              {values && name in values && (
+                <button
+                  type="button"
+                  className="soft"
+                  aria-label={"Reset " + name}
+                  onClick={() => {
+                    const props = { ...values };
+                    delete props[name];
+                    change(props);
+                  }}
+                >
+                  Reset
+                </button>
+              )}
+            </div>
+          );
+        })}
       {scope && edit && (
         <>
           <button type="button" className="soft wide addProperty" onClick={() => open("")}>
@@ -151,6 +186,7 @@ export function Properties({
           </button>
           {editing !== undefined && (
             <PropertyDialog
+              context={context}
               scope={scope}
               edit={edit}
               current={editing}
@@ -171,11 +207,13 @@ const reserved = new Set(
 );
 
 function PropertyDialog({
+  context,
   scope,
   edit,
   current,
   close,
 }: {
+  context?: PropertyContext;
   scope: Owner;
   edit: Edit;
   current: string;
@@ -205,7 +243,9 @@ function PropertyDialog({
     close();
   }
   const [name, rename] = useState(current);
-  const [type, chooseType] = useState<string>(current ? typeof start : "number");
+  const [type, chooseType] = useState<string>(
+    scope.propertySettings?.[current]?.kind ?? (current ? typeof start : "number"),
+  );
   const [error, explain] = useState("");
   const root = "levels" in scope ? "game" : "items" in scope ? "level" : "self";
   const demo =
@@ -245,13 +285,24 @@ function PropertyDialog({
     const fields = new FormData(form);
     const initial = fields.get("value");
     const value =
-      type === "number" ? Number(initial) : type === "string" ? String(initial) : initial === "yes";
+      type === "number"
+        ? Number(initial)
+        : type === "boolean"
+          ? initial === "yes"
+          : String(initial);
     if (typeof value === "number" && !Number.isFinite(value)) return explain("Enter a number.");
     edit((g) => {
       const owner =
         g.id === scope.id ? g : (g.objects[scope.id] ?? g.levels.find((l) => l.id === scope.id));
       if (!owner) return;
       owner.props[name] = value;
+      if (Object.hasOwn(kinds, type)) {
+        owner.propertySettings ??= {};
+        owner.propertySettings[name] = {
+          ...owner.propertySettings[name],
+          kind: type as keyof typeof kinds,
+        };
+      }
       if (!current && owner === g && (g.scriptVersion ?? 1) < 5) applyPropertyConventions(g, name);
     });
     close();
@@ -327,11 +378,25 @@ function PropertyDialog({
               <option value="number">Number</option>
               <option value="string">Text</option>
               <option value="boolean">Yes or no</option>
+              {context &&
+                Object.entries(kinds).map(([id, label]) => (
+                  <option key={id} value={id}>
+                    {label}
+                  </option>
+                ))}
             </select>
           </label>
           <label htmlFor={valueId}>
             Starting value
-            {type === "boolean" ? (
+            {context && Object.hasOwn(kinds, type) ? (
+              <TypedValue
+                key={type}
+                context={context}
+                kind={type as keyof typeof kinds}
+                value={start === undefined ? undefined : String(start)}
+                id={valueId}
+              />
+            ) : type === "boolean" ? (
               <select id={valueId} name="value" defaultValue={start ? "yes" : "no"}>
                 <option value="no">No</option>
                 <option value="yes">Yes</option>

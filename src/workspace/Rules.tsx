@@ -154,7 +154,7 @@ export function Rules({ d }: { d: Definition }) {
               ? "Always"
               : contact
                 ? "Touches"
-                : part === "Button" || part === "Broadcast"
+                : part === "Navigate" || part === "Button" || part === "Broadcast"
                   ? "Tapped"
                   : part === "Face" || part === "Label"
                     ? "Start"
@@ -193,7 +193,17 @@ export function Rules({ d }: { d: Definition }) {
                 type="button"
                 className="removeEvent"
                 aria-label={"Delete " + ruleName(part, d)}
-                onClick={() => c.edit((g) => remove(g.objects[d.id]!, part))}
+                onClick={() =>
+                  c.edit((g) => {
+                    const obj = g.objects[d.id]!;
+                    if (part === "Navigate" && obj.helpers?.Navigate?.owns_target) {
+                      delete obj.props.target;
+                      for (const l of g.levels)
+                        for (const i of l.items) if (i.object === d.id) delete i.props.target;
+                    }
+                    remove(obj, part);
+                  })
+                }
               >
                 Delete
               </button>
@@ -205,11 +215,8 @@ export function Rules({ d }: { d: Definition }) {
                 {"  # pixels per second"}
               </pre>
             )}
-            {(part === "Button" || part === "Exit") && (
-              <small>
-                self.target is text saved on this {part}. It holds a level ID or “Next”. Choose the
-                level in Go to.
-              </small>
+            {(part === "Navigate" || part === "Button" || part === "Exit") && (
+              <small>Choose Go to on each instance. Next opens the following level.</small>
             )}
             <Preview d={d} part={part} />
           </Fragment>
@@ -250,6 +257,10 @@ export function BehaviourPicker({ d }: { d: Definition }) {
       if (extra(part)) {
         obj.helpers ??= {};
         obj.helpers[part] = defaults(part, g);
+        if (part === "Navigate" && obj.props.target === undefined) {
+          obj.props.target = "Next";
+          obj.helpers.Navigate!.owns_target = true;
+        }
       } else {
         if (roles.some((r) => r === part)) delete obj.scriptedRole;
         if (part === "Patrol") {
@@ -265,6 +276,7 @@ export function BehaviourPicker({ d }: { d: Definition }) {
           obj.props.ay = 0;
         }
         togglePart(obj, part, true);
+        if (part === "Button") obj.scriptedRole = true;
         obj.pythonRules = true;
         delete obj.contact;
         delete obj.reward;
@@ -314,9 +326,18 @@ export function BehaviourPicker({ d }: { d: Definition }) {
         )}
         <optgroup label="More behaviours">
           {extras
-            .filter((p) => !parts.includes(p))
+            .filter(
+              (p) =>
+                !parts.includes(p) &&
+                (p !== "Navigate" ||
+                  (d.behavior === "Button" &&
+                    d.scriptedRole &&
+                    !d.code.includes("game.load_level(self.target)"))),
+            )
             .map((p) => (
-              <option key={p}>{p}</option>
+              <option key={p} value={p}>
+                {ruleName(p)}
+              </option>
             ))}
         </optgroup>
       </select>

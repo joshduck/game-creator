@@ -45,6 +45,7 @@ import {
   type Item,
 } from "../editor/model";
 import { OrientationTools } from "../editor/Orientation";
+import { renameChoice } from "../editor/propertyKinds";
 import { Field, Properties } from "../editor/ui";
 import { inspect } from "../python/inspect";
 import { Defaults, Icon, short } from "./fields";
@@ -187,6 +188,7 @@ function TypeFields({ d, simple }: { d: Definition; simple: boolean }) {
           change={(v) => c.redefine({ name: String(v).trim() || d.name })}
         />
         <Properties
+          context={c}
           scope={d}
           levels={c.game.levels}
           defaults={d.props}
@@ -319,8 +321,10 @@ function InstanceFields({ d, i, simple }: { d: Definition; i: Item; simple: bool
       {Object.keys(d.props).some((key) => !shared.includes(key)) && (
         <Section title="Instance values" icon={Braces} tone="teal">
           <Properties
+            context={c}
             levels={c.game.levels}
             defaults={d.props}
+            definition={d}
             values={i.props}
             omit={shared}
             labels={short}
@@ -370,6 +374,33 @@ function InstanceFields({ d, i, simple }: { d: Definition; i: Item; simple: bool
             Add grass floor
           </button>
         )}
+        <div className="rotationField">
+          <Field
+            label="Rotation"
+            value={Number(i.props.rotation ?? 0)}
+            change={(v) =>
+              c.patch({ props: { ...i.props, rotation: ((Number(v) % 360) + 360) % 360 } })
+            }
+          />
+          <button
+            type="button"
+            className="angleDial"
+            aria-label="Rotation dial"
+            title="Tap a direction, or press to turn 45 degrees"
+            onClick={(e) => {
+              const rect = e.currentTarget.getBoundingClientRect();
+              const x = e.clientX - rect.left - rect.width / 2,
+                y = e.clientY - rect.top - rect.height / 2;
+              const degrees =
+                e.detail && Math.hypot(x, y) > 5
+                  ? Math.round((Math.atan2(x, -y) * 180) / Math.PI)
+                  : Number(i.props.rotation ?? 0) + 45;
+              c.patch({ props: { ...i.props, rotation: (degrees + 360) % 360 } });
+            }}
+          >
+            <span style={{ transform: "rotate(" + Number(i.props.rotation ?? 0) + "deg)" }}>↑</span>
+          </button>
+        </div>
         <OrientationTools def={d} item={i} change={(orientation) => c.patch({ orientation })} />
         {(!simple || import.meta.env.PANEL_LAB) &&
           !i.screen &&
@@ -432,12 +463,14 @@ function ProjectFields() {
                 g.name = name;
               });
             else
-              c.change((l) => {
+              c.change((l, g) => {
+                renameChoice(g, "level", l.name, name);
                 l.name = name;
               });
           }}
         />
         <Properties
+          context={c}
           scope={owner}
           levels={c.game.levels}
           defaults={owner.props}

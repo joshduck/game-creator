@@ -15,7 +15,7 @@ import {
   type Tile,
   uid,
 } from "../editor/model";
-import type { Drawing } from "../editor/Pixel";
+import type { Drawing, PixelHistory } from "../editor/Pixel";
 import { tileDrawing } from "../editor/Tiles";
 import type { useProject } from "../editor/useProject";
 import type { Destination } from "../python/CodeSearch";
@@ -69,6 +69,8 @@ export function useWorkspace(
   const [vertical, raise] = useState(0);
   const [trigger, expand] = useState<"movement" | "contact" | "actions" | null>(null);
   const [mode, view] = useState<Mode>("Canvas");
+  const [pixelHistory, setPixelHistory] = useState<PixelHistory>({});
+  const [draftName, setDraftName] = useState<string>();
   const [art, drawing] = useState<Drawing>();
   const [placeAfterDrawing, setPlacement] = useState<Batch>();
   const [dirty, mark] = useState(false);
@@ -395,10 +397,20 @@ export function useWorkspace(
     if (art?.id !== d.id) {
       mark(false);
       drawing(d);
+      const fresh =
+        "tile" in d ? !game.tileTypes?.[d.id] && !builtinTile(d.id) : !game.objects[d.id];
+      setDraftName(fresh ? d.name : undefined);
       setPlacement(placement);
     }
     stop();
-    if ("tile" in d && panel === "Map") setPanel("Map");
+    if (!import.meta.env.PANEL_LAB) {
+      if ("tile" in d) {
+        if (game.tileTypes?.[d.id] || builtinTile(d.id)) {
+          setPanel("Map");
+          tileTo(d.id);
+        }
+      } else if (game.objects[d.id]) chooseType(d.id);
+    }
     open(undefined);
     view("Pixels");
   }
@@ -414,7 +426,7 @@ export function useWorkspace(
         g.tileTypes ??= {};
         const old = g.tileTypes[art.id];
         g.tileTypes[art.id] = {
-          name: data.name,
+          name: data.name === art.name && old ? old.name : data.name,
           pixels: data.pixels ?? art.pixels,
           collision: old?.collision ?? art.collision,
         };
@@ -549,6 +561,10 @@ export function useWorkspace(
     art,
     drawing,
     mark,
+    pixelHistory,
+    setPixelHistory,
+    draftName,
+    setDraftName,
     dirty,
     draw,
     drawTile,

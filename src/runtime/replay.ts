@@ -5,6 +5,11 @@ import type { LogEntry } from "./session";
 // in playback calls the engine, the script sandbox or the project's edit hooks.
 type Value = Props[string];
 type History = { ticks: number[]; values: Value[] };
+// An offset while playing becomes an absolute image time while paused.
+export type Animation = { paused: boolean; offset: number };
+export function imageTime(clock: Animation | undefined, tick: number) {
+  return clock ? (clock.paused ? clock.offset : tick + clock.offset) : tick;
+}
 export type Track = {
   id: string;
   name: string;
@@ -12,6 +17,7 @@ export type Track = {
   item?: Item;
   from: number;
   removed?: number;
+  animation?: (Animation & { at: number })[];
   flashes?: { at: number; until: number }[];
   path?: number[];
   changes?: Map<string, History>;
@@ -174,6 +180,14 @@ export class Replay {
       points.push(this.tick, item.x, item.y);
       this.moves++;
     }
+  }
+  animate(item: Item, clock: Animation) {
+    const track = this.visit.tracks.get(item.id);
+    if (!track) return;
+    track.animation ??= [];
+    const timeline = track.animation;
+    if (timeline.at(-1)?.at === this.tick) timeline.pop();
+    timeline.push({ at: this.tick, ...clock });
   }
   flash(item: Item, until: number) {
     const track = this.visit.tracks.get(item.id);

@@ -91,6 +91,13 @@ const actor: Method[] = [
     "is_touching(player)",
     "True if I overlap this particular object. Try other inside a touch event.",
   ],
+  ["pause_animation", "pause_animation()", "Hold the picture I’m showing now. I can still move."],
+  [
+    "go_to_frame",
+    "go_to_frame(1)",
+    "Show this picture and pause. Use the numbers in Edit Pixels, starting at 1.",
+  ],
+  ["play_animation", "play_animation()", "Keep playing my pictures from the frame I’m on."],
   ["flash", "flash(1)", "Blink for one second. This only changes how I look."],
   ["is_falling", "is_falling()", "True while I am moving down."],
   ["is_on_ground", "is_on_ground()", "True when my feet are resting on a platform."],

@@ -1,4 +1,4 @@
-import { dimensions } from "../editor/art";
+import { dimensions, frameCount } from "../editor/art";
 import {
   behaviorDefaults,
   effectsOf,
@@ -116,6 +116,7 @@ export class Bridge {
         target.object,
         this.run.name(target),
         this.sense ? this.run.sensors(target) : undefined,
+        def ? frameCount(def) : 1,
       ];
     }
     return [
@@ -205,6 +206,7 @@ export class Bridge {
           roleOf(d),
           [roleOf(d), ...effectsOf(d)],
           numbers.get(d.id) ?? 0,
+          frameCount(d),
         ];
       }
     }
@@ -369,6 +371,9 @@ export class Bridge {
         op === "stop_timer" ||
         op === "set_velocity" ||
         op === "jump" ||
+        op === "pause_animation" ||
+        op === "play_animation" ||
+        op === "go_to_frame" ||
         op === "flash" ||
         op === "fly" ||
         op === "load" ||
@@ -430,6 +435,8 @@ export class Bridge {
       }
       if (op === "pause_patrol" && typeof key === "boolean") this.run.pausePatrol(obj, key);
       if (op === "wall" && (key === "left" || key === "right")) this.run.wall(obj, key);
+      if (op === "pause_animation" || op === "play_animation" || op === "go_to_frame")
+        this.run.animate(obj, op, key);
       if (op === "flash" && typeof key === "number" && key >= 0 && key <= 60)
         this.run.flash(obj, key);
       if (op === "fly") this.run.move(obj, Number(key), Number(value), Number(extra));

@@ -1,5 +1,5 @@
 import wasm from "../../target/wasm32-unknown-unknown/release/studio_engine.wasm?url";
-import { dimensions, paintItem, scenery, terrain } from "../editor/art";
+import { dimensions, frameCount, frameDuration, paintItem, scenery, terrain } from "../editor/art";
 import {
   effectsOf,
   followsPlayer,
@@ -32,6 +32,7 @@ import type { Bridge } from "../python/bridge";
 import { prepareRules, ruleName } from "../python/convert";
 import type { Soundtrack } from "./audio";
 import type { Replay } from "./replay";
+import { type Animation, imageTime } from "./replay";
 
 type Physics = {
   memory: WebAssembly.Memory;
@@ -281,6 +282,37 @@ export class Session {
   }
 
   jump = false;
+  private animations = new Map<string, Animation>();
+  animate(
+    item: Item,
+    action: "play_animation" | "pause_animation" | "go_to_frame",
+    frame?: unknown,
+  ) {
+    const clock = this.animations.get(item.id);
+    let next: Animation;
+    if (action === "go_to_frame") {
+      const def = this.definition(item);
+      if (
+        !def ||
+        typeof frame !== "number" ||
+        !Number.isInteger(frame) ||
+        frame < 1 ||
+        frame > frameCount(def)
+      )
+        return;
+      const offset = (frame - 1) * frameDuration(def);
+      if (clock?.paused && clock.offset === offset) return;
+      next = { paused: true, offset };
+    } else if (action === "play_animation") {
+      if (!clock?.paused) return;
+      next = { paused: false, offset: clock.offset - this.time };
+    } else {
+      if (clock?.paused) return;
+      next = { paused: true, offset: imageTime(clock, this.time) };
+    }
+    this.animations.set(item.id, next);
+    this.replay?.animate(item, next);
+  }
   private flashes = new Map<string, number>();
   flash(item: Item, seconds: number) {
     const until = this.time + Math.round(seconds * 60);
@@ -484,6 +516,7 @@ export class Session {
     this.top = 0;
     this.time = 0;
     this.immunity = 0;
+    this.animations.clear();
     this.flashes.clear();
     this.walls.clear();
     this.face = 1;
@@ -839,6 +872,7 @@ export class Session {
   }
   hide(id: string) {
     this.hidden.add(id);
+    this.animations.delete(id);
     this.flashes.delete(id);
     if (this.walls.size) {
       this.walls.delete(id + ":left");
@@ -1180,7 +1214,17 @@ export class Session {
           continue;
 
         const flip = followsPlayer(def.behavior) && !!this.player && this.player.x < item.x;
-        paintItem(g, item, def, this.cam, false, this.time, flip, this.top);
+        paintItem(
+          g,
+          item,
+          def,
+          this.cam,
+          false,
+          this.time,
+          flip,
+          this.top,
+          imageTime(this.animations.get(item.id), this.time),
+        );
       }
       if (!screen && this.player && !this.blinking(this.player)) {
         const def = this.game.objects[this.player.object];
@@ -1196,6 +1240,7 @@ export class Session {
             this.time,
             this.face < 0,
             this.top,
+            imageTime(this.animations.get(this.player.id), this.time),
           );
       }
     }

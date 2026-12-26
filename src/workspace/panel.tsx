@@ -91,6 +91,24 @@ function Instances() {
 export function Panel({ close, gameFirst = false }: { close: () => void; gameFirst?: boolean }) {
   const c = useStudio(),
     d = c.def;
+  if (gameFirst && c.mode === "Pixels" && c.art && c.draftName !== undefined) {
+    const tile = "tile" in c.art;
+    return (
+      <section className="propertiesPanel itemProperties">
+        <div className="scopeHead">
+          <strong>{tile ? "New tile" : "New object type"}</strong>
+        </div>
+        <label className="artName">
+          {tile ? "Tile name" : "Type name"}
+          <input
+            maxLength={64}
+            value={c.draftName}
+            onChange={(e) => c.setDraftName(e.target.value)}
+          />
+        </label>
+      </section>
+    );
+  }
   const tile = c.panel === "Map";
   const pixels = tile || (d && d.behavior !== "Label" && d.behavior !== "Button");
   const actions = (

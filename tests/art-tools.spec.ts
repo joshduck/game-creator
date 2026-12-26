@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { strFromU8, unzipSync } from "fflate";
 import type { Game } from "../src/editor/model";
+import { pickSheet, writeScript } from "./code";
 
 function controls(page: Page, touch: boolean) {
   const button = (name: string) => page.getByRole("button", { name, exact: true });
@@ -115,9 +116,9 @@ for (const tile of [true, false])
       await tap("Brush size 3 pixels");
       await point(art, 8, 8);
       await expect.poll(count).toBe(32);
-      await tap("Undo stroke");
+      await tap("Undo");
       await expect.poll(count).toBe(37);
-      await tap("Redo stroke");
+      await tap("Redo");
       await expect.poll(count).toBe(32);
       await tap("Clear");
       await tap("Draw");
@@ -164,4 +165,128 @@ test("top-down floors stay aligned when the camera crosses both repeat boundarie
   await expect.poll(pixels).not.toEqual(initial);
   await vertical.fill("224");
   await expect.poll(pixels).toEqual(initial);
+});
+
+test("choose ink, sample it from another frame and use the game toolbar for strokes", async ({
+  page,
+  isMobile,
+}, info) => {
+  const { button, tap, art, point, count } = controls(page, isMobile);
+  await page.goto("/");
+  await tap("Object");
+  await tap("Draw New");
+  await page.getByLabel("Type name").fill("Plum");
+  await expect(page.getByLabel("Artwork name")).toHaveCount(0);
+  await expect(button("Undo")).toBeDisabled();
+  const colour = page.getByRole("button", { name: /^Colour/ });
+  await expect(button("#ff91af")).toBeHidden();
+  await colour.click();
+  await expect(button("#ff91af")).toBeInViewport();
+  await page.screenshot({ path: info.outputPath("colour-dropdown.png") });
+  await tap("#ff91af");
+  await expect(button("#ff91af")).toBeHidden();
+  await point(art, 1, 1);
+  await tap("Copy frame");
+  await colour.click();
+  await page.getByLabel("Custom ink").fill("#226633");
+  await expect(colour).toContainText("#226633");
+  await page.keyboard.press("Escape");
+  await point(art, 2, 2);
+  await tap("Eyedropper");
+  await point(art, 1, 1);
+  await expect(colour).toContainText("#ff91af");
+  await expect(button("Draw")).toHaveAttribute("aria-pressed", "true");
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect.poll(count).toBe(1);
+  await page.keyboard.press("ControlOrMeta+Shift+z");
+  await expect.poll(count).toBe(2);
+  await point(art, 3, 3);
+  expect(
+    await art.evaluate((c: HTMLCanvasElement) =>
+      Array.from(c.getContext("2d")!.getImageData(3, 3, 1, 1).data),
+    ),
+  ).toEqual([255, 145, 175, 255]);
+  await tap("Save artwork");
+  await expect(page.locator(".scopeHead")).toContainText("Plum");
+});
+
+test("Python holds and resumes different frames per instance, including replay", async ({
+  page,
+  isMobile,
+}, info) => {
+  const { tap, art, point } = controls(page, isMobile);
+  await page.goto("/");
+  await tap("Object");
+  await tap("Draw New");
+  await page.getByLabel("Type name").fill("Lamp");
+  await tap("Fill");
+  await point(art, 0, 0);
+  await tap("Copy frame");
+  await page.getByRole("button", { name: /^Colour/ }).click();
+  await tap("#ff91af");
+  await point(art, 0, 0);
+  await tap("Save artwork");
+  await tap("Done");
+  await tap("Edit Code");
+  await writeScript(
+    page,
+    `def on_key_down(self, key):
+    if self.x == 100:
+        if key == "a":
+            self.play_animation()
+        if key == "b":
+            self.pause_animation()
+            show_message("Paused")`,
+  );
+  await pickSheet(page);
+  await writeScript(
+    page,
+    `def on_start(self):
+    first = level.create("Lamp", 100, 80)
+    first.go_to_frame(2)
+    second = level.create("Lamp", 170, 80)
+    second.go_to_frame(1)
+    show_message("Ready")`,
+  );
+  await tap("Play level");
+  await expect(page.locator(".gameMessage")).toHaveText("Ready", { timeout: 12000 });
+  const colours = (name = "Game preview") =>
+    page
+      .getByLabel(name)
+      .evaluate((c: HTMLCanvasElement) =>
+        [100, 170].map((x) =>
+          Array.from(c.getContext("2d")!.getImageData(x, 70, 1, 1).data).slice(0, 3),
+        ),
+      );
+  const orange = [252, 148, 72],
+    pink = [255, 145, 175];
+  await expect.poll(() => colours()).toEqual([pink, orange]);
+  await page.waitForTimeout(200);
+  expect(await colours()).toEqual([pink, orange]);
+  await tap("A");
+  await expect.poll(() => colours(), { intervals: [50] }).toEqual([orange, orange]);
+  await tap("B");
+  await expect(page.locator(".gameMessage")).toHaveText("Paused");
+  const still = await colours();
+  await page.waitForTimeout(200);
+  expect(await colours()).toEqual(still);
+  await tap("Stop");
+  await tap("Replay");
+  const history = page.locator(".replayEvents");
+  await expect(history).toContainText("pause_animation()");
+  await expect(history).toContainText("play_animation()");
+  await expect(history).toContainText("go_to_frame(2)");
+  await page.getByLabel("Replay time").press("Home");
+  await expect.poll(() => colours("Replay screen")).toEqual([pink, orange]);
+  await page.screenshot({ path: info.outputPath("animation-replay.png") });
+});
+
+test("a missing frame explains the available numbers", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Edit Code", exact: true }).click();
+  await writeScript(page, "def on_start(self):\n    player.go_to_frame(0)");
+  await page.getByRole("button", { name: "Play level", exact: true }).click();
+  await expect(page.locator(".player .overlay")).toContainText(/frame from 1 to|only frame 1/, {
+    timeout: 10000,
+  });
 });

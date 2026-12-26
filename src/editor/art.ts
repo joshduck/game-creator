@@ -67,13 +67,19 @@ const custom = new WeakMap<string[], HTMLCanvasElement>();
 export function artwork(art: Art) {
   return originals[art] ?? catalogue[art]?.art;
 }
+export function frameCount(def: Definition) {
+  return def.pixels ? (def.frames?.length ?? 0) + 1 : (artwork(def.art)?.frames ?? 1);
+}
+export function frameDuration(def: Definition) {
+  return def.pixels ? 9 : (artwork(def.art)?.speed ?? 1);
+}
 export function rawImage(def: Definition, tick = 0) {
   if (!def.pixels) {
     const builtIn = artwork(def.art);
     if (builtIn) return raster(builtIn, Math.floor(tick / builtIn.speed));
     return images[def.art] ?? cat;
   }
-  const frame = Math.floor(tick / 9) % ((def.frames?.length ?? 0) + 1);
+  const frame = Math.floor(tick / frameDuration(def)) % frameCount(def);
   const pixels = def.frames?.[frame - 1] ?? def.pixels;
   return pixelImage(pixels, def.pixelWidth ?? 24, def.pixelHeight ?? 24);
 }
@@ -219,6 +225,7 @@ export function paintItem(
   tick = 0,
   flip = false,
   top = 0,
+  animationTick = tick,
 ) {
   if (item.props.visible === false) return;
   const { w, h } = dimensions(def, item);
@@ -269,7 +276,7 @@ export function paintItem(
       effectsOf(def).includes("Collect") || def.art === "Butterfly"
         ? Math.round(2 * Math.sin(tick / 12))
         : 0;
-    g.drawImage(image(def, tick, item), left, -h + bob);
+    g.drawImage(image(def, animationTick, item), left, -h + bob);
   }
   if (selected) {
     g.strokeStyle = "#fff";

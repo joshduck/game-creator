@@ -46,6 +46,9 @@ The world updates 60 times per game second. Positive x goes right and positive y
 
 | What I want                                   | Python                                              |
 | --------------------------------------------- | --------------------------------------------------- |
+| Pause my picture while I keep moving          | `self.pause_animation()`                            |
+| Hold frame 2 (the first frame is 1)           | `self.go_to_frame(2)`                               |
+| Continue from this frame                      | `self.play_animation()`                             |
 | Blink for half a second                       | `self.flash(0.5)`                                   |
 | Check if I am moving down                     | `self.is_falling()`                                 |
 | Take one step                                 | `self.move_by(2, 0)`                                |

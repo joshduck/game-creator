@@ -868,3 +868,31 @@
     display: none;
   }
 }
+
+.argumentHint {
+  background: #f5f3ff;
+  color: #312954;
+  padding: 7px 10px;
+  font-size: 14px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.argumentHint > code {
+  display: block;
+  font: 700 15px / 1.5 monospace;
+  margin-bottom: 2px;
+}
+.argumentHint mark {
+  background: #5742bc;
+  color: white;
+  padding: 1px 3px;
+  border-radius: 4px;
+}
+.argumentHint small {
+  font-size: 13px;
+  color: #544881;
+}
+/* Old options cannot be accepted while CodeMirror is computing a new list. */
+.codeSheet .cm-tooltip-autocomplete-disabled {
+  visibility: hidden;
+}

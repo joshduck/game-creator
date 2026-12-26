@@ -2,6 +2,7 @@ import {
   autocompletion,
   type Completion,
   closeCompletion,
+  completionStatus,
   startCompletion,
 } from "@codemirror/autocomplete";
 import { indentWithTab } from "@codemirror/commands";
@@ -36,6 +37,8 @@ import {
   triggers,
 } from "./help";
 import { check, inspect } from "./inspect";
+import { libraryOptions } from "./modules";
+import { type ArgumentHint, argumentHint } from "./parameters";
 import { SheetPicker } from "./SheetPicker";
 import { eventSheet, setting, titles } from "./sheets";
 import { quoted, type Slot, slot } from "./strings";
@@ -227,6 +230,7 @@ function Writer({
   }, [match, scope.id]);
   const el = useRef<HTMLDivElement>(null);
   const ref = useRef<EditorView | null>(null);
+  const [hint, setHint] = useState<ArgumentHint>();
   const [tip, setTip] = useState("");
   const initial = useRef({ scope, game, level, save });
   useEffect(() => {
@@ -267,20 +271,25 @@ function Writer({
           if (["String", "Comment"].includes(tree.resolveInner(ctx.pos, -1).name)) return null;
           const word = ctx.matchBefore(/[A-Za-z_0-9.]+/);
           if (!word && !ctx.explicit) return null;
-          const [root, part] = word?.text.split(".") ?? [];
+          const pieces = word?.text.split(".") ?? [];
+          if (pieces.length > 2) return null;
+          const [root, part] = pieces;
           const before = ctx.state.doc.sliceString(0, ctx.pos);
+          const receiver = part === undefined ? "" : (root ?? "");
+          const modules = libraryOptions(tree, ctx.state.doc.toString(), receiver, ctx.pos);
+          const importing = /^\s*(?:from|import)\s+/.test(
+            before.slice(before.lastIndexOf("\n") + 1),
+          );
           return {
             from: part === undefined ? (word?.from ?? ctx.pos) : ctx.pos - part.length,
-            options: suggestions(
-              game,
-              level,
-              scope,
-              part !== undefined ? (root ?? "") : "",
-              before,
-              sheet,
-            )
-              .filter((m) => !sheet || !["on_collision", "on_second"].includes(m.label))
-              .map(withPicker),
+            options: importing
+              ? modules
+              : [
+                  ...suggestions(game, level, scope, receiver, before, sheet)
+                    .filter((m) => !sheet || !["on_collision", "on_second"].includes(m.label))
+                    .map(withPicker),
+                  ...modules,
+                ],
           };
         },
       ],
@@ -309,7 +318,24 @@ function Writer({
         EditorView.updateListener.of((update) => {
           if (update.docChanged || update.selectionSet) {
             const source = update.state.doc.toString();
-            point(update.state.selection.main.head);
+            const pos = update.state.selection.main.head;
+            point(pos);
+            if (sheet) {
+              const { game, level, scope } = initial.current;
+              setHint(
+                argumentHint(syntaxTree(update.state), source, pos, (root, name) => {
+                  const member = suggestions(
+                    game,
+                    level,
+                    scope,
+                    root,
+                    source.slice(0, pos),
+                    true,
+                  ).find((m) => m.type === "function" && m.label === name);
+                  return typeof member?.apply === "string" ? member.apply : undefined;
+                }),
+              );
+            }
             if (update.docChanged) setTip("");
             if (update.docChanged && source !== initial.current.scope.code)
               initial.current.save(source);
@@ -506,11 +532,33 @@ function Writer({
   const choices = methods.flatMap((m) => {
     const text =
       (toolbox.includes(m) ? "" : root + ".") + (typeof m.apply === "string" ? m.apply : m.label);
-    const searchable = [text, m.origin ?? "", m.detail ?? ""].join(" ").toLowerCase();
+    const searchable = [text, m.displayLabel, m.origin ?? "", m.detail ?? ""]
+      .join(" ")
+      .toLowerCase();
     return terms.every((t) => searchable.includes(t)) ? [{ m, text }] : [];
   });
   const messages = (
     <>
+      {hint && !place && (
+        <div className="argumentHint" role="status">
+          <code>
+            {hint.name}(
+            {hint.params.map((param, i) => (
+              <span key={param}>
+                {i > 0 && ", "}
+                {i === hint.index ? <mark>{param}</mark> : param}
+              </span>
+            ))}
+            )
+          </code>
+          <div>{hint.tip}</div>
+          {hint.example && (
+            <small>
+              Try <code>{hint.example}</code>
+            </small>
+          )}
+        </div>
+      )}
       {problem ? (
         <button
           type="button"
@@ -524,6 +572,7 @@ function Writer({
           </span>
         </button>
       ) : (
+        !hint &&
         tip && (
           <div className="codeHint" role="status">
             {tip}
@@ -563,7 +612,7 @@ function Writer({
       onClick={() => {
         if (ref.current) {
           ref.current.focus();
-          startCompletion(ref.current);
+          if (completionStatus(ref.current.state) !== "active") startCompletion(ref.current);
         }
       }}
     >
@@ -740,7 +789,12 @@ function Writer({
                     key={text}
                     onClick={() => insertMember(m, text)}
                   >
-                    <code>{text}</code>
+                    <code>
+                      {m.displayLabel
+                        ? (toolbox.includes(m) ? "" : root + ".") + m.displayLabel
+                        : text}
+                    </code>
+                    {m.displayLabel && !text.endsWith("()") && <small>Try {text}</small>}
                     {m.origin && <span className="provider">{m.origin}</span>}
                     <small>{m.detail}</small>
                   </button>

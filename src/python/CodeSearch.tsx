@@ -46,7 +46,7 @@ function catalogue(game: Game, level: Level, active: Scope, sheet: boolean) {
       ...suggestions(game, level, owner, "self", "", sheet),
       ...(owner === active ? toolbox : []),
     ]) {
-      const text = typeof member.apply === "string" ? member.apply : member.label;
+      const text = member.displayLabel ?? member.label;
       hits.push({
         owner: title,
         id,

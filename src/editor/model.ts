@@ -108,6 +108,7 @@ const definition = scope.extend({
   scriptedEdges: z.boolean().optional(),
   orientation: orientation.optional(),
   edgeRule: z.enum(edgeRules).optional(),
+  patrolMode: z.enum(["Side to side", "Up and down", "All directions"]).optional(),
   inGame: z.boolean().optional(),
   contact: z.enum(contactChoices).optional(),
   reward: z.number().optional(),

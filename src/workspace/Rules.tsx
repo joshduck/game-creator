@@ -151,7 +151,7 @@ export function Rules({ d }: { d: Definition }) {
           part === "Player" || part === "Explorer"
             ? "Keys"
             : part === "Drift"
-              ? "Reached edge"
+              ? "Always"
               : contact
                 ? "Touches"
                 : part === "Button" || part === "Broadcast"
@@ -224,7 +224,13 @@ export function BehaviourPicker({ d }: { d: Definition }) {
     role = roleOf(d);
   function add(value: string) {
     const edge = edgeRules.find((r) => value === "Drift - " + r);
-    const part = edge ? "Drift" : (value as Part);
+    const patrol =
+      value === "PatrolVertical"
+        ? "Up and down"
+        : value === "PatrolFour"
+          ? "All directions"
+          : "Side to side";
+    const part = edge ? "Drift" : value.startsWith("Patrol") ? "Patrol" : (value as Part);
     if (!part) return;
     if (
       roles.some((r) => r === part) &&
@@ -246,7 +252,10 @@ export function BehaviourPicker({ d }: { d: Definition }) {
         obj.helpers[part] = defaults(part, g);
       } else {
         if (roles.some((r) => r === part)) delete obj.scriptedRole;
-        if (part === "Patrol") obj.gravity ??= true;
+        if (part === "Patrol") {
+          obj.patrolMode = patrol;
+          obj.gravity = patrol === "Side to side";
+        }
         if (part === "Player" || part === "Walk towards player") obj.gravity = true;
         if (part === "Explorer" || part === "Fly towards player" || edge) obj.gravity = false;
         if (edge) {
@@ -275,12 +284,17 @@ export function BehaviourPicker({ d }: { d: Definition }) {
           }
         >
           {roles
-            .filter((p) => p !== "Still" && p !== "Drift" && !parts.includes(p))
+            .filter((p) => p !== "Still" && p !== "Drift" && p !== "Patrol" && !parts.includes(p))
             .map((p) => (
               <option key={p} value={p}>
                 {ruleName(p)}
               </option>
             ))}
+        </optgroup>
+        <optgroup label="Patrol">
+          <option value="Patrol">Patrol - Side to side</option>
+          <option value="PatrolVertical">Patrol - Up and down</option>
+          <option value="PatrolFour">Patrol - All directions</option>
         </optgroup>
         <optgroup label="Move through tiles">
           {edgeRules

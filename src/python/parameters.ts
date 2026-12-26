@@ -27,6 +27,7 @@ const tips: Record<string, string> = {
   seconds: "How long to wait, in seconds.",
   "flash.seconds": "How many seconds to blink.",
   key: 'A button name, like "left" or "a".',
+  angle: "Clockwise degrees. Up is 0 and right is 90.",
   degrees: "How far to turn clockwise. Use 90 for a quarter turn.",
   direction: 'Try "up", "right", "down" or "left".',
   obj: "Which object to check. Try player or other.",

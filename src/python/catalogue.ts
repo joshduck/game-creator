@@ -12,6 +12,38 @@ type Entry = {
 };
 export const catalogue: Entry[] = [
   {
+    owner: "object",
+    name: "stop",
+    params: "",
+    example: "stop()",
+    tip: "Set both speeds to zero. Gravity can still pull me down.",
+    returns: "None",
+  },
+  {
+    owner: "object",
+    name: "set_speed",
+    params: "angle, speed",
+    example: "set_speed(90, 100)",
+    tip: "Choose a direction and pixels per second. 0° goes up and 90° goes right.",
+    returns: "None",
+  },
+  {
+    owner: "object",
+    name: "angle_to",
+    params: "x, y",
+    example: "angle_to(100, 80)",
+    tip: "Find the clockwise angle to this point, in degrees.",
+    returns: "number",
+  },
+  {
+    owner: "object",
+    name: "is_touching_point",
+    params: "x, y",
+    example: "is_touching_point(100, 80)",
+    tip: "Is this point inside my collision box?",
+    returns: "boolean",
+  },
+  {
     owner: "any",
     name: "start_timer",
     params: "name, seconds",

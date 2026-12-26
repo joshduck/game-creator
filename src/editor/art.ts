@@ -231,10 +231,15 @@ export function paintItem(
   const { w, h } = dimensions(def, item);
   const x = Math.round(item.x - (item.screen ? 0 : cam));
   const y = Math.round(item.y - (item.screen ? 0 : top));
-  if (y < 0 || y > 216 + h) return;
-  if (x < -w || x > 384 + w) return;
+  const scale =
+    typeof item.props.scale === "number" ? Math.max(0.1, Math.min(8, item.props.scale)) : 1;
+  if (y < 0 || y > 216 + h * scale) return;
+  if (x < -w * scale || x > 384 + w * scale) return;
   g.save();
   g.translate(x, y);
+  if (scale !== 1) g.scale(scale, scale);
+  if (typeof item.props.opacity === "number")
+    g.globalAlpha *= Math.max(0, Math.min(100, item.props.opacity)) / 100;
   const rotation = item.props.rotation;
   if (typeof rotation === "number" && rotation % 360) {
     g.translate(0, -h / 2);

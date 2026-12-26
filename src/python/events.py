@@ -1,5 +1,6 @@
 # Executed only inside the isolated interpreter.
 import json
+import math
 import sys
 import io
 
@@ -89,6 +90,8 @@ class Receiver:
                 return self.width
             if key == "bottom":
                 return self.height
+        if key == "frame_count" and self._type_id is not None:
+            return self._frame_count
         if key == "type_name" and self._type_id is not None:
             return self.name
         if key == "instance_name" and key not in self._props:
@@ -118,6 +121,10 @@ class Receiver:
             elif key in ("top", "bottom"):
                 value += self.height if key == "top" else 0
                 key = "y"
+        if self._type_id and key in ("frame","frame_count","type_name","instance_name"):
+            raise AttributeError("Use go_to_frame(number) to change the frame." if key == "frame" else key + " is read only.")
+        if self._kind == "Level" and key == "time" and "time" not in self._props:
+            raise AttributeError("level.time is read only.")
         if key not in self._props and not (starting and current is self and not key.startswith("_")):
             raise AttributeError("Add " + key + " in Properties first")
         if type(value) not in (int, float, str, bool):
@@ -214,6 +221,7 @@ class Receiver:
             if self._frame_count == 1:
                 raise ValueError(self.name + " has only frame 1. Use Copy in Edit Pixels to add another frame.")
             raise ValueError("Choose a frame from 1 to " + str(self._frame_count) + " for " + self.name + ".")
+        self._props["frame"] = num
         emit("go_to_frame", self._id, num)
 
     def play_animation(self):
@@ -237,6 +245,25 @@ class Receiver:
             raise ValueError("Check the path in the new object's on_start or on_update.")
         self._heading()
         return bool(self._sensors & {"right": 1, "left": 2, "up": 4, "down": 8}[self.direction])
+
+    def angle_to(self, x, y):
+        if x == self.x and y == self.y:
+            return 0
+        return math.degrees(math.atan2(x-self.x, self.y-y)) % 360
+
+    def set_speed(self, angle, speed):
+        if type(angle) not in (int,float) or type(speed) not in (int,float) or speed < 0:
+            raise ValueError("Give an angle in degrees and a positive speed.")
+        radians = math.radians(angle)
+        self.speed_x = round(speed * math.sin(radians), 5)
+        self.speed_y = round(-speed * math.cos(radians), 5)
+
+    def stop(self):
+        self.speed_x = 0
+        self.speed_y = 0
+
+    def is_touching_point(self, x, y):
+        return self.left <= x <= self.right and self.top <= y <= self.bottom
 
     def is_touching(self, obj):
         if obj is None or obj is missing_player or obj is self:
@@ -366,6 +393,7 @@ class Receiver:
         props = dict(template[1])
         props["x"], props["y"] = x, y
         props.setdefault("rotation", 0)
+        props.setdefault("frame", 1)
         node = type(self)((key, name, props, None, template[2], template[3], [],
                           template[0], name + " " + str(template[4]), None, template[5]))
         nodes[key] = node

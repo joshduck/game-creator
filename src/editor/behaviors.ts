@@ -76,6 +76,8 @@ export const motionDefaults = {
   direction: "right",
   speed: 60,
   visible: true,
+  opacity: 100,
+  scale: 1,
   flipped: false,
 } as const;
 export function hasGravity(d: Definition) {

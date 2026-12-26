@@ -123,7 +123,7 @@ function Writer({
     (name) =>
       !(screenOnly && (name === "collision" || name === "touch" || name === "touch_wall")) &&
       (sheet
-        ? !["collision", "second", "key_press", "key_release"].includes(name)
+        ? !["collision", "second", "key_press", "key_release", "edge"].includes(name)
         : name !== "touch" && name !== "timer"),
   );
   const used = new Set(game.levels.flatMap((l) => l.items.map((i) => i.object)));

@@ -72,7 +72,7 @@ test("named home buttons share a script and open different levels", async ({ pag
   const b = (name: string) => button(page, name);
   await page.goto("/");
   await b("Open level Title screen").click();
-  await b("Inspect Button 2 in Title screen").click();
+  await b("Inspect Level Button 2 in Title screen").click();
   const field = page.getByLabel("Instance name", { exact: true });
   await field.fill("Play the second level!");
   await field.press("Enter");
@@ -83,8 +83,8 @@ test("named home buttons share a script and open different levels", async ({ pag
   await b("Close properties").click();
   await expect(page.locator(".scopeHead strong")).toHaveText("Cozy Cats");
   await b("Edit Code").click();
-  await pickSheet(page, "Button");
-  await expect(page.locator(".cm-content")).toContainText("game.load_level(self.target)");
+  await pickSheet(page, "LevelButton");
+  await expect(page.locator(".ruleStack")).toContainText("game.load_level(self.target)");
   await b("Close editor").click();
   await expect(page.locator(".gameTitle small")).toHaveText("Saved on device");
   await page.reload();

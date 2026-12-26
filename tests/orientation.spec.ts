@@ -53,7 +53,7 @@ test("turned buttons use the taller hit area in play", async ({ page, isMobile }
   await page.goto("/");
   await b("Open level Title screen").click();
   await b("Object").click();
-  await b("Add Button").click();
+  await b("Add Level Button").click();
   await b("Done").click();
   await b("Rotate clockwise 90 degrees").click();
   await b("Play game").click();

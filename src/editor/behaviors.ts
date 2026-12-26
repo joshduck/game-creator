@@ -30,7 +30,7 @@ export const info: Record<Behavior | Effect, string> = {
   Exit: "Travel to another level",
   Checkpoint: "The player returns here after a fall",
   Bounce: "Launch the player upwards",
-  Button: "Tap to change levels",
+  Button: "Show a tappable button",
   Label: "Show words on screen",
   Still: "Stay in place",
 };
@@ -95,7 +95,7 @@ export const behaviorDefaults: Partial<Record<Behavior | Effect, Props>> = {
   Bounce: { power: 455 },
   Collect: { points: 1 },
   Exit: { target: "Next" },
-  Button: { target: "Next", text: "Play" },
+  Button: { text: "Play" },
   Label: { text: "Hello!" },
 };
 export const driftLabels: Record<string, string> = {

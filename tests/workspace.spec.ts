@@ -122,7 +122,7 @@ test("legacy instance settings survive opening and an undoable type edit replace
   await expect(scope).toContainText("Outpost Dash copy");
   await press("Open level Launch district");
   await press("Inspect Security Bot 1 in Launch district");
-  await expect(page.getByLabel("energy", { exact: true })).toHaveValue("6");
+  await expect(page.getByLabel("Energy", { exact: true })).toHaveValue("6");
   await expect(page.getByLabel("Speed", { exact: true })).toHaveCount(0);
   await press("Edit Type Code");
   await expect(page.getByText(/Some instances have older values/)).toBeVisible();
@@ -271,7 +271,7 @@ test("deleting a property clears its instance values and Undo restores them", as
   await press("Type: Security Bot");
   await add();
   await press("Inspect Security Bot 1 in Launch district");
-  const gems = page.getByLabel("gems", { exact: true });
+  const gems = page.getByLabel("Gems", { exact: true });
   await gems.fill("9");
   await gems.press("Enter");
   await press("Type: Security Bot");

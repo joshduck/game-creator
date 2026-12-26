@@ -6,6 +6,7 @@ import {
   cell,
   createItem,
   type Definition,
+  copyName as displayName,
   emptyLevel,
   type Game,
   type Item,
@@ -16,6 +17,7 @@ import {
   uid,
 } from "../editor/model";
 import type { Drawing, PixelHistory } from "../editor/Pixel";
+import { renameChoice } from "../editor/propertyKinds";
 import { tileDrawing } from "../editor/Tiles";
 import type { useProject } from "../editor/useProject";
 import type { Destination } from "../python/CodeSearch";
@@ -131,11 +133,31 @@ export function useWorkspace(
     change((l, g) => {
       const i = l.items.find((i) => i.id === selection);
       if (i && props.screen && player(g, l) === i) choosePlayer(l, "");
-      if (i) Object.assign(i, props);
+      if (i) {
+        const d = g.objects[i.object];
+        const before = d && displayName(i, d);
+        Object.assign(i, props);
+        if (d && before && "name" in props)
+          renameChoice(g, "instance", before, displayName(i, d), l);
+      }
     });
   }
   function redefine(props: Partial<Definition>) {
     edit((g) => {
+      const d = g.objects[type];
+      if (d && props.name) {
+        renameChoice(g, "object", d.name, props.name);
+        for (const l of g.levels)
+          for (const i of l.items)
+            if (i.object === d.id && !i.name)
+              renameChoice(
+                g,
+                "instance",
+                displayName(i, d),
+                displayName(i, { ...d, name: props.name }),
+                l,
+              );
+      }
       updateDefinition(g, type, props);
     });
   }

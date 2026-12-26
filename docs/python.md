@@ -178,3 +178,11 @@ Use `level.restart()` to retry this level, `game.restart()` to start over from t
 `self.is_touching_point(x, y)` tests a point against the unscaled collision box in the same coordinate system. `self.frame` and `self.frame_count` tell you which picture is showing and how many there are. Change pictures with `go_to_frame`. Set `self.opacity` from 0 to 100 or `self.scale` from 0.1 to 8. Scaling changes the picture only.
 
 Choose Patrol - Side to side to turn at walls and drops, Patrol - Up and down to move vertically, or Patrol - All directions to try each direction in clockwise order. Each shows its own Python.
+
+## Pick a destination
+
+Place **Level Button** twice. Tap each instance and set **Go to** to a different level. **Button** starts without a destination. Add **Go to level** on its type's code sheet for the same behaviour. Converting keeps each button's target.
+
+In **Add property**, choose **Colour** for a string like `"#224466"`. **Level name**, **Instance name** and **Object type name** also give Python strings. For example, set an instance name property called `door_name` and use `door = level.get_object(self.door_name)`. Check `if door is not None:` before changing it. Renaming through properties updates typed choices. A missing choice stays visible for you to replace.
+
+Use **Rotation** on an instance to choose an angle by number or tap the dial. Zero points up, 90 points right. In Python, change `self.rotation` without changing the direction of travel.

@@ -605,3 +605,41 @@
     font-size: 12px;
   }
 }
+.rotationField {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 52px;
+  align-items: end;
+  gap: 12px;
+}
+.rotationField .angleDial {
+  background: #f0edff;
+  color: #5843bd;
+  border: 2px solid #d5cff8;
+  border-radius: 50%;
+  width: 52px;
+  height: 52px;
+  padding: 0;
+  touch-action: manipulation;
+}
+.angleDial span {
+  display: block;
+  font-size: 30px;
+  line-height: 42px;
+}
+
+.choiceField {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+.choiceField select {
+  min-width: 0;
+  flex: 1;
+}
+.choiceField img {
+  width: 30px;
+  height: 30px;
+  object-fit: contain;
+  image-rendering: pixelated;
+}

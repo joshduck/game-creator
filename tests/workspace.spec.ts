@@ -303,3 +303,81 @@ test("deleting a property clears its instance values and Undo restores them", as
   await press("Open level Launch district");
   await expect(b("Edit property gems")).toHaveCount(0);
 });
+
+test("Duplicate type makes an independent type without moving any instances", async ({
+  page,
+  isMobile,
+}, info) => {
+  const { press, b, scope, backup } = tools(page, isMobile);
+  await page.goto("/?starter=outpost");
+  await press("Object");
+  await press("Add Security Bot");
+  await press("Done");
+  await press("Edit Pixels");
+  await press("Copy frame");
+  await press("Save artwork");
+  await press("Edit Code");
+  const script = page.locator(".cm-content");
+  await script.click();
+  await page.keyboard.insertText('def on_start(self):\n    log("Ready")');
+  await press("Close editor");
+  await press("Duplicate type");
+  await expect(scope).toHaveText("Security Bot copy");
+  await expect(page.getByRole("button", { name: /^Inspect Security Bot/ })).toHaveCount(0);
+  await press("Undo");
+  await press("Object");
+  await expect(b("Add Security Bot copy")).toHaveCount(0);
+  await press("Close menu");
+  await press("Redo");
+  await press("Object");
+  await press("Add Security Bot");
+  await press("Done");
+  await press("Duplicate type");
+  await expect(scope).toHaveText("Security Bot copy 2");
+  await press("Edit Code");
+  await expect(script).toContainText('log("Ready")');
+  await expect(page.locator(".ruleStack")).toContainText("Patrol");
+  await press("Delete Stomp");
+  await press("Close editor");
+  await b("Duplicate type").scrollIntoViewIfNeeded();
+  await page.screenshot({ path: info.outputPath("duplicate-type.png") });
+  const { game } = await backup();
+  const first = game.objects.SecurityBot!;
+  const copy = Object.values(game.objects).find((d) => d.name === "Security Bot copy")!;
+  const second = Object.values(game.objects).find((d) => d.name === "Security Bot copy 2")!;
+  expect(copy.id).not.toBe(first.id);
+  expect(copy.code).toEqual(first.code);
+  expect(copy.props).toEqual(first.props);
+  expect(copy.frames).toEqual(first.frames);
+  expect(copy.frames?.length).toBeGreaterThan(0);
+  expect(copy.effects).toContain("Stomp");
+  expect(second.effects).not.toContain("Stomp");
+  const all = game.levels.flatMap((l) => l.items);
+  expect(all.filter((i) => i.object === first.id).length).toBeGreaterThanOrEqual(3);
+  expect(all.filter((i) => i.object === copy.id || i.object === second.id)).toHaveLength(0);
+});
+
+test("compact screens keep both toolbars short and touch targets usable", async ({
+  page,
+}, info) => {
+  await page.goto("/?starter=outpost");
+  for (const [width, height] of [
+    [1024, 768],
+    [844, 390],
+    [375, 670],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    const header = page.locator(".labTop");
+    await expect(header).toBeVisible();
+    expect((await header.boundingBox())?.height).toBeLessThanOrEqual(51);
+    expect(await header.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+    const tools = page.getByRole("region", { name: "Map tools" });
+    expect((await tools.boundingBox())?.height).toBeLessThanOrEqual(55);
+    expect(
+      await page
+        .locator(".labTop button, .quickTools button")
+        .evaluateAll((nodes) => nodes.every((el) => el.getBoundingClientRect().height >= 44)),
+    ).toBe(true);
+    await page.screenshot({ path: info.outputPath("compact-" + width + ".png") });
+  }
+});

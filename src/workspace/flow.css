@@ -543,3 +543,65 @@
     padding: 6px;
   }
 }
+
+/* Give small screens back the margins while keeping every tool tappable. */
+.mapLab[data-live] .labTop {
+  height: auto;
+  padding-block: 4px;
+}
+@container lab (max-width: 1180px) or (max-height: 760px) {
+  .mapLab[data-live] .labTop {
+    padding: 2px 5px;
+  }
+  .mapLab[data-live] .mapWork {
+    gap: 5px;
+    margin: 5px;
+  }
+  .mapLab[data-live] :is(.stagePanel, .itemProperties) {
+    border-radius: 12px;
+  }
+  .mapLab[data-live] .quickTools.flowTools {
+    padding-block: 3px;
+  }
+  .mapLab[data-live] .quickTools.flowTools > button {
+    min-height: 46px;
+    gap: 2px;
+  }
+  .mapLab[data-live] .itemProperties .scopeHead {
+    padding: 3px 5px 3px 9px;
+  }
+  .mapLab[data-live] .itemProperties .launchEditors,
+  .mapLab[data-live] .objectScroll .fixedActions {
+    padding: 5px 7px;
+    gap: 5px;
+  }
+  .mapLab[data-live] .launchEditors button {
+    min-height: 44px;
+  }
+  .mapLab[data-live] .itemProperties {
+    --pad: 9px;
+  }
+  .mapLab[data-live] .overMap[data-editor="Pixels"] .overlayTitle {
+    padding: 2px 5px 2px 9px;
+    min-height: 48px;
+  }
+}
+@container lab (max-width: 480px) {
+  .mapLab[data-live] .gameTitle small {
+    display: block;
+    text-overflow: ellipsis;
+    overflow: hidden;
+  }
+  .mapLab[data-live] .labTop {
+    gap: 0;
+    padding-inline: 1px;
+  }
+  .mapLab[data-live] .mapWork {
+    gap: 3px;
+    margin: 3px;
+  }
+  .mapLab[data-live] .labTop button {
+    padding-inline: 3px;
+    font-size: 12px;
+  }
+}

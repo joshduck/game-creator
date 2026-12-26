@@ -95,6 +95,7 @@ export function useWorkspace(
   const tool =
     active === "Select" || active === "Erase" || active === "Hand" || valid(active) ? active : tile;
   const def = panel === "Objects" ? game.objects[type] : undefined;
+  if (panel === "Objects" && !def && !import.meta.env.PANEL_LAB) setPanel("Game");
   const selected = level.items.find((i) => i.id === selection && i.object === type);
   const item = def && scope === "instance" ? selected : undefined;
   const owner = def ?? (panel === "Levels" ? level : game);
@@ -369,17 +370,29 @@ export function useWorkspace(
     chooseType(type);
     open(undefined);
   }
+  function copiedType(source: Definition) {
+    const d = structuredClone(source);
+    const names = new Set(Object.values(game.objects).map((object) => object.name.toLowerCase()));
+    d.id = uid();
+    d.inGame = true;
+    for (let n = 1; ; n++) {
+      const suffix = " copy" + (n === 1 ? "" : " " + n);
+      d.name = source.name.slice(0, 80 - suffix.length) + suffix;
+      if (!names.has(d.name.toLowerCase())) return d;
+    }
+  }
+  function duplicateType() {
+    if (!def || item) return;
+    const d = copiedType(def);
+    edit((g) => {
+      g.objects[d.id] = d;
+    });
+    chooseType(d.id);
+  }
   function unique() {
     if (!def || !item) return;
-    const id = uid();
-    let n = 1;
-    const base = def.name.slice(0, 62);
-    const nextName = () => base + " copy" + (n === 1 ? "" : " " + n);
-    while (types.some((t) => t.name === nextName())) n++;
-    const d = structuredClone(def);
-    d.id = id;
-    d.name = nextName();
-    d.inGame = true;
+    const d = copiedType(def);
+    const id = d.id;
     edit((g) => {
       const i = g.levels.find((l) => l.id === level.id)?.items.find((i) => i.id === item.id);
       if (i) {
@@ -555,6 +568,7 @@ export function useWorkspace(
     addToLibrary,
     remove,
     unique,
+    duplicateType,
     clipboard,
     copy,
     paste,

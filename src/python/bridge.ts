@@ -129,6 +129,7 @@ export class Bridge {
             width: target.width,
             height: target.height,
 
+            time: this.run.time / 60,
             top_down: this.run.flying,
             respawn_x: this.run.spawnPoint.x,
             respawn_y: this.run.spawnPoint.y,
@@ -535,6 +536,12 @@ export class Bridge {
       if (typeof value === "string" && value.length > 500)
         throw Error("Keep text under 500 characters.");
       if (typeof value === "number" && !Number.isFinite(value)) throw Error("Check your number.");
+      if ("object" in obj && (key === "opacity" || key === "scale")) {
+        const min = key === "opacity" ? 0 : 0.1,
+          max = key === "opacity" ? 100 : 8;
+        if (typeof value !== "number" || value < min || value > max)
+          throw Error("Choose " + key + " between " + min + " and " + max + ".");
+      }
       if ("object" in obj && ["gravity", "vx", "vy"].includes(key)) {
         if (key === "gravity" ? typeof value !== "boolean" : typeof value !== "number")
           throw Error(

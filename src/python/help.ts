@@ -132,6 +132,12 @@ const helpers: Method[] = [
   ["is_pressed", 'is_pressed("right")', "True while that control is held down."],
 ];
 const fieldTips: Record<string, string> = {
+  frame: "The frame showing now. Use go_to_frame to change it.",
+  frame_count: "Number of pictures in my animation.",
+  opacity: "100 is fully visible and 0 is transparent.",
+  scale: "1 is normal size. 2 doubles the picture. The collision box stays the same.",
+  time: "Seconds since entering the level, excluding pauses.",
+  safe_until: "Hazards skip hits until this time in the level.",
   grounded: "True when my feet are on a platform.",
   flipped: "True when my picture is mirrored left to right.",
   direction: 'Where I move next. Use "left", "right", "up" or "down".',
@@ -233,7 +239,7 @@ export function suggestions(
       ...available(self)
         .filter((k) =>
           sheet
-            ? !["key_press", "key_release", "collision", "second", "every"].includes(k)
+            ? !["key_press", "key_release", "collision", "second", "every", "edge"].includes(k)
             : k !== "timer" && k !== "touch",
         )
         .map((k) => ({
@@ -337,7 +343,9 @@ export function suggestions(
       ...(d?.helpers?.Carry ? { carried: false } : {}),
       ...(d?.pythonRules && !d.scriptedRole && d.behavior === "Patrol" ? { step: 0 } : {}),
       ...Object.fromEntries([...starts].map(([key, entry]) => [key, entry.value])),
-      ...(hero ? { vx: 0, vy: 0, grounded: false, immunity: 0 } : {}),
+      ...(hero
+        ? { vx: 0, vy: 0, grounded: false, safe_until: 0, ...(sheet ? {} : { immunity: 0 }) }
+        : {}),
       ...(d
         ? {
             ...(sheet ? { speed_x: 0, speed_y: 0 } : {}),
@@ -349,10 +357,17 @@ export function suggestions(
           }
         : {}),
       ...(obj === level
-        ? { width: level.width, height: level.height, top_down: false, respawn_x: 0, respawn_y: 0 }
+        ? {
+            time: 0,
+            width: level.width,
+            height: level.height,
+            top_down: false,
+            respawn_x: 0,
+            respawn_y: 0,
+          }
         : {}),
       ...(memberSet?.props ?? obj.props),
-      ...(d ? { x: 0, y: 0, rotation: 0, instance_name: "" } : {}),
+      ...(d ? { x: 0, y: 0, rotation: 0, frame: 1, frame_count: 1, instance_name: "" } : {}),
       ...(sheet && d ? { type_name: obj.name } : { name: obj.name }),
     };
     const prefix = targets.length === 1 ? obj.name + " · " : "";

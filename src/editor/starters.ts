@@ -392,8 +392,8 @@ def on_every(self):
             show_message("All three stars caught!")
             game.finish()
 
-def on_edge(self, side):
-    if side == "right":
+def on_update(self):
+    if self.right >= level.right:
         self.speed_y = -self.speed_y`,
   ).edgeRule = "Bounce";
   put("Star", 118, 118);

@@ -26,7 +26,7 @@ The editor underlines calls that need a fix before you press Play. For example, 
 - **Game** runs its Start events once per playthrough. Put information shared between levels here.
 - **Level** runs its Start events each time you enter that level.
 - **Object type** has one sheet. Each placed instance runs it separately. When Star 7 touches the cat, `self` is Star 7 and `other` is the cat. Instance names can contain spaces.
-- Hazard calls `player.flash(1.25)` to blink for 1¼ seconds. The separate line `player.immunity = 1.25` tells hazards to ignore hits for that long.
+- Hazard calls `player.flash(1.25)` to blink for 1¼ seconds. The same rule sets `player.safe_until = level.time + 1.25`. All hazards check this deadline. Each level starts its clock at zero and pausing stops the clock.
 - `game`, `level`, `controls` and `player` are available throughout. Choose **Game → a level → Player** to see who the camera follows. When you choose **No player**, `if player:` skips its code and objects aiming at `player.x, player.y` wait where they are.
 - On a Button or Exit, `self.target` is text. **Go to** saves a level ID so renaming that level is safe. The text `"Next"` means the following level in the list. You can also write `game.load_level("Sunny Meadow")`.
 
@@ -81,7 +81,7 @@ def on_touch_wall(self, side):
     log("Wall on the", side)
 ```
 
-Pick **Drift - Bounce**, **Drift - Wrap**, **Drift - Stop** or **Drift - Disappear** to move through tiles. Each uses `on_edge(self, side)` when the object reaches a level boundary. The four sides are `"left"`, `"right"`, `"top"` and `"bottom"`.
+Pick **Drift - Bounce**, **Drift - Wrap**, **Drift - Stop** or **Drift - Disappear** to move through tiles. The Python uses `on_update` to compare the picture’s edges to the level. Checking the direction of travel avoids double bounces.
 
 **Checkpoint** remembers the flag position when the player touches it. Its Update checks for a fall below the level and calls `player.move_to(level.respawn_x, level.respawn_y)`. Before you reach a flag, those coordinates are where the player started.
 
@@ -170,3 +170,11 @@ def on_start(self):
 One lookup returns the instance or `None`. Give each copy a different name so the game knows which one you mean. A group lookup gives you a list of the matching instances at that moment. With empty parentheses you get everyone. You can remove instances in that loop.
 
 Use `level.restart()` to retry this level, `game.restart()` to start over from the first level, and `game.next_level()` to go forward. The [method catalogue](../src/python/catalogue.ts) supplies the editor's examples, argument names and help.
+
+## Aiming and pictures
+
+`self.angle_to(player.x, player.y)` gives the angle towards the player. Use `self.set_speed(angle, 120)` to travel that way at 120 pixels per second. Up is 0°, right is 90°. Turning the picture is separate. `self.stop()` zeroes both speeds. Gravity still applies.
+
+`self.is_touching_point(x, y)` tests a point against the unscaled collision box in the same coordinate system. `self.frame` and `self.frame_count` tell you which picture is showing and how many there are. Change pictures with `go_to_frame`. Set `self.opacity` from 0 to 100 or `self.scale` from 0.1 to 8. Scaling changes the picture only.
+
+Choose Patrol - Side to side to turn at walls and drops, Patrol - Up and down to move vertically, or Patrol - All directions to try each direction in clockwise order. Each shows its own Python.

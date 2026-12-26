@@ -9,38 +9,31 @@ import {
   type Props,
 } from "../editor/model";
 
-// The physics step moves in pixels per second. Python only decides what
-// happens on arrival. The edge names also work on objects and on levels.
+// Physics supplies the motion. The four visible comparisons decide what
+// happens at a boundary. Check speed too, so wrapping does not loop.
 function drift(d: Definition) {
-  const start = "def on_edge(self, side):\n    ";
-  switch (d.edgeRule) {
-    case "Disappear":
-      return start + "self.destroy()";
-    case "Wrap":
-      return (
-        start +
-        `if side == "left":
-        self.right = level.right
-    if side == "right":
-        self.left = level.left
-    if side == "top":
-        self.bottom = level.bottom
-    if side == "bottom":
-        self.top = level.top`
-      );
-    default: {
-      const stop = d.edgeRule === "Stop";
-      return (
-        start +
-        `if side == "left" or side == "right":
-        self.speed_x = ${stop ? "0" : "-self.speed_x"}
-    if side == "top" or side == "bottom":
-        self.speed_y = ${stop ? "0" : "-self.speed_y"}`
-      );
-    }
+  const lines = ["def on_update(self):"];
+  for (const side of ["left", "right", "top", "bottom"] as const) {
+    const negative = side === "left" || side === "top";
+    const speed = side === "left" || side === "right" ? "self.speed_x" : "self.speed_y";
+    const sign = negative ? "<" : ">";
+    const opposite = { left: "right", right: "left", top: "bottom", bottom: "top" }[side];
+    lines.push(
+      "    if self." + side + " " + sign + "= level." + side + " and " + speed + " " + sign + " 0:",
+    );
+    const action =
+      d.edgeRule === "Disappear"
+        ? "self.destroy()"
+        : d.edgeRule === "Wrap"
+          ? "self." + opposite + " = level." + opposite
+          : speed + " = " + (d.edgeRule === "Stop" ? "0" : "-" + speed);
+    lines.push("        " + action);
+    if (d.edgeRule === "Disappear") lines.push("        return");
   }
+  return lines.join("\n");
 }
 export function ruleName(part: Part, d?: Definition) {
+  if (part === "Patrol") return "Patrol - " + (d?.patrolMode ?? "Side to side");
   if (part === "Player") return "Player - Platform";
   if (part === "Explorer") return "Player - Free Movement";
   if (part === "Fly towards player") return "Move towards player";
@@ -152,6 +145,42 @@ def on_key_down(self, key):
         self.speed_y = 0`
       );
     case "Patrol":
+      if (d.patrolMode === "Up and down")
+        return `def on_start(self):
+    self.step = {{speed}} / 60
+    distance = {{range}}
+    self.top_limit = self.y - distance
+    self.bottom_limit = self.y + distance
+
+def on_update(self):
+    next_y = self.y + self.step
+    if next_y < self.top_limit or next_y > self.bottom_limit:
+        self.step = -self.step
+    elif not self.can_move_by(0, self.step):
+        self.step = -self.step
+    self.move_by(0, self.step)`;
+      if (d.patrolMode === "All directions")
+        return `def on_start(self):
+    self.start_y = self.y
+    self.way = 0
+
+def on_update(self):
+    step = {{speed}} / 60
+    distance = {{range}}
+    right = (step, 0)
+    down = (0, step)
+    left = (-step, 0)
+    up = (0, -step)
+    directions = [right, down, left, up]
+    across, downwards = directions[self.way]
+    next_x = self.x + across
+    next_y = self.y + downwards
+    if abs(next_x - self.start_x) > distance or abs(next_y - self.start_y) > distance:
+        self.way = (self.way + 1) % 4
+    elif not self.can_move_by(across, downwards):
+        self.way = (self.way + 1) % 4
+    else:
+        self.move_by(across, downwards)`;
       return `def on_start(self):
     # Split one second of walking into 60 small steps.
     self.step = {{speed}} / 60
@@ -173,16 +202,13 @@ def on_update(self):
         self.move_by(self.step, 0)`;
     case "Walk towards player":
       return `def on_update(self):
-    # Split one second of walking into 60 small steps.
     step = {{speed}} / 60
-    if player.x < self.x:
-        left = min(step, self.x - player.x)
-        if not self.is_at_edge(-left):
-            self.move_by(-left, 0)
-    elif player.x > self.x:
-        right = min(step, player.x - self.x)
-        if not self.is_at_edge(right):
-            self.move_by(right, 0)`;
+    if player.x <= self.x - step:
+        if self.can_move_by(-step, 0) and not self.is_at_edge(-step):
+            self.move_by(-step, 0)
+    elif player.x >= self.x + step:
+        if self.can_move_by(step, 0) and not self.is_at_edge(step):
+            self.move_by(step, 0)`;
     case "Fly towards player":
       return `def on_update(self):
     self.move_towards(player.x, player.y, {{speed}})`;
@@ -252,12 +278,12 @@ def on_key_down(self, key):
         d.code.includes("if " + oldLanding + ":")
           ? landing + "\n        return\n    "
           : "") +
-        `if player.immunity > 0:
+        `if level.time < player.safe_until:
         return
 
     # Flash and ignore hits for a moment
     player.flash(1.25)
-    player.immunity = 1.25
+    player.safe_until = level.time + 1.25
     player.speed_y = -170
     play_sound("hurt")
     ${hp} -= 1
@@ -343,6 +369,7 @@ export function prepareRules(game: Game) {
     const speed = d.props.speed ?? 28;
     const patrol =
       d.behavior === "Patrol" &&
+      (!d.patrolMode || d.patrolMode === "Side to side") &&
       !d.scriptedRole &&
       d.pythonRules &&
       !code.trim() &&

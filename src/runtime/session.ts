@@ -539,6 +539,7 @@ export class Session {
       const def = this.game.objects[actor.object];
       if (!def) continue;
       actor.props = { ...def.props, ...actor.props, ...this.carried.get(actor.object) };
+      if (actor === controlled) actor.props.safe_until = 0;
       this.trackMotion(actor);
       this.trackDrift(actor, def);
       this.replay?.add(actor);
@@ -979,6 +980,10 @@ export class Session {
       vy: this.falling.get(item.id) ?? 0,
       width: w,
       height: h,
+      frame:
+        1 +
+        (Math.floor(imageTime(this.animations.get(item.id), this.time) / frameDuration(def)) %
+          frameCount(def)),
       blocked: !!this.blockedBy.get(item.id),
       ...(item === this.player
         ? {

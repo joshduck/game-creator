@@ -42,6 +42,7 @@ export class Bridge {
   private sense = false;
   private terrain = false;
   private lookup = false;
+  private fields: Record<string, Record<string, string>> = Object.create(null);
   private live = false;
   constructor(
     private run: Session,
@@ -189,14 +190,39 @@ export class Bridge {
         else (match[1] ? types : names).add(match[3]);
       }
     }
-    this.lookup = all || names.size + types.size > 0;
+    // Pass field kinds once per level. Reference IDs include unscripted scenery.
+    const references = new Set<string>();
+    this.fields = Object.create(null);
+    const { game, level } = this.run;
+    for (const owner of [game, level, ...Object.values(game.objects)]) {
+      for (const [name, { kind }] of Object.entries(owner.propertySettings ?? {})) {
+        if (kind === "list" || kind === "dictionary" || kind === "reference") {
+          this.fields[owner.id] ??= Object.create(null);
+          this.fields[owner.id]![name] = kind;
+          if (kind === "reference") references.add(String(owner.props[name]));
+        }
+      }
+    }
+    for (const i of level.items) {
+      const fields = this.fields[i.object];
+      if (fields)
+        for (const key in fields)
+          if (fields[key] === "reference") references.add(String(i.props[key]));
+    }
+    this.lookup = all || names.size + types.size + references.size > 0;
     this.register(this.run.game, this.first);
     this.first = false;
     this.register(this.run.level, true);
     for (const i of this.run.level.items) {
       const def = this.run.game.objects[i.object];
       if (i === this.run.player || def?.code) this.register(i, true);
-      if (def && (all || types.has(def.name) || (names.size && names.has(this.run.name(i))))) {
+      if (
+        def &&
+        (all ||
+          references.has(i.id) ||
+          types.has(def.name) ||
+          (names.size && names.has(this.run.name(i))))
+      ) {
         this.map.set(i.id, i);
         if (def.behavior !== "Still" || hasGravity(def) || i.props.vx || i.props.vy)
           this.updates.add(i);
@@ -275,6 +301,7 @@ export class Bridge {
       {
         init,
         index: this.lookup,
+        fields: init ? this.fields : undefined,
         templates: init ? this.templates() : undefined,
         terrain: init && this.terrain ? this.run.terrainData() : undefined,
         behaviorDefaults: init && (game.scriptVersion ?? 1) < 3 ? behaviorDefaults : undefined,
@@ -529,6 +556,28 @@ export class Bridge {
       this.register(item, true);
       // A script can keep this reference even if the new object has no script.
       if (op === "create") this.updates.add(item);
+    }
+    if (
+      op === "collection" &&
+      typeof key === "string" &&
+      typeof value === "string" &&
+      value.length <= 4096 &&
+      /^[a-zA-Z]\w*$/.test(key) &&
+      !Object.hasOwn(Object.prototype, key)
+    ) {
+      if (obj === this.run.game && (extra === "list" || extra === "dictionary")) {
+        obj.propertySettings ??= {};
+        obj.propertySettings[key] = { kind: extra };
+      }
+      this.run.log(
+        this.run.name(obj) + " set " + key + " = " + value,
+        obj,
+        "Was " + String(obj.props[key] ?? "empty"),
+        key + " = " + value.slice(0, 20),
+      );
+      obj.props[key] = value;
+      this.run.replay?.set(obj.id, key, value);
+      return;
     }
     if (op === "set" && typeof key === "string") {
       if (typeof value !== "string" && typeof value !== "boolean" && typeof value !== "number")

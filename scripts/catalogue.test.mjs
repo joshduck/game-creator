@@ -21,3 +21,19 @@ test("sheet methods have a unique owner, a working signature and a compilable ex
     );
   }
 });
+
+test("every library suggestion runs in the shipped MicroPython", async () => {
+  const { builtins, library, values } = await import("../src/python/modules.ts");
+  const mp = await loadMicroPython({ heapsize: 4194304 });
+  mp.runPython("import math, random");
+  for (const [root, entries] of Object.entries({ ...values, ...library, builtins })) {
+    for (const [name, , args] of entries) {
+      const prefix =
+        { list: '["key", "star"].', dictionary: '{"keys": 3}.', text: '"ab".', builtins: "" }[
+          root
+        ] ?? root + ".";
+      const source = prefix + name + (["tau", "pi"].includes(name) ? "" : "(" + args + ")");
+      assert.doesNotThrow(() => mp.runPython(source), source);
+    }
+  }
+});

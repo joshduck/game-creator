@@ -255,7 +255,17 @@ function PropertyDialog({
         : "speed_boost"
       : type === "string"
         ? "pet_name"
-        : "has_key";
+        : ((
+            {
+              list: "bag",
+              dictionary: "scores",
+              reference: "door",
+              instance: "door_name",
+              level: "next_room",
+              object: "prize_type",
+              colour: "tint",
+            } as Record<string, string>
+          )[type] ?? "has_key");
   function submit(form: HTMLFormElement) {
     if (!current) {
       if (!/^[A-Za-z][A-Za-z0-9_]*$/.test(name))
@@ -415,6 +425,29 @@ function PropertyDialog({
             )}
           </label>
         </div>
+        {type === "list" && (
+          <small>
+            Keep items in order. Try{" "}
+            <code>
+              {root}.{name || demo}.append("gem")
+            </code>{" "}
+            in Python.
+          </small>
+        )}
+        {type === "dictionary" && (
+          <small>
+            Give each value a name. Try{" "}
+            <code>
+              {root}.{name || demo}["coins"] = 5
+            </code>{" "}
+            in Python.
+          </small>
+        )}
+        {type === "reference" && (
+          <small>
+            Use this object directly. If it leaves the level, the value becomes <code>None</code>.
+          </small>
+        )}
         {root === "game" && type === "number" && (
           <small>
             Use <code>stars</code> to count points from Collect, or <code>shields</code> for

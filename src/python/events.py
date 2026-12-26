@@ -55,6 +55,37 @@ def index_node(node, remove=False):
         else:
             table.setdefault(name, {})[node._id] = node
 
+# The host stores a compact snapshot for replay. Python keeps the actual
+# mutable value so aliases and in-place edits work across event callbacks.
+fields = {}
+collections = {}
+dirty = {}
+def validate_value(value, depth=0):
+    if depth > 5:
+        raise ValueError("Use at most five layers of lists or dictionaries.")
+    if type(value) is dict:
+        for k in value:
+            if type(k) is not str:
+                raise ValueError("Use text for dictionary keys, like 'coins'.")
+            validate_value(value[k], depth+1)
+    elif type(value) is list:
+        for v in value:
+            validate_value(v, depth+1)
+    elif type(value) not in (str, int, float, bool) or (type(value) is float and not math.isfinite(value)):
+        raise ValueError("Store numbers, text or True and False. For objects, store their instance names.")
+
+def save_collections():
+    for (id, key), pair in dirty.items():
+        value, before = pair
+        validate_value(value)
+        text = json.dumps(value, separators=(",",":"))
+        if len(text)>4096:
+            raise ValueError(key + " is too big. Keep a list or dictionary under 4096 characters.")
+        if text != before:
+            emit("collection", id, key, text, "list" if type(value) is list else "dictionary")
+            pair[1] = text
+    dirty.clear()
+
 class Receiver:
     def __init__(self, record):
         self._destroyed = False
@@ -68,6 +99,15 @@ class Receiver:
         self._frame_count = record[10] if len(record)>10 else 1
         self._sensors = record[9] if len(record)>9 else None
         self._type_id = record[7] if len(record) > 7 else None
+        self._fields = fields.get(self._type_id or self._id)
+        if self._fields:
+            for k, kind in self._fields.items():
+                if kind in ("list","dictionary") and k in self._props:
+                    text = self._props[k]
+                    item = json.loads(text)
+                    if type(item) is not (list if kind=="list" else dict):
+                        raise ValueError("Check the starting value of " + k)
+                    collections.setdefault(self._id,{})[k] = [item,json.dumps(item, separators=(",",":"))]
 
     def __getattr__(self, key):
         if self._type_id is not None and key not in self._props:
@@ -102,12 +142,19 @@ class Receiver:
             raise AttributeError("Add behaviours in Edit Code on the object type.")
         if key in ("show_message", "play_sound"):
             raise AttributeError("Use " + key + "() on its own, without a dot")
+        if collections and self._id in collections and key in collections[self._id]:
+            pair = collections[self._id][key]
+            dirty[(self._id,key)] = pair
+            return pair[0]
+        if self._fields and self._fields.get(key)=="reference":
+            target = nodes.get(self._props.get(key))
+            return target if target and not target._destroyed else None
         if key in self._props:
             return self._props[key]
         raise AttributeError(self.name + " has no property " + key)
 
     def __setattr__(self, key, value):
-        if key in ("_destroyed", "_id", "name", "_props", "_source", "_kind", "_parts", "_touches", "_type_id", "_instance_name", "_sensors", "_frame_count"):
+        if key in ("_destroyed", "_id", "name", "_props", "_fields", "_source", "_kind", "_parts", "_touches", "_type_id", "_instance_name", "_sensors", "_frame_count"):
             object.__setattr__(self, key, value)
             return
         if self._type_id is not None and key not in self._props:
@@ -127,8 +174,21 @@ class Receiver:
             raise AttributeError("level.time is read only.")
         if key not in self._props and not (starting and current is self and not key.startswith("_")):
             raise AttributeError("Add " + key + " in Properties first")
+        if self._fields and self._fields.get(key)=="reference":
+            raise ValueError("Choose the linked object in Properties. Change its own properties in code.")
+        previous = collections.get(self._id,{}).get(key) if collections else None
+        if previous or type(value) in (list,dict):
+            if previous and type(previous[0]) is not type(value):
+                raise ValueError("Keep the same kind of collection in " + key)
+            if not previous and key in self._props:
+                raise ValueError("Add a list or dictionary property first.")
+            pair = [value, None]
+            collections.setdefault(self._id,{})[key] = pair
+            dirty[(self._id,key)] = pair
+            self._props[key] = ""
+            return
         if type(value) not in (int, float, str, bool):
-            raise ValueError("Use a number, text or True or False")
+            raise ValueError("Use a number, text, True or False, a list or a dictionary")
         self._props[key] = value
         emit("set", self._id, key, value, starting and current is self)
 
@@ -355,9 +415,13 @@ class Receiver:
         emit("jump", self._id, power or self._props.get("jump_strength", 330))
 
     def load_level(self, name):
+        if dirty:
+            save_collections()
         emit("load", self._id, name)
 
     def restart(self):
+        if dirty:
+            save_collections()
         emit("restart", self._id)
 
     def next_level(self):
@@ -651,6 +715,8 @@ def invoke(obj, event, args, sender, hops, origin, message, handler, explicit):
         handler(obj, *args)
     else:
         handler(*args)
+    if dirty:
+        save_collections()
     starting = False
     current, depth, cause = None, 0, 0
 
@@ -670,12 +736,17 @@ def advance(raw):
         terrain = packet.get("terrain", {})
         templates, serial = packet.get("templates", {}), 0
         behavior_defaults = packet.get("behaviorDefaults", {})
+        fields.clear()
+        fields.update(packet.get("fields",{}))
+        collections.clear()
+        dirty.clear()
         by_type.clear()
         by_name.clear()
         pending, spaces, nodes, updates, compiled = [], {}, {}, [], {}
         local_cause = 0
         subscriptions, current, depth = {}, None, 0
     for key in packet.get("gone", ()):
+        collections.pop(key,None)
         removed = nodes.pop(key, None)
         if removed:
             index_node(removed, True)

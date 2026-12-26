@@ -203,9 +203,10 @@ function Writer({
             scope.code,
             frames,
             object ? "object" : scope === game ? "game" : "level",
+            fieldTypes(game, level, scope),
           )
         : [],
-    [scan, scope, sheet, frames, game, object],
+    [scan, scope, sheet, frames, game, level, object],
   );
   const warnings = useMemo(
     () =>
@@ -320,11 +321,18 @@ function Writer({
           const word = ctx.matchBefore(/[A-Za-z_0-9.]+/);
           if (!word && !ctx.explicit) return null;
           const pieces = word?.text.split(".") ?? [];
-          if (pieces.length > 2) return null;
-          const [root, part] = pieces;
+          if (pieces.length > 3) return null;
+          const root = pieces.slice(0, -1).join("."),
+            part = pieces.length > 1 ? pieces.at(-1) : undefined;
           const before = ctx.state.doc.sliceString(0, ctx.pos);
           const receiver = part === undefined ? "" : (root ?? "");
-          const modules = libraryOptions(tree, ctx.state.doc.toString(), receiver, ctx.pos);
+          const modules = libraryOptions(
+            tree,
+            ctx.state.doc.toString(),
+            receiver,
+            ctx.pos,
+            fieldTypes(game, level, scope),
+          );
           const importing = /^\s*(?:from|import)\s+/.test(
             before.slice(before.lastIndexOf("\n") + 1),
           );
@@ -371,17 +379,23 @@ function Writer({
             if (sheet) {
               const { game, level, scope } = initial.current;
               setHint(
-                argumentHint(syntaxTree(update.state), source, pos, (root, name) => {
-                  const member = suggestions(
-                    game,
-                    level,
-                    scope,
-                    root,
-                    source.slice(0, pos),
-                    true,
-                  ).find((m) => m.type === "function" && m.label === name);
-                  return typeof member?.apply === "string" ? member.apply : undefined;
-                }),
+                argumentHint(
+                  syntaxTree(update.state),
+                  source,
+                  pos,
+                  (root, name) => {
+                    const member = suggestions(
+                      game,
+                      level,
+                      scope,
+                      root,
+                      source.slice(0, pos),
+                      true,
+                    ).find((m) => m.type === "function" && m.label === name);
+                    return typeof member?.apply === "string" ? member.apply : undefined;
+                  },
+                  fieldTypes(game, level, scope),
+                ),
               );
             }
             if (update.docChanged) setTip("");
@@ -1002,6 +1016,21 @@ function Writer({
   );
 }
 
+function fieldTypes(game: Game, level: Level, scope: Scope) {
+  const types = new Map<string, string>();
+  for (const [root, owner] of Object.entries({ game, level, self: scope })) {
+    for (const [key, value] of Object.entries(owner.props)) {
+      if (typeof value !== "string") continue;
+      const kind = owner.propertySettings?.[key]?.kind;
+      if (kind !== "reference")
+        types.set(root + "." + key, kind === "list" || kind === "dictionary" ? kind : "text");
+    }
+    types.set(root + ".name", "text");
+  }
+  for (const key of ["self.type_name", "self.instance_name", "key", "message", "timer"])
+    types.set(key, "text");
+  return types;
+}
 export function Code({
   feedback,
   close,

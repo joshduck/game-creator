@@ -649,3 +649,25 @@
   max-width: calc(100% - 16px);
   overflow-wrap: anywhere;
 }
+
+.collectionField {
+  display: grid;
+  min-width: 0;
+  gap: 3px;
+}
+.collectionField textarea {
+  width: 100%;
+  font: 14px monospace;
+  min-height: 48px;
+  resize: vertical;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.collectionField small {
+  overflow-wrap: anywhere;
+  font-size: 12px;
+}
+.collectionField [role="alert"] {
+  color: #982445;
+}

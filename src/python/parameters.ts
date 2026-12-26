@@ -1,6 +1,6 @@
 import type { SyntaxNode, Tree } from "@lezer/common";
 import { parameters } from "./catalogue";
-import { libraryEntry } from "./modules";
+import { type FieldTypes, libraryEntry } from "./modules";
 
 export function signature(name: string) {
   return name + "(" + (Object.hasOwn(parameters, name) ? parameters[name] : "") + ")";
@@ -57,6 +57,7 @@ export function argumentHint(
   doc: string,
   pos: number,
   exampleFor: (root: string, method: string) => string | undefined,
+  fields?: FieldTypes,
 ): ArgumentHint | undefined {
   // Only count commas belonging to this call. Strings, lists and nested calls own their commas.
   for (let node: SyntaxNode | null = tree.resolveInner(pos, -1); node; node = node.parent) {
@@ -65,11 +66,11 @@ export function argumentHint(
     const fn = node.parent.firstChild;
     if (!fn || node.from >= pos || (node.lastChild?.name === ")" && node.to <= pos)) continue;
     const name = doc.slice(fn.from, fn.to).replace(/\s/g, "");
-    const match = /^(?:(\w+)\.)?(\w+)$/.exec(name);
+    const match = /^(?:(\w+(?:\.\w+)?)\.)?(\w+)$/.exec(name);
     if (!match) return;
     const root = match[1] ?? "",
       method = match[2]!;
-    const entry = libraryEntry(tree, doc, root, method, pos);
+    const entry = libraryEntry(tree, doc, root, method, pos, fields);
     if (!entry && !Object.hasOwn(parameters, method)) return;
     const example = entry?.[2] ?? exampleFor(root, method)?.slice(method.length + 1, -1);
     if (example === undefined) return;

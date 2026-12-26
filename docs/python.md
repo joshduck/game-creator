@@ -207,3 +207,46 @@ def on_message(self, message, value):
 Tap the link above the switch code to jump to a listener. Tap **sent by** above the lamp code to jump back. Links use message names written in quotes. When a message name is calculated as the game runs, the editor may not know where it goes.
 
 Tap a warning to find its line. **Use** applies the suggested edit. Check the result and undo if needed. The editor checks simple calls, spelling and level-specific names without running your game. A missing instance may still be created later during play.
+
+## Inventories, locks and puzzles
+
+Choose **List** in **Add property** and call it `bag`. Start with `[]` or `["key", "map"]`. Every instance starts with its own copy. A list keeps things in order and counts positions from zero.
+
+```python
+def on_touch(self, other):
+    if other.type_name == "Star":
+        self.bag.append("star")
+        other.destroy()
+    if "key" in self.bag:
+        show_message("You have a key!")
+```
+
+For a combination lock, set up a list in Start instead. The button is a string. **Key down** runs once for each press.
+
+```python
+def on_start(self):
+    self.keys = []
+
+def on_key_down(self, key):
+    self.keys.append(key)
+    if self.keys == ["a", "b", "a"]:
+        show_message("Unlocked!")
+    if len(self.keys) == 3:
+        self.keys.clear()
+```
+
+A **Dictionary** looks up values by name. A game property called `puzzle` could start as `{"digits": [1, 2], "tries": 0}`. Use double quotes in the property panel. In Python, try `game.puzzle["digits"].append(3)` and `game.puzzle["tries"] += 1`. Loop over names and values with `for name, value in game.puzzle.items():`. Use `enumerate` to loop with positions, `sorted` for an ordered copy and `sum` to add numbers.
+
+Collections store text, finite numbers, booleans and other collections. Use text for dictionary keys. A saved value fits in 4,096 characters and five layers. Play starts with the saved values. Changes during play appear in replay and stay separate from your project. Game values travel between levels.
+
+## Link two objects
+
+Choose **Object reference** to link directly to a particular instance, for example a switch’s `door`. The picker sets the link. In code, change the target itself.
+
+```python
+def on_tap(self):
+    if self.door is not None:
+        self.door.visible = False
+```
+
+The link follows the same instance through renames. Duplicating a target leaves existing links pointing at the original. Duplicating a level redirects its local links to the copies. Game links keep their original targets. A deleted, destroyed or off-level target reads as `None`. Another object with the same name does not take its place. Choose **Instance name** when you want text for a lookup such as `level.get_object(self.door_name)`.

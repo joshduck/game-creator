@@ -187,7 +187,15 @@ function membersOf(d: Definition) {
   return { props: { ...motionDefaults, ...props } as Props, origins };
 }
 function method([label, apply, detail]: Method, origin?: string): Member {
-  return { label, apply, type: "function", detail, origin, info: apply + " — " + detail };
+  return {
+    label,
+    apply,
+    type: "function",
+    detail,
+    origin,
+    boost: origin ? 5 : 0,
+    info: apply + " — " + detail,
+  };
 }
 export const controls = "left · right · up · down · a · b";
 export function suggestions(

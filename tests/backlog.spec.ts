@@ -69,3 +69,24 @@ def on_timer(self, timer):
     await button(page, "Stop").click();
   }
 });
+
+test("typos, missing parentheses and assignments have safe fixes", async ({ page }, info) => {
+  await pickSheet(page, "Cat");
+  for (const [code, fix, after] of [
+    ["self.speeed_x = 5", "speed_x", "self.speed_x = 5"],
+    ["self.stop", "stop()", "self.stop()"],
+    ["self.visible()", "visible", "self.visible"],
+    ["self.x == 10", "=", "self.x = 10"],
+    ["game.get_objects()", "level.get_objects", "level.get_objects()"],
+  ] as const) {
+    await writeScript(page, "def on_update(self):\n    " + code);
+    await button(page, "Use " + fix).click();
+    await expect(page.locator(".cm-content")).toContainText(after);
+    await expect(page.locator(".note")).toHaveCount(0);
+  }
+  await writeScript(page, 'def on_update(self):\n    self.speed_y = "fast"');
+  await expect(page.locator(".note")).toContainText("needs a number");
+  await writeScript(page, 'def on_update(self):\n    door = level.get_object("Dor 1")');
+  await expect(page.locator(".note")).toContainText("Sunny Meadow");
+  await page.screenshot({ path: info.outputPath("advice.png") });
+});

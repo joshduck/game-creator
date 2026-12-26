@@ -643,3 +643,9 @@
   object-fit: contain;
   image-rendering: pixelated;
 }
+.sheetFeedback .quickFix {
+  margin: 0 8px 6px;
+  min-height: 44px;
+  max-width: calc(100% - 16px);
+  overflow-wrap: anywhere;
+}

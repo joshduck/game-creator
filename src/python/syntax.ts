@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Sandbox } from "./sandbox";
 
-export type Problem = { line: number; from: number; message: string };
+export type Problem = { fix?: string; to?: number; line: number; from: number; message: string };
 
 // Point to the line that needs editing, even if the parser noticed the problem on the next line.
 export function syntaxProblem(source: string, error: string, fallback = 1): Problem {
@@ -36,8 +36,15 @@ export function syntaxProblem(source: string, error: string, fallback = 1): Prob
       return at(n, "Check for an extra ) or a missing opening (.");
     if (/^def\s+\w+\s*:?$/.test(row))
       return at(n, "Put parentheses after the function name, like def on_start(self):");
-    if (/^(if|elif|while)\b/.test(row) && /(^|[^=<>!])=($|[^=])/.test(row))
-      return at(n, "Use == to compare two values. A single = changes a value.");
+    if (/^(if|elif|while)\b/.test(row) && /(^|[^=<>!])=($|[^=])/.test(row)) {
+      const issue = at(n, "Use == to compare two values. A single = changes a value.");
+      const equal = raw.match(/^(?:if|elif|while)\s+[\w.]+\s*(=)(?!=)/);
+      if (equal) {
+        const from = issue.from + equal[0].length - 1;
+        return { ...issue, from, to: from + 1, fix: "==" };
+      }
+      return issue;
+    }
     if (
       /^(if|elif|else|def|for|while|class|try|except|finally|with)\b/.test(row) &&
       !row.includes(":") &&

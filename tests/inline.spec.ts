@@ -22,6 +22,9 @@ test("the sheet links Sudoku broadcasts to Game and Hint", async ({ page }, info
   await expect(owner).toContainText("Mini Sudoku");
   await expect(page.locator(".cm-activeLine")).toContainText("def on_message");
   await page.screenshot({ path: info.outputPath("sudoku-game.png") });
+  await page.locator(".messageLink").filter({ hasText: "“edit” sent by Square" }).first().click();
+  await expect(page.locator(".cm-activeLine")).toContainText('broadcast_message("edit"');
+  await page.locator(".messageLink").filter({ hasText: "Game" }).click();
   await page.locator(".messageLink").filter({ hasText: "Hint" }).click();
   await expect(owner).toContainText("Hint");
   await expect(page.locator(".cm-content")).toContainText('message == "hint"');

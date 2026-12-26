@@ -186,3 +186,24 @@ Place **Level Button** twice. Tap each instance and set **Go to** to a different
 In **Add property**, choose **Colour** for a string like `"#224466"`. **Level name**, **Instance name** and **Object type name** also give Python strings. For example, set an instance name property called `door_name` and use `door = level.get_object(self.door_name)`. Check `if door is not None:` before changing it. Renaming through properties updates typed choices. A missing choice stays visible for you to replace.
 
 Use **Rotation** on an instance to choose an angle by number or tap the dial. Zero points up, 90 points right. In Python, change `self.rotation` without changing the direction of travel.
+
+## Find a message
+
+Use a direct change like `door.visible = False` when you have the exact door. A broadcast lets several objects react together. Try putting this on a switch.
+
+```python
+def on_tap(self):
+    broadcast_message("lights", True)
+```
+
+Give each lamp this event. You can leave the value out of the broadcast if you only need the name.
+
+```python
+def on_message(self, message, value):
+    if message == "lights":
+        self.visible = value
+```
+
+Tap the link above the switch code to jump to a listener. Tap **sent by** above the lamp code to jump back. Links use message names written in quotes. When a message name is calculated as the game runs, the editor may not know where it goes.
+
+Tap a warning to find its line. **Use** applies the suggested edit. Check the result and undo if needed. The editor checks simple calls, spelling and level-specific names without running your game. A missing instance may still be created later during play.

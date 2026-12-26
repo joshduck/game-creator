@@ -29,6 +29,7 @@ import type { Game, Level, Scope } from "../editor/model";
 import type { Edit } from "../editor/useProject";
 import { CodeSearch, type Destination } from "./CodeSearch";
 import { checkCalls } from "./callCheck";
+import { feedback as scriptAdvice } from "./feedback";
 import {
   available,
   eventCode,
@@ -146,32 +147,53 @@ function Writer({
         .filter((l) => l.index === 0 && ["broadcast", "broadcast_message"].includes(l.method))
         .map((l) => l.value),
     );
-    if (!sent.size) return [];
-    const targets: Scope[] = (game.scriptVersion ?? 1) >= 6 ? [game, level] : [];
-    for (const id of new Set(level.items.map((i) => i.object))) {
-      const d = game.objects[id];
-      if (d?.code) targets.push(d);
-    }
-    return targets.flatMap((receiver) => {
-      if (scope === receiver) return [];
-      const target = inspect(receiver.code);
-      const handler = target.handlers.find((h) => h.name === "message");
-      if (!handler) return [];
-      const messages = [...sent].filter((m) => target.messageNames.has(m));
-      if (!messages.length) return [];
-      return [
+    if (!sent.size && !scan.handlers.some((h) => h.name === "message")) return [];
+    const targets: Scope[] = [
+      game,
+      ...game.levels,
+      ...Object.values(game.objects).filter(
+        (d) => d.inGame || game.levels.some((l) => l.items.some((i) => i.object === d.id)),
+      ),
+    ];
+    const receives = scan.handlers.some((h) => h.name === "message");
+    return targets.flatMap((target) => {
+      if (!target.code) return [];
+      const remote = target === scope ? scan : inspect(target.code);
+      const name = target === game ? "Game" : target.name;
+      const link = (label: string, line: number) => (
         <button
-          key={receiver.id}
+          key={target.id + line + label}
           className="messageLink"
           type="button"
-          onClick={() => open({ id: receiver.id, line: handler.line })}
+          onClick={() => open({ id: target.id, line })}
         >
-          {messages.map((v) => "“" + v + "”").join(", ")} →{" "}
-          {receiver === game ? "Game" : receiver === level ? "Level" : receiver.name} · on_message
-        </button>,
-      ];
+          {label}
+        </button>
+      );
+      const links = [];
+      for (const handler of remote.handlers.filter((h) => h.name === "message")) {
+        const names = inspect(target.code.slice(handler.from, handler.to)).messageNames;
+        const matches = [...sent].filter((m) => !names.size || names.has(m));
+        if (matches.length)
+          links.push(
+            link(
+              matches.map((v) => "“" + v + "”").join(", ") + " → " + name + " · on_message",
+              handler.line,
+            ),
+          );
+      }
+      if (receives)
+        for (const l of remote.literals) {
+          if (
+            l.index === 0 &&
+            ["broadcast", "broadcast_message"].includes(l.method) &&
+            (!scan.messageNames.size || scan.messageNames.has(l.value))
+          )
+            links.push(link("“" + l.value + "” sent by " + name + " · line " + l.line, l.line));
+        }
+      return links;
     });
-  }, [sheet, game, level, scope, scan, open]);
+  }, [sheet, game, scope, scan, open]);
   const frames = object && frameCount(object);
   const calls = useMemo(
     () =>
@@ -186,8 +208,13 @@ function Writer({
     [scan, scope, sheet, frames, game, object],
   );
   const warnings = useMemo(
-    () => [...check(scan, game, object), ...calls].sort((a, b) => a.from - b.from),
-    [scan, game, object, calls],
+    () =>
+      [
+        ...check(scan, game, object),
+        ...calls,
+        ...(sheet ? scriptAdvice(scan, game, level, scope) : []),
+      ].sort((a, b) => a.from - b.from),
+    [scan, game, object, calls, sheet, level, scope],
   );
   const [keys, setKeys] = useState(false);
   const [place, prompt] = useState<Slot>();
@@ -605,6 +632,34 @@ function Writer({
           </div>
         )
       )}
+      {problem &&
+        "fix" in problem &&
+        typeof problem.fix === "string" &&
+        "to" in problem &&
+        typeof problem.to === "number" && (
+          <button
+            type="button"
+            className="soft quickFix"
+            onClick={() => {
+              const view = ref.current;
+              if (
+                !view ||
+                view.state.doc.toString() !== scope.code ||
+                typeof problem.fix !== "string" ||
+                typeof problem.to !== "number"
+              )
+                return;
+              view.dispatch({
+                changes: { from: problem.from, to: problem.to, insert: problem.fix },
+                selection: { anchor: problem.from + problem.fix.length },
+                scrollIntoView: true,
+              });
+              view.focus();
+            }}
+          >
+            Use {problem.fix}
+          </button>
+        )}
       {place && (
         <div className="choiceBar">
           <label>

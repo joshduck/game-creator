@@ -24,9 +24,11 @@ import {
 import type { ReactNode } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { frameCount } from "../editor/art";
 import type { Game, Level, Scope } from "../editor/model";
 import type { Edit } from "../editor/useProject";
 import { CodeSearch, type Destination } from "./CodeSearch";
+import { checkCalls } from "./callCheck";
 import {
   available,
   eventCode,
@@ -168,12 +170,22 @@ function Writer({
       ];
     });
   }, [sheet, game, level, scope, scan, open]);
-  const warnings = useMemo(() => check(scan, game, object), [scan, game, object]);
+  const frames = object && frameCount(object);
+  const calls = useMemo(
+    () => (sheet ? checkCalls(scan, scope.code, frames) : []),
+    [scan, scope.code, sheet, frames],
+  );
+  const warnings = useMemo(
+    () => [...check(scan, game, object), ...calls].sort((a, b) => a.from - b.from),
+    [scan, game, object, calls],
+  );
   const [keys, setKeys] = useState(false);
   const [place, prompt] = useState<Slot>();
   const [menu, show] = useState<"events" | "methods">();
   const syntax = useSyntax(scope.code, active, scan.syntaxLine);
-  const problem = syntax ?? warnings[0];
+  const [cursor, point] = useState(0);
+  const currentLine = warnings.length > 1 ? scope.code.slice(0, cursor).split("\n").length : 0;
+  const problem = syntax ?? warnings.find((w) => w.line === currentLine) ?? warnings[0];
   const toolbar = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!sheet) return;
@@ -216,7 +228,6 @@ function Writer({
   const [root, setRoot] = useState("self");
   const [query, search] = useState("");
   const [highlight, highlightTool] = useState("");
-  const [cursor, point] = useState(0);
   const right = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!match || match.id !== scope.id) return;
@@ -370,24 +381,23 @@ function Writer({
   useEffect(() => {
     const view = ref.current;
     if (!view) return;
-    const line = problem && view.state.doc.line(Math.min(view.state.doc.lines, problem.line));
-    const issue =
-      problem && line
-        ? [
-            {
-              from: Math.min(Math.max(problem.from, line.from), Math.max(line.from, line.to - 1)),
-              to: line.to,
-              severity: syntax ? ("error" as const) : ("warning" as const),
-              message: problem.message,
-            },
-          ]
-        : [];
+    const issue = (syntax ? [syntax] : warnings).map((warning) => {
+      const line = view.state.doc.line(Math.min(view.state.doc.lines, warning.line));
+      const from = Math.min(Math.max(warning.from, line.from), Math.max(line.from, line.to - 1));
+      const end = "to" in warning && typeof warning.to === "number" ? warning.to : line.to;
+      return {
+        from,
+        to: Math.min(line.to, Math.max(from + 1, end)),
+        severity: syntax ? ("error" as const) : ("warning" as const),
+        message: warning.message,
+      };
+    });
     // A background check should never pull a scrolled sheet back to the caret.
     view.dispatch({
       ...setDiagnostics(view.state, issue),
       scrollIntoView: !sheet && !!problem && view.hasFocus,
     });
-  }, [problem, syntax, sheet]);
+  }, [problem, syntax, sheet, warnings]);
   useEffect(() => {
     const view = ref.current;
     if (!view || !line) return;

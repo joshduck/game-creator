@@ -105,3 +105,58 @@ test("module picker, direct imports and keyword hints keep the right scope", asy
   await expect(page.locator(".cm-tooltip-autocomplete")).toContainText("points");
   await expect(page.locator(".cm-tooltip-autocomplete")).not.toContainText("randint");
 });
+
+test("wrong calls point out what to fix before Play, without running the script", async ({
+  page,
+}, info) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Edit Code", exact: true }).click();
+  await pickSheet(page, "Cat");
+  const warning = page.locator(".sheetFeedback .note");
+  for (const [call, reason] of [
+    ["self.can_move_by(4)", "value for y"],
+    ["self.pause_animation(1)", "takes no arguments"],
+    ["self.go_to_frame(0)", "start at 1"],
+    ["self.go_to_frame(9999)", "Edit Pixels"],
+    ['self.can_move_by("2", 4)', "x needs a number"],
+    ['level.create("Star", x=20, height=40)', "no parameter named “height”"],
+    ["self.move_to(3, x=4)", "already gave a value for x"],
+    ["random.randint(3)", "value for b"],
+    ["helper(1)", "value for other"],
+  ] as const) {
+    await writeScript(
+      page,
+      "import random\ndef helper(one, other, extra=4):\n    pass\n" + start + call,
+    );
+    await expect(warning).toContainText(reason);
+    await expect(warning).toContainText("line 5");
+    if (call === "self.can_move_by(4)") {
+      await expect(warning).toContainText("can_move_by(x, y)");
+      await page.screenshot({ path: info.outputPath("parameter-warning.png") });
+    }
+  }
+  await writeScript(page, start + "self.move_to(2)\n    self.flip(1)");
+  await expect(page.locator(".cm-lintRange-warning")).toHaveCount(2);
+  await expect(warning).toContainText("self.flip");
+  await page.keyboard.press("ArrowUp");
+  await expect(warning).toContainText("self.move_to");
+  await warning.click();
+  await expect(page.locator(".cm-activeLine")).toContainText("self.move_to(2)");
+  await writeScript(
+    page,
+    `import random
+def helper(one, other, extra=4):
+    return one + other
+def on_start(self):
+    self.flash()
+    self.can_move_by(y=0, x=random.randint(1, 6))
+    self.move_towards(player)
+    helper(self.x, other=10)
+    log("Hi", 1, 2)
+    broadcast_message("hi", 2)
+    self.move_by(*coords)
+    log("self.go_to_frame(0)")`,
+  );
+  await expect(warning).toHaveCount(0);
+  await expect(page.locator(".cm-lintRange-warning")).toHaveCount(0);
+});

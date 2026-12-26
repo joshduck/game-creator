@@ -2,7 +2,16 @@ import type { SyntaxNode, Tree } from "@lezer/common";
 import { libraryEntry } from "./modules";
 
 // The learner sees the parameter names. Autocomplete still inserts a runnable example.
-const parameters: Record<string, string> = {
+export const parameters: Record<string, string> = {
+  restart: "",
+  pause_animation: "",
+  play_animation: "",
+  flip: "",
+  is_falling: "",
+  is_on_ground: "",
+  destroy: "",
+  pause_patrol: "",
+  resume_patrol: "",
   start_timer: "name, seconds",
   stop_timer: "name",
   after: "seconds, message",

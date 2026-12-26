@@ -19,6 +19,8 @@ Type `self.can_move_by(` on an object's sheet. The highlighted **x** tells you t
 
 Type `randint` and choose **random.randint(a, b)**. The editor adds `import random` at the top of this sheet and fills in `random.randint(1, 6)`. Change the numbers to choose the smallest and biggest results. Try `math.sqrt(25)` to find the square root of 25. Accepting a suggestion adds the import. If you type a whole call yourself, write the import too.
 
+The editor underlines calls that need a fix before you press Play. For example, `self.can_move_by(2)` is missing **y**. Tap the warning to find the line. The editor checks the number of arguments, names like `x=`, and simple values like numbers and text. It leaves calculations and unknown values for the game to check during play.
+
 ## Whose code am I editing?
 
 - **Game** runs its Start events once per playthrough. Put information shared between levels here.

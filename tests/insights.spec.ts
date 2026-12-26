@@ -192,8 +192,12 @@ test("opening a configured patrol and inserting sounds keeps its settings and tr
   await expect(log).toContainText("Security Bot 1 added behaviour Patrol");
   await expect(log).toContainText("Security Bot 3 added behaviour Patrol");
   const patrols = log.locator(".eventGroup").filter({ hasText: "added behaviour Patrol" });
-  await expect(patrols).toHaveCount(3);
-  await expect(patrols.locator("canvas")).toHaveCount(3);
+  await expect(patrols).toHaveCount(1);
+  await expect(patrols.locator("summary")).toContainText("Behaviours at start");
+  await patrols.locator("summary").click();
+  const bots = patrols.locator(".eventRow").filter({ hasText: "added behaviour Patrol" });
+  await expect(bots.locator("canvas")).toHaveCount(3);
+  await expect(bots.first()).toBeVisible();
   await expect(log).toContainText("speed 26, range 23");
 });
 

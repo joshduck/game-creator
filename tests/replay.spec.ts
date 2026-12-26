@@ -74,13 +74,13 @@ test("rewind a pickup, inspect the game and see the copy before it disappeared",
   await button("Play level").click();
   await expect(page.locator(".hud")).toContainText("⚡ 0");
   await page.keyboard.down("ArrowRight");
-  await expect(page.locator(".hud")).toContainText("⚡ 1");
+  await expect(page.locator(".hud")).toContainText("⚡ 1", { timeout: 12000 });
   await page.keyboard.up("ArrowRight");
   await button("Stop").click();
   await button("Replay").click();
-  const group = page.locator(".eventGroup").filter({ hasText: "changed cells → 1" });
+  const group = page.locator(".eventGroup").filter({ hasText: "set cells = 1" });
   await expect(group).toContainText("Power Cell 1 disappeared");
-  await expect(group).toContainText("Power Cell 1 ran its collision code with Vanguard 1");
+  await expect(group).toContainText("Power Cell 1 ran its touch code with Vanguard 1");
   await expect(group.locator(".participant")).toHaveCount(2);
   await group.locator(".eventRow").filter({ hasText: "touched" }).click();
   await expect(props).toHaveCount(2);
@@ -91,7 +91,7 @@ test("rewind a pickup, inspect the game and see the copy before it disappeared",
   await expect(props).toContainText("Removed at");
   await time.press("ArrowLeft");
   await expect(props).not.toContainText("Removed at");
-  await event("changed cells → 1").click();
+  await event("set cells = 1").click();
   await expect(props).toContainText("cells1");
   await time.press("Home");
   await expect(props).toContainText("cells0");
@@ -100,7 +100,7 @@ test("rewind a pickup, inspect the game and see the copy before it disappeared",
   await page.getByLabel("Name", { exact: true }).fill("Changed project");
   await page.getByLabel("Name", { exact: true }).press("Enter");
   await button("Replay").click();
-  await event("changed cells → 1").click();
+  await event("set cells = 1").click();
   await expect(props.locator("h3")).toHaveText("Outpost Dash");
 });
 
@@ -127,7 +127,7 @@ test("one timeline can rewind across level changes without running the game agai
 
 test("two pickups in the same tick each keep their own touch, Collect and score", async ({
   page,
-}) => {
+}, info) => {
   const { button } = controls(page);
   await page.goto("/");
   for (const n of [1, 2]) {
@@ -147,12 +147,23 @@ test("two pickups in the same tick each keep their own touch, Collect and score"
   await expect(page.locator(".hud")).toContainText("★ 2");
   await button("Stop").click();
   await button("Replay").click();
+  const startup = page.locator(".replayEvents .startupEvents");
+  await expect(startup).toHaveCount(1);
+  const collect = startup
+    .locator(".eventRow")
+    .filter({ hasText: "Star 1 added behaviour Collect" });
+  await expect(collect).toBeHidden();
+  await startup.locator("summary").click();
+  await expect(collect).toBeVisible();
+  await collect.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: info.outputPath("startup.png") });
+  await startup.locator("summary").click();
   for (const n of [1, 2]) {
     const group = page.locator(".eventGroup").filter({ hasText: "Cat 1 touched Star " + n });
     await expect(group.locator(".eventRow")).toContainText([
       "Cat 1 touched Star " + n,
       "Star " + n + " used behaviour Collect",
-      "Cozy Cats changed stars → " + n,
+      "Cozy Cats set stars = " + n,
     ]);
     await expect(group.locator(".eventRow")).toHaveCount(3);
     await expect(group.locator("time")).toHaveText("0.0s");

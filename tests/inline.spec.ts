@@ -67,7 +67,7 @@ test("convert movement and contact rules once and run both", async ({ page }, in
   await expect(page.locator(".hud")).toContainText("HP 3", { timeout: 10000 });
 
   await b("Pause").click();
-  await expect(page.locator(".historyPanel ol")).toContainText("changed energy");
+  await expect(page.locator(".historyPanel ol")).toContainText("set energy =");
   await expect(page.locator(".historyPanel ol")).toContainText("ran its touch code");
 });
 

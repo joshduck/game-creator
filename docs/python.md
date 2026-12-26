@@ -250,3 +250,5 @@ def on_tap(self):
 ```
 
 The link follows the same instance through renames. Duplicating a target leaves existing links pointing at the original. Duplicating a level redirects its local links to the copies. Game links keep their original targets. A deleted, destroyed or off-level target reads as `None`. Another object with the same name does not take its place. Choose **Instance name** when you want text for a lookup such as `level.get_object(self.door_name)`.
+
+In **Replay**, open **Behaviours at start** to see which presets each instance began with. Rows such as **Cozy Cats set stars = 7** record the new value. Tap the row to inspect it at that moment. Linked objects show their instance names or `None` if absent.

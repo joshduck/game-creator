@@ -76,7 +76,7 @@ def on_update(self):
     timeout: 10000,
   });
   await b("Pause").click();
-  await expect(page.locator(".historyPanel ol")).toContainText("changed step → -2");
+  await expect(page.locator(".historyPanel ol")).toContainText("set step = -2");
 });
 test("object targets, exact contact and visual transforms work together", async ({ page }) => {
   const b = (name: string) => page.getByRole("button", { name, exact: true });

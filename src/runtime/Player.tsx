@@ -367,13 +367,23 @@ export function Player({
                   <ol>
                     {groupsOf(sim.current.trace)
                       .slice(0, 20)
-                      .map((entries) => (
-                        <li key={entries[0]?.id}>
-                          {entries.map((t, i) => (
-                            <TraceRow key={t.id} entry={t} game={game} first={i === 0} />
-                          ))}
-                        </li>
-                      ))}
+                      .map((entries) => {
+                        const rows = entries.map((t, i) => (
+                          <TraceRow key={t.id} entry={t} game={game} first={i === 0} />
+                        ));
+                        return (
+                          <li key={entries[0]?.id}>
+                            {entries[0]?.startup ? (
+                              <details className="startupEvents">
+                                <summary>Behaviours at start ({entries.length})</summary>
+                                {rows}
+                              </details>
+                            ) : (
+                              rows
+                            )}
+                          </li>
+                        );
+                      })}
                   </ol>
                   <details>
                     <summary>See values and full log</summary>

@@ -7,7 +7,9 @@ import {
   positionAt,
   type Replay,
   type Track,
+  type Visit,
   valuesAt,
+  visible,
   visitAt,
 } from "../runtime/replay";
 import type { LogEntry } from "../runtime/session";
@@ -35,7 +37,22 @@ function Picture({ game, track }: { game: Game; track: Track }) {
     </span>
   );
 }
-function Inspector({ game, track, tick }: { game: Game; track: Track; tick: number }) {
+function Inspector({
+  game,
+  track,
+  tick,
+  visit,
+}: {
+  game: Game;
+  track: Track;
+  tick: number;
+  visit: Visit;
+}) {
+  const owner = track.item
+    ? game.objects[track.item.object]
+    : track.id === game.id
+      ? game
+      : visit.level;
   const props = valuesAt(track, tick);
   const future = tick < track.from;
   const gone = track.removed !== undefined && tick >= track.removed;
@@ -65,6 +82,17 @@ function Inspector({ game, track, tick }: { game: Game; track: Track; tick: numb
           <dl>
             {Object.entries(values).map(([name, v]) => {
               const changed = changedAt(track, name, tick);
+              const kind = owner?.propertySettings?.[name]?.kind;
+              if (name === "target" && track.item && !kind && typeof v === "string") {
+                const type = game.objects[track.item.object];
+                if (type?.behavior === "Button" || type?.behavior === "Exit")
+                  v =
+                    v === "Next" ? "Next level" : (game.levels.find((l) => l.id === v)?.name ?? v);
+              }
+              if (kind === "reference") {
+                const target = visit.tracks.get(String(v));
+                v = target && visible(target, tick) ? target.name : "None";
+              }
               return (
                 <div
                   key={name}
@@ -115,6 +143,30 @@ const EventGroup = memo(function EventGroup({
       {t.name}
     </button>
   );
+  const rows = entries.map((e, i) => {
+    const track = e.target && visit?.tracks.get(e.target);
+    return (
+      <button
+        key={e.id}
+        className="plain eventRow"
+        type="button"
+        onClick={() => choose(e)}
+        data-event={e.id}
+        aria-current={activeId === e.id ? "time" : undefined}
+      >
+        <span className="stepTime">
+          {i === 0 ? <time>{e.time}</time> : <CornerDownRight aria-hidden="true" size={16} />}
+        </span>
+        {track && (!together || (track.id !== pair?.target && track.id !== pair?.other)) && (
+          <Picture game={tape.game} track={track} />
+        )}
+        <span className="eventText">
+          {e.text}
+          {e.detail && e.detail !== "Collision" && <small>{e.detail}</small>}
+        </span>
+      </button>
+    );
+  });
   return (
     <li className="eventGroup" data-active={activeId !== undefined}>
       {a && b && (
@@ -124,30 +176,16 @@ const EventGroup = memo(function EventGroup({
           {participant(b)}
         </div>
       )}
-      {entries.map((e, i) => {
-        const track = e.target && visit?.tracks.get(e.target);
-        return (
-          <button
-            key={e.id}
-            className="plain eventRow"
-            type="button"
-            onClick={() => choose(e)}
-            data-event={e.id}
-            aria-current={activeId === e.id ? "time" : undefined}
-          >
-            <span className="stepTime">
-              {i === 0 ? <time>{e.time}</time> : <CornerDownRight aria-hidden="true" size={16} />}
-            </span>
-            {track && (!together || (track.id !== pair?.target && track.id !== pair?.other)) && (
-              <Picture game={tape.game} track={track} />
-            )}
-            <span className="eventText">
-              {e.text}
-              {e.detail && e.detail !== "Collision" && <small>{e.detail}</small>}
-            </span>
-          </button>
-        );
-      })}
+      {first.startup ? (
+        <details className="startupEvents">
+          <summary>
+            {first.time} · Behaviours at start ({entries.length})
+          </summary>
+          {rows}
+        </details>
+      ) : (
+        rows
+      )}
     </li>
   );
 });
@@ -284,7 +322,13 @@ function Playback({ tape, run }: { tape: Replay; run: Report }) {
           {tracks.length > 0 && (
             <div className="replayOverlays">
               {tracks.map((track) => (
-                <Inspector key={track.id} track={track} game={tape.game} tick={tick} />
+                <Inspector
+                  visit={visit}
+                  key={track.id}
+                  track={track}
+                  game={tape.game}
+                  tick={tick}
+                />
               ))}
             </div>
           )}

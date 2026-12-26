@@ -6,7 +6,6 @@ import {
   hasGravity,
   info,
   levelPlayer,
-  partsOf,
   roleOf,
   settingsOf,
   togglePart,
@@ -29,7 +28,7 @@ import {
   tileSettings,
 } from "../editor/model";
 import type { Bridge } from "../python/bridge";
-import { prepareRules, ruleName } from "../python/convert";
+import { activeRules, extra, prepareRules, ruleName } from "../python/convert";
 import type { Soundtrack } from "./audio";
 import type { Replay } from "./replay";
 import { type Animation, imageTime } from "./replay";
@@ -107,6 +106,7 @@ export type LogEntry = {
   target?: string;
   other?: string;
   chain?: number;
+  startup?: boolean;
   action?: string;
   id: number;
   text: string;
@@ -173,13 +173,15 @@ export class Session {
     detail?: string,
     action?: string,
     other?: Game | Level | Item,
+    startup?: number,
   ) {
     const tick = this.replay?.tick ?? this.time;
     const entry = {
       tick,
       target: target?.id,
       other: other?.id,
-      chain: this.chain,
+      chain: startup ?? this.chain,
+      startup: startup !== undefined,
       action,
       id: ++this.serial,
       time: (tick / 60).toFixed(1) + "s",
@@ -535,6 +537,7 @@ export class Session {
     const controlled = levelPlayer(this.game, this.level);
     this.spawnPoint = { x: controlled?.x ?? 0, y: controlled?.y ?? 0 };
     let setupEntries = 0;
+    const startup = ++this.cause;
     for (const actor of this.level.items) {
       const def = this.game.objects[actor.object];
       if (!def) continue;
@@ -545,14 +548,25 @@ export class Session {
       this.replay?.add(actor);
       this.index(actor);
       if (setupEntries < setupLogLimit) {
-        for (const part of partsOf(def)) {
-          if (def.scriptedRole && part === roleOf(def)) continue;
-          const values = settingsOf(def, part).map((key) => key + " " + actor.props[key]);
+        // Presets have already expanded to Python on the play copy.
+        const original = this.replay?.game.objects[actor.object] ?? def;
+        for (const part of activeRules(original)) {
+          const values = extra(part)
+            ? Object.entries(original.helpers?.[part] ?? {})
+                .filter(([key]) => key !== "owns_target")
+                .map(([key, v]) => key + " " + v)
+            : settingsOf(original, part).map(
+                (key) => key + " " + (actor.props[key] ?? original.props[key]),
+              );
           this.log(
-            this.name(actor) + " added behaviour " + (def.pythonRules ? ruleName(part, def) : part),
+            this.name(actor) +
+              " added behaviour " +
+              (original.pythonRules || extra(part) ? ruleName(part, original) : part),
             actor,
-            [info[part], values.join(", ")].filter(Boolean).join(" · "),
+            [extra(part) ? undefined : info[part], values.join(", ")].filter(Boolean).join(" · "),
             part,
+            undefined,
+            startup,
           );
           if (++setupEntries === setupLogLimit) break;
         }
@@ -693,10 +707,10 @@ export class Session {
     this.replay?.set(obj.id, key, obj.props[key]);
     if (delta)
       this.log(
-        this.name(obj) + " changed " + key + " → " + obj.props[key],
+        this.name(obj) + " set " + key + " = " + obj.props[key],
         obj,
         undefined,
-        key + " → " + obj.props[key],
+        key + " = " + obj.props[key],
       );
     return obj.props[key];
   }

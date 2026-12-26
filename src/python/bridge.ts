@@ -651,10 +651,10 @@ export class Bridge {
       ) {
         if (obj.props[key] !== value)
           this.run.log(
-            this.run.name(obj) + " changed " + key + " → " + String(value),
+            this.run.name(obj) + " set " + key + " = " + String(value),
             obj,
             "Was " + String(obj.props[key] ?? motionDefaults[key as keyof typeof motionDefaults]),
-            key + " → " + String(value).slice(0, 20),
+            key + " = " + String(value).slice(0, 20),
           );
         obj.props[key] = value as Props[string];
         this.run.replay?.set(obj.id, key, value);

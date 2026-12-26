@@ -707,9 +707,6 @@
   }
 }
 @container python (max-height: 285px) {
-  .codeSheet:has(.sheetPicker):not(:has(.source:focus-within, .codeKeys:focus-within)) .codeKeys {
-    display: none;
-  }
   .sheetPicker .ownerMenu {
     top: 0;
     max-height: 100%;
@@ -779,4 +776,95 @@
 }
 .ruleStack .field input {
   width: 80px;
+}
+
+/* The owner row scrolls with the sheet. Keep the full labels in the menu. */
+.mapLab[data-live] .sheetScroll {
+  padding-top: 0;
+  --gutter: 40px;
+  --code-size: 16px;
+}
+.mapLab[data-live] .sheetScroll .codeBar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  padding: 2px 4px;
+  min-height: 44px;
+  gap: 4px;
+  background: white;
+  border-bottom: 1px solid var(--line);
+}
+.sheetScroll .sheetPicker {
+  flex: 1;
+  width: auto;
+}
+.sheetScroll .codeBar .sheetPicker button {
+  min-height: 44px;
+  padding: 2px 6px;
+  gap: 6px;
+  grid-template-columns: 30px minmax(0, 1fr) auto 20px;
+}
+.sheetScroll .sheetPicker i {
+  height: 30px;
+}
+.sheetScroll .sheetPicker i .thumb {
+  max-height: 28px;
+  max-width: 28px;
+}
+.sheetScroll .sheetOwner .ownerName {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  white-space: nowrap;
+}
+.sheetScroll .sheetOwner .ownerName small {
+  flex: none;
+}
+.sheetScroll .ownerMenu {
+  top: 48px;
+  max-height: calc(100cqh - 52px);
+  left: 4px;
+  width: min(497px, calc(100% - 8px));
+}
+.sheetScroll .codeBar :is(.suggest, .keysToggle) {
+  min-width: 44px;
+  padding-inline: 8px;
+  background: #f1effc;
+  color: #4c3b9e;
+}
+.sheetScroll .codeBar .keysToggle[aria-pressed="true"] {
+  color: white;
+  background: #4c3b9e;
+}
+.sheetScroll .codeBar .suggest span {
+  color: inherit;
+}
+.sheetScroll .eventHeader {
+  padding-block: 2px;
+}
+.sheetScroll .newEventBlock {
+  padding-block: 5px;
+}
+.sheetScroll .source .cm-content,
+.sheetScroll .presetPython {
+  line-height: 1.4;
+  padding-bottom: 5px;
+}
+@container python (max-width: 660px) {
+  .sheetScroll .sheetOwner .ownerName small {
+    display: none;
+  }
+}
+@container python (max-width: 570px) {
+  .sheetScroll .sheetOwner .ownerCounts {
+    display: none;
+  }
+  .sheetScroll .sheetPicker .sheetOwner {
+    grid-template-columns: 30px minmax(0, 1fr) 20px;
+  }
+}
+@container python (max-width: 430px) {
+  .sheetScroll .codeBar .suggest span {
+    display: none;
+  }
 }

@@ -113,3 +113,37 @@ test("properties, method search and event choices work together inside Python", 
   await expect(page.locator(".reference")).toHaveCount(0);
   await expect(page.locator(".propertiesPanel")).toContainText("Security Bot");
 });
+
+test("landscape keyboard leaves room to scroll through code with errors and suggestions", async ({
+  page,
+}, info) => {
+  await page.goto("/?starter=outpost");
+  await page.getByRole("button", { name: "Edit Code", exact: true }).click();
+  await page.setViewportSize({ width: 1024, height: 340 });
+  const sheet = page.locator(".sheetScroll");
+  const space = await sheet.boundingBox();
+  expect(space?.height).toBeGreaterThan(250);
+  const owner = page.locator(".sheetOwner");
+  expect((await owner.boundingBox())?.height).toBeLessThanOrEqual(46);
+  await expect(page.locator(".codeKeys")).toBeHidden();
+  await page.getByLabel("Extra keys", { exact: true }).click();
+  await page.getByLabel("Hide extra keys").click();
+  await writeScript(
+    page,
+    'def on_start(self):\n    game.cells = 0\n    log("Hi")\n    play_sound("bad")',
+  );
+  await page.keyboard.press("ArrowLeft");
+  await page.keyboard.press("ArrowLeft");
+  const error = page.locator(".sheetFeedback .note");
+  await expect(error).toContainText("Unknown sound");
+  await expect(page.locator(".sheetFeedback .choiceBar select")).toBeVisible();
+  expect((await error.boundingBox())!.x).toBeGreaterThanOrEqual(space!.x + space!.width);
+  expect(await sheet.boundingBox()).toEqual(space);
+  await page.screenshot({ path: info.outputPath("landscape-code.png") });
+  await writeScript(page, "def on_start(self):\n" + "    log(1)\n".repeat(25));
+  await sheet.evaluate((el) => {
+    el.scrollTop = el.scrollHeight;
+  });
+  await expect(owner).not.toBeInViewport();
+  await expect(page.getByLabel("New Event", { exact: true })).toBeInViewport();
+});

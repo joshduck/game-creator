@@ -10,9 +10,19 @@ import { indentUnit, syntaxTree } from "@codemirror/language";
 import { setDiagnostics } from "@codemirror/lint";
 import { keymap, placeholder } from "@codemirror/view";
 import { basicSetup, EditorView } from "codemirror";
-import { Check, ChevronDown, CircleAlert, Plus, Search } from "lucide-react";
+import {
+  Check,
+  ChevronDown,
+  CircleAlert,
+  Keyboard,
+  Lightbulb,
+  Plus,
+  Search,
+  X,
+} from "lucide-react";
 import type { ReactNode } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import type { Game, Level, Scope } from "../editor/model";
 import type { Edit } from "../editor/useProject";
 import { CodeSearch, type Destination } from "./CodeSearch";
@@ -68,6 +78,9 @@ function withPicker(option: Completion): Completion {
 }
 
 function Writer({
+  picker,
+  feedback,
+  close,
   behaviours,
   sheet,
   scope,
@@ -79,8 +92,11 @@ function Writer({
   open,
   match,
 }: {
+  feedback?: HTMLElement | null;
+  close?: () => void;
   behaviours?: { blocks: ReactNode; picker: ReactNode };
   sheet: boolean;
+  picker?: ReactNode;
   open: (to: Destination) => void;
   match?: Destination;
   scope: Scope;
@@ -150,6 +166,7 @@ function Writer({
     });
   }, [sheet, game, level, scope, scan, open]);
   const warnings = useMemo(() => check(scan, game, object), [scan, game, object]);
+  const [keys, setKeys] = useState(false);
   const [place, prompt] = useState<Slot>();
   const [menu, show] = useState<"events" | "methods">();
   const syntax = useSyntax(scope.code, active, scan.syntaxLine);
@@ -339,12 +356,12 @@ function Writer({
             },
           ]
         : [];
-    // The feedback bar can reduce the space below the caret on long sheets.
+    // A background check should never pull a scrolled sheet back to the caret.
     view.dispatch({
       ...setDiagnostics(view.state, issue),
-      scrollIntoView: !!problem && view.hasFocus,
+      scrollIntoView: !sheet && !!problem && view.hasFocus,
     });
-  }, [problem, syntax]);
+  }, [problem, syntax, sheet]);
   useEffect(() => {
     const view = ref.current;
     if (!view || !line) return;
@@ -492,6 +509,68 @@ function Writer({
     const searchable = [text, m.origin ?? "", m.detail ?? ""].join(" ").toLowerCase();
     return terms.every((t) => searchable.includes(t)) ? [{ m, text }] : [];
   });
+  const messages = (
+    <>
+      {problem ? (
+        <button
+          type="button"
+          aria-live="polite"
+          className="note"
+          onClick={() => reveal(problem.from, problem.message, true)}
+        >
+          <CircleAlert size={18} />
+          <span>
+            <b>Check line {problem.line}</b> · {problem.message}
+          </span>
+        </button>
+      ) : (
+        tip && (
+          <div className="codeHint" role="status">
+            {tip}
+          </div>
+        )
+      )}
+      {place && (
+        <div className="choiceBar">
+          <label>
+            Choose {place.menu.kind}
+            <select
+              aria-label={"Choose " + place.menu.kind}
+              value=""
+              onChange={(e) => {
+                if (ref.current && e.target.value) choose(ref.current, place, e.target.value);
+              }}
+            >
+              <option value="">Pick a name…</option>
+              {place.menu.options.map(({ name, hint, id }) => (
+                <option key={id ?? name} value={name}>
+                  {name} · {hint}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+      )}
+    </>
+  );
+  const suggest = (
+    <button
+      type="button"
+      className="suggest"
+      aria-label="Suggest"
+      title="Suggest Python"
+      onPointerDown={(e) => e.preventDefault()}
+      onClick={() => {
+        if (ref.current) {
+          ref.current.focus();
+          startCompletion(ref.current);
+        }
+      }}
+    >
+      {sheet && <Lightbulb size={17} />}
+      <span>Suggest</span>
+    </button>
+  );
   return (
     <>
       <div
@@ -688,6 +767,34 @@ function Writer({
         )}
       </div>
       <div className={sheet ? "sheetScroll" : "classicScroll"}>
+        {sheet && (
+          <div className="codeBar">
+            {picker}
+            {suggest}
+            <button
+              type="button"
+              className="keysToggle"
+              title="Extra keys"
+              aria-label="Extra keys"
+              aria-pressed={keys}
+              onPointerDown={(e) => e.preventDefault()}
+              onClick={() => setKeys(!keys)}
+            >
+              <Keyboard size={20} />
+            </button>
+            {close && (
+              <button
+                type="button"
+                className="plain square"
+                aria-label="Close editor"
+                title="Back to map"
+                onClick={close}
+              >
+                <X size={20} />
+              </button>
+            )}
+          </div>
+        )}
         {behaviours?.blocks}
         <div className="source" ref={el} data-empty={!scope.code.trim()} />
         {destinations}
@@ -713,91 +820,56 @@ function Writer({
           </div>
         )}
       </div>
-      {problem ? (
-        <button
-          type="button"
-          aria-live="polite"
-          className="note"
-          onClick={() => reveal(problem.from, problem.message, true)}
-        >
-          <CircleAlert size={18} />
-          <span>
-            <b>Check line {problem.line}</b> · {problem.message}
-          </span>
-        </button>
-      ) : (
-        tip && (
-          <div className="codeHint" role="status">
-            {tip}
-          </div>
-        )
-      )}
-      {place && (
-        <div className="choiceBar">
-          <label>
-            Choose {place.menu.kind}
-            <select
-              aria-label={"Choose " + place.menu.kind}
-              value=""
-              onChange={(e) => {
-                if (ref.current && e.target.value) choose(ref.current, place, e.target.value);
-              }}
+      {sheet && feedback ? createPortal(messages, feedback) : messages}
+      {(!sheet || keys) && (
+        <div className="codeKeys">
+          {sheet ? (
+            <button
+              type="button"
+              aria-label="Hide extra keys"
+              onPointerDown={(e) => e.preventDefault()}
+              onClick={() => setKeys(false)}
             >
-              <option value="">Pick a name…</option>
-              {place.menu.options.map(({ name, hint, id }) => (
-                <option key={id ?? name} value={name}>
-                  {name} · {hint}
-                </option>
-              ))}
-            </select>
-          </label>
+              <X size={18} />
+            </button>
+          ) : (
+            suggest
+          )}
+          {[
+            "    ",
+            "self.",
+            "other.",
+            "game.",
+            "player.",
+            "level.",
+            "(",
+            ")",
+            ":",
+            "=",
+            "+",
+            "-",
+            '"',
+            "_",
+            ",",
+          ].map((s) => (
+            <button
+              type="button"
+              key={s}
+              onPointerDown={(e) => e.preventDefault()}
+              onClick={() => insert(s)}
+            >
+              {s.trim() || "Indent"}
+            </button>
+          ))}
         </div>
       )}
-      <div className="codeKeys">
-        <button
-          type="button"
-          onPointerDown={(e) => e.preventDefault()}
-          onClick={() => {
-            if (ref.current) {
-              ref.current.focus();
-              startCompletion(ref.current);
-            }
-          }}
-        >
-          Suggest
-        </button>
-        {[
-          "    ",
-          "self.",
-          "other.",
-          "game.",
-          "player.",
-          "level.",
-          "(",
-          ")",
-          ":",
-          "=",
-          "+",
-          "-",
-          '"',
-          "_",
-          ",",
-        ].map((s) => (
-          <button
-            type="button"
-            key={s}
-            onPointerDown={(e) => e.preventDefault()}
-            onClick={() => insert(s)}
-          >
-            {s.trim() || "Indent"}
-          </button>
-        ))}
-      </div>
     </>
   );
 }
 
 export function Code({
+  feedback,
+  close,
   behaviours,
   sheet = false,
   game,
@@ -809,6 +881,8 @@ export function Code({
   instance,
   navigate,
 }: {
+  feedback?: HTMLElement | null;
+  close?: () => void;
   behaviours?: { blocks: ReactNode; picker: ReactNode };
   sheet?: boolean;
   navigate: (to: Destination) => void;
@@ -837,26 +911,27 @@ export function Code({
   );
   return (
     <section className="codeSheet" aria-label="Python">
-      <div className="codeBar">
-        {sheet ? (
-          <SheetPicker current={scope} owners={owners} choose={(id) => navigate({ id })} />
-        ) : (
-          <>
-            <strong className="scriptTitle">
-              {game.objects[scope.id]
-                ? scope.name
-                : (scope.id === game.id ? "Game · " : "Level · ") + scope.name}
-            </strong>
-            {game.objects[scope.id] && (
-              <span>
-                {instance ? instance + " · " : ""}
-                {!sheet && count > 1 ? "Shared by " + count + " copies" : "Object type"}
-              </span>
-            )}
-          </>
-        )}
-      </div>
+      {!sheet && (
+        <div className="codeBar">
+          <strong className="scriptTitle">
+            {game.objects[scope.id]
+              ? scope.name
+              : (scope.id === game.id ? "Game · " : "Level · ") + scope.name}
+          </strong>
+          {game.objects[scope.id] && (
+            <span>
+              {instance ? instance + " · " : ""}
+              {!sheet && count > 1 ? "Shared by " + count + " copies" : "Object type"}
+            </span>
+          )}
+        </div>
+      )}
       <Writer
+        feedback={feedback}
+        close={close}
+        picker={
+          sheet && <SheetPicker current={scope} owners={owners} choose={(id) => navigate({ id })} />
+        }
         behaviours={behaviours}
         sheet={sheet}
         key={scope.id}

@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: Next permanent edition (v1, v2, v3…)
+        description: Next candidate (rc1, rc2…) or final edition (v1, v2…)
         required: true
         type: string
 
@@ -23,7 +23,7 @@ jobs:
       name: Dev
       url: ${{ steps.publish.outputs.url }}
     env:
-      PROJECT: game-studio-4gb
+      PROJECT: ${{ startsWith(inputs.version, 'rc') && 'game-studio-rc-4gb' || 'game-studio-4gb' }}
       VERSION: ${{ inputs.version }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -36,7 +36,7 @@ jobs:
       - name: Prepare release tools
         run: |
           set -euo pipefail
-          [[ "$VERSION" =~ ^v[1-9][0-9]{0,2}$ ]]
+          [[ "$VERSION" =~ ^(rc|v)[1-9][0-9]{0,2}$ ]]
           npm ci --ignore-scripts
           npm install --prefix "$RUNNER_TEMP/publisher" --ignore-scripts wrangler@4.176.2
       - name: Read the live production inventory
@@ -81,7 +81,8 @@ jobs:
             sleep 4
           done
           cmp editions/editions.json live.json
-          for dir in editions/v*/; do
+          for dir in editions/v[0-9]*/ editions/rc[0-9]*/; do
+            [[ -d "$dir" ]] || continue
             for file in index.html sw.js; do
               path="${dir#editions/}"
               [[ "$file" = index.html ]] || path+="sw.js"

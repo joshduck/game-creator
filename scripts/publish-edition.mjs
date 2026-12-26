@@ -1,16 +1,17 @@
 import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
-import { assemble, digest, editionNumber, packEditor } from "./editions.mjs";
+import { assemble, digest, editionNumber, editionPrefix, packEditor } from "./editions.mjs";
 
 // Only run on trusted main in the numbered release workflow. Do not
 // execute anything downloaded from a release or deployment.
 const { VERSION, GITHUB_REPOSITORY, GITHUB_SHA } = process.env;
 const gh = (...args) => execFileSync("gh", args, { encoding: "utf8" }).trim();
+const prefix = editionPrefix(VERSION);
 const n = editionNumber(VERSION);
 const tag = (v) => `studio-${v}`;
 const filename = (v) => `Game-Studio-${v}.zip`;
-const existing = JSON.parse(gh("release", "list", "--limit", "1000", "--json", "tagName")).filter(
-  (entry) => /^studio-v\d+$/.test(entry.tagName),
+const existing = JSON.parse(gh("release", "list", "--limit", "2000", "--json", "tagName")).filter(
+  (entry) => /^studio-(v|rc)\d+$/.test(entry.tagName) && entry.tagName.startsWith(tag(prefix)),
 );
 if (existing.some((entry) => editionNumber(entry.tagName.slice(7)) > n))
   throw Error("A newer edition already exists");
@@ -18,7 +19,7 @@ const previous = JSON.parse(readFileSync("previous.json", "utf8"));
 const archives = [];
 const published = existing.some((entry) => entry.tagName === tag(VERSION));
 for (let i = 1; i <= n; i++) {
-  const version = `v${i}`;
+  const version = `${prefix}${i}`;
   if (i === n && !published) {
     const run = gh(
       "run",
@@ -67,6 +68,7 @@ if (!published) {
     filename(VERSION),
     "--target",
     GITHUB_SHA,
+    ...(prefix === "rc" ? ["--prerelease"] : []),
     "--title",
     `Game Studio ${VERSION}`,
     "--notes",

@@ -43,8 +43,49 @@ test("publishing a newer edition retains the old files, links and offline worker
     /replace/,
   );
 });
+test("candidates stay pinned separately from the final editions", (t) => {
+  const root = mkdtempSync(join(tmpdir(), "candidates-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const pack = (version) => ({
+    version,
+    bytes: zipSync(
+      Object.fromEntries(
+        ["index.html", "sw.js", "manifest.webmanifest", "bin/player.txt"].map((path) => [
+          path,
+          strToU8(version),
+        ]),
+      ),
+    ),
+  });
+  const first = pack("rc1");
+  const second = pack("rc2");
+  const old = assemble(join(root, "old"), "rc1", [first]);
+  const site = join(root, "new");
+  assemble(site, "rc2", [first, second], old);
+  assert.equal(readFileSync(join(site, "rc1/sw.js"), "utf8"), "rc1");
+  assert.equal(readFileSync(join(site, "rc2/sw.js"), "utf8"), "rc2");
+  assert.throws(() => assemble(join(root, "mixed"), "rc2", [pack("v1"), second]), /out-of-order/);
+  assert.throws(() => assemble(join(root, "final"), "v1", [first]), /out-of-order/);
+  assert.throws(
+    () => assemble(join(root, "changed"), "rc1", [{ ...first, bytes: second.bytes }], old),
+    /replace/,
+  );
+});
+
 test("reject unsafe version names, paths, workers and incomplete archives", () => {
-  for (const name of ["v0", "v01", "v1/../v2", "v2.x", "dev", "latest", ""])
+  for (const name of [
+    "rc0",
+    "rc01",
+    "rc1x",
+    "rc1/../v1",
+    "v0",
+    "v01",
+    "v1/../v2",
+    "v2.x",
+    "dev",
+    "latest",
+    "",
+  ])
     assert.throws(() => editionNumber(name));
   for (const path of ["../index.html", "_worker.js", "functions/test.js", "index.html"]) {
     const bytes = zipSync({ [path]: strToU8("x") });

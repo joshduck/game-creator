@@ -3,9 +3,14 @@ import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { unzipSync, zipSync } from "fflate";
 
+export function editionPrefix(name) {
+  const match = /^(v|rc)[1-9]\d{0,2}$/.exec(name);
+  if (!match) throw Error("Choose a numbered edition, starting with rc1 or v1");
+  return match[1];
+}
+
 export function editionNumber(name) {
-  if (!/^v[1-9]\d{0,2}$/.test(name)) throw Error("Choose a numbered edition, starting with v1");
-  return Number(name.slice(1));
+  return Number(name.slice(editionPrefix(name).length));
 }
 
 // Keep the playable editor and all offline assets, without the design labs.
@@ -54,6 +59,7 @@ function install(folder, files) {
 // The production site always contains every numbered edition. Cross-check
 // against the live inventory before replacing anything, including on retry.
 export function assemble(folder, wanted, archives, previous = []) {
+  const prefix = editionPrefix(wanted);
   const number = editionNumber(wanted);
   if (!Array.isArray(previous) || previous.length > number || archives.length !== number)
     throw Error("Refusing to remove an edition");
@@ -62,7 +68,7 @@ export function assemble(folder, wanted, archives, previous = []) {
   for (let i = 0; i < number; i++) {
     const { version, bytes } = archives[i];
     const sha256 = digest(bytes);
-    if (editionNumber(version) !== i + 1) throw Error("Missing or out-of-order edition");
+    if (version !== `${prefix}${i + 1}`) throw Error("Missing or out-of-order edition");
     if (i < previous.length && (previous[i].version !== version || previous[i].sha256 !== sha256))
       throw Error(`Cannot replace published edition ${version}`);
     const files = unpack(bytes);

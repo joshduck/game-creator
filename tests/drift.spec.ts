@@ -18,7 +18,7 @@ test("Star Sweep fires on A, drops rocks, wraps the satellite and catches a star
   await expect(history).toContainText("Satellite 1 wrapped around");
   await expect(history).toContainText("Spark 1 appeared");
   await expect(history).toContainText("Asteroid 2 appeared");
-  await expect(history).toContainText("Star 1 ran its collision code with Shuttle 1");
+  await expect(history).toContainText("Star 1 ran its touch code with Shuttle 1");
   await tap("Stop");
   await tap("Replay");
   await expect(page.locator(".replayEvents")).toContainText("ran its timer");

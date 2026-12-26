@@ -258,6 +258,15 @@ export function suggestions(
     ];
   }
   let targets: Scope[] = [];
+  const link = root.match(/^(game|level|self)\.(\w+)$/);
+  if (link) {
+    const owner = link[1] === "game" ? game : link[1] === "level" ? level : scope;
+    const key = link[2]!;
+    if (owner.propertySettings?.[key]?.kind === "reference") {
+      const target = level.items.find((i) => i.id === owner.props[key]);
+      if (target && game.objects[target.object]) targets = [game.objects[target.object]!];
+    }
+  }
   if (root === "self") targets = [scope];
   if (root === "game") targets = [game];
   if (root === "level") targets = [level];
@@ -419,6 +428,16 @@ export function suggestions(
         detail +=
           " · Starts at " +
           (typeof value === "boolean" ? (value ? "True" : "False") : String(value).slice(0, 25));
+      const kind = obj.propertySettings?.[label]?.kind;
+      if (kind === "list")
+        detail = prefix + "list · Add an item with .append() or look at the first with [0].";
+      if (kind === "dictionary")
+        detail = prefix + 'dictionary · Read a value with .get("keys", 0).';
+      if (kind === "reference")
+        detail = prefix + "object reference · Check for None before using it.";
+      if (kind === "level" || kind === "instance" || kind === "object")
+        detail = prefix + kind + " name · text";
+      if (kind === "colour") detail = prefix + 'colour · text like "#224466"';
       if (fieldTips[label]) detail += " · " + fieldTips[label];
       result.set(label, {
         label,

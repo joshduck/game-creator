@@ -1,7 +1,7 @@
 import type { SyntaxNode } from "@lezer/common";
 import { catalogue, type Owner, parameters } from "./catalogue";
 import type { Scan } from "./inspect";
-import { libraryEntry } from "./modules";
+import { type FieldTypes, libraryEntry } from "./modules";
 
 type Argument = { key?: string; value: SyntaxNode; from: number };
 export type CallIssue = { fix?: string; from: number; to: number; line: number; message: string };
@@ -115,7 +115,7 @@ function mismatch(
     if (used.has(key)) return warn("You already gave a value for " + key + ".");
     if (!arg.key) position++;
     used.add(key);
-    if (kind !== "custom") {
+    if (kind !== "custom" && !(kind === "python" && ["key", "text"].includes(key))) {
       const reason = wrongValue(method, key, arg.value, source);
       if (reason) return warn(reason);
     }
@@ -147,6 +147,7 @@ export function checkCalls(
   source: string,
   frames?: number,
   self: Owner = "object",
+  fields?: FieldTypes,
 ): CallIssue[] {
   const issues: CallIssue[] = [];
   const locals = new Set<string>();
@@ -169,7 +170,7 @@ export function checkCalls(
       const list = call.getChild("ArgList");
       if (list?.lastChild?.name !== ")") return;
       const name = read(call.firstChild).replace(/\s/g, "");
-      const match = /^(?:(\w+)\.)?(\w+)$/.exec(name);
+      const match = /^(?:(\w+(?:\.\w+)?)\.)?(\w+)$/.exec(name);
       if (!match) return;
       const root = match[1] ?? "",
         method = match[2]!;
@@ -240,8 +241,9 @@ export function checkCalls(
           };
         }
       } else {
-        const entry = libraryEntry(scan.tree, source, root, method, call.from);
-        if (!entry || ["min", "max", "str", "int", "pi", "tau"].includes(entry[0])) return;
+        const entry = libraryEntry(scan.tree, source, root, method, call.from, fields);
+        if (!entry || ["min", "max", "str", "int", "pi", "tau", "sorted"].includes(entry[0]))
+          return;
         let params = entry[1].split(", ").filter(Boolean);
         if (entry[0] === "randrange" || entry[0] === "range")
           params = args.length > 1 ? ["start", "stop", "step=1"] : ["stop"];

@@ -13,7 +13,7 @@ test("website ZIP plays from the root or a nested folder with no editor or exter
   await button("Edit Code").click();
   await writeScript(
     page,
-    'def on_start(self):\n    game.cells = 42\n    show_message("</script> & 🔑")',
+    'def on_start(self):\n    self.bag = [20, 22]\n    self.inventory = {"coins": sum(self.bag)}\n    game.cells = self.inventory["coins"]\n    show_message("</script> & 🔑")',
   );
   await button("Files").click();
   await expect(button("Export website")).toHaveAccessibleDescription(/ZIP/);
@@ -64,7 +64,7 @@ test("website ZIP plays from the root or a nested folder with no editor or exter
   });
   await expect(page.getByRole("alert")).toContainText("That file is for playing");
   await button("Close").click();
-  await expect(page.locator(".cm-content")).toContainText("game.cells = 42");
+  await expect(page.locator(".cm-content")).toContainText('game.cells = self.inventory["coins"]');
 });
 
 test("a missing player gives a retry and leaves editable backups available", async ({ page }) => {

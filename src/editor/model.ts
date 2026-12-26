@@ -66,10 +66,12 @@ const props = z.record(
     .string()
     .regex(/^[a-zA-Z][a-zA-Z0-9_]*$/)
     .refine((k) => !Object.hasOwn(Object.prototype, k)),
-  z.union([z.boolean(), z.number(), z.string().max(500)]),
+  z.union([z.boolean(), z.number(), z.string().max(4096)]),
 );
 const propertyOptions = z.object({
-  kind: z.enum(["colour", "level", "instance", "object"]).optional(),
+  kind: z
+    .enum(["colour", "level", "instance", "object", "list", "dictionary", "reference"])
+    .optional(),
   label: z.string().max(32).optional(),
   change: z.enum(["damage", "reward"]).optional(),
 });

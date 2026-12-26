@@ -12,10 +12,73 @@ export type PropertyContext = { game: Game; level: Level };
 type Kind = NonNullable<PropertyOptions["kind"]>;
 export const kinds: Record<Kind, string> = {
   colour: "Colour",
+  list: "List",
+  dictionary: "Dictionary",
+  reference: "Object reference",
   level: "Level name",
   instance: "Instance name",
   object: "Object type name",
 };
+function Collection({
+  kind,
+  value,
+  change,
+  id,
+}: {
+  kind: "list" | "dictionary";
+  value?: string;
+  change?: (v: string) => void;
+  id?: string;
+}) {
+  const [error, explain] = useState("");
+  const sample = kind === "list" ? '["key", "coin"]' : '{"keys": 2}';
+  function validate(input: HTMLTextAreaElement) {
+    let message = "";
+    try {
+      const data: unknown = JSON.parse(input.value);
+      function valid(v: unknown, depth: number): boolean {
+        if (depth > 5 || v === null) return false;
+        if (typeof v === "object") return Object.values(v).every((x) => valid(x, depth + 1));
+        return typeof v !== "number" || Number.isFinite(v);
+      }
+      if (
+        !data ||
+        typeof data !== "object" ||
+        Array.isArray(data) !== (kind === "list") ||
+        !valid(data, 0)
+      )
+        message = "Check the values. Try " + sample;
+    } catch {
+      message = "Check brackets, commas and double quotes. Try " + sample;
+    }
+    input.setCustomValidity(message);
+    explain(message);
+    return !message;
+  }
+  return (
+    <span className="collectionField">
+      <textarea
+        key={value}
+        id={id}
+        name="value"
+        required
+        maxLength={4096}
+        rows={2}
+        autoCapitalize="off"
+        spellCheck={false}
+        placeholder={sample}
+        defaultValue={value ?? (kind === "list" ? "[]" : "{}")}
+        onInput={(e) => validate(e.currentTarget)}
+        onBlur={(e) => {
+          if (validate(e.currentTarget) && change && value !== e.currentTarget.value)
+            change(JSON.stringify(JSON.parse(e.currentTarget.value)));
+        }}
+      />
+      <small role={error ? "alert" : undefined}>{error || "Try " + sample}</small>
+    </span>
+  );
+}
+
 export function TypedValue({
   context,
   kind,
@@ -32,6 +95,8 @@ export function TypedValue({
   const list = useId();
   const [draft, choose] = useState(value);
   const { game, level } = context;
+  if (kind === "list" || kind === "dictionary")
+    return <Collection kind={kind} value={value} change={change} id={id} />;
   if (kind === "colour")
     return (
       <>
@@ -51,8 +116,17 @@ export function TypedValue({
         </datalist>
       </>
     );
-  const options =
-    kind === "level"
+  const refs =
+    kind === "reference"
+      ? new Map(
+          level.items.flatMap((i) =>
+            game.objects[i.object] ? [[i.id, copyName(i, game.objects[i.object]!)] as const] : [],
+          ),
+        )
+      : undefined;
+  const options = refs
+    ? [...refs.keys()]
+    : kind === "level"
       ? game.levels.map((l) => l.name)
       : kind === "object"
         ? Object.values(game.objects).map((d) => d.name)
@@ -61,8 +135,9 @@ export function TypedValue({
           );
   const missing = value && !options.includes(value);
   const name = (change ? value : draft) || options[0];
-  const instance =
-    kind === "instance"
+  const instance = refs
+    ? level.items.find((i) => i.id === name)
+    : kind === "instance"
       ? level.items.find(
           (i) => game.objects[i.object] && copyName(i, game.objects[i.object]!) === name,
         )
@@ -86,11 +161,13 @@ export function TypedValue({
           change?.(e.target.value);
         }}
       >
-        {missing && <option value={value}>Missing · {value}</option>}
+        {missing && (
+          <option value={value}>Missing · {refs ? "Choose another object" : value}</option>
+        )}
         {!options.length && <option value="">Place an object first</option>}
         {Array.from(new Set(options)).map((v) => (
           <option key={v} value={v}>
-            {v}
+            {refs?.get(v) ?? v}
           </option>
         ))}
       </select>

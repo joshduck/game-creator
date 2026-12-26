@@ -103,7 +103,11 @@ test("the cursor shows level coordinates and a converted flag brings the player 
   await page.goto("/");
   await b("Select").click();
   const canvas = page.locator("[data-stage]");
-  await canvas.hover();
+  // WebKit truncates hover coordinates. Aim at the nearest screen pixel
+  // so a fractional canvas centre still maps to the exact middle of the level.
+  const box = await canvas.boundingBox();
+  if (!box) throw Error("Missing level canvas");
+  await page.mouse.move(Math.round(box.x + box.width / 2), Math.round(box.y + box.height / 2));
   await expect(page.locator(".mapCoordinates")).toHaveText("x 192 y 108");
   await b("Game properties").click();
   await b("Edit Code").click();

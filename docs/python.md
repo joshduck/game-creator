@@ -78,6 +78,8 @@ Physics applies speed and gravity between updates. A call to `move_by` adds a se
 
 ## Buttons and landing
 
+If you place two cats with **Player - Platform** or **Player - Free Movement**, only the one chosen in **Level → Player** gets key events. This still works after **Convert to Python**. Other object types can listen for keys too.
+
 Use **Key down** for a single press, **Key pressed** to repeat while a key is held, and **Key up** for the release. The names are `left`, `right`, `up`, `down`, `a` and `b`. Try `controls.is_key_down("left")` in Update.
 
 ```python

@@ -100,8 +100,6 @@ const checkpointReturn = `def on_update(self):
         player.speed_y = 0`;
 const landing = "if player.is_falling() and player.bottom <= self.top + 10:";
 const horizontal = `def on_key_pressed(self, key):
-    if self is not player:
-        return
     speed = {{speed}}
     if key == "left":
         self.speed_x = -speed
@@ -110,8 +108,6 @@ const horizontal = `def on_key_pressed(self, key):
 const release = `
 
 def on_key_up(self, key):
-    if self is not player:
-        return
     if key == "left" or key == "right":
         self.speed_x = 0`;
 
@@ -137,8 +133,6 @@ export function recipe(d: Definition, part: Part, game: Game) {
         `
 
 def on_key_down(self, key):
-    if self is not player:
-        return
     if key == "up" and self.is_on_ground():
         self.speed_y = -{{jump_strength}}
         play_sound("jump")` +

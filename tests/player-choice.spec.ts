@@ -156,3 +156,38 @@ def on_update(self):
   await b("Play level").click();
   await expect(page.locator(".gameMessage")).toHaveText("Wrapped", { timeout: 10000 });
 });
+
+for (const movement of ["Player - Platform", "Player - Free Movement"]) {
+  test(movement + " sends keys to the chosen cat only, even after conversion", async ({ page }) => {
+    const b = (name: string) => button(page, name);
+    await page.goto("/");
+    await b("Open level Sunny Meadow").click();
+    await b("Inspect Cat 1 in Sunny Meadow").click();
+    await b("Duplicate").click();
+    await b("Make this the player").click();
+    await b("Edit Type Code").click();
+    if (movement === "Player - Free Movement")
+      await page.getByLabel("New behaviour").selectOption({ label: movement });
+    await expect(page.locator(".ruleStack")).not.toContainText("self is not player");
+    await b("Convert to Python").click();
+    const script = page.locator(".cm-content");
+    await expect(script).toContainText("def on_key_pressed(self, key)");
+    await expect(script).not.toContainText("self is not player");
+    await script.focus();
+    await page.keyboard.press("ControlOrMeta+End");
+    await page.keyboard.insertText(`
+
+def on_key_pressed(self, key):
+    if self.instance_name == "Cat 1":
+        game.shields = 1000
+    if self.instance_name == "Cat 2" and self.x > 80:
+        show_message("Cat 2 moved")`);
+    await expect(script).toContainText("Cat 2 moved");
+    await b("Play level").click();
+    await expect(page.locator(".hud")).toBeVisible();
+    await page.keyboard.down("ArrowRight");
+    await expect(page.locator(".gameMessage")).toHaveText("Cat 2 moved", { timeout: 10000 });
+    await page.keyboard.up("ArrowRight");
+    await expect(page.locator(".hud")).not.toContainText("1000");
+  });
+}

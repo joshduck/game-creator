@@ -65,7 +65,17 @@ export class Bridge {
     for (const id of this.listeners) {
       const obj = this.map.get(id);
       if (!obj || this.run.hidden.has(id)) continue;
-      const code = "object" in obj ? this.run.definition(obj)?.code : obj.code;
+      const type = "object" in obj ? this.run.definition(obj) : undefined;
+      // Both movement presets keep their player role after conversion.
+      // Other object types, the level and the game still get their own key events.
+      if (
+        name.startsWith("key_") &&
+        obj !== this.run.player &&
+        (type?.behavior === "Player" || type?.behavior === "Explorer") &&
+        (type.pythonRules || type.scriptedRole)
+      )
+        continue;
+      const code = "object" in obj ? type?.code : obj.code;
       if (!code?.includes("on_" + name)) continue;
       // Old starter scripts can still use Z/X alongside new A/B handlers.
       const button = values[0];

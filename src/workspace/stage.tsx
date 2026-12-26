@@ -12,7 +12,7 @@ import {
 import type { ReactNode } from "react";
 import { bound, Canvas } from "../editor/Canvas";
 import { copyName } from "../editor/model";
-import { Pixel } from "../editor/Pixel";
+import { Pixel, useFrameClipboard } from "../editor/Pixel";
 import { RunLog } from "../editor/RunLog";
 import { Code } from "../python/Code";
 import { useStudio } from "./model";
@@ -152,6 +152,7 @@ export function Editors({
   const c = useStudio(),
     { mode, art } = c;
   const isPixel = mode === "Pixels";
+  const frameClipboard = useFrameClipboard();
   const heading =
     mode === "Python"
       ? "Python · " + c.owner.name
@@ -261,6 +262,7 @@ export function Editors({
       {art && (
         <div className="mode pixelMode" hidden={!isPixel}>
           <Pixel
+            clipboard={frameClipboard}
             history={import.meta.env.PANEL_LAB ? undefined : c.setPixelHistory}
             draftName={c.draftName}
             key={art.id}

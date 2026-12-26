@@ -9,7 +9,7 @@ test("draw a sprite, add a second frame, place it and reload", async ({ page, is
   if (isMobile) await canvas.tap({ position: { x: 70, y: 70 } });
   else await canvas.click({ position: { x: 70, y: 70 } });
   await expect(b("Undo stroke")).toBeEnabled();
-  await b("Copy frame").click();
+  await b("Duplicate frame").click();
   await b("Fill").click();
   await b("#ff91af").click();
   await canvas.click();

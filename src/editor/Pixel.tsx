@@ -1,11 +1,13 @@
 import {
   Check,
   ChevronDown,
+  ClipboardPaste,
+  Copy,
+  CopyPlus,
   Eraser,
   PaintBucket,
   Pencil,
   Pipette,
-  Plus,
   Redo2,
   Trash2,
   Undo2,
@@ -159,7 +161,34 @@ function InkPicker({ color, pick }: { color: string; pick: (ink: string) => void
 }
 
 export type PixelHistory = { undo?: () => void; redo?: () => void };
-type Snapshot = { frames: string[][]; index: number };
+type Grid = { width: number; height: number };
+type Snapshot = Grid & { frames: string[][]; index: number };
+type CopiedFrame = Grid & { pixels: string[]; name: string; number: number };
+
+// The editor owns the clipboard so switching drawings keeps it, even on iPad.
+export function useFrameClipboard() {
+  return useState<CopiedFrame>();
+}
+
+// Sprites are positioned by their feet. Preserve whole pixels and the bottom
+// centre when two grids differ, including the destination's earlier frames.
+function pad(pixels: string[], from: Grid, to: Grid) {
+  if (from.width === to.width && from.height === to.height) return pixels;
+  const out = blank(to.width * to.height);
+  const left = Math.ceil(to.width / 2) - Math.ceil(from.width / 2);
+  const top = to.height - from.height;
+  pixels.forEach((colour, i) => {
+    out[(top + Math.floor(i / from.width)) * to.width + left + (i % from.width)] = colour;
+  });
+  return out;
+}
+
+function FramePreview({ frame }: { frame: CopiedFrame }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => draw(ref.current, frame.pixels), [frame]);
+  return <canvas width={frame.width} height={frame.height} ref={ref} />;
+}
+
 export type Drawing = Definition | (TileType & { tile: true; id: Tile; pixels: string[] });
 export function Pixel({
   object,
@@ -167,8 +196,10 @@ export function Pixel({
   active,
   mark,
   history,
+  clipboard: [copied, copyFrame],
   draftName,
 }: {
+  clipboard: ReturnType<typeof useFrameClipboard>;
   history?: (actions: PixelHistory) => void;
   draftName?: string;
   object: Drawing;
@@ -183,19 +214,22 @@ export function Pixel({
   mark: (dirty: boolean) => void;
 }) {
   const tile = "tile" in object;
-  const { width, height } = tile ? { width: 16, height: 16 } : rawImage(object);
-  const size = width * height;
-  const native = tile ? undefined : artwork(object.art);
-  const [current, set] = useState<Snapshot>(() => ({
-    frames: tile
-      ? [object.pixels]
-      : object.pixels
-        ? [object.pixels, ...(object.frames ?? [])]
-        : Array.from({ length: native?.frames ?? 1 }, (_, i) =>
-            readPixels(rawImage(object, i * (native?.speed ?? 1)), width, height),
-          ),
-    index: 0,
-  }));
+  const [current, set] = useState<Snapshot>(() => {
+    const { width, height } = tile ? { width: 16, height: 16 } : rawImage(object);
+    const native = tile ? undefined : artwork(object.art);
+    return {
+      width,
+      height,
+      frames: tile
+        ? [object.pixels]
+        : object.pixels
+          ? [object.pixels, ...(object.frames ?? [])]
+          : Array.from({ length: native?.frames ?? 1 }, (_, i) =>
+              readPixels(rawImage(object, i * (native?.speed ?? 1)), width, height),
+            ),
+      index: 0,
+    };
+  });
   const [localName, rename] = useState(object.name);
   const name = history ? (draftName ?? object.name) : localName;
   const [color, select] = useState("#fc9448");
@@ -207,7 +241,32 @@ export function Pixel({
   const canvas = useRef<HTMLCanvasElement>(null),
     preview = useRef<HTMLCanvasElement>(null);
   const stroke = useRef<{ from: number; pixels: string[] } | null>(null);
-  const { frames, index } = current;
+  const { frames, index, width, height } = current;
+  const size = width * height;
+  const strip = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const list = strip.current;
+    const selected = list?.children.item(index);
+    if (!list || !selected || !active) return;
+    const item = selected.getBoundingClientRect(),
+      box = list.getBoundingClientRect();
+    if (item.right > box.right) list.scrollLeft += item.right - box.right;
+    else if (item.left < box.left) list.scrollLeft += item.left - box.left;
+  }, [index, active]);
+  const grid = {
+    width: Math.max(width, copied?.width ?? 0),
+    height: Math.max(height, copied?.height ?? 0),
+  };
+  const grow = grid.width !== width || grid.height !== height;
+  function paste() {
+    if (!copied) return;
+    const existing = grow ? frames.map((frame) => pad(frame, current, grid)) : frames;
+    apply({
+      ...grid,
+      frames: [...existing, pad([...copied.pixels], copied, grid)],
+      index: frames.length,
+    });
+  }
   const page = frames[index] ?? blank(size);
   function apply(next: Snapshot) {
     remember([...past.slice(-39), current]);
@@ -245,7 +304,7 @@ export function Pixel({
     if (tool !== "Fill") choose("Draw");
   }
   function replace(pixels: string[]) {
-    apply({ index, frames: frames.map((p, i) => (i === index ? pixels : p)) });
+    apply({ ...current, frames: frames.map((p, i) => (i === index ? pixels : p)) });
   }
   useEffect(() => draw(canvas.current, page), [page]);
   useEffect(() => {
@@ -529,27 +588,55 @@ export function Pixel({
           </div>
         ) : (
           <>
-            <div className="row frameTools">
+            <div className="frameHeader">
               <canvas ref={preview} width={width} height={height} className="flipbook" />
-              <span>
+              <span aria-live="polite">
                 Frame {index + 1} / {frames.length}
               </span>
+              <div className="frameStrip" ref={strip}>
+                {Array.from({ length: frames.length }, (_, i) => i).map((n) => (
+                  <button
+                    key={n}
+                    type="button"
+                    className="plain square"
+                    aria-pressed={index === n}
+                    onClick={() => set({ ...current, index: n })}
+                  >
+                    {n + 1}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="row frameTools">
               <button
                 type="button"
-                aria-label="Copy frame"
-                className="square soft"
-                onClick={() => apply({ frames: [...frames, page], index: frames.length })}
+                aria-label="Duplicate frame"
+                className="soft"
+                onClick={() =>
+                  apply({ ...current, frames: [...frames, page], index: frames.length })
+                }
               >
-                <Plus size={16} />
-                Copy
+                <CopyPlus size={16} />
+                Duplicate
               </button>
               <button
                 type="button"
-                className="square plain"
+                className="soft"
+                onClick={() =>
+                  copyFrame({ pixels: [...page], width, height, name, number: index + 1 })
+                }
+              >
+                <Copy size={16} />
+                Copy frame
+              </button>
+              <button
+                type="button"
+                className="plain"
                 disabled={frames.length === 1}
                 aria-label="Remove frame"
                 onClick={() =>
                   apply({
+                    ...current,
                     frames: frames.filter((_, i) => i !== index),
                     index: Math.max(0, index - 1),
                   })
@@ -559,19 +646,28 @@ export function Pixel({
                 Remove
               </button>
             </div>
-            <div className="frameStrip">
-              {Array.from({ length: frames.length }, (_, i) => i).map((n) => (
-                <button
-                  key={n}
-                  type="button"
-                  className="plain square"
-                  aria-pressed={index === n}
-                  onClick={() => set({ frames, index: n })}
-                >
-                  {n + 1}
-                </button>
-              ))}
-            </div>
+            <button
+              type="button"
+              className="soft pasteFrame"
+              disabled={!copied}
+              onClick={paste}
+              aria-label="Paste as new frame"
+            >
+              {copied ? <FramePreview frame={copied} /> : <ClipboardPaste size={18} />}
+              <span>
+                Paste as new frame
+                {copied && (
+                  <small aria-live="polite">
+                    Copied {copied.name} · frame {copied.number}
+                  </small>
+                )}
+                {grow && (
+                  <small>
+                    Grows canvas to {grid.width} × {grid.height}
+                  </small>
+                )}
+              </span>
+            </button>
           </>
         )}
         <button

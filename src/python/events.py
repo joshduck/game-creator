@@ -279,7 +279,7 @@ class Receiver:
     def go_to_frame(self, num):
         if type(num) is not int or not 1 <= num <= self._frame_count:
             if self._frame_count == 1:
-                raise ValueError(self.name + " has only frame 1. Use Copy in Edit Pixels to add another frame.")
+                raise ValueError(self.name + " has only frame 1. Use Duplicate in Edit Pixels to add another frame.")
             raise ValueError("Choose a frame from 1 to " + str(self._frame_count) + " for " + self.name + ".")
         self._props["frame"] = num
         emit("go_to_frame", self._id, num)

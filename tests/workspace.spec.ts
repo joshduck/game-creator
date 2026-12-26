@@ -92,6 +92,11 @@ test("the live workspace edits behaviours on types and keeps numbered instances 
     await expect(
       page.locator(action === "Edit Code" ? ".cm-content" : "[aria-label='Draw pixels']"),
     ).toBeVisible();
+    if (action === "Edit Pixels") {
+      await press("Copy frame");
+      await expect(b("Paste as new frame")).toContainText("Security Bot · frame 1");
+      await page.screenshot({ path: info.outputPath("copy-frame.png") });
+    }
     await press("Close editor");
     await expect(canvas).toBeVisible();
   }
@@ -314,7 +319,7 @@ test("Duplicate type makes an independent type without moving any instances", as
   await press("Add Security Bot");
   await press("Done");
   await press("Edit Pixels");
-  await press("Copy frame");
+  await press("Duplicate frame");
   await press("Save artwork");
   await press("Edit Code");
   const script = page.locator(".cm-content");

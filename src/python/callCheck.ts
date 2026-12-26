@@ -236,7 +236,7 @@ export function checkCalls(
             to: frame.to,
             message:
               frames === 1
-                ? "This object has only frame 1. Use Copy in Edit Pixels to add a frame."
+                ? "This object has only frame 1. Use Duplicate in Edit Pixels to add a frame."
                 : "Choose a frame from 1 to " + frames + " in Edit Pixels.",
           };
         }

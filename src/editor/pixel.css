@@ -106,3 +106,54 @@
     margin: auto;
   }
 }
+
+.frameHeader {
+  display: grid;
+  grid-template-columns: 44px auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 700;
+}
+.frameHeader .flipbook,
+.pixelStudio .pasteFrame canvas {
+  width: 44px;
+  height: 44px;
+  object-fit: contain;
+  cursor: inherit;
+  background: repeating-conic-gradient(#fff 0 25%, #e3e0f1 0 50%) 0 0 / 12px 12px;
+}
+.frameStrip {
+  min-width: 0;
+  scrollbar-width: thin;
+}
+.frameStrip button {
+  flex-shrink: 0;
+}
+.pixelStudio .pasteFrame {
+  min-height: 44px;
+  font-size: 14px;
+  gap: 10px;
+  line-height: 1.3;
+  padding: 5px 8px;
+}
+.pixelStudio .pasteFrame canvas {
+  width: 36px;
+  height: 36px;
+  border-radius: 6px;
+  flex: none;
+}
+.pasteFrame span {
+  min-width: 0;
+  text-align: left;
+}
+.pixelStudio .pasteFrame small {
+  display: block;
+  font-weight: 500;
+  font-size: 12px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  color: inherit;
+}

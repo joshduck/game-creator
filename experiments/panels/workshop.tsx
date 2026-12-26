@@ -16,7 +16,7 @@ import {
 } from "lucide-react";
 import { type CSSProperties, useEffect, useRef, useState } from "react";
 import { copyName } from "../../src/editor/model";
-import { Pixel } from "../../src/editor/Pixel";
+import { Pixel, useFrameClipboard } from "../../src/editor/Pixel";
 import { RunLog } from "../../src/editor/RunLog";
 import { Modal } from "../../src/editor/ui";
 import { Code } from "../../src/python/Code";
@@ -274,6 +274,7 @@ function Views() {
   );
 }
 function EditorViews() {
+  const frameClipboard = useFrameClipboard();
   const c = useLab();
   const { art, mode, item, def } = c;
   return (
@@ -321,6 +322,7 @@ function EditorViews() {
             </button>
           </div>
           <Pixel
+            clipboard={frameClipboard}
             key={art.id}
             object={art}
             save={c.saveArt}

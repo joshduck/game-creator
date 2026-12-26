@@ -1,5 +1,7 @@
 import { directions, info } from "../editor/behaviors";
 import type { Game } from "../editor/model";
+import { copyName, type Level } from "../editor/model";
+import { picker } from "./catalogue";
 
 type Option = { id?: string; name: string; hint: string };
 export type Menu = { kind: string; options: Option[]; strict: boolean };
@@ -10,9 +12,24 @@ const sounds = [
   ["win", "A high chime"],
   ["music", "A soft note"],
 ] as const;
-export function choices(method: string, index: number, game: Game): Menu | undefined {
+export function choices(
+  method: string,
+  index: number,
+  game: Game,
+  level?: Level,
+): Menu | undefined {
   if (index !== 0) return;
-  switch (method) {
+  switch (picker.get(method) ?? method) {
+    case "instance":
+      if (!level) return;
+      return {
+        kind: "instance",
+        strict: false,
+        options: level.items.flatMap((i) => {
+          const d = game.objects[i.object];
+          return d ? [{ name: copyName(i, d), id: i.id, hint: d.name }] : [];
+        }),
+      };
     case "rotate_to":
     case "direction":
       return {
@@ -32,13 +49,13 @@ export function choices(method: string, index: number, game: Game): Menu | undef
           hint: "The " + name + " edge",
         })),
       };
-    case "play_sound":
+    case "sound":
       return {
         kind: "sound",
         strict: true,
         options: sounds.map(([name, hint]) => ({ name, hint })),
       };
-    case "create":
+    case "object":
     case "spawn":
     case "touching":
       return {
@@ -50,7 +67,7 @@ export function choices(method: string, index: number, game: Game): Menu | undef
           hint: info[d.behavior],
         })),
       };
-    case "load_level":
+    case "level":
       return {
         kind: "level",
         strict: true,
@@ -59,24 +76,15 @@ export function choices(method: string, index: number, game: Game): Menu | undef
           ...game.levels.map((l, i) => ({ id: l.id, name: l.name, hint: "Level " + (i + 1) })),
         ],
       };
-    case "is_key_down":
+    case "key":
     case "is_pressed":
       return {
         kind: "key",
         strict: false,
-        options: ["left", "right", "up", "down", "a", "b", "jump", "action", "extra", "enter"].map(
-          (name) => ({
-            name,
-            hint:
-              name === "jump"
-                ? "Space"
-                : name === "action"
-                  ? "Z"
-                  : name === "extra"
-                    ? "X"
-                    : "Hold this control",
-          }),
-        ),
+        options: ["left", "right", "up", "down", "a", "b"].map((name) => ({
+          name,
+          hint: "Hold this control",
+        })),
       };
   }
 }

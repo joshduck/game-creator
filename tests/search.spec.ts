@@ -26,9 +26,9 @@ test("code search navigates to game, levels, classes, copies, and custom functio
   await expect(page.locator(".codeBar")).toContainText("Security Bot 2");
   await expect(page.locator(".highlight")).toContainText("self.pause_patrol()");
   await expect(page.locator(".inspector")).toContainText("Security Bot 2");
-  await search.fill("Power Cell on_collision");
+  await search.fill("Power Cell on_touch");
   await result("Object · Power Cell").click();
-  await expect(page.locator(".cm-activeLine")).toContainText("on_collision");
+  await expect(page.locator(".cm-activeLine")).toContainText("on_touch");
   await search.fill("level create");
   await result("Level · Launch district").click();
   await expect(page.locator(".scriptTitle")).toContainText("Level · Launch district");

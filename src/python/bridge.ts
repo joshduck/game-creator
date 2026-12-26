@@ -41,6 +41,7 @@ export class Bridge {
   }
   private sense = false;
   private terrain = false;
+  private lookup = false;
   private live = false;
   constructor(
     private run: Session,
@@ -170,12 +171,35 @@ export class Bridge {
     this.terrain = [this.run.game, this.run.level, ...Object.values(this.run.game.objects)].some(
       (o) => /can_move_by|move_by|move_towards|is_at_wall|is_at_edge/.test(o.code),
     );
+    // Literal lookups only need matching records. Dynamic names and get_objects()
+    // need every instance once. Moving objects refresh without resending scenery.
+    const names = new Set<string>(),
+      types = new Set<string>();
+    let all = false;
+    for (const { code } of [
+      this.run.game,
+      this.run.level,
+      ...Object.values(this.run.game.objects),
+    ]) {
+      for (const match of code.matchAll(
+        /\bget_object(s?)\b(?:\s*\(\s*(['"])([^'"\\\n]*)\2\s*\))?/g,
+      )) {
+        if (match[3] === undefined) all = true;
+        else (match[1] ? types : names).add(match[3]);
+      }
+    }
+    this.lookup = all || names.size + types.size > 0;
     this.register(this.run.game, this.first);
     this.first = false;
     this.register(this.run.level, true);
     for (const i of this.run.level.items) {
       const def = this.run.game.objects[i.object];
       if (i === this.run.player || def?.code) this.register(i, true);
+      if (def && (all || types.has(def.name) || (names.size && names.has(this.run.name(i))))) {
+        this.map.set(i.id, i);
+        if (def.behavior !== "Still" || hasGravity(def) || i.props.vx || i.props.vy)
+          this.updates.add(i);
+      }
     }
     this.flush(true);
     return false;
@@ -249,6 +273,7 @@ export class Bridge {
     this.sandbox.send(
       {
         init,
+        index: this.lookup,
         templates: init ? this.templates() : undefined,
         terrain: init && this.terrain ? this.run.terrainData() : undefined,
         behaviorDefaults: init && (game.scriptVersion ?? 1) < 3 ? behaviorDefaults : undefined,
@@ -470,7 +495,12 @@ export class Bridge {
       this.run.log(this.run.name(obj) + " disappeared", obj, undefined, "destroy()");
     }
     if (op === "load" && typeof key === "string") this.run.go(key);
-    if (op === "restart") this.run.restart();
+    if (op === "restart") {
+      if (obj === this.run.game) {
+        this.first = true;
+        this.run.restartGame();
+      } else this.run.restart();
+    }
     if ((op === "create" || op === "spawn") && typeof key === "string") {
       const def = Object.values(this.run.game.objects).find((d) => d.name === key);
       if (!def || !Number.isFinite(value) || !Number.isFinite(extra))
@@ -513,6 +543,7 @@ export class Bridge {
         if (!this.run.usesPlayerPhysics(obj) || key === "gravity") {
           obj.props[key] = value;
           this.run.trackMotion(obj);
+          if (this.lookup) this.updates.add(obj);
           this.run.replay?.set(obj.id, key, value);
           return;
         }

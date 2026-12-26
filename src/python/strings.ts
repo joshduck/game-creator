@@ -110,7 +110,7 @@ export function slot(
           ? "edge"
           : subject === "key"
             ? "is_pressed"
-            : subject === "other.name"
+            : subject === "other.name" || subject === "other.type_name"
               ? "touching"
               : "";
       const menu =
@@ -156,7 +156,7 @@ export function slot(
       index === 0) ||
     ((method === "after" || method === "every") && index === 1)
       ? messages(method, callee.split(".")[0] ?? "", game, level, scope, doc)
-      : choices(method, index, game);
+      : choices(method, index, game, level);
   if (!menu) return;
   const arg = doc.slice(start, end),
     value = arg.trim();

@@ -388,7 +388,7 @@ export function fresh(starter: boolean): Game {
     if (objects.Bunny) {
       objects.Bunny.behavior = "Still";
       objects.Bunny.code =
-        'def on_collision(self, other):\n    if other is player:\n        game.stars += 5\n        play_sound("win")\n        self.destroy()';
+        'def on_touch(self, other):\n    if other is player:\n        game.stars += 5\n        play_sound("win")\n        self.destroy()';
       level.items.push(createItem("Bunny", 148, 176));
     }
     const second = emptyLevel("Sunset Grove");
@@ -678,7 +678,7 @@ export function garden(): Game {
   if (game.objects.Turtle) {
     game.objects.Turtle.behavior = "Still";
     game.objects.Turtle.code =
-      'def on_collision(self, other):\n    if other is player:\n        game.shields += 1\n        play_sound("collect")\n        self.destroy()';
+      'def on_touch(self, other):\n    if other is player:\n        game.shields += 1\n        play_sound("collect")\n        self.destroy()';
     l.items.push(createItem("Turtle", 90, 64));
   }
   l.width = 768;

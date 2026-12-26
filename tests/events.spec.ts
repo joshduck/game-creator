@@ -9,7 +9,7 @@ test("a scripted bunny can use a property to decide how many points to give", as
   if (isMobile) await b("Bunny").tap();
   else await b("Bunny").click();
   await b("Python").click();
-  await expect(page.locator(".cm-content")).toContainText("on_collision(self, other)");
+  await expect(page.locator(".cm-content")).toContainText("on_touch(self, other)");
   await page.locator(".cm-content").click();
   await page.keyboard.press("ControlOrMeta+a");
   await page.keyboard.insertText(

@@ -152,3 +152,21 @@ Older projects keep their existing movement and timer APIs. Original native rule
 The first implementation uses the MIT-licensed MicroPython WebAssembly PyScript distribution. It supports Python syntax with a smaller standard library than CPython. A local [browser experiment](https://github.com/joshduck/game-creator/pull/2#issuecomment-7935146695) favored its startup time. Reassess interpreter choice after measuring iPad memory and event throughput.
 
 The editor runs a separate compile-only instance to find syntax mistakes. Only explicit play executes project code. A sandboxed iframe with opaque origin owns a terminable worker. A restrictive content policy permits the in-memory interpreter data URL. The editor accepts a small vocabulary of actions against a disposable game copy. A timeout stops runaway handlers. The runtime limits queued events and command batches. Use trusted projects only during private development. Resource limits, worker isolation and browser policies still need an independent security review before public sharing.
+
+## Finding instances
+
+Use `self.type_name` for the shared object type (Cat) and `self.instance_name` for one copy (Cat 1). Old scripts can still read `self.name`.
+
+```python
+def on_start(self):
+    cat = level.get_object("Cat 1")
+    if cat:
+        cat.flash(1)
+
+    for star in level.get_objects("Star"):
+        star.rotate_by(90)
+```
+
+One lookup returns the instance or `None`. Give each copy a different name so the game knows which one you mean. A group lookup gives you a list of the matching instances at that moment. With empty parentheses you get everyone. You can remove instances in that loop.
+
+Use `level.restart()` to retry this level, `game.restart()` to start over from the first level, and `game.next_level()` to go forward. The [method catalogue](../src/python/catalogue.ts) supplies the editor's examples, argument names and help.

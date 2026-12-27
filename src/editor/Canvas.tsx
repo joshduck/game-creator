@@ -12,7 +12,7 @@ import {
   type Level,
   type Tile,
 } from "./model";
-import { align, extent, iso, unproject, viewItem } from "./projection";
+import { align, extent, footprint, iso, project, unproject, viewItem } from "./projection";
 import { ordered } from "./stack";
 
 export type Tool = "Select" | "Hand" | "Erase" | Tile;
@@ -139,6 +139,34 @@ export function Canvas({
     for (const item of ordered(items, levelPlayer(game, level)?.id, level, game)) {
       const def = game.objects[item.object];
       if (def) paintItem(g, viewItem(level, item), def, cam, item.id === selected, 0, false, top);
+    }
+    // The ground area remains visible even when the picture covers the tile.
+    if (iso(level) && selected) {
+      const item = items.find((i) => i.id === selected);
+      const def = item && game.objects[item.object];
+      if (item && def && !item.screen && (item.props.solid ?? def.solid)) {
+        const { w, h } = footprint(def);
+        const scale =
+          typeof item.props.scale === "number" ? Math.max(0.1, Math.min(8, item.props.scale)) : 1;
+        g.save();
+        g.beginPath();
+        for (const [a, b] of [
+          [-1, 0],
+          [1, 0],
+          [1, 1],
+          [-1, 1],
+        ] as const) {
+          const p = project(level, item.x + (a * w * scale) / 2, item.y - b * h * scale);
+          g.lineTo(p.x - cam, p.y - top);
+        }
+        g.closePath();
+        g.fillStyle = "#35f5d84d";
+        g.fill();
+        g.lineWidth = 1;
+        g.strokeStyle = "#ecfffb";
+        g.stroke();
+        g.restore();
+      }
     }
   }, [level, move, game, selected, grid, cam, top, stroke]);
   function hit(x: number, y: number) {

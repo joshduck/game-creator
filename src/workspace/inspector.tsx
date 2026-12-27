@@ -47,7 +47,7 @@ import {
 } from "../editor/model";
 import { OrientationTools } from "../editor/Orientation";
 import { renameChoice } from "../editor/propertyKinds";
-import { ordered, plane } from "../editor/stack";
+import { depth, ordered, plane } from "../editor/stack";
 import { Field, Properties } from "../editor/ui";
 import { inspect } from "../python/inspect";
 import { Defaults, Icon, short } from "./fields";
@@ -281,8 +281,10 @@ function TypeFields({ d, simple }: { d: Definition; simple: boolean }) {
 }
 function StackButtons({ item }: { item: Item }) {
   const c = useStudio();
+  const group = plane(c.game, item);
   const layer = ordered(c.level.items, player(c.game, c.level)?.id, c.level, c.game).filter(
-    (x) => plane(c.game, x) === plane(c.game, item),
+    (x) =>
+      plane(c.game, x) === group && (group !== 1 || depth(c.level, x) === depth(c.level, item)),
   );
   const index = layer.indexOf(item);
   function move(to: number) {

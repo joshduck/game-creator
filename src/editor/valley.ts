@@ -144,7 +144,7 @@ export function room() {
         self.facing = 0`,
     );
   }
-  // Each free place holds one item. Swapping furniture frees the original place.
+  // Each crystal marks a spot that can become a planter or a chair.
   for (const [x, y] of [
     [-1, 2],
     [3, 2],
@@ -174,14 +174,14 @@ export function village() {
   game.propertySettings = { crystals: { label: "Crystals" } };
   put("HillCottage", -3, -1);
   put("MarketHall", 2, -3);
-  put("HillFarmer", 2, 0);
+  put("HillFarmer", 3, -2);
   put("StoneWell", -3, 2);
   put("TownLamp", 0, 3);
   put("TownLamp", -1, -3);
   for (const [x, y] of [
     [-5, -1],
-    [5, 2],
-    [2, 5],
+    [5, 1],
+    [1, 5],
     [4, -4],
     [-4, 4],
     [-5, 0],
@@ -189,8 +189,8 @@ export function village() {
     put("OrchardTree", x, y);
   for (const [x, y] of [
     [2, -1],
-    [-2, 0],
-    [1, 3],
+    [-2, 1],
+    [2, 2],
   ] as const)
     put("SunCrystal", x, y);
   code(

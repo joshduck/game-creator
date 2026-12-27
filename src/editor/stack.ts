@@ -6,15 +6,18 @@ export function plane(game: Game, i: Item) {
   const layer = game.objects[i.object]?.layer;
   return layer === "Ground" ? 0 : layer === "Foreground" ? 2 : 1;
 }
+export function depth(l: Level, i: Item) {
+  return iso(l) ? i.x + i.y : l.perspective === "Top down" ? i.y : 0;
+}
 // Rendering never changes event order. Manually stacked items break depth ties.
 export function ordered(items: Item[], player?: string, l?: Level, game?: Game) {
-  const depth = l && (iso(l) || l.perspective === "Top down");
+  const automatic = l && (iso(l) || l.perspective === "Top down");
   return items.toSorted((a, b) => {
     const layer = game ? plane(game, a) : Number(a.screen);
     const diff = layer - (game ? plane(game, b) : Number(b.screen));
     if (diff) return diff;
-    if (depth && layer === 1) {
-      const d = iso(l!) ? a.x + a.y - b.x - b.y : a.y - b.y;
+    if (automatic && layer === 1) {
+      const d = depth(l, a) - depth(l, b);
       if (d) return d;
     }
     return (

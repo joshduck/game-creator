@@ -454,6 +454,7 @@ export class Session {
   private regions = new Map<number, Item[]>();
   private nearby: Item[] = [];
   private painted: Item[] = [];
+  private visible: Item[] = [];
   private activeRegion = Number.NaN;
   private far: Item[] = [];
   private lastHit = new Set<string>();
@@ -642,6 +643,7 @@ export class Session {
       this.player && !this.nearby.includes(this.player)
         ? [...this.nearby, this.player]
         : this.nearby;
+    this.visible = visible;
     this.painted = ordered(visible, this.player?.id, this.level, this.game);
   }
   go(name: string) {
@@ -1302,7 +1304,7 @@ export class Session {
     scenery(g, this.level.theme, this.cam, this.level.backdrop, this.game.objects, this.top);
     terrain(g, this.game, this.level, this.cam, this.top);
     if (iso(this.level) || this.level.perspective === "Top down")
-      this.painted = ordered(this.painted, this.player?.id, this.level, this.game);
+      this.painted = ordered(this.visible, this.player?.id, this.level, this.game);
     for (const item of this.painted) {
       const def = this.definition(item);
       if (!def || this.hidden.has(item.id) || this.blinking(item)) continue;

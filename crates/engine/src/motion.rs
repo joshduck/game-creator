@@ -13,6 +13,7 @@ pub struct Motion {
     pub gravity: f64,
     grace: u8,
     buffer: u8,
+    pub obstacles: Vec<[f64; 4]>,
     tiles: BTreeMap<(i32, i32), bool>,
 }
 impl Motion {
@@ -92,7 +93,18 @@ impl Motion {
         self.airborne = true;
         let steps = (vx.abs().max(self.vy.abs()) / 60.).ceil().max(1.) as i32;
         for _ in 0..steps {
-            let x = (self.x + vx / 60. / steps as f64).clamp(9., (self.width - 9) as f64);
+            let mut x = (self.x + vx / 60. / steps as f64).clamp(9., (self.width - 9) as f64);
+            for &[left, top, right, bottom] in &self.obstacles {
+                if self.y <= top || self.y - 18. >= bottom {
+                    continue;
+                }
+                if self.x + 7. <= left && x + 7. > left {
+                    x = left - 7.;
+                }
+                if self.x - 7. >= right && x - 7. < right {
+                    x = right + 7.;
+                }
+            }
             if !self.blocked(x, self.y) {
                 self.x = x
             }
@@ -115,6 +127,22 @@ impl Motion {
                     self.grace = 6;
                     self.airborne = false;
                     y = top;
+                }
+            }
+            for &[left, top, right, bottom] in &self.obstacles {
+                if self.x + 7. <= left || self.x - 7. >= right {
+                    continue;
+                }
+                if self.y <= top && y >= top && self.vy >= 0. {
+                    self.vy = 0.;
+                    if !flying {
+                        self.grace = 6;
+                        self.airborne = false;
+                    }
+                    y = top;
+                } else if self.y - 18. >= bottom && y - 18. < bottom {
+                    self.vy = 0.;
+                    y = bottom + 18.;
                 }
             }
             if !self.blocked(self.x, y) {
@@ -393,6 +421,21 @@ mod tests {
             m.step(0, 1, false, 320., 0., true);
         }
         assert_eq!(m.y, 512.);
+    }
+    #[test]
+    fn object_blocks_one_axis_and_supports_jump() {
+        let mut body = Motion::spawn(30., 100., 384);
+        body.obstacles.push([42., 70., 62., 115.]);
+        body.step(1, 1, false, 600., 330., true);
+        assert_eq!((body.x, body.y), (35., 110.));
+        body.x = 50.;
+        body.y = 69.;
+        body.vy = 300.;
+        body.step(0, 0, false, 100., 330., false);
+        assert_eq!(body.y, 70.);
+        assert!(!body.airborne);
+        assert!(body.step(0, 0, true, 100., 330., false));
+        assert!(body.y < 70.);
     }
     #[test]
     fn patrol_stays_in_range() {

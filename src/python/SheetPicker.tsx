@@ -10,11 +10,12 @@ type Owner = Game | Level | Definition;
 function SheetLabel({ owner }: { owner: Owner }) {
   const object = "behavior" in owner ? owner : undefined;
   const n = useMemo(() => inspect(owner.code).handlers.length, [owner.code]);
-  const b = object
-    ? Object.keys(object.helpers ?? {}).length +
-      effectsOf(object).length +
-      Number(!object.scriptedRole && roleOf(object) !== "Still")
-    : 0;
+  const b =
+    object && !("local" in owner)
+      ? Object.keys(object.helpers ?? {}).length +
+        effectsOf(object).length +
+        Number(!object.scriptedRole && roleOf(object) !== "Still")
+      : 0;
   const game = "levels" in owner;
   return (
     <>
@@ -22,7 +23,9 @@ function SheetLabel({ owner }: { owner: Owner }) {
         {object ? <Thumb img={image(object)} /> : game ? <Gamepad2 /> : <Layers3 />}
       </i>
       <div className="ownerName">
-        <small>{object ? "Object type" : game ? "Game" : "Level"}</small>
+        <small>
+          {"local" in owner ? "Instance" : object ? "Object type" : game ? "Game" : "Level"}
+        </small>
         <strong>{owner.name}</strong>
       </div>
       <div className="ownerCounts">

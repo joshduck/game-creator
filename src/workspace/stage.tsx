@@ -15,6 +15,7 @@ import { copyName } from "../editor/model";
 import { Pixel, useFrameClipboard } from "../editor/Pixel";
 import { RunLog } from "../editor/RunLog";
 import { Code } from "../python/Code";
+import { activeRules, source } from "../python/convert";
 import { useStudio } from "./model";
 import { BehaviourPicker, Rules } from "./Rules";
 export function GameActions() {
@@ -244,12 +245,34 @@ export function Editors({
             feedback={feedback}
             close={close}
             behaviours={
-              c.def && !import.meta.env.PANEL_LAB
-                ? { blocks: <Rules d={c.def} />, picker: <BehaviourPicker d={c.def} /> }
-                : undefined
+              c.item && c.def && !import.meta.env.PANEL_LAB
+                ? {
+                    blocks: (
+                      <div className="sharedCode">
+                        <details>
+                          <summary>Shared code · {c.def.name}</summary>
+                          <pre>
+                            {[
+                              ...activeRules(c.def).map((p) => source(c.def!, p, c.game)),
+                              c.def.code,
+                            ]
+                              .filter(Boolean)
+                              .join("\n\n") || "No shared events yet."}
+                          </pre>
+                        </details>
+                        <button type="button" className="soft" onClick={() => c.code(c.def!.id)}>
+                          Edit type
+                        </button>
+                      </div>
+                    ),
+                    picker: null,
+                  }
+                : c.def && !import.meta.env.PANEL_LAB
+                  ? { blocks: <Rules d={c.def} />, picker: <BehaviourPicker d={c.def} /> }
+                  : undefined
             }
             edit={c.edit}
-            target={c.owner.id}
+            target={c.item && !import.meta.env.PANEL_LAB ? c.item.id : c.owner.id}
             line={c.line}
             level={c.level}
             game={c.game}

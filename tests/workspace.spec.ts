@@ -69,6 +69,9 @@ test("the live workspace edits behaviours on types and keeps numbered instances 
   await press("Open level Launch district");
   await press("Inspect Security Bot 1 in Launch district");
   await page.screenshot({ path: info.outputPath("live-instance.png") });
+  await press("Edit Instance Code");
+  await page.screenshot({ path: info.outputPath("instance-events.png") });
+  await press("Close editor");
   await press("Edit Type Code");
   await expect(scope).toHaveText("Security Bot");
   await expect(page.locator(".ruleStack")).toContainText("Patrol");

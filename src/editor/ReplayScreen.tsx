@@ -12,6 +12,7 @@ import {
 import { dimensions, paintItem, scenery, terrain } from "./art";
 import { followsPlayer } from "./behaviors";
 import type { Game } from "./model";
+import { ordered } from "./stack";
 
 export function ReplayScreen({
   game,
@@ -84,10 +85,11 @@ export function ReplayScreen({
       const clock = track.animation?.findLast((event) => event.at <= tick);
       paintItem(g, item, def, cam, chosen, time, flip, top, imageTime(clock, time));
     }
-    for (const track of tracks.values())
-      if (track !== hero && track.item && !track.item.screen) paint(track);
-    if (hero) paint(hero);
-    for (const track of tracks.values()) if (track.item?.screen) paint(track);
+    for (const i of ordered(
+      Array.from(tracks.values()).flatMap((t) => (t.item ? [t.item] : [])),
+      visit.player,
+    ))
+      paint(tracks.get(i.id)!);
   }, [game, visit, tick, selected, other, cam, top]);
   const message = visit.messages.findLast((m) => m.at <= tick && tick - m.at < 180);
   return (

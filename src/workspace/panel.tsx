@@ -74,6 +74,7 @@ function Instances() {
               <span>
                 {name}
                 {player === i && " · Player"}
+                {i.script?.trim() && " · </>"}
               </span>
             </button>
           );

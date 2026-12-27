@@ -46,6 +46,7 @@ import {
 } from "../editor/model";
 import { OrientationTools } from "../editor/Orientation";
 import { renameChoice } from "../editor/propertyKinds";
+import { ordered } from "../editor/stack";
 import { Field, Properties } from "../editor/ui";
 import { inspect } from "../python/inspect";
 import { Defaults, Icon, short } from "./fields";
@@ -213,6 +214,7 @@ function TypeFields({ d, simple }: { d: Definition; simple: boolean }) {
         />
       </Section>
       <Section title="Direction" icon={Move} tone="blue">
+        <Field label="Solid" value={!!d.solid} change={(v) => c.redefine({ solid: Boolean(v) })} />
         {common && (
           <Field
             label="Gravity"
@@ -233,6 +235,42 @@ function TypeFields({ d, simple }: { d: Definition; simple: boolean }) {
         <OrientationTools def={d} change={(orientation) => c.redefine({ orientation })} />
       </Section>
     </>
+  );
+}
+function StackButtons({ item }: { item: Item }) {
+  const c = useStudio();
+  const layer = ordered(c.level.items, player(c.game, c.level)?.id).filter(
+    (x) => x.screen === item.screen,
+  );
+  const index = layer.indexOf(item);
+  function move(to: number) {
+    const ids = layer.map((x) => x.id);
+    ids.splice(index, 1);
+    ids.splice(to, 0, item.id);
+    const ranks = new Map(ids.map((id, n) => [id, n + 1 - ids.length]));
+    c.change((l) => {
+      for (const i of l.items) if (ranks.has(i.id)) i.stack = ranks.get(i.id);
+    });
+  }
+  return (
+    <Section title="Stacking order" icon={Move} tone="blue">
+      <div className="zButtons">
+        {["Move Up", "Move Down", "Move to Top", "Move to Bottom"].map((label, n) => {
+          const to = [index + 1, index - 1, layer.length - 1, 0][n]!;
+          return (
+            <button
+              key={label}
+              className="soft"
+              type="button"
+              disabled={to === index || to < 0 || to >= layer.length}
+              onClick={() => move(to)}
+            >
+              {label}
+            </button>
+          );
+        })}
+      </div>
+    </Section>
   );
 }
 function InstanceFields({ d, i, simple }: { d: Definition; i: Item; simple: boolean }) {
@@ -265,6 +303,12 @@ function InstanceFields({ d, i, simple }: { d: Definition; i: Item; simple: bool
       )}
       {simple && (
         <div className="instanceIdentity">
+          {!import.meta.env.PANEL_LAB && (
+            <button type="button" className="wide" onClick={() => c.code(i.id)}>
+              <CodeXml size={18} />
+              Edit Instance Code
+            </button>
+          )}
           <Field
             label="Instance name"
             value={copyName(i, d)}
@@ -555,7 +599,10 @@ export function Inspector({
         {before}
         {d ? (
           i ? (
-            <InstanceFields d={d} i={i} simple={simple} />
+            <>
+              <InstanceFields d={d} i={i} simple={simple} />
+              {simple && !import.meta.env.PANEL_LAB && <StackButtons item={i} />}
+            </>
           ) : (
             <TypeFields d={d} simple={simple} />
           )

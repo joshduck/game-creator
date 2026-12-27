@@ -213,6 +213,10 @@ class Receiver:
 
     def _clear(self, x, y):
         w, h = self.width / 2, self.height
+        if self is controlled and obstacles:
+            for left,top,right,bottom in obstacles:
+                if x+7>left and x-7<right and y>top and y-18<bottom:
+                    return False
         if x < w or x + w > scene.width or y < h or y > scene.height:
             return False
         for row in range(int((y-h)//16), int((y-0.001)//16)+1):
@@ -635,10 +639,10 @@ def enqueue(receivers, event, values):
 
 
 def describe(entry):
-    receiver, event, args, sender, message, origin = entry
+    receiver, event, args, sender, message, origin, local = entry
     other = args[0]._id if args and isinstance(args[0], Receiver) else None
     values = "" if other else ", ".join(str(v)[:30] for v in args)
-    return [receiver, event, other, values, sender, message, origin]
+    return [receiver, event, other, values, sender, message, origin, local]
 
 
 # Decorators capture each handler before Python rebinds the next function
@@ -656,7 +660,7 @@ def timer(seconds):
     node = current
     def register(fn):
         callbacks = spaces[node._id].setdefault("_timers", [])
-        emit("sheet_timer", node._id, seconds, len(callbacks))
+        emit("sheet_timer", node._id, seconds, len(callbacks) + spaces[node._id].get("_offset",0))
         callbacks.append(fn)
         return fn
     return register
@@ -671,9 +675,19 @@ def handle(obj, event, args, sender=None, hops=0, origin=None):
     space = spaces.get(obj._id)
     if not space:
         return
+    deliver(space, obj, event, args, sender, hops, origin)
+    if "_local" in space and not obj._destroyed:
+        deliver(space["_local"], obj, event, args, sender, hops, origin)
+
+def deliver(space, obj, event, args, sender, hops, origin):
+    local = space.get("_instance", False)
     if sender is None and event == "@sheet_timer":
-        fn = space["_timers"][args[0]]
-        invoke(obj, "timer", (), sender, hops, origin, False, fn, True)
+        index = args[0]
+        offset = space.get("_offset", 0)
+        if index < offset or index >= offset + len(space.get("_timers", ())):
+            return
+        fn = space["_timers"][index-offset]
+        invoke(obj, "timer", (), sender, hops, origin, False, fn, True, local)
         return
     if sender is None and event == "collision" and "on_touch" in space:
         other = args[0]
@@ -681,7 +695,7 @@ def handle(obj, event, args, sender=None, hops=0, origin=None):
             if obj._destroyed:
                 break
             if target == "*" or target == other._type_id or (target=="@player" and other is controlled):
-                invoke(obj, "touch", args, sender, hops, origin, False, fn, True)
+                invoke(obj, "touch", args, sender, hops, origin, False, fn, True, local)
     timer = sender is None and event == "@timer"
     if timer:
         event, args = args[0], ()
@@ -693,10 +707,10 @@ def handle(obj, event, args, sender=None, hops=0, origin=None):
     if handler:
         explicit = version >= 5 or ("on_message" if message else "on_" + event) in space.get("_explicit", ())
         for callback in space.get("__events",{}).get("on_message" if message else "on_"+event,(handler,)):
-            invoke(obj, event, args, sender, hops, origin, message, callback, explicit)
+            invoke(obj, event, args, sender, hops, origin, message, callback, explicit, local)
 
 
-def invoke(obj, event, args, sender, hops, origin, message, handler, explicit):
+def invoke(obj, event, args, sender, hops, origin, message, handler, explicit, local):
     global current, depth, cause, local_cause, starting
     # Host events have positive identifiers. Messages and updates begin
     # independent chains on the Python side, even on a shared tick.
@@ -707,7 +721,7 @@ def invoke(obj, event, args, sender, hops, origin, message, handler, explicit):
     current, depth = obj, hops
     starting = event == "start" and not message
     if message or sender is not None or event not in ("update", "key_pressed"):
-        trace.append((obj._id, event, args, sender, message, cause))
+        trace.append((obj._id, event, args, sender, message, cause, local))
     if message:
         value = args if len(args) > 1 else (args[0] if args else None)
         args = (event, value)
@@ -723,6 +737,7 @@ def invoke(obj, event, args, sender, hops, origin, message, handler, explicit):
 
 def advance(raw):
     global top_down, controlled, terrain, scene
+    global obstacles
     global pending, queued, commands, trace, spaces, nodes, updates, compiled, version, templates, serial
     global subscriptions, current, depth, held, behavior_defaults, local_cause, cause
     commands, trace = [], []
@@ -757,6 +772,7 @@ def advance(raw):
                 listeners = subscriptions.get(name[3:])
                 if listeners and removed in listeners:
                     listeners.remove(removed)
+    obstacles = packet.get("obstacles")
     version = packet.get("scriptVersion", 1)
     if version >= 6:
         receiver_type = Receiver
@@ -769,6 +785,7 @@ def advance(raw):
     else:
         receiver_type = LegacyReceiver
     created = []
+    local_sources = {}
     for record in packet["records"]:
         key = record[0]
         if key in nodes:
@@ -788,7 +805,9 @@ def advance(raw):
             nodes[key] = receiver_type(record)
             if packet.get("index"):
                 index_node(nodes[key])
-            if record[3]:
+            if len(record)>11 and record[11]:
+                local_sources[key] = record[11]
+            if record[3] or key in local_sources:
                 created.append(nodes[key])
     game = nodes[packet["game"]]
     level = nodes[packet["level"]]
@@ -802,6 +821,8 @@ def advance(raw):
     if controlled is not previous_player:
         for scope in spaces.values():
             scope["player"] = player
+            if "_local" in scope:
+                scope["_local"]["player"] = player
     for node in created:
         key = node._id
         scope = {"__events": {}, "self": node, "game": game, "level": level, "player": player,
@@ -818,6 +839,8 @@ def advance(raw):
                     if params.split(",")[0].split(")")[0].strip() == "self":
                         explicit.append(name.strip())
             scope["_explicit"] = explicit
+        # Each sheet has its own globals and decorators but shares one receiver.
+        local = dict(scope) if key in local_sources else None
         spaces[key] = scope
         source_key = (node.name, node._source)
         if source_key not in compiled:
@@ -827,11 +850,19 @@ def advance(raw):
         exec(compiled[source_key], scope)
         if version >= 5 and "def on_timer(self):" in node._source and "on_timer" in scope and "_timers" not in scope:
             timer(1)(scope["on_timer"])
+        if local is not None:
+            local["__events"] = {}
+            local["_instance"] = True
+            local["_offset"] = len(scope.get("_timers", ()))
+            spaces[key] = local
+            exec(compile(local_sources[key], "instance-" + key, "exec"), local)
+            spaces[key] = scope
+            scope["_local"] = local
         current, cause = None, 0
-        if "on_update" in scope:
+        if "on_update" in scope or (local and "on_update" in local):
             updates.append(node)
         if version >= 6 or node._kind not in ("Game", "Level"):
-            for name in scope:
+            for name in (set(scope) | set(local) if local else scope):
                 if name == "on_message" or (version < 5 and name.startswith("on_")):
                     subscriptions.setdefault(name[3:], []).append(node)
     inbox, pending, queued = pending, [], 0

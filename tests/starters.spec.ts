@@ -87,9 +87,9 @@ test("top-down crystal changes position and resets the clock", async ({ page, is
   await page.keyboard.up("ArrowRight");
   await page.waitForTimeout(250);
   await b("What happened?").click();
-  await page.locator(".historyPanel summary").click();
+  await page.getByText("See values and full log", { exact: true }).click();
   await expect(page.locator(".historyPanel pre")).toContainText(
-    /found → 1[\s\S]*on_message\("clock", 20\)/,
+    /set found = 1[\s\S]*on_message\("clock", 20\)/,
   );
 });
 
@@ -106,6 +106,6 @@ test("outpost uses project counters, a configured bounce and a flying shot", asy
   await expect(page.locator(".hud")).toContainText("⚡ 1", { timeout: 10000 });
   await expect(page.locator(".overlay h2")).toHaveText(/Dock reached/, { timeout: 25000 });
   await page.keyboard.up("ArrowRight");
-  await page.locator(".historyPanel summary").click();
+  await page.getByText("See values and full log", { exact: true }).click();
   await expect(page.locator(".overlay pre")).toContainText("Bouncing Pad 1 used behaviour Bounce");
 });

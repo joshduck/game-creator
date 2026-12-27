@@ -47,7 +47,7 @@ test("extend a blank map in both directions, paint below row 16 and save", async
   await expect(page.locator(".hud span")).toHaveCount(0);
   await page.waitForTimeout(900);
   await b("Pause").click();
-  await page.locator(".historyPanel summary").click();
+  await page.getByText("See values and full log", { exact: true }).click();
   const paused = page.locator(".overlay pre");
   await expect(paused).toContainText('"y": 384');
   await expect(paused).toContainText('"y": 216');
@@ -78,14 +78,14 @@ test("Garden Trail scrolls down and returns to the start", async ({ page }) => {
   await expect(page.locator(".hud")).toContainText("★ 10", { timeout: 12000 });
   await page.keyboard.up("ArrowDown");
   await b("Pause").click();
-  await page.locator(".historyPanel summary").click();
+  await page.getByText("See values and full log", { exact: true }).click();
   const data = await page.locator(".overlay pre").innerText();
   expect(Number(data.match(/"camera":[^}]*"y": (\d+)/)?.[1])).toBeGreaterThan(120);
   await b("Continue").click();
   await page.keyboard.down("ArrowUp");
   await expect(async () => {
     await b("Pause").click();
-    await page.locator(".historyPanel summary").click();
+    await page.getByText("See values and full log", { exact: true }).click();
     const paused = await page.locator(".overlay pre").innerText();
     await b("Continue").click();
     await page.keyboard.up("ArrowUp");

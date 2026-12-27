@@ -216,3 +216,12 @@ pub extern "C" fn displace(
         state.as_ptr()
     })
 }
+
+#[cfg_attr(target_arch = "wasm32", unsafe(no_mangle))]
+pub extern "C" fn clear_obstacles() {
+    MOVER.with_borrow_mut(|m| m.obstacles.clear());
+}
+#[cfg_attr(target_arch = "wasm32", unsafe(no_mangle))]
+pub extern "C" fn obstacle(left: f64, top: f64, right: f64, bottom: f64) {
+    MOVER.with_borrow_mut(|m| m.obstacles.push([left, top, right, bottom]));
+}

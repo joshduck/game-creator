@@ -1,4 +1,6 @@
+import { readFile } from "node:fs/promises";
 import { expect, type Page, test } from "@playwright/test";
+import { strFromU8, unzipSync } from "fflate";
 
 function tools(page: Page, mobile: boolean) {
   const b = (name: string) => page.getByRole("button", { name, exact: true });
@@ -60,10 +62,19 @@ test("filter the library by perspective, place an object, paint and save", async
   await press("Done");
   await press("Map");
   await press("Rock");
-  await point(240, 144, "[data-stage]");
+  await point(240, 152, "[data-stage]");
   await press("Done");
   await expect(page.locator(".gameTitle small")).toHaveText("Saved on device");
   await page.reload();
+  await press("Files");
+  const download = page.waitForEvent("download");
+  await press("Export project");
+  const zip = unzipSync(await readFile(await (await download).path()));
+  const saved = JSON.parse(strFromU8(zip["game.json"]!));
+  expect(saved.levels[0].perspective).toBe("Isometric");
+  // Screen (240, 152) is the centre of column 14, row 11.
+  expect(saved.levels[0].ground[14 * 16 + 11]).toBe("Rock");
+  await press("Close");
   await press("Open level Dream Room");
   await page.getByRole("button", { name: /Show more/ }).click();
   await press("Inspect Stone Well 1 in Dream Room");

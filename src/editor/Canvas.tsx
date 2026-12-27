@@ -1,5 +1,6 @@
 import { type PointerEvent, useEffect, useRef, useState } from "react";
 import { dimensions, paintItem, scenery, terrain } from "./art";
+import { levelPlayer } from "./behaviors";
 import { presets } from "./landscape";
 import { MiniMap } from "./MiniMap";
 import {
@@ -11,6 +12,7 @@ import {
   type Level,
   type Tile,
 } from "./model";
+import { ordered } from "./stack";
 
 export type Tool = "Select" | "Hand" | "Erase" | Tile;
 export const bound = (n: number, max: number) => Math.min(max, Math.max(0, Math.round(n)));
@@ -127,7 +129,7 @@ export function Canvas({
     for (let y = -(top % 16); y < 216; y += 16) g.fillRect(0, y, 384, 1);
     for (let x = -(cam % 16); x < 384; x += 16) g.fillRect(x, 0, 1, 216);
     g.restore();
-    for (const item of level.items) {
+    for (const item of ordered(level.items, levelPlayer(game, level)?.id)) {
       const def = game.objects[item.object];
       if (def)
         paintItem(
@@ -143,7 +145,7 @@ export function Canvas({
     }
   }, [level, move, game, selected, grid, cam, top, stroke]);
   function hit(x: number, y: number) {
-    return level.items.findLast((item) => {
+    return ordered(level.items, levelPlayer(game, level)?.id).findLast((item) => {
       const def = game.objects[item.object];
       if (!def) return false;
       const { w, h } = dimensions(def, item);

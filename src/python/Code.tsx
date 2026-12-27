@@ -26,6 +26,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { frameCount } from "../editor/art";
 import type { Game, Level, Scope } from "../editor/model";
+import { copyName } from "../editor/model";
 import type { Edit } from "../editor/useProject";
 import { CodeSearch, type Destination } from "./CodeSearch";
 import { checkCalls } from "./callCheck";
@@ -1059,7 +1060,12 @@ export function Code({
   instance?: string;
 }) {
   const [match, focus] = useState<Destination>();
-  const scope = game.levels.find((l) => l.id === target) ?? game.objects[target] ?? game;
+  const item = level.items.find((i) => i.id === target);
+  const def = item && game.objects[item.object];
+  const scope =
+    item && def
+      ? { ...def, code: item.script ?? "", props: { ...def.props, ...item.props } }
+      : (game.levels.find((l) => l.id === target) ?? game.objects[target] ?? game);
   const owners = useMemo(() => {
     if (!sheet) return [];
     const ids = new Set(level.items.map((i) => i.object));
@@ -1067,8 +1073,18 @@ export function Code({
     const objects = Object.values(game.objects)
       .filter((d) => ids.has(d.id))
       .sort((a, b) => a.name.localeCompare(b.name));
-    return [game, level, ...objects];
-  }, [sheet, game, level, scope.id]);
+    return [
+      game,
+      level,
+      ...objects,
+      ...level.items.flatMap((i) => {
+        const d = game.objects[i.object];
+        return d && (i.script?.trim() || i.id === target)
+          ? [{ ...d, id: i.id, name: copyName(i, d), code: i.script ?? "", local: true }]
+          : [];
+      }),
+    ];
+  }, [sheet, game, level, scope.id, target]);
   const count = game.levels.reduce(
     (n, l) => n + l.items.filter((i) => i.object === scope.id).length,
     0,
@@ -1094,11 +1110,17 @@ export function Code({
         feedback={feedback}
         close={close}
         picker={
-          sheet && <SheetPicker current={scope} owners={owners} choose={(id) => navigate({ id })} />
+          sheet && (
+            <SheetPicker
+              current={owners.find((o) => o.id === target) ?? scope}
+              owners={owners}
+              choose={(id) => navigate({ id })}
+            />
+          )
         }
         behaviours={behaviours}
         sheet={sheet}
-        key={scope.id}
+        key={target}
         match={match}
         open={(to) => {
           focus(to);
@@ -1111,6 +1133,13 @@ export function Code({
         active={active}
         save={(value) =>
           edit((g) => {
+            if (item) {
+              const dest = g.levels
+                .find((l) => l.id === level.id)
+                ?.items.find((i) => i.id === target);
+              if (dest) dest.script = value.slice(0, 100000);
+              return;
+            }
             const s = g.objects[scope.id] ?? g.levels.find((l) => l.id === scope.id) ?? g;
             if ("behavior" in s && s.code !== value) {
               delete s.contact;

@@ -75,6 +75,7 @@ export const directions = ["right", "left", "up", "down"] as const;
 export const motionDefaults = {
   direction: "right",
   speed: 60,
+  solid: false,
   visible: true,
   opacity: 100,
   scale: 1,

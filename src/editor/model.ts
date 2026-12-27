@@ -115,6 +115,7 @@ export type Extra = (typeof extras)[number];
 const definition = scope.extend({
   pythonRules: z.boolean().optional(),
   helpers: z.partialRecord(z.enum(extras), props).optional(),
+  solid: z.boolean().optional(),
   gravity: z.boolean().optional(),
   scriptedRole: z.boolean().optional(),
   scriptedEdges: z.boolean().optional(),
@@ -133,6 +134,8 @@ const definition = scope.extend({
   frames: z.array(picture).optional(),
 });
 const placement = z.object({
+  stack: z.int().optional(),
+  script: scope.shape.code.optional(),
   name: z.string().max(80).optional(),
   orientation: orientation.optional(),
   id,

@@ -487,7 +487,10 @@ export function useWorkspace(
   }
   function navigate({ id, copy: instance, level: lid, line: n }: Destination) {
     const l = game.levels.find((l) => l.id === lid);
-    if (game.objects[id]) {
+    const parent = game.levels.find((level) => level.items.some((i) => i.id === id));
+    const local = parent?.items.find((i) => i.id === id);
+    if (local && parent) chooseInstance(local, parent, false);
+    else if (game.objects[id]) {
       if (instance && l) chooseInstance(instance, l);
       else chooseType(id, true);
     } else if (id === game.id) goTo("Game");

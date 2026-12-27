@@ -134,3 +134,11 @@ Select an object type and choose **Duplicate type** to make an independent copy 
 Press Ctrl or Command with Enter to run a level, or add Shift to play from the start. Escape stops play or returns to the map. V selects, H moves the map, E erases and G switches grid snapping. Arrow keys nudge a selected instance and Shift moves ten pixels. Use Ctrl or Command with C, V or D to copy, paste or duplicate. Delete removes the selected instance. Ctrl or Command with Z undoes, Shift Z redoes and S saves a pixel draft. Project edits save automatically. In Python, Tab and Shift+Tab indent and unindent. Ctrl or Command with Shift+F searches methods.
 
 Choose an object, level or Game to edit Python. The editor keeps one horizontal line for each line of Python. Events receive `self` first. For instance, `on_touch(self, other)` receives the two objects. Named timers use `on_timer(self, timer)`. Messages use `on_message(self, message, value)`. Call `play_sound("jump")` or `show_message("Go!")` directly. See the [Python guide](docs/python.md) for examples.
+
+### Individual objects
+
+Select a placed object, then choose **Edit Instance Code** to add events for just that copy. Open **Shared code** to see the type's events. For example, let every button play a sound when tapped and let only Play open the first level. The shared handlers run first, then the instance's own handlers, with the same `self`. Duplicate copies the instance's script. Behaviours belong to the type.
+
+Use **Stacking order** on an instance to move it one place or all the way to the front or back of its layer. The order affects drawing and which overlapping object receives a tap. It preserves positions, event order and instance numbers.
+
+Enable **Solid** on the object type to block the moving player. The player can slide along the sides or stand on top. Set `self.solid = False` to open a gate during play. A solid screen button does not block the game world.

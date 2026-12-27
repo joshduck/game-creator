@@ -1546,3 +1546,37 @@ a {
 .labEditor:not([data-live]) .files > h3:last-of-type + p {
   display: none;
 }
+
+.zButtons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+}
+.zButtons button {
+  min-height: 44px;
+  font-size: 14px;
+  padding: 4px;
+}
+.sharedCode {
+  display: flex;
+  align-items: start;
+  gap: 8px;
+  padding: 4px 8px;
+  background: #f1effb;
+  color: #403271;
+}
+.sharedCode details {
+  flex: 1;
+  min-width: 0;
+}
+.sharedCode summary {
+  cursor: pointer;
+  line-height: 44px;
+  font-weight: bold;
+}
+.sharedCode pre {
+  overflow: auto;
+  max-height: 35vh;
+  background: white;
+  padding: 8px;
+}

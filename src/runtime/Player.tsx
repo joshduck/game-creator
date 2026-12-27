@@ -51,7 +51,14 @@ export function Player({
   const [error, setError] = useState("");
   const [fault, setFault] = useState<{ id: string; line: number }>();
   const [inputs] = useState(() =>
-    [game, ...game.levels, ...Object.values(game.objects)]
+    [
+      game,
+      ...game.levels,
+      ...Object.values(game.objects),
+      ...game.levels.flatMap((l) =>
+        l.items.flatMap((i) => (i.script ? [{ ...game, code: i.script }] : [])),
+      ),
+    ]
       .map(
         (o) =>
           o.code +
@@ -125,13 +132,26 @@ export function Player({
               sim.current.game,
               ...sim.current.game.levels,
               ...Object.values(sim.current.game.objects),
-            ].some((s) => s.code.trim())
+            ].some((s) => s.code.trim()) ||
+            sim.current.game.levels.some((l) => l.items.some((i) => i.script?.trim()))
           ) {
             const session = sim.current;
             session.scripts = new Bridge(session, (msg) => {
               session.scripts?.stop();
               session.end = "Python paused";
-              const entries = [game, ...game.levels, ...Object.values(game.objects)];
+              const entries = [
+                game,
+                ...game.levels,
+                ...Object.values(game.objects),
+                ...session.level.items
+                  .filter((i) => i.script)
+                  .map((i) => ({
+                    id: i.id,
+                    name: "instance-" + i.id,
+                    code: i.script!,
+                    label: session.name(i),
+                  })),
+              ];
               const frame = Array.from(msg.matchAll(/File "([^"]+)", line (\d+)/g))
                 .reverse()
                 .find((m) => entries.some((o) => o.name === m[1]));
@@ -146,7 +166,9 @@ export function Player({
               session.log("Python paused · " + msg.split("\n").filter(Boolean).at(-1));
               const source =
                 target && frame
-                  ? target.name + (line > 0 ? " · line " + line : " · Behaviour") + " · "
+                  ? ("label" in target ? target.label : target.name) +
+                    (line > 0 ? " · line " + line : " · Behaviour") +
+                    " · "
                   : "";
               setError(source + explain(msg));
             });

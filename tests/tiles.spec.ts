@@ -109,7 +109,7 @@ test("a new tile supports the player after reload, scenery lets them fall throug
     await expect(page.getByRole("button", { name: "jump", exact: true })).toBeVisible();
     await page.waitForTimeout(950);
     await tap("Pause");
-    await page.locator(".historyPanel summary").click();
+    await page.getByText("See values and full log", { exact: true }).click();
     const snapshot = await page.locator(".overlay pre").innerText();
     await tap("Stop");
     return snapshot;

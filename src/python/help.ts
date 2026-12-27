@@ -148,6 +148,7 @@ const fieldTips: Record<string, string> = {
   respawn_y: "Where to return after falling, measured from the top.",
   top_down: "True when the player can move in four directions.",
 
+  solid: "True stops the player passing through me.",
   visible: "False hides the picture. My code keeps running.",
   gravity: "True makes me fall until I land.",
   speed_x: "Pixels across per second. Positive goes right, negative goes left.",

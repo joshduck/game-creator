@@ -77,7 +77,7 @@ export class Bridge {
         (type.pythonRules || type.scriptedRole)
       )
         continue;
-      const code = "object" in obj ? type?.code : obj.code;
+      const code = "object" in obj ? (type?.code ?? "") + (obj.script ?? "") : obj.code;
       if (!code?.includes("on_" + name)) continue;
       // Old starter scripts can still use Z/X alongside new A/B handlers.
       const button = values[0];
@@ -119,6 +119,7 @@ export class Bridge {
         this.run.name(target),
         this.sense ? this.run.sensors(target) : undefined,
         def ? frameCount(def) : 1,
+        this.source(target.script ?? ""),
       ];
     }
     return [
@@ -142,7 +143,10 @@ export class Bridge {
   }
   private register(obj: Receiver, start: boolean) {
     this.map.set(obj.id, obj);
-    const code = "object" in obj ? this.run.game.objects[obj.object]?.code : obj.code;
+    const code =
+      "object" in obj
+        ? (this.run.game.objects[obj.object]?.code ?? "") + (obj.script ?? "")
+        : obj.code;
     if (code) {
       this.listeners.add(obj.id);
       if ("object" in obj && code.includes("on_update")) this.updates.add(obj);
@@ -167,22 +171,22 @@ export class Bridge {
     this.listeners.clear();
     this.updates.clear();
     this.forgotten.clear();
-    this.sense = [this.run.game, this.run.level, ...Object.values(this.run.game.objects)].some(
-      (o) => /can_move_forward|is_on_ground/.test(o.code),
-    );
-    this.terrain = [this.run.game, this.run.level, ...Object.values(this.run.game.objects)].some(
-      (o) => /can_move_by|move_by|move_towards|is_at_wall|is_at_edge/.test(o.code),
+    const sources = [
+      this.run.game,
+      this.run.level,
+      ...Object.values(this.run.game.objects),
+      ...this.run.level.items.flatMap((i) => (i.script ? [{ code: i.script }] : [])),
+    ];
+    this.sense = sources.some((o) => /can_move_forward|is_on_ground/.test(o.code));
+    this.terrain = sources.some((o) =>
+      /can_move_by|move_by|move_towards|is_at_wall|is_at_edge/.test(o.code),
     );
     // Literal lookups only need matching records. Dynamic names and get_objects()
     // need every instance once. Moving objects refresh without resending scenery.
     const names = new Set<string>(),
       types = new Set<string>();
     let all = false;
-    for (const { code } of [
-      this.run.game,
-      this.run.level,
-      ...Object.values(this.run.game.objects),
-    ]) {
+    for (const { code } of sources) {
       for (const match of code.matchAll(
         /\bget_object(s?)\b(?:\s*\(\s*(['"])([^'"\\\n]*)\2\s*\))?/g,
       )) {
@@ -215,7 +219,7 @@ export class Bridge {
     this.register(this.run.level, true);
     for (const i of this.run.level.items) {
       const def = this.run.game.objects[i.object];
-      if (i === this.run.player || def?.code) this.register(i, true);
+      if (i === this.run.player || def?.code || i.script) this.register(i, true);
       if (
         def &&
         (all ||
@@ -234,7 +238,11 @@ export class Bridge {
   private templates() {
     const { game, level } = this.run;
     const types = Object.values(game.objects);
-    if (![game, level, ...types].some((o) => o.code.includes("create"))) return;
+    if (
+      !level.items.some((i) => i.script?.includes("create")) &&
+      ![game, level, ...types].some((o) => o.code.includes("create"))
+    )
+      return;
     const numbers = new Map<string, number>();
     for (const item of level.items)
       numbers.set(item.object, Math.max(item.number ?? 0, numbers.get(item.object) ?? 0));
@@ -248,6 +256,7 @@ export class Bridge {
             ...motionDefaults,
             vx: 0,
             vy: 0,
+            solid: !!d.solid,
             gravity: hasGravity(d),
             avoid_gaps: true,
             width: w,
@@ -303,6 +312,7 @@ export class Bridge {
         index: this.lookup,
         fields: init ? this.fields : undefined,
         templates: init ? this.templates() : undefined,
+        obstacles: this.terrain && player ? this.run.obstacles() : undefined,
         terrain: init && this.terrain ? this.run.terrainData() : undefined,
         behaviorDefaults: init && (game.scriptVersion ?? 1) < 3 ? behaviorDefaults : undefined,
         tick: !init && !draining,
@@ -348,16 +358,18 @@ export class Bridge {
       },
     );
   }
-  private describeEvent([id, event, otherId, values, senderId, message]: unknown[]) {
+  private describeEvent([id, event, otherId, values, senderId, message, , local]: unknown[]) {
     const receiver = typeof id === "string" && this.map.get(id);
     if (!receiver || typeof event !== "string" || typeof values !== "string") return;
     const name = this.run.name(receiver);
     const other = typeof otherId === "string" ? this.map.get(otherId) : undefined;
     const sender = typeof senderId === "string" && this.map.get(senderId);
     const input = other ? this.run.name(other) : values;
-    const detail = message
-      ? 'on_message("' + event + '", ' + (input || "None") + ")"
-      : "on_" + event + "(" + input + ")";
+    const detail =
+      ("object" in receiver ? (local ? "Instance · " : "Type · ") : "") +
+      (message
+        ? 'on_message("' + event + '", ' + (input || "None") + ")"
+        : "on_" + event + "(" + input + ")");
     if (sender) {
       this.run.log(
         this.run.name(sender) +
@@ -591,6 +603,8 @@ export class Bridge {
         if (typeof value !== "number" || value < min || value > max)
           throw Error("Choose " + key + " between " + min + " and " + max + ".");
       }
+      if ("object" in obj && key === "solid" && typeof value !== "boolean")
+        throw Error("Use True or False for solid.");
       if ("object" in obj && ["gravity", "vx", "vy"].includes(key)) {
         if (key === "gravity" ? typeof value !== "boolean" : typeof value !== "number")
           throw Error(

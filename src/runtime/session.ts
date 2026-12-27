@@ -27,6 +27,7 @@ import {
   type Scope,
   tileSettings,
 } from "../editor/model";
+import { ordered } from "../editor/stack";
 import type { Bridge } from "../python/bridge";
 import { activeRules, extra, prepareRules, ruleName } from "../python/convert";
 import type { Soundtrack } from "./audio";
@@ -36,6 +37,8 @@ import { type Animation, imageTime } from "./replay";
 type Physics = {
   memory: WebAssembly.Memory;
   spawn: (x: number, y: number, width: number) => void;
+  clear_obstacles: () => void;
+  obstacle: (left: number, top: number, right: number, bottom: number) => void;
   world_height: (height: number) => void;
   tile_at: (column: number, row: number, solid: boolean) => void;
   advance_axes: (
@@ -327,7 +330,11 @@ export class Session {
   }
   private walls = new Map<string, number>();
   wall(item: Item, side: string) {
-    if (!this.definition(item)?.code.includes("on_touch_wall")) return;
+    if (
+      !this.definition(item)?.code.includes("on_touch_wall") &&
+      !item.script?.includes("on_touch_wall")
+    )
+      return;
     const key = item.id + ":" + side;
     const previous = this.walls.get(key);
     this.walls.set(key, this.time);
@@ -443,6 +450,7 @@ export class Session {
   private startPos = new Map<string, number>();
   private regions = new Map<number, Item[]>();
   private nearby: Item[] = [];
+  private painted: Item[] = [];
   private activeRegion = -1;
   private far: Item[] = [];
   private lastHit = new Set<string>();
@@ -620,6 +628,11 @@ export class Session {
       for (let dx = -1; dx <= 2; dx++)
         for (const i of this.regions.get(region + dy * 100000 + dx) ?? []) this.nearby.push(i);
     this.nearby.push(...this.far);
+    const visible =
+      this.player && !this.nearby.includes(this.player)
+        ? [...this.nearby, this.player]
+        : this.nearby;
+    this.painted = ordered(visible, this.player?.id);
   }
   go(name: string) {
     this.next = name;
@@ -641,6 +654,18 @@ export class Session {
     this.index(item);
     this.activeRegion = -1;
     this.focus();
+  }
+  obstacles() {
+    const boxes: number[][] = [];
+    for (const item of this.nearby) {
+      if (item.screen || item === this.player || this.hidden.has(item.id)) continue;
+      const def = this.definition(item);
+      if (!def || !(item.props.solid ?? def.solid)) continue;
+      const { w, h } = dimensions(def, item);
+      const scale = Math.min(8, Math.max(0.1, num(item.props.scale, 1)));
+      boxes.push([item.x - (w * scale) / 2, item.y - h * scale, item.x + (w * scale) / 2, item.y]);
+    }
+    return boxes;
   }
   private reach(actor: Item) {
     this.next = String(actor.props.target ?? "Next");
@@ -678,10 +703,10 @@ export class Session {
   }
   private handleTap(x: number, screenY: number) {
     this.scripts?.signal("screen_tap", Math.round(x), Math.round(screenY));
-    for (const item of [...this.nearby].reverse()) {
+    for (const item of [...this.painted].reverse()) {
       const y = screenY + (item.screen ? 0 : this.top);
       const def = this.definition(item);
-      if (!def || this.hidden.has(item.id)) continue;
+      if (!def || item.props.visible === false || this.hidden.has(item.id)) continue;
       const { w, h } = dimensions(def, item);
       if (
         Math.abs(item.x - x - (item.screen ? 0 : this.cam)) <= w / 2 + (item.screen ? 0 : 3) &&
@@ -803,7 +828,10 @@ export class Session {
       const vx = num(p.props.vx, scripted ? 0 : direction("right", "left") * pace);
       const vy = num(p.props.vy, scripted ? 0 : direction("down", "up") * pace);
       const wasFalling = this.vy > 0;
+      this.body.clear_obstacles();
+      for (const box of this.obstacles()) this.body.obstacle(box[0]!, box[1]!, box[2]!, box[3]!);
       const previousX = p.x;
+      const previousY = p.y;
       const ptr = this.body.advance_axes(
         Math.sign(vx),
         Math.sign(vy),
@@ -818,8 +846,17 @@ export class Session {
       p.y = state[1] ?? 0;
       this.face = state[2] ?? 1;
       this.vy = state[3] ?? 0;
-      if (vx && Math.abs(p.x - previousX) + 0.0001 < Math.min(600, Math.abs(vx)) / 60)
+      if (vx && Math.abs(p.x - previousX) + 0.0001 < Math.min(600, Math.abs(vx)) / 60) {
+        if (p.props.vx !== undefined) p.props.vx = 0;
         this.wall(p, vx < 0 ? "left" : "right");
+      }
+      if (
+        free &&
+        vy &&
+        Math.abs(p.y - previousY) + 0.0001 < Math.min(600, Math.abs(vy)) / 60 &&
+        p.props.vy !== undefined
+      )
+        p.props.vy = 0;
       if (wasFalling && this.body.grounded()) this.scripts?.event(p, "land");
       if (state[4]) {
         this.inChain(() => {
@@ -988,6 +1025,7 @@ export class Session {
     const def = this.definition(item)!;
     const { w, h } = dimensions(def, item);
     return {
+      solid: def.solid ?? false,
       gravity: hasGravity(def),
       avoid_gaps: true,
       vx: 0,
@@ -1188,8 +1226,9 @@ export class Session {
       const def = this.definition(item);
       if (
         !def ||
-        this.playerOnly.has(def.id) ||
-        (!def.code.includes("on_collision") && !/on_touch\b/.test(def.code)) ||
+        ((this.playerOnly.has(def.id) ||
+          (!def.code.includes("on_collision") && !/on_touch\b/.test(def.code))) &&
+          !/on_(collision|touch)\b/.test(item.script ?? "")) ||
         !["Auto", "Script"].includes(def.contact ?? "Auto")
       )
         continue;
@@ -1227,48 +1266,28 @@ export class Session {
     g.imageSmoothingEnabled = false;
     scenery(g, this.level.theme, this.cam, this.level.backdrop, this.game.objects, this.top);
     terrain(g, this.game, this.level, this.cam, this.top);
-    for (const screen of [false, true]) {
-      for (const item of this.nearby) {
-        const def = this.definition(item);
-        if (
-          !def ||
-          item === this.player ||
-          item.screen !== screen ||
-          this.hidden.has(item.id) ||
-          this.blinking(item)
-        )
-          continue;
-
-        const flip = followsPlayer(def.behavior) && !!this.player && this.player.x < item.x;
-        paintItem(
-          g,
-          item,
-          def,
-          this.cam,
-          false,
-          this.time,
-          flip,
-          this.top,
-          imageTime(this.animations.get(item.id), this.time),
-        );
-      }
-      if (!screen && this.player && !this.blinking(this.player)) {
-        const def = this.game.objects[this.player.object];
-        const run = this.input.has("left") || this.input.has("right");
-        const hop = run ? Math.floor(this.time / 6) % 2 : 0;
-        if (def)
-          paintItem(
-            g,
-            { ...this.player, y: this.player.y - hop },
-            def,
-            this.cam,
-            false,
-            this.time,
-            this.face < 0,
-            this.top,
-            imageTime(this.animations.get(this.player.id), this.time),
-          );
-      }
+    for (const item of this.painted) {
+      const def = this.definition(item);
+      if (!def || this.hidden.has(item.id) || this.blinking(item)) continue;
+      const hero = item === this.player;
+      const hop =
+        hero && (this.input.has("left") || this.input.has("right"))
+          ? Math.floor(this.time / 6) % 2
+          : 0;
+      const flip = hero
+        ? this.face < 0
+        : followsPlayer(def.behavior) && !!this.player && this.player.x < item.x;
+      paintItem(
+        g,
+        hop ? { ...item, y: item.y - hop } : item,
+        def,
+        this.cam,
+        false,
+        this.time,
+        flip,
+        this.top,
+        imageTime(this.animations.get(item.id), this.time),
+      );
     }
   }
 }

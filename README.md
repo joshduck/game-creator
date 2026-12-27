@@ -142,3 +142,15 @@ Select a placed object, then choose **Edit Instance Code** to add events for jus
 Use **Stacking order** on an instance to move it one place or all the way to the front or back of its layer. The order affects drawing and which overlapping object receives a tap. It preserves positions, event order and instance numbers.
 
 Enable **Solid** on the object type to block the moving player. The player can slide along the sides or stand on top. Set `self.solid = False` to open a gate during play. A solid screen button does not block the game world.
+
+### Make an isometric game
+
+Choose **Game → a level → Perspective → Isometric**. Or start with **Files → Little Farm**, **Dream Room** or **Crystal Village**. Try watering and harvesting a plant, turning a chair or walking to a crystal.
+
+- **Map** paints diamond tiles. Choose whole tiles, half tiles or free placement for objects. **Move** pans the map.
+- **Object → Library** lets you switch between Platform, Top down, Isometric and All. Shared art works in multiple views. The isometric collection includes houses, trees, crops, furniture and people.
+- Give the player **Player - Free Movement**. **Across screen** moves right when you press right. **Along tiles** follows the sloping edges instead.
+- Set the object's **Ground area** to the space its base takes up. Check **Solid** to block the player. A tree can have a narrow trunk and a much wider picture. World objects draw in order of distance, with stacking order breaking ties. Use Ground for rugs and Foreground for objects that should always cover the player.
+- In **Edit Pixels**, directional objects have four views. The arrows select the view. Each group of four frames makes one animation step.
+
+Python still sees a flat map. Increasing `x` takes you down and right, increasing `y` takes you down and left. A tile is 16 units along either axis. Changing perspective keeps positions and scripts. There are no height levels or ramps.

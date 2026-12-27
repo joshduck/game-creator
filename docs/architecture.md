@@ -71,3 +71,9 @@ Conversion emits editable Python into the owning type’s sheet in a single undo
 ### Player selection
 
 Level.controller stores a placement ID. Level.noPlayer remembers an explicit empty choice. Levels with neither use the first world instance with a player movement preset. The camera, Python, suggestions and inspector resolve the same instance. Selecting a player leaves shared behaviour definitions intact. A custom player keeps its own movement code. An unassigned player in current scripts is false in a condition and returns the caller's coordinates to a pursuer. It never participates in contact dispatch.
+
+### Flat isometric levels
+
+Perspective is optional on a Level. Missing values preserve existing player physics, draw order and library access. The editor, runtime and replay use the same boundary between ground coordinates and screen pixels in `src/editor/projection.ts`. A 16 × 16 square projects onto a 32 × 16 diamond. Pointer input inverts that transform after camera translation. Screen objects bypass it. Only visible diagonals are visited and projected tile pixels are cached per source canvas. The original isometric drawings live in `src/pack/valley.ts` and use the project's own pixel drawing routines.
+
+Collision sizes are world units, independent of the height of a projected picture. Footprint settings belong to the shared type. On flat levels, world depth uses the projected foot position. Explicit stacking resolves ties within a layer. The simulation never sorts the event list. The four facing pictures run in southeast, southwest, northwest and northeast order, repeated for each animation step.

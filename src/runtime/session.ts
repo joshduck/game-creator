@@ -27,6 +27,7 @@ import {
   type Scope,
   tileSettings,
 } from "../editor/model";
+import { cameraFor, footprint, iso, unproject, viewItem } from "../editor/projection";
 import { ordered } from "../editor/stack";
 import type { Bridge } from "../python/bridge";
 import { activeRules, extra, prepareRules, ruleName } from "../python/convert";
@@ -355,6 +356,8 @@ export class Session {
   private dynamic = new Set<Item>();
   private playerOnly: Set<string>;
   private acceleration(item: Item, def: Definition) {
+    if (item === this.player && (iso(this.level) || this.level.perspective === "Top down"))
+      return 0;
     return (item.props.gravity ?? hasGravity(def)) ? 900 : 0;
   }
   trackMotion(item: Item) {
@@ -388,7 +391,7 @@ export class Session {
       const vy = num(item.props.vy, 0);
       if (acceleration || vy) {
         this.body.set_gravity(acceleration);
-        const { w, h } = dimensions(def, item);
+        const { w, h } = this.boundsOf(def, item);
         const state = this.motionState(
           this.body.displace(item.x, item.y, vy, w, h, 0, 0, true, false),
         );
@@ -420,7 +423,7 @@ export class Session {
     // position and an obstacle flag without committing the step.
     let step = num(item.props.step, 0);
     if (!step) return;
-    const { w, h } = dimensions(def, item);
+    const { w, h } = this.boundsOf(def, item);
     const origin = this.startPos.get(item.id) ?? item.x;
     const limit = num(def.props.range, 30);
     const probe = () =>
@@ -451,7 +454,7 @@ export class Session {
   private regions = new Map<number, Item[]>();
   private nearby: Item[] = [];
   private painted: Item[] = [];
-  private activeRegion = -1;
+  private activeRegion = Number.NaN;
   private far: Item[] = [];
   private lastHit = new Set<string>();
   private carried = new Map<string, Props>();
@@ -536,7 +539,7 @@ export class Session {
     this.next = "";
     this.end = "";
     this.notice = undefined;
-    this.activeRegion = -1;
+    this.activeRegion = Number.NaN;
     this.player = undefined;
     this.flying = false;
     this.checkpoint = undefined;
@@ -586,6 +589,7 @@ export class Session {
         this.body.spawn(actor.x, actor.y, this.level.width);
       }
     }
+    if (this.level.perspective) this.flying = this.level.perspective !== "Platform";
     if (!this.player) this.body.spawn(0, 0, this.level.width);
     this.body.world_height(this.level.height);
     for (const [key, tile] of Object.entries(this.level.ground)) {
@@ -620,7 +624,13 @@ export class Session {
     const feet = Math.round(this.player?.y ?? 0);
     const desired = this.flying ? feet - 116 : Math.max(feet - 156, Math.min(feet - 82, this.top));
     this.top = Math.max(0, Math.min(this.level.height - 216, desired));
-    const region = Math.floor(this.cam / 384) + Math.floor(this.top / 216) * 100000;
+    if (iso(this.level)) {
+      const view = cameraFor(this.level, this.player);
+      this.cam = view.x;
+      this.top = view.y;
+    }
+    const centre = unproject(this.level, this.cam + 192, this.top + 108);
+    const region = Math.floor((centre.x - 192) / 384) + Math.floor((centre.y - 108) / 216) * 100000;
     if (region === this.activeRegion) return;
     this.activeRegion = region;
     this.nearby = [];
@@ -632,7 +642,7 @@ export class Session {
       this.player && !this.nearby.includes(this.player)
         ? [...this.nearby, this.player]
         : this.nearby;
-    this.painted = ordered(visible, this.player?.id);
+    this.painted = ordered(visible, this.player?.id, this.level, this.game);
   }
   go(name: string) {
     this.next = name;
@@ -652,7 +662,7 @@ export class Session {
     );
     this.level.items.push(item);
     this.index(item);
-    this.activeRegion = -1;
+    this.activeRegion = Number.NaN;
     this.focus();
   }
   obstacles() {
@@ -661,7 +671,7 @@ export class Session {
       if (item.screen || item === this.player || this.hidden.has(item.id)) continue;
       const def = this.definition(item);
       if (!def || !(item.props.solid ?? def.solid)) continue;
-      const { w, h } = dimensions(def, item);
+      const { w, h } = this.boundsOf(def, item);
       const scale = Math.min(8, Math.max(0.1, num(item.props.scale, 1)));
       boxes.push([item.x - (w * scale) / 2, item.y - h * scale, item.x + (w * scale) / 2, item.y]);
     }
@@ -701,17 +711,22 @@ export class Session {
     }
     this.inChain(() => this.handleTap(x, screenY));
   }
+  private boundsOf(def: Definition, item: Item) {
+    if (!item.screen && (iso(this.level) || def.footWidth || def.footDepth)) return footprint(def);
+    return dimensions(def, item);
+  }
   private handleTap(x: number, screenY: number) {
     this.scripts?.signal("screen_tap", Math.round(x), Math.round(screenY));
     for (const item of [...this.painted].reverse()) {
+      const v = viewItem(this.level, item);
       const y = screenY + (item.screen ? 0 : this.top);
       const def = this.definition(item);
       if (!def || item.props.visible === false || this.hidden.has(item.id)) continue;
       const { w, h } = dimensions(def, item);
       if (
-        Math.abs(item.x - x - (item.screen ? 0 : this.cam)) <= w / 2 + (item.screen ? 0 : 3) &&
-        y <= item.y + (item.screen ? 0 : 3) &&
-        y >= item.y - h - (item.screen ? 0 : 3)
+        Math.abs(v.x - x - (item.screen ? 0 : this.cam)) <= w / 2 + (item.screen ? 0 : 3) &&
+        y <= v.y + (item.screen ? 0 : 3) &&
+        y >= v.y - h - (item.screen ? 0 : 3)
       ) {
         this.log("Tapped " + this.name(item), item, undefined, "Tapped");
         this.scripts?.event(item, "tap");
@@ -825,8 +840,28 @@ export class Session {
       this.body.set_gravity(gravity);
       const free = this.flying && !gravity;
       const pace = num(p.props.speed, 120);
-      const vx = num(p.props.vx, scripted ? 0 : direction("right", "left") * pace);
-      const vy = num(p.props.vy, scripted ? 0 : direction("down", "up") * pace);
+      let vx = num(p.props.vx, scripted ? 0 : direction("right", "left") * pace);
+      let vy = num(p.props.vy, scripted ? 0 : direction("down", "up") * pace);
+      if (free && this.definition(p)?.behavior === "Player" && this.level.perspective) {
+        vy = direction("down", "up") * pace;
+      }
+      if (iso(this.level) && !this.level.gridMovement) {
+        const horizontal = direction("right", "left"),
+          vertical = direction("down", "up");
+        // Rotate the controls, never a script's independent world-space velocity.
+        if (horizontal || vertical) {
+          const amount = pace / Math.hypot(horizontal + vertical, vertical - horizontal);
+          vx = (horizontal + vertical) * amount;
+          vy = (vertical - horizontal) * amount;
+        }
+      }
+      if (this.definition(p)?.directional && (vx || vy)) {
+        const facing = Math.abs(vx) >= Math.abs(vy) ? (vx > 0 ? 0 : 2) : vy > 0 ? 1 : 3;
+        if (p.props.facing !== facing) {
+          p.props.facing = facing;
+          this.replay?.set(p.id, "facing", facing);
+        }
+      }
       const wasFalling = this.vy > 0;
       this.body.clear_obstacles();
       for (const box of this.obstacles()) this.body.obstacle(box[0]!, box[1]!, box[2]!, box[3]!);
@@ -893,8 +928,8 @@ export class Session {
           );
         this.replay?.move(item);
       }
-      if (!p || item.screen || Math.abs(p.x - item.x) > 80) continue;
-      const { w, h } = dimensions(def, item);
+      if (!p || item.screen || Math.abs(p.x - item.x) > 110) continue;
+      const { w, h } = this.boundsOf(def, item);
       if (Math.abs(p.x - item.x) > w / 2 + 7 || p.y < item.y - h || p.y > item.y + 18) continue;
       hits.add(item.id);
       if (this.lastHit.has(item.id)) continue;
@@ -953,7 +988,7 @@ export class Session {
     const def = this.definition(item);
     if (!def || ![dx, dy].every(Number.isFinite)) throw Error("Use two distances in move().");
     if (gravity) this.body.set_gravity(900);
-    const { w, h } = dimensions(def, item);
+    const { w, h } = this.boundsOf(def, item);
     const state = this.motionState(
       this.body.displace(
         item.x,
@@ -978,7 +1013,7 @@ export class Session {
   // displace computes a candidate step in scratch space. Only displace() above
   // commits the result. Sample all directions so turning in Python works immediately.
   sensors(item: Item) {
-    const { w, h } = dimensions(this.definition(item)!, item);
+    const { w, h } = this.boundsOf(this.definition(item)!, item);
     this.body.set_gravity(900);
     const step = Math.min(600, Math.max(0, num(item.props.speed, 60))) / 60;
     const probe = (dx: number, dy: number, walk: boolean) =>
@@ -1023,10 +1058,10 @@ export class Session {
   }
   motionProperties(item: Item) {
     const def = this.definition(item)!;
-    const { w, h } = dimensions(def, item);
+    const { w, h } = this.boundsOf(def, item);
     return {
       solid: def.solid ?? false,
-      gravity: hasGravity(def),
+      gravity: this.acceleration(item, def) > 0,
       avoid_gaps: true,
       vx: 0,
       vy: this.falling.get(item.id) ?? 0,
@@ -1054,7 +1089,7 @@ export class Session {
   private trackDrift(item: Item, def?: Definition, spawned = false) {
     if (def?.behavior !== "Drift" || (def.scriptedRole && !def.scriptedEdges) || item.screen)
       return;
-    const { w, h } = dimensions(def, item);
+    const { w, h } = this.boundsOf(def, item);
     // A new copy receives on_start in the next Python batch. Let that
     // batch choose its initial speed before testing the level edges.
     const waitForStart = spawned && def.code.includes("on_start");
@@ -1117,7 +1152,7 @@ export class Session {
     }
   }
   private pursue(item: Item, def: Definition) {
-    const { w, h } = dimensions(def, item);
+    const { w, h } = this.boundsOf(def, item);
     const fly = def.behavior === "Fly towards player";
     this.body.set_gravity(this.acceleration(item, def));
     const ptr = this.body.pursue(
@@ -1166,7 +1201,7 @@ export class Session {
         (this.regions.get(prev) ?? []).filter((i) => i !== item),
       );
       this.index(item);
-      this.activeRegion = -1;
+      this.activeRegion = Number.NaN;
     }
     if (item === this.player) this.body.move_to(item.x, item.y, this.vy);
   }
@@ -1181,7 +1216,7 @@ export class Session {
         undefined,
         parts.join(" + "),
       );
-    const { h } = dimensions(def, item);
+    const { h } = this.boundsOf(def, item);
     if (parts.some((part) => part === "Stomp") && this.vy > 0 && p.y <= item.y - h + 10) {
       this.hide(item.id);
       this.body.move_to(p.x, p.y, -240);
@@ -1232,7 +1267,7 @@ export class Session {
         !["Auto", "Script"].includes(def.contact ?? "Auto")
       )
         continue;
-      const a = dimensions(def, item);
+      const a = this.boundsOf(def, item);
       for (const other of this.nearby) {
         if (
           item === other ||
@@ -1244,7 +1279,7 @@ export class Session {
           continue;
         const target = this.definition(other);
         if (!target || ["Button", "Label"].includes(target.behavior)) continue;
-        const b = dimensions(target, other);
+        const b = this.boundsOf(target, other);
         if (
           Math.abs(item.x - other.x) * 2 >= a.w + b.w ||
           item.y <= other.y - b.h ||
@@ -1266,6 +1301,8 @@ export class Session {
     g.imageSmoothingEnabled = false;
     scenery(g, this.level.theme, this.cam, this.level.backdrop, this.game.objects, this.top);
     terrain(g, this.game, this.level, this.cam, this.top);
+    if (iso(this.level) || this.level.perspective === "Top down")
+      this.painted = ordered(this.painted, this.player?.id, this.level, this.game);
     for (const item of this.painted) {
       const def = this.definition(item);
       if (!def || this.hidden.has(item.id) || this.blinking(item)) continue;
@@ -1279,12 +1316,12 @@ export class Session {
         : followsPlayer(def.behavior) && !!this.player && this.player.x < item.x;
       paintItem(
         g,
-        hop ? { ...item, y: item.y - hop } : item,
+        viewItem(this.level, hop && !iso(this.level) ? { ...item, y: item.y - hop } : item),
         def,
         this.cam,
         false,
         this.time,
-        flip,
+        !def.directional && flip,
         this.top,
         imageTime(this.animations.get(item.id), this.time),
       );

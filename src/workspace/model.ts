@@ -17,6 +17,7 @@ import {
   uid,
 } from "../editor/model";
 import type { Drawing, PixelHistory } from "../editor/Pixel";
+import { cameraFor, extent, iso, align as snapTo, unproject } from "../editor/projection";
 import { renameChoice } from "../editor/propertyKinds";
 import { tileDrawing } from "../editor/Tiles";
 import type { useProject } from "../editor/useProject";
@@ -67,8 +68,12 @@ export function useWorkspace(
   const [active, activate] = useState<Tool>(layout.pair === 4 ? "Grass" : "Select");
   const [grid, snap] = useState(false);
   const [zoom, scale] = useState(100);
-  const [horizontal, pan] = useState(0);
-  const [vertical, raise] = useState(0);
+  const [initialCam] = useState(() => {
+    const initial = editingLevel(game);
+    return iso(initial) ? cameraFor(initial, player(game, initial)) : { x: 0, y: 0 };
+  });
+  const [horizontal, pan] = useState(initialCam.x);
+  const [vertical, raise] = useState(initialCam.y);
   const [trigger, expand] = useState<"movement" | "contact" | "actions" | null>(null);
   const [mode, view] = useState<Mode>("Canvas");
   const [pixelHistory, setPixelHistory] = useState<PixelHistory>({});
@@ -89,9 +94,12 @@ export function useWorkspace(
   const [fold, unfold] = useState("Slime");
   const level = game.levels.find((l) => l.id === levelId) ?? editingLevel(game);
   // Keep the selected level by ID, including after a file change or undo.
-  if (level.id !== levelId) setLevel(level.id);
-  const cam = bound(horizontal, level.width - 384),
-    top = bound(vertical, level.height - 216);
+  if (level.id !== levelId) {
+    setLevel(level.id);
+    if (iso(level)) camera(level, player(game, level));
+  }
+  const cam = bound(horizontal, extent(level).width - 384),
+    top = bound(vertical, extent(level).height - 216);
   const valid = (t: Tile) => builtinTile(t) || !!game.tileTypes?.[t];
   const tile = valid(paint) ? paint : "Grass";
   const tool =
@@ -185,6 +193,12 @@ export function useWorkspace(
   }
   function camera(l: Level, i?: Item) {
     scale(100);
+    if (iso(l)) {
+      const p = cameraFor(l, i?.screen ? undefined : i);
+      pan(p.x);
+      raise(p.y);
+      return;
+    }
     pan(i && !i.screen ? bound(i.x - 192, l.width - 384) : 0);
     raise(i && !i.screen ? bound(i.y - 120, l.height - 216) : 0);
   }
@@ -302,6 +316,14 @@ export function useWorkspace(
     view("Canvas");
   }
   function mapPoint(x: number, y: number, screen: boolean) {
+    if (!screen && iso(level)) {
+      const pt = unproject(level, x + cam, y + top);
+      if (pt.x < 0 || pt.y < 0 || pt.x > level.width || pt.y > level.height) return;
+      return {
+        x: bound(snapTo(level, pt.x, grid), level.width),
+        y: bound(snapTo(level, pt.y, grid), level.height),
+      };
+    }
     const align = (v: number) => (grid ? Math.round(v / 16) * 16 : v);
     return {
       x: bound(align(x + (screen ? 0 : cam)), screen ? 384 : level.width),
@@ -312,12 +334,15 @@ export function useWorkspace(
     const d = types.find((t) => t.id === id);
     if (!d || x < 0 || x >= 384 || y < 0 || y >= 216) return;
     const screen = ["Button", "Label"].includes(d.behavior);
-    saveInstances(id, [mapPoint(x, y, screen)], screen);
+    const point = mapPoint(x, y, screen);
+    if (point) saveInstances(id, [point], screen);
   }
   function place(_id: string, x: number, y: number) {
     if (x < 0 || x >= 384 || y < 0 || y >= 216) return;
     if (rectangle) {
-      const end = { x: Math.floor((x + cam) / 16) * 16, y: Math.floor((y + top) / 16) * 16 };
+      const pt = unproject(level, x + cam, y + top);
+      if (pt.x < 0 || pt.y < 0 || pt.x >= level.width || pt.y >= level.height) return;
+      const end = { x: Math.floor(pt.x / 16) * 16, y: Math.floor(pt.y / 16) * 16 };
       if (!corner) {
         anchor(end);
         return;
@@ -354,6 +379,7 @@ export function useWorkspace(
     const screen =
       batch === "move" && item ? item.screen : ["Button", "Label"].includes(def.behavior);
     const point = mapPoint(x, y, screen);
+    if (!point) return;
     if (batch === "move") {
       patch(point);
       stop();
@@ -380,7 +406,10 @@ export function useWorkspace(
       ? source.x + (source.x > (source.screen ? 384 : level.width) - 30 ? -26 : 26)
       : (source.screen ? 0 : cam) + 192;
     const y = duplicate ? source.y : (source.screen ? 0 : top) + (source.y % 216);
-    saveInstances(source.object, [{ x, y }], source.screen, source);
+    const target =
+      !duplicate && !source.screen && iso(level) ? mapPoint(192, 108, false) : { x, y };
+    if (!target) return;
+    saveInstances(source.object, [target], source.screen, source);
     open(undefined);
   }
   function remove() {
@@ -556,6 +585,7 @@ export function useWorkspace(
     list,
     fold,
     unfold,
+    camera,
     chooseInstance,
     chooseType,
     trigger,

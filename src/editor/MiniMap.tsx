@@ -1,5 +1,6 @@
 import { type PointerEvent, useEffect, useRef, useState } from "react";
 import { decodeCell, type Game, type Level, tileSettings } from "./model";
+import { extent, project } from "./projection";
 
 type Props = {
   game: Game;
@@ -15,7 +16,7 @@ type Props = {
 export function MiniMap({ game, level, hand, x, y, scale, center }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [moving, show] = useState(true);
-  const { width, height } = level;
+  const { width, height } = extent(level);
   const ratio = width / height;
   const w = Math.max(68, Math.min(144, Math.round(84 * ratio)));
   const h = Math.max(48, Math.min(84, Math.round(144 / ratio)));
@@ -30,24 +31,26 @@ export function MiniMap({ game, level, hand, x, y, scale, center }: Props) {
     g.clearRect(0, 0, w * 2, h * 2);
     for (const [key, tile] of Object.entries(level.ground)) {
       const { col, row } = decodeCell(Number(key));
+      const p = project(level, col * 16, row * 16);
       const kind = tileSettings(game, tile).collision;
       g.fillStyle = kind === "scenery" ? "#625e92" : kind === "platform" ? "#5dd7c2" : "#9eabdb";
       g.fillRect(
-        Math.floor(col * 16 * sx),
-        Math.floor(row * 16 * sy),
+        Math.floor(p.x * sx),
+        Math.floor(p.y * sy),
         Math.ceil(16 * sx),
         Math.ceil(16 * sy),
       );
     }
     for (const item of level.items) {
       if (item.screen) continue;
+      const p = project(level, item.x, item.y);
       const role = game.objects[item.object]?.behavior;
       const hero = role === "Player" || role === "Explorer";
       const size = hero ? 10 : 6;
       g.fillStyle = hero ? "#fff085" : "#ffad83";
       g.fillRect(
-        Math.round(item.x * sx) - size / 2,
-        Math.max(0, Math.round(item.y * sy) - size),
+        Math.round(p.x * sx) - size / 2,
+        Math.max(0, Math.round(p.y * sy) - size),
         size,
         size,
       );

@@ -10,6 +10,7 @@ import {
   type Props,
   type Theme,
 } from "./model";
+import { farm, room, village } from "./valley";
 
 function build(name: string, theme: Theme) {
   const game = fresh(false);
@@ -439,4 +440,7 @@ export const starters: Record<string, { title: string; type: string; make: () =>
   signals: { title: "Signal Shift", type: "Static screen", make: signals },
   cats: { title: "Cozy Cats", type: "Platformer", make: () => fresh(true) },
   garden: { title: "Garden Trail", type: "Maze", make: garden },
+  farm: { title: "Little Farm", type: "Isometric", make: farm },
+  room: { title: "Dream Room", type: "Isometric", make: room },
+  village: { title: "Crystal Village", type: "Isometric", make: village },
 };

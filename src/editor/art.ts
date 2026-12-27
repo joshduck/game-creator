@@ -3,6 +3,7 @@ import { floorLayers } from "../pack/floors";
 import { raster } from "../pack/ink";
 import { blob, cat, flowers, grass, pine, rect, sprite, star, surface } from "../scene";
 import { effectsOf } from "./behaviors";
+import { diamond } from "./diamonds";
 import { isFloor, type Layers, landscape, presets, type Scene } from "./landscape";
 import {
   type Art,
@@ -17,6 +18,7 @@ import {
   type Tile,
   type tiles,
 } from "./model";
+import { iso, project, unproject } from "./projection";
 
 const palette = {
   "#": "#4c334e",
@@ -68,6 +70,10 @@ export function artwork(art: Art) {
   return originals[art] ?? catalogue[art]?.art;
 }
 export function frameCount(def: Definition) {
+  const total = artFrames(def);
+  return def.directional ? Math.ceil(total / 4) : total;
+}
+export function artFrames(def: Definition) {
   return def.pixels ? (def.frames?.length ?? 0) + 1 : (artwork(def.art)?.frames ?? 1);
 }
 export function frameDuration(def: Definition) {
@@ -79,7 +85,7 @@ export function rawImage(def: Definition, tick = 0) {
     if (builtIn) return raster(builtIn, Math.floor(tick / builtIn.speed));
     return images[def.art] ?? cat;
   }
-  const frame = Math.floor(tick / frameDuration(def)) % frameCount(def);
+  const frame = Math.floor(tick / frameDuration(def)) % artFrames(def);
   const pixels = def.frames?.[frame - 1] ?? def.pixels;
   return pixelImage(pixels, def.pixelWidth ?? 24, def.pixelHeight ?? 24);
 }
@@ -101,8 +107,16 @@ function orient(g: G, direction: Orientation) {
 }
 const poses = new WeakMap<HTMLCanvasElement, Map<number, HTMLCanvasElement>>();
 export function image(def: Definition, tick = 0, item?: Item) {
+  const pose = item?.orientation ?? def.orientation;
+  const direction = def.directional && pose ? { ...pose, turns: 0 } : pose;
+  if (def.directional) {
+    const face = (((Math.trunc(Number(item?.props.facing) || 0) + (pose?.turns ?? 0)) % 4) + 4) % 4;
+    const frames = artFrames(def);
+    const count = Math.max(1, Math.ceil((frames - face) / 4));
+    const duration = frameDuration(def);
+    tick = (face + 4 * (Math.floor(tick / duration) % count)) * duration;
+  }
   const source = rawImage(def, tick);
-  const direction = item?.orientation ?? def.orientation;
   if (!direction) return source;
   const key = direction.turns + (direction.flipX ? 4 : 0) + (direction.flipY ? 8 : 0);
   if (!key) return source;
@@ -183,7 +197,33 @@ export function scenery(
     top,
   );
 }
-export function terrain(g: G, game: Game, level: Level, cam: number, top = 0) {
+export function terrain(g: G, game: Game, level: Level, cam: number, top = 0, grid = false) {
+  if (iso(level)) {
+    // Visit just the intersecting diagonals, irrespective of the world size.
+    const start = unproject(level, cam, top);
+    const low = Math.floor((start.x + start.y) / 16) - 1;
+    for (let row = Math.max(0, low); row <= low + 29; row++) {
+      const first = Math.floor((cam - level.height + row * 16) / 32);
+      for (let a = Math.max(0, first); a <= first + 13; a++) {
+        const b = row - a;
+        if (b < 0 || a * 16 >= level.width || b * 16 >= level.height) continue;
+        const tile = level.ground[cell(a * 16, b * 16)];
+        const p = project(level, a * 16, b * 16);
+        const x = p.x - cam,
+          y = p.y - top;
+        if (tile) g.drawImage(diamond(tileImage(game, tile)), x - 16, y);
+        if (grid) {
+          g.fillStyle = tile ? "#1c254733" : "#e2ecfa70";
+          for (let i = 0; i < 8; i++) {
+            g.fillRect(x - 2 - i * 2, y + i, 2, 1);
+            g.fillRect(x + i * 2, y + i, 2, 1);
+          }
+        }
+      }
+    }
+    return;
+  }
+
   g.save();
   g.translate(0, -top);
   for (let x = Math.floor(cam / 16) * 16; x < cam + 384; x += 16)

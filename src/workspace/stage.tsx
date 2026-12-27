@@ -13,6 +13,7 @@ import type { ReactNode } from "react";
 import { bound, Canvas } from "../editor/Canvas";
 import { copyName } from "../editor/model";
 import { Pixel, useFrameClipboard } from "../editor/Pixel";
+import { extent, project } from "../editor/projection";
 import { RunLog } from "../editor/RunLog";
 import { Code } from "../python/Code";
 import { activeRules, source } from "../python/convert";
@@ -82,6 +83,8 @@ export function MapBoard({
 }) {
   const c = useStudio();
   const { game, level, cam, top, zoom, corner } = c;
+  const offset = c.rectangle ? 8 : 0;
+  const start = corner && project(level, corner.x + offset, corner.y + offset);
   const screen = c.def && ["Button", "Label"].includes(c.def.behavior);
   return (
     <div className="worldColumn">
@@ -98,8 +101,8 @@ export function MapBoard({
             zoom={zoom}
             cam={cam}
             top={top}
-            setTop={(v) => c.raise(bound(v, level.height - 216))}
-            setCam={(v) => c.pan(bound(v, level.width - 384))}
+            setTop={(v) => c.raise(bound(v, extent(level).height - 216))}
+            setCam={(v) => c.pan(bound(v, extent(level).width - 384))}
             setZoom={(v) => {
               if (!c.rectangle && c.batch !== "row") c.scale(Math.max(100, bound(v, 400)));
             }}
@@ -128,8 +131,8 @@ export function MapBoard({
             <div className="startPoint">
               <b
                 style={{
-                  left: ((corner.x - (screen ? 0 : cam) + (c.rectangle ? 8 : 0)) / 384) * 100 + "%",
-                  top: ((corner.y - (screen ? 0 : top) + (c.rectangle ? 8 : 0)) / 216) * 100 + "%",
+                  left: (((screen ? corner.x : start!.x) - (screen ? 0 : cam)) / 384) * 100 + "%",
+                  top: (((screen ? corner.y : start!.y) - (screen ? 0 : top)) / 216) * 100 + "%",
                 }}
               >
                 1

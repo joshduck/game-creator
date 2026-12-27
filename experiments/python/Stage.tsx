@@ -54,7 +54,7 @@ const idle = {
   end: false,
 };
 const filter =
-  /added behaviour|opened |touched (Bush|Flowers|Pine)|changed direction|changed swing|changed wait|changed x |changed y /i;
+  /added behaviour|opened |touched (Bush|Flowers|Pine)|set (direction|swing|wait|x|y) =/i;
 
 export function Stage({
   owner,

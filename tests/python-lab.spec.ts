@@ -79,5 +79,5 @@ test("sword, carry, guard sensors and switch work in the playground", async ({ p
   await expect(page.locator(".story")).toContainText("wall");
   await expect(page.locator(".story")).toContainText("edge", { timeout: 9000 });
   await trial(page, "Switch");
-  await expect(page.locator(".story")).toContainText("Beacon 2 changed lit → true");
+  await expect(page.locator(".story")).toContainText("Beacon 2 set lit = true");
 });

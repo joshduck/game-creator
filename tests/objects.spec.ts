@@ -16,7 +16,7 @@ test("library opens settings, combines patrol with hazard, and keeps the event o
   await expect(page.locator(".ruleStack")).toContainText("Patrol");
   await expect(b("Delete Hazard")).toBeVisible();
   await expect(page.getByLabel("Patrol distance", { exact: true })).toHaveValue("30");
-  await tap("Delete Patrol");
+  await tap("Delete Patrol - Side to side");
   await expect(page.locator(".ruleStack")).toContainText("Hazard");
   await expect(page.locator(".sheetOwner")).toContainText("Mushroom");
   await tap("Close editor");
@@ -27,7 +27,7 @@ test("library opens settings, combines patrol with hazard, and keeps the event o
   await tap("Done");
   await tap("Edit Code");
   await expect(page.locator(".ruleStack")).toContainText("Hazard");
-  await expect(b("Delete Patrol")).toHaveCount(0);
+  await expect(b("Delete Patrol - Side to side")).toHaveCount(0);
   await tap("Play level");
   const counters = page.locator(".hud span");
   await expect(counters).toHaveCount(2);

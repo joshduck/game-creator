@@ -115,6 +115,10 @@ export type Extra = (typeof extras)[number];
 const definition = scope.extend({
   pythonRules: z.boolean().optional(),
   helpers: z.partialRecord(z.enum(extras), props).optional(),
+  footWidth: z.number().min(0.25).max(12).optional(),
+  footDepth: z.number().min(0.25).max(12).optional(),
+  directional: z.boolean().optional(),
+  layer: z.enum(["Ground", "World", "Foreground"]).optional(),
   solid: z.boolean().optional(),
   gravity: z.boolean().optional(),
   scriptedRole: z.boolean().optional(),
@@ -147,6 +151,9 @@ const placement = z.object({
   screen: z.boolean(),
 });
 const level = scope.extend({
+  perspective: z.enum(["Platform", "Top down", "Isometric"]).optional(),
+  gridMovement: z.boolean().optional(),
+  snap: z.union([z.literal(0), z.literal(8), z.literal(16)]).optional(),
   controller: id.optional(),
   noPlayer: z.boolean().optional(),
   theme: z.enum(themes),
@@ -365,6 +372,9 @@ function addPack(objects: Game["objects"], taken = new Set<string>()) {
         behavior: entry.behavior === "Decoration" ? "Still" : entry.behavior,
         code: "",
         props: { ...entry.props },
+        ...entry.iso,
+        ...(entry.directional ? { directional: true } : {}),
+        ...(entry.layer ? { layer: entry.layer } : {}),
       };
   }
 }

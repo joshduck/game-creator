@@ -109,6 +109,11 @@ test("the live workspace edits behaviours on types and keeps numbered instances 
   await press("Inspect Security Bot 1 in Launch district");
   await press("Edit Type Code");
   await expect(speed).toHaveValue("42");
+  await press("Close editor");
+  await press("Files");
+  await press("Little Farm");
+  await expect(scope).toHaveText("Little Farm");
+  await page.screenshot({ path: info.outputPath("isometric.png") });
 });
 
 test("legacy instance settings survive opening and an undoable type edit replaces only the edited setting", async ({

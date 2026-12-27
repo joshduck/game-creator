@@ -19,6 +19,7 @@ import {
   X,
 } from "lucide-react";
 import { type ReactNode, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { artFrames } from "../editor/art";
 import {
   acceptsTouch,
   behaviorKeys,
@@ -46,7 +47,7 @@ import {
 } from "../editor/model";
 import { OrientationTools } from "../editor/Orientation";
 import { renameChoice } from "../editor/propertyKinds";
-import { ordered } from "../editor/stack";
+import { depth, ordered, plane } from "../editor/stack";
 import { Field, Properties } from "../editor/ui";
 import { inspect } from "../python/inspect";
 import { Defaults, Icon, short } from "./fields";
@@ -161,6 +162,10 @@ export function Events({ d }: { d: Definition }) {
 function TypeFields({ d, simple }: { d: Definition; simple: boolean }) {
   const c = useStudio();
   const common = simple && !import.meta.env.PANEL_LAB;
+  const flat = simple && c.level.perspective && c.level.perspective !== "Platform";
+  const solid = (
+    <Field label="Solid" value={!!d.solid} change={(v) => c.redefine({ solid: Boolean(v) })} />
+  );
   const overrides = behaviorKeys(d).filter((key) =>
     c.groups.some((group) => group.items.some((i) => Object.hasOwn(i.props, key))),
   );
@@ -213,8 +218,54 @@ function TypeFields({ d, simple }: { d: Definition; simple: boolean }) {
           change={(props) => c.redefine({ props })}
         />
       </Section>
+      {flat && (
+        <Section title="Ground area" icon={Layers3} tone="blue">
+          {solid}
+          <label className="field">
+            Draw layer
+            <select
+              value={d.layer ?? "World"}
+              onChange={(e) => c.redefine({ layer: e.target.value as Definition["layer"] })}
+            >
+              {["Ground", "World", "Foreground"].map((v) => (
+                <option key={v}>{v}</option>
+              ))}
+            </select>
+          </label>
+          {(["footWidth", "footDepth"] as const).map((k) => (
+            <label className="field" key={k}>
+              {k === "footWidth" ? "Width in tiles" : "Depth in tiles"}
+              <select
+                value={d[k] ?? 1}
+                onChange={(e) => c.redefine({ [k]: Number(e.target.value) })}
+              >
+                {[0.25, 0.5, 1, 1.5, 2, 3, 4, 5, 6, 8, 10, 12].map((n) => (
+                  <option key={n}>{n}</option>
+                ))}
+              </select>
+            </label>
+          ))}
+          <small>
+            {c.level.perspective === "Isometric"
+              ? "The base starts at the bottom tip of the picture. Turn on Solid to block the player. Select a copy to see its outline."
+              : "Only this area at the feet blocks the player when Solid is on."}
+          </small>
+        </Section>
+      )}
       <Section title="Direction" icon={Move} tone="blue">
-        <Field label="Solid" value={!!d.solid} change={(v) => c.redefine({ solid: Boolean(v) })} />
+        {(artFrames(d) >= 4 || d.directional) && (
+          <>
+            <Field
+              label="Four directions"
+              value={!!d.directional}
+              change={(v) => c.redefine({ directional: Boolean(v) })}
+            />
+            {d.directional && (
+              <small>Each set of four frames faces ↘ ↙ ↖ ↗. Turn to change the view.</small>
+            )}
+          </>
+        )}
+        {!flat && solid}
         {common && (
           <Field
             label="Gravity"
@@ -239,8 +290,10 @@ function TypeFields({ d, simple }: { d: Definition; simple: boolean }) {
 }
 function StackButtons({ item }: { item: Item }) {
   const c = useStudio();
-  const layer = ordered(c.level.items, player(c.game, c.level)?.id).filter(
-    (x) => x.screen === item.screen,
+  const group = plane(c.game, item);
+  const layer = ordered(c.level.items, player(c.game, c.level)?.id, c.level, c.game).filter(
+    (x) =>
+      plane(c.game, x) === group && (group !== 1 || depth(c.level, x) === depth(c.level, item)),
   );
   const index = layer.indexOf(item);
   function move(to: number) {
@@ -254,6 +307,9 @@ function StackButtons({ item }: { item: Item }) {
   }
   return (
     <Section title="Stacking order" icon={Move} tone="blue">
+      {c.level.perspective && c.level.perspective !== "Platform" && plane(c.game, item) === 1 && (
+        <small>Nearer objects appear in front. These buttons break ties.</small>
+      )}
       <div className="zButtons">
         {["Move Up", "Move Down", "Move to Top", "Move to Bottom"].map((label, n) => {
           const to = [index + 1, index - 1, layer.length - 1, 0][n]!;

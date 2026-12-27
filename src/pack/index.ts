@@ -28,6 +28,7 @@ import {
 import { orbit } from "./orbit";
 import { pickups } from "./pickups";
 import { ruins } from "./ruins";
+import { valley } from "./valley";
 import { wilds } from "./wilds";
 
 export const originals: Record<string, Drawing> = {
@@ -158,6 +159,9 @@ export const originals: Record<string, Drawing> = {
 };
 
 export type Entry = {
+  iso?: { solid: boolean; footWidth: number; footDepth: number };
+  directional?: boolean;
+  layer?: "Ground" | "World" | "Foreground";
   art: Drawing;
   group: string;
   behavior:
@@ -223,6 +227,7 @@ export const pack = {
   ...orbit,
   ...equipment,
   ...pickups,
+  ...valley,
 } satisfies Record<string, Entry>;
 export type PackArt = keyof typeof pack;
 export const packIds = Object.keys(pack) as PackArt[];

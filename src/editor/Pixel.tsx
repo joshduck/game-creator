@@ -214,6 +214,7 @@ export function Pixel({
   mark: (dirty: boolean) => void;
 }) {
   const tile = "tile" in object;
+  const directional = !tile && object.directional;
   const [current, set] = useState<Snapshot>(() => {
     const { width, height } = tile ? { width: 16, height: 16 } : rawImage(object);
     const native = tile ? undefined : artwork(object.art);
@@ -310,11 +311,12 @@ export function Pixel({
   useEffect(() => {
     if (!active) return;
     let frame = 0;
-    const animate = () => draw(preview.current, frames[frame++ % frames.length] ?? []);
+    const loop = directional ? frames.filter((_, n) => n % 4 === index % 4) : frames;
+    const animate = () => draw(preview.current, loop[frame++ % loop.length] ?? []);
     animate();
     const timer = setInterval(animate, 155);
     return () => clearInterval(timer);
-  }, [frames, active]);
+  }, [frames, active, directional, index]);
   const original = useRef(frames);
   const dirty = frames !== original.current || name !== object.name;
   useEffect(() => {
@@ -588,6 +590,34 @@ export function Pixel({
           </div>
         ) : (
           <>
+            {directional && (
+              <div className="facingList">
+                {["↘", "↙", "↖", "↗"].map((arrow, n) => (
+                  <button
+                    type="button"
+                    key={arrow}
+                    aria-label={
+                      ["Face south east", "Face south west", "Face north west", "Face north east"][
+                        n
+                      ]
+                    }
+                    disabled={n >= frames.length}
+                    aria-pressed={index % 4 === n}
+                    onClick={() =>
+                      set({
+                        ...current,
+                        index:
+                          Math.floor(index / 4) * 4 + n < frames.length
+                            ? Math.floor(index / 4) * 4 + n
+                            : n,
+                      })
+                    }
+                  >
+                    {arrow}
+                  </button>
+                ))}
+              </div>
+            )}
             <div className="frameHeader">
               <canvas ref={preview} width={width} height={height} className="flipbook" />
               <span aria-live="polite">
@@ -602,7 +632,7 @@ export function Pixel({
                     aria-pressed={index === n}
                     onClick={() => set({ ...current, index: n })}
                   >
-                    {n + 1}
+                    {directional ? ["↘", "↙", "↖", "↗"][n % 4]! + (Math.floor(n / 4) + 1) : n + 1}
                   </button>
                 ))}
               </div>

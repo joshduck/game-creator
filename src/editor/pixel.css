@@ -157,3 +157,17 @@
   overflow: hidden;
   color: inherit;
 }
+.facingList {
+  display: flex;
+  gap: 4px;
+}
+.facingList button {
+  flex: 1;
+  background: #e4f6ed;
+  color: #006e64;
+  font-size: 21px;
+}
+.facingList button[aria-pressed="true"] {
+  color: white;
+  background: #006e64;
+}

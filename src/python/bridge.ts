@@ -15,6 +15,7 @@ import {
   type Level,
   type Props,
 } from "../editor/model";
+import { footprint, iso } from "../editor/projection";
 import { num, type Session } from "../runtime/session";
 import { registered } from "./inspect";
 import { type assets, Sandbox } from "./sandbox";
@@ -111,6 +112,9 @@ export class Bridge {
           ...motionDefaults,
           rotation: 0,
           ...this.run.motionProperties(target),
+          ...(iso(this.run.level) && target !== this.run.player && !target.screen
+            ? { _corner: true }
+            : {}),
           ...target.props,
           x: target.x,
           y: target.y,
@@ -253,7 +257,7 @@ export class Bridge {
     const table: Record<string, unknown[]> = Object.create(null);
     for (const d of types) {
       if (!Object.hasOwn(table, d.name)) {
-        const { w, h } = dimensions(d);
+        const { w, h } = iso(level) ? footprint(d) : dimensions(d);
         table[d.name] = [
           d.id,
           {
@@ -261,6 +265,7 @@ export class Bridge {
             vx: 0,
             vy: 0,
             solid: !!d.solid,
+            ...(iso(level) ? { _corner: true } : {}),
             gravity: hasGravity(d),
             avoid_gaps: true,
             width: w,

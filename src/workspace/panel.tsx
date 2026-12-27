@@ -12,6 +12,75 @@ import { ManageLevels } from "./levels";
 import { LevelActions, Size } from "./menus";
 import { useStudio } from "./model";
 
+function Perspective() {
+  const c = useStudio(),
+    l = c.level;
+  const perspective =
+    l.perspective ??
+    (c.game.objects[levelPlayer(c.game, l)?.object ?? ""]?.behavior === "Explorer"
+      ? "Top down"
+      : "Platform");
+  return (
+    <Section title="Perspective" icon={Layers3} tone="blue">
+      <div className="perspectives">
+        {(["Platform", "Top down", "Isometric"] as const).map((v) => (
+          <button
+            type="button"
+            key={v}
+            className="soft"
+            aria-pressed={perspective === v}
+            onClick={() => {
+              const next = { ...l, perspective: v };
+              c.change((d) => {
+                d.perspective = v;
+              });
+              c.camera(next, levelPlayer(c.game, next));
+              c.stop();
+            }}
+          >
+            {v}
+          </button>
+        ))}
+      </div>
+      {perspective === "Isometric" && (
+        <>
+          <label className="field">
+            Placement
+            <select
+              value={l.snap ?? 16}
+              onChange={(e) => {
+                const step = Number(e.target.value) as 0 | 8 | 16;
+                c.change((d) => {
+                  d.snap = step;
+                });
+              }}
+            >
+              <option value="16">Whole tile</option>
+              <option value="8">Half tile</option>
+              <option value="0">Free</option>
+            </select>
+          </label>
+          <label className="field">
+            Movement
+            <select
+              value={l.gridMovement ? "grid" : "screen"}
+              onChange={(e) => {
+                const grid = e.target.value === "grid";
+                c.change((d) => {
+                  d.gridMovement = grid;
+                });
+              }}
+            >
+              <option value="screen">Across screen</option>
+              <option value="grid">Along tiles</option>
+            </select>
+          </label>
+          <small>Use Move to explore the diamond. Paint Lawn or Path for walkable ground.</small>
+        </>
+      )}
+    </Section>
+  );
+}
 function PlayerPicker() {
   const c = useStudio();
   const selected = levelPlayer(c.game, c.level);
@@ -200,7 +269,12 @@ export function Panel({ close, gameFirst = false }: { close: () => void; gameFir
         ) : (
           !import.meta.env.PANEL_LAB && (
             <>
-              {!d && <PlayerPicker />}
+              {!d && (
+                <>
+                  <Perspective />
+                  <PlayerPicker />
+                </>
+              )}
               <Instances />
             </>
           )

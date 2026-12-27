@@ -240,6 +240,11 @@
   border-color: #9173ed;
   background: #faf9ff;
 }
+.pickerGrid .thumb {
+  max-width: 100%;
+  max-height: 60px;
+  object-fit: contain;
+}
 .pickerGrid button small {
   color: #625b76;
   min-height: 17px;
@@ -516,4 +521,22 @@
   .editor .objectActions svg {
     display: none;
   }
+}
+
+.perspectives {
+  display: flex;
+  gap: 4px;
+}
+.perspectives button {
+  flex: 1;
+  min-height: 44px;
+  padding: 4px 2px;
+  font-size: 14px;
+}
+body .perspectives button.soft[aria-pressed="true"] {
+  color: white;
+  background: #006e64;
+}
+.libraryViews {
+  margin: 5px 0 10px;
 }

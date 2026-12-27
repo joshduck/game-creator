@@ -1,7 +1,10 @@
 import { useLayoutEffect, useRef } from "react";
 import { dimensions, paintItem, tileImage } from "../editor/art";
 import { bound, coords } from "../editor/Canvas";
+import { diamond } from "../editor/diamonds";
 import { createItem } from "../editor/model";
+import { iso, project, align as snapTo, unproject, viewItem } from "../editor/projection";
+import { ordered } from "../editor/stack";
 import { useStudio } from "./model";
 
 function cursor(content: string, hotspot: string) {
@@ -71,9 +74,11 @@ export function StampPreview() {
       if (x < 0 || x >= 384 || y < 0 || y >= 216) return;
       ghost.style.transform = target.style.transform;
       // Match the canvas hit area, including its extra margin for a fingertip.
+      const world = unproject(level, x + cam, y + top);
       const hit =
         ((import.meta.env.PANEL_LAB && tool === "Erase") || tool === "Select") &&
-        level.items.findLast((i) => {
+        ordered(level.items, undefined, level, game).findLast((base) => {
+          const i = viewItem(level, base);
           const obj = game.objects[i.object];
           if (!obj) return false;
           const { w, h } = dimensions(obj, i);
@@ -92,9 +97,9 @@ export function StampPreview() {
           above = e.clientY - rect.top;
         badge.textContent =
           "x " +
-          Math.round(x + (hit && hit.screen ? 0 : cam)) +
+          Math.round(hit?.screen ? x : world.x) +
           "   y " +
-          Math.round(y + (hit && hit.screen ? 0 : top));
+          Math.round(hit?.screen ? y : world.y);
         badge.hidden = false;
         badge.style.left = Math.max(0, Math.min(left + 14, rect.width - badge.offsetWidth)) + "px";
         badge.style.top = (above > 48 ? above - 42 : above + 18) + "px";
@@ -102,6 +107,26 @@ export function StampPreview() {
       const left = Math.floor((x + cam) / 16) * 16 - cam,
         upper = Math.floor((y + top) / 16) * 16 - top;
       ctx.imageSmoothingEnabled = false;
+      if (
+        iso(level) &&
+        (tool !== "Select" || (sprite && !screen)) &&
+        (world.x < 0 || world.x >= level.width || world.y < 0 || world.y >= level.height)
+      )
+        return;
+      if (iso(level) && tool !== "Select") {
+        const p = project(level, Math.floor(world.x / 16) * 16, Math.floor(world.y / 16) * 16);
+        ctx.save();
+        ctx.globalAlpha = 0.7;
+        if (tool === "Erase") {
+          ctx.fillStyle = "#e53957";
+          for (let j = 0; j < 16; j++) {
+            const w = 16 - 2 * Math.max(7 - j, j - 8);
+            ctx.fillRect(p.x - cam - w, p.y - top + j, w * 2, 1);
+          }
+        } else ctx.drawImage(diamond(tileImage(game, tool)), p.x - cam - 16, p.y - top);
+        ctx.restore();
+        return;
+      }
       if (tool === "Erase") {
         const box = hit ? dimensions(game.objects[hit.object]!, hit) : { w: 16, h: 16 };
         const l = hit ? hit.x - (hit.screen ? 0 : cam) - Math.floor(box.w / 2) : left;
@@ -119,7 +144,11 @@ export function StampPreview() {
         sprite.y = align(y, screen ? 0 : top, screen ? 216 : level.height);
         ctx.save();
         ctx.globalAlpha = 0.68;
-        paintItem(ctx, sprite, def, cam, false, 0, false, top);
+        if (iso(level) && !screen) {
+          sprite.x = bound(snapTo(level, world.x, c.grid), level.width);
+          sprite.y = bound(snapTo(level, world.y, c.grid), level.height);
+        }
+        paintItem(ctx, viewItem(level, sprite), def, cam, false, 0, false, top);
         ctx.restore();
       } else if (tool !== "Select") {
         ctx.save();

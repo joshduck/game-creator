@@ -116,9 +116,9 @@ class Receiver:
             if key == "speed_y":
                 return self._props["vy"]
             if key == "left":
-                return self.x - self.width / 2
+                return self.x - (self.width if self._props.get("_corner") else self.width / 2)
             if key == "right":
-                return self.x + self.width / 2
+                return self.x if self._props.get("_corner") else self.x + self.width / 2
             if key == "top":
                 return self.y - self.height
             if key == "bottom":
@@ -163,7 +163,10 @@ class Receiver:
             elif key == "speed_y":
                 key = "vy"
             elif key in ("left", "right"):
-                value += self.width / 2 if key == "left" else -self.width / 2
+                if self._props.get("_corner"):
+                    value += self.width if key == "left" else 0
+                else:
+                    value += self.width / 2 if key == "left" else -self.width / 2
                 key = "x"
             elif key in ("top", "bottom"):
                 value += self.height if key == "top" else 0
@@ -213,6 +216,8 @@ class Receiver:
 
     def _clear(self, x, y):
         w, h = self.width / 2, self.height
+        if self._props.get("_corner"):
+            x -= w
         if self is controlled and obstacles:
             for left,top,right,bottom in obstacles:
                 if x+7>left and x-7<right and y>top and y-18<bottom:
@@ -235,7 +240,8 @@ class Receiver:
             px, py = self.x + x * i / steps, self.y + y * i / steps
             if y > 0 and int((py-0.001) // 16) > int((py - y / steps-0.001) // 16):
                 edge = self.width / 2 - 0.01
-                if self._tile(px - edge, py) or self._tile(px + edge, py):
+                center = px - self.width / 2 if self._props.get("_corner") else px
+                if self._tile(center - edge, py) or self._tile(center + edge, py):
                     return (i-1) / steps
             if not self._clear(px, py):
                 return (i-1) / steps
@@ -338,10 +344,10 @@ class Receiver:
             return False
         if self is controlled or obj is controlled:
             other = obj if self is controlled else self
-            return (abs(controlled.x - other.x) <= other.width / 2 + 7
-                    and other.y - other.height <= controlled.y <= other.y + 18)
-        return (abs(self.x - obj.x) * 2 < self.width + obj.width
-                and self.y > obj.y - obj.height and obj.y > self.y - self.height)
+            return (other.left - 7 <= controlled.x <= other.right + 7
+                    and other.top <= controlled.y <= other.bottom + 18)
+        return (self.left < obj.right and self.right > obj.left
+                and self.bottom > obj.top and self.top < obj.bottom)
 
     def move_towards(self, x, y=None, speed=None):
         if isinstance(x, Receiver) and x._type_id is not None:

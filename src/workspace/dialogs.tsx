@@ -39,6 +39,7 @@ export function ProjectDialogs() {
   if (modal === "library")
     return (
       <ObjectLibrary
+        perspective={c.level.perspective}
         objects={Object.values(c.game.objects)}
         inGame={c.inGame}
         choose={c.addToLibrary}

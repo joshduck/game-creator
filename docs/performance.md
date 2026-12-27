@@ -25,3 +25,9 @@ On a shared AMD EPYC 9V74 cloud machine running Node 24.22.3, three alternating 
 | 400               | 5.79 ms | 4.06 ms             |
 
 Individual runs varied, including a 4.88 ms p95 for four listeners after indexing. Repeat on the intended iPad before making frame budget assumptions.
+
+### Display rate and simulation steps
+
+The player draws once per browser animation frame. Movement, timers, held keys and Python updates share a 60 Hz simulation. When two steps are due and the first needs Python, the bridge resumes the remaining step on its reply. Replies never add time. At most five steps can accumulate. Hiding the page clears input and pending time. A device that cannot finish the work in time can still slow down.
+
+For a timing check, choose Player - Platform at speed 120 and move right on an empty floor. Expect about 120 pixels in one second on either a 30 or 60 Hz display. Compare a built-in player and one converted to Python. Repeat with Low Power Mode on the target iPad. The automated test provides simulated frame times and cannot confirm physical display policy.

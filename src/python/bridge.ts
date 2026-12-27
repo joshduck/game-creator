@@ -25,6 +25,10 @@ export class Bridge {
   private sandbox: Sandbox;
   private receiving = false;
   private busy = false;
+  onReply?: () => void;
+  get waiting() {
+    return this.busy || !this.live;
+  }
   private generation = 0;
   private scheduled = false;
   private frameEvents: Event[] = [];
@@ -355,6 +359,7 @@ export class Bridge {
         } finally {
           this.busy = false;
         }
+        this.onReply?.();
       },
     );
   }

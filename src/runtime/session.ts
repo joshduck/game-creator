@@ -27,7 +27,7 @@ import {
   type Scope,
   tileSettings,
 } from "../editor/model";
-import { cameraFor, footprint, iso, unproject, viewItem } from "../editor/projection";
+import { cameraFor, footprint, groundArea, iso, unproject, viewItem } from "../editor/projection";
 import { ordered } from "../editor/stack";
 import type { Bridge } from "../python/bridge";
 import { activeRules, extra, prepareRules, ruleName } from "../python/convert";
@@ -393,7 +393,7 @@ export class Session {
         this.body.set_gravity(acceleration);
         const { w, h } = this.boundsOf(def, item);
         const state = this.motionState(
-          this.body.displace(item.x, item.y, vy, w, h, 0, 0, true, false),
+          this.body.displace(item.x - this.offsetX(item, w), item.y, vy, w, h, 0, 0, true, false),
         );
         const y = state[1] ?? item.y;
         const next = state[2] ?? 0;
@@ -427,7 +427,19 @@ export class Session {
     const origin = this.startPos.get(item.id) ?? item.x;
     const limit = num(def.props.range, 30);
     const probe = () =>
-      this.motionState(this.body.displace(item.x, item.y, 0, w, h, step, 0, false, !this.flying));
+      this.motionState(
+        this.body.displace(
+          item.x - this.offsetX(item, w),
+          item.y,
+          0,
+          w,
+          h,
+          step,
+          0,
+          false,
+          !this.flying,
+        ),
+      );
     let result = probe();
     if (Math.abs(item.x + step - origin) > limit || result[3]) {
       step = -step;
@@ -437,7 +449,8 @@ export class Session {
       this.replay?.set(item.id, "flipped", item.props.flipped);
       result = probe();
     }
-    if (!result[3] && result[0] !== undefined) this.relocate(item, result[0], item.y);
+    if (!result[3] && result[0] !== undefined)
+      this.relocate(item, result[0] + this.offsetX(item, w), item.y);
   }
   private falling = new Map<string, number>();
   private blockedBy = new Map<string, number>();
@@ -673,9 +686,8 @@ export class Session {
       if (item.screen || item === this.player || this.hidden.has(item.id)) continue;
       const def = this.definition(item);
       if (!def || !(item.props.solid ?? def.solid)) continue;
-      const { w, h } = this.boundsOf(def, item);
-      const scale = Math.min(8, Math.max(0.1, num(item.props.scale, 1)));
-      boxes.push([item.x - (w * scale) / 2, item.y - h * scale, item.x + (w * scale) / 2, item.y]);
+      const { left, top, right, bottom } = this.contactBox(def, item, true);
+      boxes.push([left, top, right, bottom]);
     }
     return boxes;
   }
@@ -713,9 +725,21 @@ export class Session {
     }
     this.inChain(() => this.handleTap(x, screenY));
   }
+  // Rust takes the centre of the front edge. Isometric props store its corner.
+  private offsetX(item: Item, width: number) {
+    return iso(this.level) && item !== this.player && !item.screen ? width / 2 : 0;
+  }
   private boundsOf(def: Definition, item: Item) {
-    if (!item.screen && (iso(this.level) || def.footWidth || def.footDepth)) return footprint(def);
+    if (!item.screen && iso(this.level))
+      return item === this.player ? { w: 14, h: 18 } : footprint(def, item);
+    if (!item.screen && (def.footWidth || def.footDepth)) return footprint(def);
     return dimensions(def, item);
+  }
+  private contactBox(def: Definition, item: Item, solid = false) {
+    const { w, h } = this.boundsOf(def, item);
+    const scale =
+      solid && !iso(this.level) ? Math.min(8, Math.max(0.1, num(item.props.scale, 1))) : 1;
+    return groundArea(item, { w: w * scale, h: h * scale }, iso(this.level));
   }
   private handleTap(x: number, screenY: number) {
     this.scripts?.signal("screen_tap", Math.round(x), Math.round(screenY));
@@ -930,9 +954,10 @@ export class Session {
           );
         this.replay?.move(item);
       }
-      if (!p || item.screen || Math.abs(p.x - item.x) > 110) continue;
-      const { w, h } = this.boundsOf(def, item);
-      if (Math.abs(p.x - item.x) > w / 2 + 7 || p.y < item.y - h || p.y > item.y + 18) continue;
+      if (!p || item.screen || (!iso(this.level) && Math.abs(p.x - item.x) > 110)) continue;
+      const box = this.contactBox(def, item);
+      if (p.x + 7 < box.left || p.x - 7 > box.right || p.y < box.top || p.y - 18 > box.bottom)
+        continue;
       hits.add(item.id);
       if (this.lastHit.has(item.id)) continue;
       this.inChain(() => {
@@ -993,7 +1018,7 @@ export class Session {
     const { w, h } = this.boundsOf(def, item);
     const state = this.motionState(
       this.body.displace(
-        item.x,
+        item.x - this.offsetX(item, w),
         item.y,
         this.falling.get(item.id) ?? 0,
         w,
@@ -1010,7 +1035,11 @@ export class Session {
       this.hide(item.id);
       return;
     }
-    this.relocate(item, state[0] ?? item.x, state[1] ?? item.y);
+    this.relocate(
+      item,
+      state[0] === undefined ? item.x : state[0] + this.offsetX(item, w),
+      state[1] ?? item.y,
+    );
   }
   // displace computes a candidate step in scratch space. Only displace() above
   // commits the result. Sample all directions so turning in Python works immediately.
@@ -1021,7 +1050,7 @@ export class Session {
     const probe = (dx: number, dy: number, walk: boolean) =>
       this.motionState(
         this.body.displace(
-          item.x,
+          item.x - this.offsetX(item, w),
           item.y,
           this.falling.get(item.id) ?? 0,
           w,
@@ -1044,7 +1073,8 @@ export class Session {
       [0, step, 8],
     ] as const) {
       const state = probe(dx, dy, false);
-      if (!state[3] && (dx ? state[0] !== item.x : state[1] !== item.y)) mask |= bit;
+      if (!state[3] && (dx ? state[0] !== item.x - this.offsetX(item, w) : state[1] !== item.y))
+        mask |= bit;
     }
     return mask;
   }
@@ -1116,7 +1146,7 @@ export class Session {
       if (this.moving.has(item.id)) continue;
       const props = item.props;
       const ptr = this.body.drift(
-        item.x,
+        item.x - this.offsetX(item, w),
         item.y,
         num(props.vx, 60),
         num(props.vy, 0),
@@ -1136,7 +1166,11 @@ export class Session {
       if (props.vy !== vy) this.replay?.set(item.id, "vy", vy);
       props.vx = vx;
       props.vy = vy;
-      this.relocate(item, state[0] ?? item.x, state[1] ?? item.y);
+      this.relocate(
+        item,
+        state[0] === undefined ? item.x : state[0] + this.offsetX(item, w),
+        state[1] ?? item.y,
+      );
       if (!hits) continue;
       this.inChain(() => {
         const action = ["bounced", "wrapped around", "disappeared", "stopped"][rule];
@@ -1158,7 +1192,7 @@ export class Session {
     const fly = def.behavior === "Fly towards player";
     this.body.set_gravity(this.acceleration(item, def));
     const ptr = this.body.pursue(
-      item.x,
+      item.x - this.offsetX(item, w),
       item.y,
       this.falling.get(item.id) ?? 0,
       w,
@@ -1189,7 +1223,11 @@ export class Session {
       this.falling.delete(item.id);
       return;
     }
-    this.relocate(item, state[0] ?? item.x, state[1] ?? item.y);
+    this.relocate(
+      item,
+      state[0] === undefined ? item.x : state[0] + this.offsetX(item, w),
+      state[1] ?? item.y,
+    );
   }
   relocate(item: Item, x: number, y: number) {
     const bucket = (x: number, y: number) => Math.floor(x / 384) + Math.floor(y / 216) * 100000;
@@ -1269,24 +1307,20 @@ export class Session {
         !["Auto", "Script"].includes(def.contact ?? "Auto")
       )
         continue;
-      const a = this.boundsOf(def, item);
+      const a = this.contactBox(def, item);
       for (const other of this.nearby) {
         if (
           item === other ||
           other === this.player ||
           other.screen ||
           this.hidden.has(other.id) ||
-          Math.abs(item.x - other.x) > 128
+          (!iso(this.level) && Math.abs(item.x - other.x) > 128)
         )
           continue;
         const target = this.definition(other);
         if (!target || ["Button", "Label"].includes(target.behavior)) continue;
-        const b = this.boundsOf(target, other);
-        if (
-          Math.abs(item.x - other.x) * 2 >= a.w + b.w ||
-          item.y <= other.y - b.h ||
-          other.y <= item.y - a.h
-        )
+        const b = this.contactBox(target, other);
+        if (a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top)
           continue;
         const key = item.id + ":" + other.id;
         hits.add(key);

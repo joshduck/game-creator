@@ -29,6 +29,14 @@ export function cameraFor(l: Level, item?: Point) {
     y: Math.max(0, Math.min(bounds.height - 216, Math.round(p.y - 120))),
   };
 }
-export function footprint(d: Definition) {
-  return { w: (d.footWidth ?? 1) * 16, h: (d.footDepth ?? 1) * 16 };
+export function footprint(d: Definition, item?: Item) {
+  const scale =
+    typeof item?.props.scale === "number" ? Math.max(0.1, Math.min(8, item.props.scale)) : 1;
+  return { w: (d.footWidth ?? 1) * 16 * scale, h: (d.footDepth ?? 1) * 16 * scale };
+}
+// The bottom point of a diamond is the maximum on BOTH ground axes.
+// A picture standing at a grid crossing occupies the tiles behind it.
+export function groundArea(item: Item, { w, h }: { w: number; h: number }, corner: boolean) {
+  const right = corner ? item.x : item.x + w / 2;
+  return { left: right - w, top: item.y - h, right, bottom: item.y };
 }

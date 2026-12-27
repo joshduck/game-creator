@@ -12,7 +12,16 @@ import {
   type Level,
   type Tile,
 } from "./model";
-import { align, extent, footprint, iso, project, unproject, viewItem } from "./projection";
+import {
+  align,
+  extent,
+  footprint,
+  groundArea,
+  iso,
+  project,
+  unproject,
+  viewItem,
+} from "./projection";
 import { ordered } from "./stack";
 
 export type Tool = "Select" | "Hand" | "Erase" | Tile;
@@ -144,19 +153,23 @@ export function Canvas({
     if (iso(level) && selected) {
       const item = items.find((i) => i.id === selected);
       const def = item && game.objects[item.object];
-      if (item && def && !item.screen && (item.props.solid ?? def.solid)) {
-        const { w, h } = footprint(def);
-        const scale =
-          typeof item.props.scale === "number" ? Math.max(0.1, Math.min(8, item.props.scale)) : 1;
+      if (
+        item &&
+        def &&
+        !item.screen &&
+        item !== levelPlayer(game, level) &&
+        (item.props.solid ?? def.solid)
+      ) {
+        const { left, top: back, right, bottom } = groundArea(item, footprint(def, item), true);
         g.save();
         g.beginPath();
-        for (const [a, b] of [
-          [-1, 0],
-          [1, 0],
-          [1, 1],
-          [-1, 1],
+        for (const [x, y] of [
+          [left, bottom],
+          [right, bottom],
+          [right, back],
+          [left, back],
         ] as const) {
-          const p = project(level, item.x + (a * w * scale) / 2, item.y - b * h * scale);
+          const p = project(level, x, y);
           g.lineTo(p.x - cam, p.y - top);
         }
         g.closePath();

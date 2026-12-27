@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { expect, type Page, test } from "@playwright/test";
 import { strFromU8, unzipSync } from "fflate";
+import { writeScript } from "./code";
 
 function tools(page: Page, mobile: boolean) {
   const b = (name: string) => page.getByRole("button", { name, exact: true });
@@ -102,4 +103,36 @@ test("moving right on the screen collects a crystal across the grid", async ({
   await expect(hud).toContainText("Crystals 1");
   await page.keyboard.up("ArrowRight");
   await page.screenshot({ path: info.outputPath("village.png") });
+});
+
+test("the well blocks the player at the same base that Python reports", async ({
+  page,
+  isMobile,
+}, info) => {
+  const { press } = tools(page, isMobile);
+  await page.goto("/?starter=farm");
+  await press("Open level Little Farm");
+  await press("Inspect Stone Well 1 in Little Farm");
+  await page.screenshot({ path: info.outputPath("well.png") });
+  await press("Type: Stone Well");
+  await expect(page.getByLabel("Solid", { exact: true })).toBeChecked();
+  await page.getByRole("heading", { name: "Ground area" }).scrollIntoViewIfNeeded();
+  await page.screenshot({ path: info.outputPath("size.png") });
+  await press("Edit Code");
+  await writeScript(
+    page,
+    `def on_start(self):
+    if self.left == 224 and self.top == 128 and self.right == 240 and self.bottom == 144:
+        game.coins = 1
+
+def on_touch(self, other):
+    if other is player and self.is_touching(player):
+        game.coins = 2`,
+  );
+  await press("Play level");
+  const hud = page.locator(".hud");
+  await expect(hud).toContainText("Coins 1", { timeout: 10000 });
+  await page.keyboard.down("ArrowRight");
+  await expect(hud).toContainText("Coins 2");
+  await page.keyboard.up("ArrowRight");
 });

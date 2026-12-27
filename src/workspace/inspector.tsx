@@ -162,6 +162,10 @@ export function Events({ d }: { d: Definition }) {
 function TypeFields({ d, simple }: { d: Definition; simple: boolean }) {
   const c = useStudio();
   const common = simple && !import.meta.env.PANEL_LAB;
+  const flat = simple && c.level.perspective && c.level.perspective !== "Platform";
+  const solid = (
+    <Field label="Solid" value={!!d.solid} change={(v) => c.redefine({ solid: Boolean(v) })} />
+  );
   const overrides = behaviorKeys(d).filter((key) =>
     c.groups.some((group) => group.items.some((i) => Object.hasOwn(i.props, key))),
   );
@@ -214,8 +218,9 @@ function TypeFields({ d, simple }: { d: Definition; simple: boolean }) {
           change={(props) => c.redefine({ props })}
         />
       </Section>
-      {simple && c.level.perspective && c.level.perspective !== "Platform" && (
+      {flat && (
         <Section title="Ground area" icon={Layers3} tone="blue">
+          {solid}
           <label className="field">
             Draw layer
             <select
@@ -240,7 +245,11 @@ function TypeFields({ d, simple }: { d: Definition; simple: boolean }) {
               </select>
             </label>
           ))}
-          <small>Only this area at the feet blocks the player when Solid is on.</small>
+          <small>
+            {c.level.perspective === "Isometric"
+              ? "The base starts at the bottom tip of the picture. Turn on Solid to block the player. Select a copy to see its outline."
+              : "Only this area at the feet blocks the player when Solid is on."}
+          </small>
         </Section>
       )}
       <Section title="Direction" icon={Move} tone="blue">
@@ -256,7 +265,7 @@ function TypeFields({ d, simple }: { d: Definition; simple: boolean }) {
             )}
           </>
         )}
-        <Field label="Solid" value={!!d.solid} change={(v) => c.redefine({ solid: Boolean(v) })} />
+        {!flat && solid}
         {common && (
           <Field
             label="Gravity"

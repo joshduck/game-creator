@@ -448,6 +448,18 @@ export function suggestions(
         info: "Use " + root + "." + label + ". " + detail,
       });
     }
+    if (d?.behavior === "Drift")
+      result.set(
+        "set_velocity",
+        method(
+          [
+            "set_velocity",
+            "set_velocity(60, -30)",
+            "Set both speeds. Move 60 pixels right and 30 up each second.",
+          ],
+          "From Drift",
+        ),
+      );
     if (sheet) {
       for (const entry of forOwner(d ? "object" : obj === game ? "game" : "level")) {
         if (hero && entry[0] === "destroy") continue;
@@ -494,18 +506,6 @@ export function suggestions(
         method(
           ["jump", "jump(400)", "Make the player jump. A bigger number goes higher."],
           "From Player",
-        ),
-      );
-    if (d?.behavior === "Drift")
-      result.set(
-        "set_velocity",
-        method(
-          [
-            "set_velocity",
-            "set_velocity(60, -30)",
-            "Set both speeds. Move 60 pixels right and 30 up each second.",
-          ],
-          "From Drift",
         ),
       );
     if (!sheet && d && !d.scriptedRole && !d.pythonRules && roleOf(d) === "Patrol") {

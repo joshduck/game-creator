@@ -16,7 +16,7 @@ test("place, override and persist a shared object across levels", async ({ page 
   await page.getByLabel("Starting value").fill("3");
   await b("Create property").click();
   await b("Inspect Cat 1 in Level 1").click();
-  const lives = page.getByLabel("lives", { exact: true });
+  const lives = page.getByLabel("Lives", { exact: true });
   await lives.fill("7");
   await lives.press("Enter");
   await b("Duplicate").click();

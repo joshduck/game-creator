@@ -80,7 +80,7 @@ test("starter code is additive and look inside reflects the running settings", a
   await expect(script.locator(".cm-line", { hasText: "def on_key_press" })).toHaveCount(1);
   await expect(page.getByRole("button", { name: "Add to on_key_press" })).toHaveCount(0);
   await click(page, "Try Cat");
-  await expect(page.locator(".story")).toContainText("changed count → 1");
+  await expect(page.locator(".story")).toContainText("set count = 1");
   await page.locator('nav a[href="#Inside"]').click();
   await expect(script).toHaveCount(0);
   await click(page, "View Python");

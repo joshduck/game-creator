@@ -95,17 +95,24 @@ export function Player({
       remainder = 0;
     let summary = String(generation);
     const dt = 1000 / 60;
+    // Two simulation steps may share a single display frame. If the first
+    // needs Python, wait for its reply before spending the second step.
+    // Only draw() adds time or requests another frame.
+    function advance() {
+      const run = sim.current;
+      if (!active || paused || !run || document.hidden) return;
+      while (remainder >= dt && !run.end && !run.scripts?.waiting) {
+        remainder -= dt;
+        run.tick();
+      }
+    }
     function draw(time: number) {
       const run = sim.current;
       if (!run) return;
       remainder = Math.min(5 * dt, remainder + (last ? time - last : 0));
       last = time;
-      if (!paused) {
-        while (remainder >= dt) {
-          run.tick();
-          remainder -= dt;
-        }
-      }
+      if (run.scripts) run.scripts.onReply = advance;
+      advance();
       if (g) run.draw(g);
       const status = run.status;
       const key = JSON.stringify(status);
@@ -212,6 +219,7 @@ export function Player({
     function clear() {
       if (sim.current) for (const held of sim.current.input) sim.current.key(held, false);
       last = 0;
+      remainder = 0;
     }
     window.addEventListener("keydown", key);
     window.addEventListener("keyup", key);
@@ -219,6 +227,7 @@ export function Player({
     document.addEventListener("visibilitychange", clear);
     return () => {
       active = false;
+      if (sim.current?.scripts?.onReply === advance) sim.current.scripts.onReply = undefined;
       cancelAnimationFrame(animation);
       clear();
       window.removeEventListener("keydown", key);

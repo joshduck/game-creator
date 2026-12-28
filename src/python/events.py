@@ -480,6 +480,15 @@ class Receiver:
             return [o for o in nodes.values() if o._type_id is not None and not o._destroyed]
         return list(by_type.get(type_name, {}).values())
 
+    def draw_tile(self, name, x, y, *, snap_to_pixel=False):
+        if self is not scene or not isinstance(name, str):
+            raise ValueError('Choose a tile from Map, like level.draw_tile("Grass", 32, 48).')
+        if type(x) not in (int, float) or type(y) not in (int, float):
+            raise ValueError("Use numbers for x and y.")
+        if type(snap_to_pixel) is not bool:
+            raise ValueError("Use True or False for snap_to_pixel.")
+        emit("draw_tile", self._id, name, x, y, snap_to_pixel)
+
     def create(self, name, x, y):
         global serial
         if self._kind != "Level":
@@ -781,6 +790,8 @@ def advance(raw):
         compile(packet["checkSyntax"], "editor", "exec")
         return json.dumps(None)
     held = packet.get("held", ())
+    if "terrain" in packet:
+        terrain = packet["terrain"]
     if packet.get("init"):
         terrain = packet.get("terrain", {})
         templates, serial = packet.get("templates", {}), 0

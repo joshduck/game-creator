@@ -1,6 +1,6 @@
 import { directions, info } from "../editor/behaviors";
 import type { Game } from "../editor/model";
-import { copyName, type Level } from "../editor/model";
+import { copyName, type Level, namedTiles, tileSettings } from "../editor/model";
 import { picker } from "./catalogue";
 
 type Option = { id?: string; name: string; hint: string };
@@ -20,6 +20,16 @@ export function choices(
 ): Menu | undefined {
   if (index !== 0) return;
   switch (picker.get(method) ?? method) {
+    case "tile":
+      return {
+        kind: "tile",
+        strict: true,
+        options: Array.from(namedTiles(game), ([name, id]) => ({
+          name,
+          id,
+          hint: tileSettings(game, id).pixels?.length === 512 ? "Diamond" : "Square",
+        })),
+      };
     case "instance":
       if (!level) return;
       return {

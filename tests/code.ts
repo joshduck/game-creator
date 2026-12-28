@@ -12,6 +12,7 @@ export async function addEvent(page: Page, name: string) {
     .click();
 }
 export async function writeScript(page: Page, source: string) {
+  if (await page.locator(".sheetScroll .source[hidden]").count()) await addEvent(page, "start");
   await page.locator(".cm-content").click();
   await page.keyboard.press("ControlOrMeta+a");
   await page.keyboard.insertText(source);

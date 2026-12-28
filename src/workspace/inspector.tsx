@@ -192,6 +192,15 @@ function TypeFields({ d, simple }: { d: Definition; simple: boolean }) {
           value={d.name}
           change={(v) => c.redefine({ name: String(v).trim() || d.name })}
         />
+        {common && (
+          <Field
+            label="Instances can have code"
+            value={d.instanceCode ?? d.behavior === "Button"}
+            change={(v) => {
+              c.redefine({ instanceCode: Boolean(v) });
+            }}
+          />
+        )}
         <Properties
           context={c}
           scope={d}
@@ -288,7 +297,7 @@ function InstanceFields({ d, i, simple }: { d: Definition; i: Item; simple: bool
       )}
       {simple && (
         <div className="instanceIdentity">
-          {!import.meta.env.PANEL_LAB && (
+          {!import.meta.env.PANEL_LAB && (d.instanceCode ?? d.behavior === "Button") && (
             <button type="button" className="wide" onClick={() => c.code(i.id)}>
               <CodeXml size={18} />
               Edit Instance Code
@@ -381,7 +390,7 @@ function InstanceFields({ d, i, simple }: { d: Definition; i: Item; simple: bool
           value={Number(i.props.z ?? 0)}
           change={(z) => c.patch({ props: { ...i.props, z: Math.trunc(Number(z)) } })}
         />
-        <small>Higher depth draws in front. In Python, use self.z.</small>
+        <small className="depthHint">Higher depth draws in front. In Python, use self.z.</small>
         <Field
           label="Screen layer"
           value={i.screen}

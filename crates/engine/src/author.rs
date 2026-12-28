@@ -218,6 +218,10 @@ pub extern "C" fn displace(
 }
 
 #[cfg_attr(target_arch = "wasm32", unsafe(no_mangle))]
+pub extern "C" fn clear_tiles() {
+    MOVER.with_borrow_mut(|m| m.clear_tiles());
+}
+#[cfg_attr(target_arch = "wasm32", unsafe(no_mangle))]
 pub extern "C" fn clear_obstacles() {
     MOVER.with_borrow_mut(|m| m.obstacles.clear());
 }

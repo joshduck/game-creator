@@ -30,7 +30,7 @@ export function MiniMap({ game, level, hand, x, y, scale, center }: Props) {
       sy = (h * 2) / height;
     g.clearRect(0, 0, w * 2, h * 2);
     for (const [key, tile] of Object.entries(level.ground)) {
-      const p = tilePosition(Number(key));
+      const p = tilePosition(Number(key), level);
       const kind = tileSettings(game, tile).collision;
       g.fillStyle = kind === "scenery" ? "#625e92" : kind === "platform" ? "#5dd7c2" : "#9eabdb";
       g.fillRect(

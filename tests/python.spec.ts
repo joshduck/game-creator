@@ -27,9 +27,7 @@ test("script errors and loops leave the editor usable", async ({ page }) => {
     ["def on_start(self):\n    broken_name()", /NameError/],
     ["while True:\n    pass", /long-running script/],
   ] as const) {
-    await page.locator(".cm-content").click();
-    await page.keyboard.press("ControlOrMeta+a");
-    await page.keyboard.insertText(code);
+    await writeScript(page, code);
     await b("Play level").click();
     await expect(page.locator(".player .overlay")).toContainText(error, { timeout: 9000 });
     await b("Stop").click();
@@ -45,8 +43,8 @@ test("independent receiver state and object event", async ({ page }) => {
   await b("Add Cat").click();
   await b("Done").click();
   await b("Edit Code").click();
-  await page.locator(".cm-content").click();
-  await page.keyboard.insertText(
+  await writeScript(
+    page,
     "def on_start(self):\n    self.speed = 150\n    game.shields = 5\n\ndef on_jump(self):\n    game.stars += self.speed // 30",
   );
   await b("Play level").click();
@@ -63,9 +61,7 @@ test("an independent send every frame can change levels, while a recursive send 
   const b = (name: string) => page.getByRole("button", { name, exact: true });
   await b("Edit Code").click();
   async function run(text: string) {
-    await page.locator(".cm-content").click();
-    await page.keyboard.press("ControlOrMeta+a");
-    await page.keyboard.insertText(text);
+    await writeScript(page, text);
     await b("Play level").click();
   }
   await run(`def on_update(self):
@@ -95,22 +91,26 @@ test("broadcast reaches only listening objects and traces a broadcast reply with
   await page.goto("/");
   const b = (name: string) => page.getByRole("button", { name, exact: true });
   await b("Edit Code").click();
-  await page.locator(".cm-content").click();
-  await page.keyboard.insertText(`def on_start(self):
+  await writeScript(
+    page,
+    `def on_start(self):
     level.broadcast("party", 8)
 
 def on_message(self, message, value):
     if message == "bonus":
-        self.stars += value`);
+        self.stars += value`,
+  );
   await b("Close editor").click();
   await b("Object").click();
   await b("Add Cat").click();
   await b("Done").click();
   await b("Edit Code").click();
-  await page.locator(".cm-content").click();
-  await page.keyboard.insertText(`def on_message(self, message, value):
+  await writeScript(
+    page,
+    `def on_message(self, message, value):
     if message == "party":
-        level.broadcast("bonus", value + 1)`);
+        level.broadcast("bonus", value + 1)`,
+  );
   await b("Play level").click();
   await expect(page.locator(".hud")).toContainText("★ 9", { timeout: 10000 });
   await b("Pause").click();
@@ -144,8 +144,9 @@ def on_message(self, message, value):
   await b("Add Cat").click();
   await b("Done").click();
   await b("Edit Code").click();
-  await editor.click();
-  await page.keyboard.insertText(`def on_party(self, value):
+  await writeScript(
+    page,
+    `def on_party(self, value):
     level.broadcast("points", 100)
 
 def on_message(self, message, value):
@@ -154,7 +155,8 @@ def on_message(self, message, value):
     if message == "ready" and value is None:
         level.broadcast("points", 1)
     if message == "pair":
-        level.broadcast("points", value[0] + value[1])`);
+        level.broadcast("points", value[0] + value[1])`,
+  );
   await b("Play level").click();
   await expect(page.locator(".hud")).toContainText("★ 14", { timeout: 10000 });
   await b("What happened?").click();

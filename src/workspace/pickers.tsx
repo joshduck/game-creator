@@ -70,15 +70,6 @@ export function Objects({ stamp }: { stamp: (id: string) => void }) {
   const c = useStudio();
   return (
     <>
-      <button
-        className="soft snapToggle"
-        type="button"
-        aria-pressed={c.grid}
-        onClick={() => c.snap(!c.grid)}
-      >
-        {c.level.grid === "Diamond" ? "Snap to grid" : "Snap to map"}
-        <b>{c.grid ? "On" : "Off"}</b>
-      </button>
       <section className="pickItems" aria-label="Objects in this game">
         {c.types.map((d) => (
           <button

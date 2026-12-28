@@ -70,9 +70,7 @@ test("the live workspace edits behaviours on types and keeps numbered instances 
   await press("Open level Launch district");
   await press("Inspect Security Bot 1 in Launch district");
   await page.screenshot({ path: info.outputPath("live-instance.png") });
-  await press("Edit Instance Code");
-  await page.screenshot({ path: info.outputPath("instance-events.png") });
-  await press("Close editor");
+  await expect(b("Edit Instance Code")).toHaveCount(0);
   await press("Edit Type Code");
   await expect(scope).toHaveText("Security Bot");
   await expect(page.locator(".ruleStack")).toContainText("Patrol");
@@ -94,7 +92,7 @@ test("the live workspace edits behaviours on types and keeps numbered instances 
     await expect(canvas).toBeHidden();
     await expect(scope).toHaveText("Security Bot");
     await expect(
-      page.locator(action === "Edit Code" ? ".cm-content" : "[aria-label='Draw pixels']"),
+      page.locator(action === "Edit Code" ? ".newEventBlock" : "[aria-label='Draw pixels']"),
     ).toBeVisible();
     if (action === "Edit Pixels") {
       await press("Copy frame");
@@ -119,8 +117,8 @@ test("the live workspace edits behaviours on types and keeps numbered instances 
   await expect(scope).toHaveText("Little Farm");
   await page.screenshot({ path: info.outputPath("isometric.png") });
   await press("Open level Little Farm");
-  await b("Automatic").scrollIntoViewIfNeeded();
-  await page.screenshot({ path: info.outputPath("map-layout.png") });
+  await expect(page.getByText("Map layout")).toHaveCount(0);
+  await page.screenshot({ path: info.outputPath("level-properties.png") });
   await press("Inspect Hill Farmer 1 in Little Farm");
   await press("Edit Type Pixels");
   await press("Animate");
@@ -236,7 +234,9 @@ test("Map removes painted tiles behind a bot and undo restores just the tile", a
   const after = await read();
   const ground = { ...before.ground };
   delete ground[key];
-  expect(after).toEqual({ ...before, ground });
+  const paintOrder = { ...before.paintOrder };
+  delete paintOrder[key];
+  expect(after).toEqual({ ...before, ground, paintOrder });
   await press("Undo");
   expect(await read()).toEqual(before);
   await paint();
@@ -342,7 +342,9 @@ test("Duplicate type makes an independent type without moving any instances", as
   await press("Save artwork");
   await press("Edit Code");
   const script = page.locator(".cm-content");
+  await page.getByLabel("New Event", { exact: true }).selectOption("start");
   await script.click();
+  await page.keyboard.press("ControlOrMeta+a");
   await page.keyboard.insertText('def on_start(self):\n    log("Ready")');
   await press("Close editor");
   await press("Duplicate type");
@@ -536,11 +538,10 @@ test("automatic order uses the bottom of the hitbox then responds to Python Z on
       );
   await expect.poll(() => sample("[data-stage]")).toEqual([51, 102, 255, 255]);
   await press("Open level Little Farm");
+  await press("Map");
   await press("Square");
+  await press("Close menu");
   await expect.poll(() => sample("[data-stage]")).toEqual([51, 102, 255, 255]);
-  await press("Manual");
-  await expect.poll(() => sample("[data-stage]")).toEqual([235, 32, 32, 255]);
-  await press("Automatic");
   await page.screenshot({ path: info.outputPath("drawing-order.png") });
   await press("Play level");
   const canvas = page.locator(".view canvas");

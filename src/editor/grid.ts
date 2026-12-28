@@ -26,7 +26,8 @@ export function stamp(x: number, top: number) {
 export function isStamp(key: number) {
   return key >= start;
 }
-export function tilePosition(key: number) {
+export function tilePosition(key: number, level?: Level): { x: number; y: number; width: 16 | 32 } {
+  if (level?.freeTiles?.[key]) return level.freeTiles[key];
   if (isStamp(key)) {
     const n = key - start;
     return { x: (n % stride) * 16 - 16, y: (Math.floor(n / stride) - 1) * 8, width: 32 };
@@ -51,7 +52,7 @@ export function snap(level: Level, x: number, y: number, enabled: boolean) {
   const b = { x: Math.round((x - 16) / 32) * 32 + 16, y: Math.round((y - 8) / 16) * 16 + 8 };
   return Math.hypot(a.x - x, a.y - y) < Math.hypot(b.x - x, b.y - y) ? a : b;
 }
-export function brushCell(level: Level, x: number, y: number) {
+export function brushCell(level: Pick<Level, "grid">, x: number, y: number) {
   if (level.grid !== "Diamond") return cell(x, y);
   // Sample the centre of each pixel so clicks on a stepped edge select
   // the stamp whose artwork actually covers it.

@@ -1,4 +1,5 @@
-import { copyName, type Game, type Item, type Level, type Props } from "../editor/model";
+import { copyName, type Game, type Item, type Level, type Props, type Tile } from "../editor/model";
+import type { paintTile } from "../editor/paint";
 import type { LogEntry } from "./session";
 
 // The source game is the immutable editor revision that launched Play. Nothing
@@ -27,6 +28,7 @@ export type Visit = {
   from: number;
   level: Level;
   player?: string;
+  tiles?: { at: number; id: Tile; target: Parameters<typeof paintTile>[3] }[];
   tracks: Map<string, Track>;
   camera: number[];
   messages: { at: number; text: string }[];
@@ -95,7 +97,23 @@ export function groupsOf(events: readonly LogEntry[]) {
   const groups: LogEntry[][] = [];
   const chains = new Map<number, LogEntry[]>();
   let tick = -1;
-  for (const entry of events) {
+  let previous: LogEntry | undefined;
+  for (const source of events) {
+    // Fold only the displayed rows. The recording still has every timestamp.
+    if (
+      previous &&
+      previous.text === source.text &&
+      previous.detail === source.detail &&
+      previous.target === source.target &&
+      previous.other === source.other &&
+      previous.action === source.action &&
+      previous.startup === source.startup
+    ) {
+      previous.repeats = (previous.repeats ?? 1) + 1;
+      continue;
+    }
+    const entry = { ...source };
+    previous = entry;
     if (tick !== entry.tick) {
       chains.clear();
       tick = entry.tick;
@@ -131,6 +149,10 @@ export class Replay {
         from: this.tick,
         props: { ...(owner === level ? level.props : gameProps) },
       });
+  }
+  paint(id: Tile, target: Parameters<typeof paintTile>[3]) {
+    this.visit.tiles ??= [];
+    this.visit.tiles.push({ at: this.tick, id, target });
   }
   add(item: Item) {
     const def = this.game.objects[item.object];

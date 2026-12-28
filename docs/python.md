@@ -254,3 +254,15 @@ def on_tap(self):
 The link follows the same instance through renames. Duplicating a target leaves existing links pointing at the original. Duplicating a level redirects its local links to the copies. Game links keep their original targets. A deleted, destroyed or off-level target reads as `None`. Another object with the same name does not take its place. Choose **Instance name** when you want text for a lookup such as `level.get_object(self.door_name)`.
 
 In **Replay**, open **Behaviours at start** to see which presets each instance began with. Rows such as **Cozy Cats set stars = 7** record the new value. Tap the row to inspect it at that moment. Linked objects show their instance names or `None` if absent.
+
+### Painting the map during play
+
+Pick a tile name from the suggestions after typing `level.draw_tile("`. The default places it on its square or diamond grid. For exact placement, give the top left in pixels and use the named option.
+
+```python
+def on_start(self):
+    level.draw_tile("Grass", 32, 48)
+    level.draw_tile("Rock", 77, 33, snap_to_pixel=True)
+```
+
+Later tiles appear above earlier ones. The tile type controls whether the player can pass through. Replay remembers each change. Stopping play restores your original map.

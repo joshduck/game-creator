@@ -896,3 +896,6 @@
 .codeSheet .cm-tooltip-autocomplete-disabled {
   visibility: hidden;
 }
+.sheetScroll .source[hidden] {
+  display: none;
+}

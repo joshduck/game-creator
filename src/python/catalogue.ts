@@ -290,6 +290,15 @@ export const catalogue: Entry[] = [
   },
   {
     owner: "level",
+    name: "draw_tile",
+    params: "name, x, y, *, snap_to_pixel=False",
+    example: 'draw_tile("Grass", 32, 48)',
+    tip: "Paint the tile under x, y for this playthrough. Use snap_to_pixel=True to put its top left exactly there.",
+    returns: "None",
+    choices: "tile",
+  },
+  {
+    owner: "level",
     name: "create",
     params: "name, x, y",
     example: 'create("Star", 120, 80)',

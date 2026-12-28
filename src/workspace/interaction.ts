@@ -186,8 +186,7 @@ export function useInteraction(
       } else if (k === "h") {
         c.setTool("Hand");
         choose(gameFirst ? undefined : "Pan");
-      } else if (k === "g") c.snap(!c.grid);
-      else if (k === "e") {
+      } else if (k === "e") {
         c.setTool("Erase");
         choose(undefined);
       } else if ((k === "delete" || k === "backspace") && visible) c.remove();
@@ -196,7 +195,7 @@ export function useInteraction(
         visible &&
         ["arrowup", "arrowdown", "arrowleft", "arrowright"].includes(k)
       ) {
-        const step = e.shiftKey ? 10 : c.grid ? 16 : 1;
+        const step = e.shiftKey ? 10 : 1;
         const { screen, x, y } = c.item;
         const dx = k === "arrowleft" ? -step : k === "arrowright" ? step : 0;
         const dy = k === "arrowup" ? -step : k === "arrowdown" ? step : 0;

@@ -45,6 +45,7 @@ export class Bridge {
     return this.sources.get(code);
   }
   private sense = false;
+  private terrainChanged = false;
   private terrain = false;
   private lookup = false;
   private fields: Record<string, Record<string, string>> = Object.create(null);
@@ -311,6 +312,8 @@ export class Bridge {
     const events = this.frameEvents.splice(0);
     this.busy = true;
     const gen = this.generation;
+    const mapChanged = this.terrainChanged;
+    this.terrainChanged = false;
     this.sandbox.send(
       {
         init,
@@ -318,7 +321,7 @@ export class Bridge {
         fields: init ? this.fields : undefined,
         templates: init ? this.templates() : undefined,
         obstacles: this.terrain && player ? this.run.obstacles() : undefined,
-        terrain: init && this.terrain ? this.run.terrainData() : undefined,
+        terrain: (init || mapChanged) && this.terrain ? this.run.terrainData() : undefined,
         behaviorDefaults: init && (game.scriptVersion ?? 1) < 3 ? behaviorDefaults : undefined,
         tick: !init && !draining,
         game: game.id,
@@ -358,6 +361,7 @@ export class Bridge {
         } catch (e) {
           this.fail(e instanceof Error ? e.message : "Check your Python.");
         } finally {
+          if (this.terrainChanged) this.run.syncTiles();
           this.busy = false;
         }
         this.onReply?.();
@@ -367,7 +371,10 @@ export class Bridge {
   private describeEvent([id, event, otherId, values, senderId, message, , local]: unknown[]) {
     const receiver = typeof id === "string" && this.map.get(id);
     if (!receiver || typeof event !== "string" || typeof values !== "string") return;
-    const name = this.run.name(receiver);
+    const name =
+      !local && "object" in receiver
+        ? (this.run.game.objects[receiver.object]?.name ?? this.run.name(receiver))
+        : this.run.name(receiver);
     const other = typeof otherId === "string" ? this.map.get(otherId) : undefined;
     const sender = typeof senderId === "string" && this.map.get(senderId);
     const input = other ? this.run.name(other) : values;
@@ -382,7 +389,7 @@ export class Bridge {
           " sent “" +
           event +
           "” to " +
-          name +
+          this.run.name(receiver) +
           (input ? " with " + input : ""),
         receiver,
         detail,
@@ -433,6 +440,10 @@ export class Bridge {
   private apply([op, id, key, value, extra, created]: unknown[]) {
     const obj = typeof id === "string" ? this.map.get(id) : undefined;
     if (!obj) return;
+    if (op === "draw_tile" && obj === this.run.level && typeof key === "string") {
+      this.run.drawTile(key, Number(value), Number(extra), created === true);
+      this.terrainChanged = true;
+    }
     if (
       this.run.replay &&
       (op === "after" ||
@@ -449,6 +460,7 @@ export class Bridge {
         op === "fly" ||
         op === "load" ||
         op === "restart" ||
+        op === "draw_tile" ||
         op === "create" ||
         op === "spawn")
     ) {

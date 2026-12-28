@@ -18,6 +18,7 @@ import {
   type Tile,
   type tiles,
 } from "./model";
+import { tilesIn } from "./paint";
 
 const palette = {
   "#": "#4c334e",
@@ -185,41 +186,34 @@ export function scenery(
   );
 }
 export function terrain(g: G, game: Game, level: Level, cam: number, top = 0, grid = false) {
-  // Traverse visible stamp rows from back to front. Windows read the same
-  // sparse map even if the designer changed the placement grid mid-level.
   g.save();
   g.translate(0, -top);
-  for (let y = Math.floor(top / 8) * 8 - 8; y < top + 216; y += 8) {
-    const shift = y % 16 === 0 ? 0 : 16;
-    for (let x = Math.ceil((cam - 16 - shift) / 32) * 32 + shift; x < cam + 400; x += 32) {
-      if (x < 0 || x > level.width) continue;
-      const tile = level.ground[stamp(x, y)];
-      if (tile) g.drawImage(tileImage(game, tile), x - cam - 16, y);
-      if (grid && level.grid === "Diamond") {
-        g.fillStyle = tile ? "#1c254733" : "#e2ecfa70";
+  for (const { x, y, id: tile, width } of tilesIn(level, cam, top, 384, 216)) {
+    g.drawImage(tileImage(game, tile), x - cam, y);
+    if (
+      width === 16 &&
+      tile === "Grass" &&
+      !game.tileTypes?.Grass?.pixels &&
+      y > 0 &&
+      level.ground[cell(x, y - 16)] === "Grass"
+    ) {
+      rect(g, "#a65248", x - cam, y, 16, 16);
+      rect(g, "#b9614e", x - cam + 4, y + 3, 6, 4);
+      rect(g, "#864251", x - cam + 11, y + 10, 3, 4);
+    }
+  }
+  if (grid && level.grid === "Diamond")
+    for (let y = Math.floor(top / 8) * 8 - 8; y < top + 216; y += 8) {
+      const shift = y % 16 === 0 ? 0 : 16;
+      for (let x = Math.ceil((cam - 16 - shift) / 32) * 32 + shift; x < cam + 400; x += 32) {
+        if (x < 0 || x > level.width) continue;
+        g.fillStyle = level.ground[stamp(x, y)] ? "#1c254733" : "#e2ecfa70";
         for (let j = 0; j < 8; j++) {
           g.fillRect(x - cam - 2 - j * 2, y + j, 2, 1);
           g.fillRect(x - cam + j * 2, y + j, 2, 1);
         }
       }
     }
-    if (y < 0 || y % 16 !== 0) continue;
-    for (let x = Math.floor(cam / 16) * 16; x < cam + 384; x += 16) {
-      const tile = level.ground[cell(x, y)];
-      if (!tile) continue;
-      g.drawImage(tileImage(game, tile), x - cam, y);
-      if (
-        tile === "Grass" &&
-        !game.tileTypes?.Grass?.pixels &&
-        y > 0 &&
-        level.ground[cell(x, y - 16)] === "Grass"
-      ) {
-        rect(g, "#a65248", x - cam, y, 16, 16);
-        rect(g, "#b9614e", x - cam + 4, y + 3, 6, 4);
-        rect(g, "#864251", x - cam + 11, y + 10, 3, 4);
-      }
-    }
-  }
   g.restore();
 }
 const size = (v: unknown, defaultSize: number, max: number) =>

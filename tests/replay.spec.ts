@@ -80,7 +80,7 @@ test("rewind a pickup, inspect the game and see the copy before it disappeared",
   await button("Replay").click();
   const group = page.locator(".eventGroup").filter({ hasText: "set cells = 1" });
   await expect(group).toContainText("Power Cell 1 disappeared");
-  await expect(group).toContainText("Power Cell 1 ran its touch code with Vanguard 1");
+  await expect(group).toContainText("Power Cell ran its touch code with Vanguard 1");
   await expect(group.locator(".participant")).toHaveCount(2);
   await group.locator(".eventRow").filter({ hasText: "touched" }).click();
   await expect(props).toHaveCount(2);
@@ -168,4 +168,41 @@ test("two pickups in the same tick each keep their own touch, Collect and score"
     await expect(group.locator(".eventRow")).toHaveCount(3);
     await expect(group.locator("time")).toHaveText("0.0s");
   }
+});
+
+test("Python paints grid and exact pixel tiles during play and folds repeated logs", async ({
+  page,
+  isMobile,
+}, info) => {
+  const { button } = controls(page);
+  const tap = (s: string) => (isMobile ? button(s).tap() : button(s).click());
+  await page.goto("/?starter=room");
+  await tap("Edit Code");
+  await writeScript(
+    page,
+    `def on_start(self):
+    level.draw_tile("Rock", 39, 23)
+    level.draw_tile("Wood", 77, 33, snap_to_pixel=True)
+    for i in range(12):
+        log("Hello")`,
+  );
+  await tap("Play level");
+  const sample = (selector: string, x: number, y: number) =>
+    page
+      .locator(selector)
+      .evaluate(
+        (c: HTMLCanvasElement, [x, y]) => [...c.getContext("2d")!.getImageData(x!, y!, 1, 1).data],
+        [x, y],
+      );
+  await expect
+    .poll(() => sample(".view canvas", 32, 16), { timeout: 8500 })
+    .toEqual([201, 192, 193, 255]);
+  await expect.poll(() => sample(".view canvas", 77, 33)).toEqual([255, 213, 132, 255]);
+  await tap("What happened?");
+  await expect(page.locator(".historyPanel ol")).toContainText("12 times");
+  await tap("Stop");
+  await tap("Replay");
+  await expect(page.locator(".replayEvents")).toContainText("12 times");
+  await expect.poll(() => sample(".replayStage canvas", 77, 33)).toEqual([255, 213, 132, 255]);
+  await page.screenshot({ path: info.outputPath("draw-tile.png") });
 });

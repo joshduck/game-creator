@@ -13,6 +13,7 @@ import { dimensions, paintItem, scenery, terrain } from "./art";
 import { followsPlayer } from "./behaviors";
 import { cameraFor } from "./grid";
 import type { Game, Item } from "./model";
+import { paintTile } from "./paint";
 import { ordered } from "./stack";
 
 export function ReplayScreen({
@@ -46,6 +47,7 @@ export function ReplayScreen({
   const progress = event ? (tick - event.tick) / 60 : 0;
   const def = active?.item && game.objects[active.item.object];
   const h = def && active?.item ? dimensions(def, active.item).h : 0;
+  const painted = useRef<{ visit: Visit; map: Visit["level"]; next: number } | null>(null);
   const ref = useRef<HTMLCanvasElement>(null);
 
   useLayoutEffect(() => {
@@ -55,7 +57,31 @@ export function ReplayScreen({
     const { flags } = cameraAt(visit, tick);
     g.imageSmoothingEnabled = false;
     scenery(g, level.theme, cam, level.backdrop, game.objects, top);
-    terrain(g, game, level, cam, top);
+    if (visit.tiles) {
+      const previous = painted.current;
+      if (
+        !previous ||
+        previous.visit !== visit ||
+        (previous.next && visit.tiles[previous.next - 1]!.at > tick)
+      ) {
+        painted.current = {
+          visit,
+          next: 0,
+          map: {
+            ...level,
+            ground: { ...level.ground },
+            paintOrder: { ...level.paintOrder },
+            freeTiles: { ...level.freeTiles },
+          },
+        };
+      }
+      const state = painted.current!;
+      while (state.next < visit.tiles.length && visit.tiles[state.next]!.at <= tick) {
+        const tile = visit.tiles[state.next++]!;
+        paintTile(game, state.map, tile.id, tile.target);
+      }
+      terrain(g, game, state.map, cam, top);
+    } else terrain(g, game, level, cam, top);
 
     const hero = visit.player ? tracks.get(visit.player) : undefined;
     const playerX = hero && positionAt(hero, tick).x;

@@ -2,68 +2,18 @@ import { Boxes, CodeXml, CopyPlus, Gamepad2, Layers3, Palette, Ruler, X } from "
 import { useState } from "react";
 import { tileImage } from "../editor/art";
 import { choosePlayer, levelPlayer } from "../editor/behaviors";
+import { tilePosition } from "../editor/grid";
 import { Section } from "../editor/Inspector";
 import { copyName, tileSettings } from "../editor/model";
+import { eraseTile, paintTile } from "../editor/paint";
 import { TileSettings } from "../editor/Tiles";
-import { Thumb } from "../editor/ui";
+import { Field, Thumb } from "../editor/ui";
 import { Icon } from "./fields";
 import { Inspector } from "./inspector";
 import { ManageLevels } from "./levels";
 import { LevelActions, Size } from "./menus";
 import { useStudio } from "./model";
 
-function Layout() {
-  const c = useStudio(),
-    l = c.level;
-  return (
-    <Section title="Map layout" icon={Layers3} tone="blue">
-      <strong>Placement grid</strong>
-      <div className="perspectives">
-        {(["Square", "Diamond"] as const).map((grid) => (
-          <button
-            className="soft"
-            type="button"
-            key={grid}
-            aria-pressed={(l.grid ?? "Square") === grid}
-            onClick={() => {
-              c.change((d) => {
-                d.grid = grid;
-              });
-              c.resetPalette();
-              c.stop();
-            }}
-          >
-            {grid}
-          </button>
-        ))}
-      </div>
-      <small>Sets object snapping and the starting tile palette. Mix both shapes in Map.</small>
-      <strong>Drawing order</strong>
-      <div className="perspectives">
-        {(["Manual", "Automatic"] as const).map((order) => (
-          <button
-            className="soft"
-            type="button"
-            key={order}
-            aria-pressed={(l.drawingOrder ?? "Manual") === order}
-            onClick={() =>
-              c.change((d) => {
-                d.drawingOrder = order;
-              })
-            }
-          >
-            {order}
-          </button>
-        ))}
-      </div>
-      <small>
-        {l.drawingOrder === "Automatic"
-          ? "At the same depth, the lower hitbox appears in front."
-          : "Set Depth on each instance. Higher numbers appear in front."}
-      </small>
-    </Section>
-  );
-}
 function PlayerPicker() {
   const c = useStudio();
   const selected = levelPlayer(c.game, c.level);
@@ -126,7 +76,7 @@ function Instances() {
               <span>
                 {name}
                 {player === i && " · Player"}
-                {i.script?.trim() && " · </>"}
+                {d.instanceCode !== false && i.script?.trim() && " · </>"}
               </span>
             </button>
           );
@@ -200,6 +150,16 @@ export function Panel({ close, gameFirst = false }: { close: () => void; gameFir
       )}
     </>
   );
+  const key = c.tileKey;
+  const pos = key !== undefined ? tilePosition(key, c.level) : undefined;
+  function reposition(x: number, y: number) {
+    if (key === undefined || !pos) return;
+    c.change((l, g) => {
+      eraseTile(l, key);
+      paintTile(g, l, c.tile, { x: Math.round(x), y: Math.round(y), width: pos.width });
+    });
+    c.inspectTile(c.tile, 3_000_000_000_000 + (c.level.paintSerial ?? 0) + 1);
+  }
   if (tile)
     return (
       <section
@@ -210,7 +170,7 @@ export function Panel({ close, gameFirst = false }: { close: () => void; gameFir
           <div className="lineRow">
             <Thumb img={tileImage(c.game, c.tile)} />
             <span>
-              <small>Tile</small>
+              <small>{pos ? "Tile Instance" : "Tile Type"}</small>
               <strong>{tileSettings(c.game, c.tile).name}</strong>
             </span>
             <button
@@ -223,17 +183,57 @@ export function Panel({ close, gameFirst = false }: { close: () => void; gameFir
             </button>
           </div>
         </div>
-        {actions}
-        <div className="objectScroll" key={c.tile}>
-          <TileSettings
-            game={c.game}
-            id={c.tile}
-            edit={c.edit}
-            select={c.pickTile}
-            chooseTiles={c.chooseTiles}
-            draw={c.drawTile}
-          />
-        </div>
+        {pos && key !== undefined ? (
+          <div className="objectScroll tileInstance">
+            <button className="soft" type="button" onClick={() => c.inspectTile(c.tile)}>
+              Edit Tile Type
+            </button>
+            <button className="soft" type="button" onClick={() => c.drawTile(c.tile)}>
+              Edit Type Pixels
+            </button>
+            <Section title="Position" icon={Ruler}>
+              <Field
+                label="X"
+                value={pos.x}
+                change={(v) =>
+                  reposition(Math.max(1 - pos.width, Math.min(Number(v), c.level.width - 1)), pos.y)
+                }
+              />
+              <Field
+                label="Y"
+                value={pos.y}
+                change={(v) =>
+                  reposition(pos.x, Math.max(-15, Math.min(Number(v), c.level.height - 1)))
+                }
+              />
+              <small>Top-left corner in pixels. Moving this tile brings it to the front.</small>
+            </Section>
+            <button
+              type="button"
+              className="soft danger"
+              onClick={() => {
+                c.change((l) => eraseTile(l, key));
+                close();
+              }}
+            >
+              Delete tile instance
+            </button>
+          </div>
+        ) : (
+          <>
+            {actions}
+            <div className="objectScroll" key={c.tile}>
+              <TileSettings
+                game={c.game}
+                id={c.tile}
+                edit={c.edit}
+                select={c.pickTile}
+                chooseTiles={c.chooseTiles}
+                draw={c.drawTile}
+              />
+            </div>
+          </>
+        )}
       </section>
     );
   return (
@@ -255,7 +255,6 @@ export function Panel({ close, gameFirst = false }: { close: () => void; gameFir
             <>
               {!d && (
                 <>
-                  <Layout />
                   <PlayerPicker />
                 </>
               )}

@@ -28,12 +28,11 @@ export function tileDrawing(game: Game, source?: Tile, copy = false, iso = false
     pixels: source
       ? readPixels(tileImage(game, source), width, 16)
       : Array<string>(width * 16).fill(""),
-    collision:
-      width === 32
+    collision: source
+      ? tileSettings(game, source).collision
+      : width === 32
         ? ("scenery" as const)
-        : source
-          ? tileSettings(game, source).collision
-          : ("wall" as const),
+        : ("wall" as const),
   };
 }
 
@@ -69,8 +68,40 @@ const options = [
   ["platform", "Platform", "Jump up through it and land on top."],
   ["scenery", "Scenery", "Walk or fall right through it."],
 ] as const;
-export function TileSettings({ game, select, draw, id, edit }: Props & { id: Tile; edit: Edit }) {
+export function TileSettings({
+  game,
+  select,
+  draw,
+  id,
+  edit,
+  chooseTiles,
+}: Props & { id: Tile; edit: Edit; chooseTiles?: (diamond: boolean) => void }) {
   const settings = tileSettings(game, id);
+  const wide = settings.pixels?.length === 512;
+  function variant(diamond: boolean) {
+    if (diamond === wide) return;
+    const next: Tile = ("tile-" + uid()) as Tile;
+    const source = tileImage(game, id);
+    const pixels = readPixels(source, source.width, 16);
+    const width = diamond ? 32 : 16;
+    // Centre the original pixels in the new frame. Never stretch or overwrite the source.
+    const art = Array.from({ length: width * 16 }, (_, n) => {
+      const x = (n % width) + (source.width - width) / 2;
+      return x < 0 || x >= source.width
+        ? ""
+        : (pixels[Math.floor(n / width) * source.width + x] ?? "");
+    });
+    edit((g) => {
+      g.tileTypes ??= {};
+      g.tileTypes[next] = {
+        name: settings.name.slice(0, 52) + (diamond ? " diamond" : " square"),
+        pixels: art,
+        collision: settings.collision === "platform" && diamond ? "wall" : settings.collision,
+      };
+    });
+    chooseTiles?.(diamond);
+    select(next);
+  }
   const original = builtinTile(id);
   const initial = defaultTile(id);
   const unchanged =
@@ -139,12 +170,34 @@ export function TileSettings({ game, select, draw, id, edit }: Props & { id: Til
           tile appears. Use Copy tile to make a new version.
         </p>
       </div>
+      {chooseTiles && (
+        <Section title="Tile shape" icon={Copy} tone="blue">
+          <div className="tileShapes">
+            {["Square", "Diamond"].map((label, n) => (
+              <button
+                type="button"
+                className="soft"
+                key={label}
+                aria-pressed={wide === !!n}
+                onClick={() => variant(!!n)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <small>
+            {wide
+              ? "Square makes a copy using the middle 16 pixels."
+              : "Diamond makes a wider copy with the same pixels."}{" "}
+            Existing tiles stay put.
+          </small>
+        </Section>
+      )}
       <Section title="How it works" icon={Footprints} tone="teal">
-        {settings.pixels?.length === 512 ? (
-          <p>Diamond tiles are scenery. Place a solid object to stop the player.</p>
-        ) : (
-          <div className="tileOptions">
-            {options.map(([collision, label, tip]) => (
+        <div className="tileOptions">
+          {options
+            .filter(([key]) => !wide || key !== "platform")
+            .map(([collision, label, tip]) => (
               <button
                 type="button"
                 className="plain"
@@ -156,8 +209,7 @@ export function TileSettings({ game, select, draw, id, edit }: Props & { id: Til
                 <span>{tip}</span>
               </button>
             ))}
-          </div>
-        )}
+        </div>
         {settings.collision === "platform" && (
           <p>In a top-down game, platforms act like solid walls.</p>
         )}

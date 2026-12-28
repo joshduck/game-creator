@@ -40,7 +40,7 @@ Choose a placed object on the map. In **Flip & rotate** use **Left/right**, **Up
 
 ## Make your own art
 
-Choose **Object → Draw New**. Paint on the 24 × 24 grid or import a PNG, JPEG or WebP. **Brush size** gives Draw and Erase a round tip 1, 3, 5 or 7 pixels across. Open **Colour** to pick a swatch or tap **All colours**. Tap **Pick** and a pixel to draw with its colour. Picking an empty pixel selects Erase. The top Undo and Redo buttons work on strokes and frames until you save, then switch back to project edits. Fill colors a connected area at any brush size. Choose **Duplicate** to add a matching frame and edit it to animate. Save artwork, then tap the level to place it. Select a placement → Edit type → Edit Pixels to change all copies. Close with × to return to the map. Resume an unfinished drawing from the palette icon in the top bar before closing the tab.
+Choose **Object → Draw New**. Paint on the 24 × 24 grid or import a PNG, JPEG or WebP. **Brush size** gives Draw and Erase a round tip 1, 3, 5 or 7 pixels across. Open **Colour** to pick a swatch or tap **All colours**. Tap **Pick** and a pixel to draw with its colour. Picking an empty pixel selects Erase. The top Undo and Redo buttons work on strokes and frames until you save, then switch back to project edits. Fill colors a connected area at any brush size. Choose **Duplicate** to add a matching frame. Tap **Animate** to see your frames play at their original size in the bottom left. Tap **Stop** to hide the preview. Save artwork, then tap the level to place it. Select a placement → Edit type → Edit Pixels to change all copies. Close with × to return to the map. Resume an unfinished drawing from the palette icon in the top bar before closing the tab.
 
 To reuse art, select a numbered frame and tap **Copy frame**. Open another object’s **Edit Pixels** and choose **Paste as new frame**. The clipboard holds one frame until you copy another or reload the tab. If the sizes differ, the editor aligns the frames at the bottom centre and pads with transparent pixels. A larger canvas can change the object’s collision bounds. **Undo** restores the previous frames and size. Choose **Save artwork** to keep your changes.
 
@@ -74,9 +74,9 @@ Use Category in Object → Library to pick a family or search across the library
 
 ## Draw map tiles
 
-Choose **Map** for 24 ready-made tiles. Each one shows how it works. Make a maze with Hedge and Path, a town with Brick and Crossing, or a space station with Steel and Girder. Tap a tile to change how it works or use **Edit Pixels** to change its art.
+Choose **Map** and switch between **Square** and **Diamond** tiles. Each one shows how it works. Make a maze with Hedge and Path, a town with Brick and Crossing, or a space station with Steel and Girder. Tap a tile to change how it works or use **Edit Pixels** to change its art.
 
-Choose **Map → Draw New**. Name the tile and draw on the 16 × 16 grid. Choose **Save tile**, then tap or drag across the canvas to paint. Choose a tile in Map to open its settings. Each tile has its own settings. **Solid** blocks every side, **Platform** lets you jump through from below, and **Scenery** lets you walk through it. In a top-down level, platforms are solid.
+Choose **Map → Draw New**. Name the tile and draw on the 16 × 16 square or 32 × 16 diamond grid. Choose **Save tile**, then tap or drag across the canvas to paint. Choose a tile in Map to open its settings. Each tile has its own settings. **Solid** blocks every side, **Platform** on square tiles lets you jump through from below, and **Scenery** lets you walk through it. In a top-down level, platforms are solid.
 
 **Edit Pixels** changes every use of that tile across levels. **Copy tile** starts a separate design with the same pixels and settings. You can reset a built-in tile or delete a custom one. Undo restores erased tiles and their artwork.
 
@@ -147,11 +147,11 @@ Enable **Solid** on the object type to block the moving player. The player can s
 
 Try **Files → Little Farm**, **Dream Room** or **Crystal Village**. To get the same look in your own game, tap **Game**, pick a level and find **Map layout**.
 
-- Choose **Diamond** for the placement grid. **Map** now offers diamond tiles. Each row starts halfway across the previous row. Switch to **Square** to paint square tiles. Both kinds stay on the same map. Choose the matching grid to erase a tile.
-- Choose **Automatic** for the drawing order. Walk around a tree to see the player pass behind it and then in front. On the same layer and Z, the lower bottom edge of the hitbox goes in front. This works with either grid. **Manual** uses the stacking buttons instead.
+- Choose **Map → Diamond**. Each row starts halfway across the previous row. Switch to **Square** to paint square tiles. Both kinds stay on the same map. Choose the matching grid to erase a tile.
+- Choose **Automatic** for the drawing order. Walk around a tree to see the player pass behind it and then in front. At equal depth on the same layer, the lower edge of the hitbox appears in front. For sloping walls, the editor checks the edge where the objects overlap. **Manual** keeps the same order as objects move.
 - **Object → Library** has Platform, Top down, Isometric and All filters. Try a tree, cottage or planter. **Object → Snap to grid** lines up the bottom centre of the picture with the nearest diamond corner. Leave it off to place or drag freely.
-- Diamond tiles are scenery. To block the player, add a **Solid** object. Use **Edit Pixels → Hitbox** to draw a box or diamond around its base. Drag a corner or tap its number and use the arrows. All instances and frames of this type share the outline.
+- Choose **Solid** on a diamond tile to block the player along its sloping edges. **Tile shape** makes a copy in the other shape and preserves the original. For objects, turn on **Solid** in type properties. Use **Edit Pixels → Hitbox** to draw a box or diamond around its base. Drag a dot or tap it and then tap its destination. All instances and frames of this type share the outline.
 - Give the player **Player - Free Movement**. Right always increases `x` and down always increases `y`. Look at the farmer’s Python to see how each key chooses a numbered frame. In Dream Room, tap the chair to turn it.
-- Use **Z** on an instance or set `self.z` in Python. Within a layer higher numbers always draw in front. Changing Z leaves the picture and hitbox in place.
+- Use **Depth** on an instance or set `self.z` in Python. Within a layer higher numbers always draw in front. Changing Z leaves the picture and hitbox in place.
 
-**Opening an older isometric project?** Export a backup first. The editor converts the old view to pixel positions and recovers a second painted map as an extra level. Check scripts that use fixed coordinates or Z for height. Replace blocking diamond tiles with Solid objects.
+**Opening an older isometric project?** Export a backup first. The editor converts the old view to pixel positions and recovers a second painted map as an extra level. Check scripts that use fixed coordinates or Z for height. Check that walls are set to **Solid**.

@@ -179,7 +179,7 @@ Use `level.restart()` to retry this level, `game.restart()` to start over from t
 
 Choose Patrol - Side to side to turn at walls and drops, Patrol - Up and down to move vertically, or Patrol - All directions to try each direction in clockwise order. Each shows its own Python.
 
-Set `self.z = 12` to draw an object in front of lower numbers on the same layer. Its position and hitbox stay put. With Automatic drawing order, objects with equal Z are sorted by `self.bottom`. The one with the larger bottom value appears in front. On both grids, `x` increases to the right and `y` increases down the screen.
+Set `self.z = 12` to draw an object in front of lower numbers on the same layer. Its position and hitbox stay put. The editor calls this **Depth**. At equal depth, Automatic starts with the bottom of each hitbox and compares the local edges where sloping bases overlap. On both grids, `x` increases to the right and `y` increases down the screen.
 
 ## Pick a destination
 

@@ -153,7 +153,7 @@ test("edit a shared hitbox by touch, undo, save and switch map views", async ({
   await page.goto("/?starter=farm");
   await press("Open level Little Farm");
   await press("Inspect Stone Well 1 in Little Farm");
-  const z = page.getByLabel("Z · Stacking order", { exact: true });
+  const z = page.getByLabel("Depth", { exact: true });
   await z.fill("9");
   await z.press("Enter");
   await press("Edit Type Pixels");
@@ -167,17 +167,23 @@ test("edit a shared hitbox by touch, undo, save and switch map views", async ({
     await page.mouse.down();
     await page.mouse.move(handle!.x + 58, handle!.y + 22, { steps: 5 });
     await page.mouse.up();
-    await expect(page.locator(".hitTools")).not.toContainText("X 0 ·");
+    await expect(b("Drag corner 4")).not.toHaveCSS("left", "0px");
     await press("Undo");
-    await press("Select corner 1");
   }
-  await press("Move corner down");
-  await expect(page.locator(".hitTools")).toContainText("X 21 · Y 1");
+  const area = page.locator(".hitArea");
+  const rect = (await area.boundingBox())!;
+  const move = async (n: number, x: number, y: number) => {
+    await press("Drag corner " + n);
+    const position = { x: (rect.width * x) / 42, y: (rect.height * y) / 45 };
+    if (isMobile) await area.tap({ position });
+    else await area.click({ position });
+  };
+  await move(1, 21, 6);
+  await expect(area.locator("polygon")).toHaveAttribute("points", /^21,6 /);
   await press("Undo");
-  await expect(page.locator(".hitTools")).toContainText("X 21 · Y 0");
+  await expect(area.locator("polygon")).toHaveAttribute("points", /^21,0 /);
   await press("Redo");
-  await press("Select corner 2");
-  await press("Move corner left");
+  await move(2, 36, 22);
   await page.screenshot({ path: info.outputPath("corners.png") });
   await press("Save artwork");
   await expect(page.locator(".gameTitle small")).toHaveText("Saved on device");
@@ -191,12 +197,10 @@ test("edit a shared hitbox by touch, undo, save and switch map views", async ({
   await press("Game");
   await press("Open level Little Farm");
   await press("Inspect Stone Well 1 in Little Farm");
-  await expect(page.getByLabel("Z · Stacking order", { exact: true })).toHaveValue("9");
+  await expect(page.getByLabel("Depth", { exact: true })).toHaveValue("9");
   await press("Edit Type Pixels");
   await press("Hitbox");
-  await expect(page.locator(".hitTools")).toContainText("X 21 · Y 1");
-  await press("Select corner 2");
-  await expect(page.locator(".hitTools")).toContainText("X 41 · Y 22.5");
+  await expect(area.locator("polygon")).toHaveAttribute("points", /^21,6 36,22 /);
   await press("Close editor");
   await press("Game");
   await press("Open level Little Farm");
@@ -279,4 +283,62 @@ def on_tap(self):
   );
   await press("Play level");
   await expect(page.locator(".hud")).toContainText("Coins 15", { timeout: 11000 });
+});
+
+test("mix both palettes and keep a solid diamond after reload", async ({
+  page,
+  isMobile,
+}, info) => {
+  const { b, press, point } = tools(page, isMobile);
+  await page.goto("/?starter=farm");
+  await press("Map");
+  await press("Square");
+  await expect(b("Grass")).toBeVisible();
+  await press("Diamond");
+  await press("Slate");
+  await point(240, 120, "[data-stage]");
+  await page.getByRole("button", { name: /^Solid Block/ }).click();
+  await page.screenshot({ path: info.outputPath("solid.png") });
+  await press("Done");
+  await expect(page.locator(".gameTitle small")).toHaveText("Saved on device");
+  await page.reload();
+  await press("Edit Code");
+  await writeScript(
+    page,
+    `def on_start(self):
+    if player.can_move_by(8, 0) and not player.can_move_by(50, 0):
+        game.coins = 1
+
+def on_update(self):
+    if player.x > 289:
+        game.coins = 3
+    elif player.x > 274 and game.coins == 1:
+        game.coins = 2`,
+  );
+  await press("Play level");
+  const hud = page.locator(".hud");
+  await expect(hud).toContainText("Coins 1", { timeout: 10000 });
+  await page.keyboard.down("ArrowRight");
+  await expect(hud).toContainText("Coins 2");
+  await page.waitForTimeout(700);
+  await page.keyboard.up("ArrowRight");
+  await expect(hud).toContainText("Coins 2");
+});
+
+test("a tile shape copy keeps its source and changes the paint grid", async ({
+  page,
+  isMobile,
+}) => {
+  const { press, point } = tools(page, isMobile);
+  await page.goto("/?starter=farm");
+  await press("Map");
+  await press("Slate");
+  await press("Square");
+  await expect(page.getByText("Slate square").first()).toBeVisible();
+  await point(70, 68, "[data-stage]");
+  await press("Done");
+  await press("Map");
+  await expect(page.getByRole("button", { name: "Slate square", exact: true })).toBeVisible();
+  await press("Diamond");
+  await expect(page.getByRole("button", { name: "Slate", exact: true })).toBeVisible();
 });

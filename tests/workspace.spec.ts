@@ -121,6 +121,10 @@ test("the live workspace edits behaviours on types and keeps numbered instances 
   await press("Open level Little Farm");
   await b("Automatic").scrollIntoViewIfNeeded();
   await page.screenshot({ path: info.outputPath("map-layout.png") });
+  await press("Inspect Hill Farmer 1 in Little Farm");
+  await press("Edit Type Pixels");
+  await press("Animate");
+  await page.screenshot({ path: info.outputPath("pixel-tools.png") });
 });
 
 test("legacy instance settings survive opening and an undoable type edit replaces only the edited setting", async ({
@@ -551,4 +555,56 @@ test("automatic order uses the bottom of the hitbox then responds to Python Z on
   await expect.poll(() => sample(".view canvas")).toEqual([235, 32, 32, 255]);
   await tap();
   await expect(page.locator(".hud")).toContainText("Coins 96");
+});
+
+test("both sloping walls hide a character behind the cottage but not in front", async ({
+  page,
+  isMobile,
+}, info) => {
+  const { press, backup, scope } = tools(page, isMobile);
+  await page.goto("/?starter=village");
+  const { game, files } = await backup();
+  const l = game.levels[0]!;
+  const cottage = l.items.find((i) => i.object === "HillCottage")!;
+  const guide = l.items.find((i) => i.object === "FieldGuide")!;
+  l.width = 384;
+  l.height = 216;
+  l.items = [];
+  l.ground = {};
+  delete l.controller;
+  l.noPlayer = true;
+  const actor = game.objects.FieldGuide!;
+  actor.pixels = Array<string>(22 * 31).fill("#ff00ff");
+  actor.pixelWidth = 22;
+  actor.pixelHeight = 31;
+  files["scripts/FieldGuide.py"] = strToU8("");
+  for (const [n, x] of [50, 144, 238, 332].entries()) {
+    l.items.push(
+      { ...cottage, id: "house" + n, x, y: 140 },
+      { ...guide, id: "guide" + n, x: x + (n % 2 === 0 ? -28 : 28), y: n < 2 ? 136 : 109 },
+    );
+  }
+  files["game.json"] = strToU8(JSON.stringify(game));
+  await page.getByLabel("Import project").setInputFiles({
+    name: "houses.gamestudio",
+    mimeType: "application/zip",
+    buffer: Buffer.from(zipSync(files, { level: 0 })),
+  });
+  await expect(scope).toContainText("Crystal Village copy");
+  await press("Play level");
+  const canvas = page.locator(".view canvas");
+  const visible = () =>
+    canvas.evaluate((c: HTMLCanvasElement) =>
+      [
+        [22, 119],
+        [172, 119],
+        [210, 92],
+        [360, 92],
+      ].map(([x, y]) => {
+        const p = c.getContext("2d")!.getImageData(x!, y!, 1, 1).data;
+        return p[0] === 255 && p[1] === 0 && p[2] === 255;
+      }),
+    );
+  await expect.poll(visible).toEqual([true, true, false, false]);
+  await page.screenshot({ path: info.outputPath("walls.png") });
 });

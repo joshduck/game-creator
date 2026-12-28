@@ -226,6 +226,72 @@
   font-size: 14px;
   line-height: 1.4;
 }
-.hitTools > div:last-child button {
-  font-size: 22px;
+.pixelStudio {
+  position: relative;
+}
+.pixelStudio .actualAnimation {
+  position: absolute;
+  left: 14px;
+  bottom: 14px;
+  background: white;
+  box-shadow:
+    0 0 0 5px white,
+    0 3px 12px #1d234a52;
+  cursor: default;
+  pointer-events: none;
+  z-index: 2;
+}
+.pixelStudio .frameHeader {
+  grid-template-columns: auto auto minmax(0, 1fr);
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+  margin-top: 3px;
+}
+.pixelStudio .frameActions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 12px;
+  margin-bottom: 4px;
+}
+.pixelStudio .frameActions .soft {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 650;
+  color: #37315b;
+  background: #f0eefb;
+  border: 1px solid #dedbf2;
+  border-radius: 10px;
+  min-height: 44px;
+  cursor: pointer;
+  padding: 4px;
+  min-width: 0;
+}
+.pixelStudio .frameActions .pasteFrame {
+  grid-column: 1 / -1;
+}
+.pixelStudio .frameActions .soft:hover {
+  background: #e5e1fa;
+}
+.pixelStudio .frameActions .soft:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.tileShapes {
+  display: flex;
+  gap: 5px;
+  flex: none;
+}
+.tileShapes button.soft {
+  flex: 1;
+  min-height: 44px;
+}
+.tileShapes button.soft[aria-pressed="true"] {
+  background: #006e60;
+  color: white;
 }

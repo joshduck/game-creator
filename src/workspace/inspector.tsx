@@ -47,7 +47,7 @@ import {
 } from "../editor/model";
 import { OrientationTools } from "../editor/Orientation";
 import { renameChoice } from "../editor/propertyKinds";
-import { bottom, ordered, plane } from "../editor/stack";
+
 import { Field, Properties } from "../editor/ui";
 import { inspect } from "../python/inspect";
 import { Defaults, Icon, short } from "./fields";
@@ -258,58 +258,6 @@ function TypeFields({ d, simple }: { d: Definition; simple: boolean }) {
     </>
   );
 }
-function StackButtons({ item }: { item: Item }) {
-  const c = useStudio();
-  const group = plane(c.game, item);
-  const auto = c.level.drawingOrder === "Automatic" && !item.screen;
-  const layer = ordered(c.level.items, player(c.game, c.level)?.id, c.level, c.game).filter(
-    (x) =>
-      plane(c.game, x) === group &&
-      (!auto ||
-        (Number(x.props.z ?? 0) === Number(item.props.z ?? 0) &&
-          bottom(c.game, x) === bottom(c.game, item))),
-  );
-  const index = layer.indexOf(item);
-  function move(to: number) {
-    const ids = layer.map((x) => x.id);
-    ids.splice(index, 1);
-    ids.splice(to, 0, item.id);
-    const ranks = new Map(ids.map((id, n) => [id, n + 1 - ids.length]));
-    c.change((l) => {
-      for (const i of l.items)
-        if (ranks.has(i.id)) {
-          i.stack = ranks.get(i.id);
-          if (i.id === item.id && !auto) i.props.z = Number(layer[to]?.props.z ?? 0);
-        }
-    });
-  }
-  return (
-    <Section title="Stacking order" icon={Move} tone="blue">
-      {auto && (
-        <small>
-          Higher Z draws in front. At the same Z, the lower bottom edge wins. These buttons break
-          ties.
-        </small>
-      )}
-      <div className="zButtons">
-        {["Move Up", "Move Down", "Move to Top", "Move to Bottom"].map((label, n) => {
-          const to = [index + 1, index - 1, layer.length - 1, 0][n]!;
-          return (
-            <button
-              key={label}
-              className="soft"
-              type="button"
-              disabled={to === index || to < 0 || to >= layer.length}
-              onClick={() => move(to)}
-            >
-              {label}
-            </button>
-          );
-        })}
-      </div>
-    </Section>
-  );
-}
 function InstanceFields({ d, i, simple }: { d: Definition; i: Item; simple: boolean }) {
   const c = useStudio();
   const shared = d.scriptedRole && d.behavior === "Button" ? [] : behaviorKeys(d);
@@ -414,27 +362,26 @@ function InstanceFields({ d, i, simple }: { d: Definition; i: Item; simple: bool
         </Section>
       )}
       <Section title="Position" icon={Move} tone="blue">
-        <div className="fieldPair">
-          <Field
-            label="X"
-            value={i.x}
-            change={(x) =>
-              c.patch({ x: Math.max(0, Math.min(Number(x), i.screen ? 384 : c.level.width)) })
-            }
-          />
-          <Field
-            label="Y"
-            value={i.y}
-            change={(y) =>
-              c.patch({ y: Math.max(0, Math.min(Number(y), i.screen ? 216 : c.level.height)) })
-            }
-          />
-        </div>
         <Field
-          label="Z · Stacking order"
-          value={Number(i.props.z ?? 0)}
-          change={(z) => c.patch({ props: { ...i.props, z: Number(z) } })}
+          label="X"
+          value={i.x}
+          change={(x) =>
+            c.patch({ x: Math.max(0, Math.min(Number(x), i.screen ? 384 : c.level.width)) })
+          }
         />
+        <Field
+          label="Y"
+          value={i.y}
+          change={(y) =>
+            c.patch({ y: Math.max(0, Math.min(Number(y), i.screen ? 216 : c.level.height)) })
+          }
+        />
+        <Field
+          label="Depth"
+          value={Number(i.props.z ?? 0)}
+          change={(z) => c.patch({ props: { ...i.props, z: Math.trunc(Number(z)) } })}
+        />
+        <small>Higher depth draws in front. In Python, use self.z.</small>
         <Field
           label="Screen layer"
           value={i.screen}
@@ -643,7 +590,6 @@ export function Inspector({
           i ? (
             <>
               <InstanceFields d={d} i={i} simple={simple} />
-              {simple && !import.meta.env.PANEL_LAB && <StackButtons item={i} />}
             </>
           ) : (
             <TypeFields d={d} simple={simple} />

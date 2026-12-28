@@ -66,6 +66,7 @@ export function useWorkspace(
   const [corner, anchor] = useState<Point>();
   const [count, howMany] = useState(4);
   const [shape, setShape] = useState<Shape>(layout.id === "4B" ? "Block" : "Brush");
+  const [palette, setPalette] = useState<{ id: string; diamond: boolean }>();
   const [paint, tileTo] = useState<Tile>("Grass");
   const [active, activate] = useState<Tool>(layout.pair === 4 ? "Grass" : "Select");
   const [grid, snap] = useState(false);
@@ -102,12 +103,21 @@ export function useWorkspace(
   }
   const cam = bound(horizontal, level.width - 384),
     top = bound(vertical, level.height - 216);
+  const diamondTiles = palette?.id === level.id ? palette.diamond : level.grid === "Diamond";
+  function chooseTiles(diamond: boolean) {
+    setPalette({ id: level.id, diamond });
+    anchor(undefined);
+  }
   const valid = (t: Tile) =>
     (builtinTile(t) || !!game.tileTypes?.[t]) &&
-    (tileSettings(game, t).pixels?.length === 512) === (level.grid === "Diamond");
-  const tile = valid(paint) ? paint : level.grid === "Diamond" ? lawn : "Grass";
+    (tileSettings(game, t).pixels?.length === 512) === diamondTiles;
+  const tile = valid(paint) ? paint : diamondTiles ? lawn : "Grass";
   const tool =
     active === "Select" || active === "Erase" || active === "Hand" || valid(active) ? active : tile;
+  const brushLevel: Level =
+    tool === "Select" || tool === "Hand"
+      ? level
+      : { ...level, grid: diamondTiles ? "Diamond" : "Square" };
   const def = panel === "Objects" ? game.objects[type] : undefined;
   if (panel === "Objects" && !def && !import.meta.env.PANEL_LAB) setPanel("Game");
   const selected = level.items.find((i) => i.id === selection && i.object === type);
@@ -272,6 +282,8 @@ export function useWorkspace(
   }
   function pickTile(t: Tile) {
     goTo("Map");
+    if (game.tileTypes?.[t] || builtinTile(t))
+      chooseTiles(tileSettings(game, t).pixels?.length === 512);
     tileTo(t);
     activate(t);
   }
@@ -334,7 +346,7 @@ export function useWorkspace(
   function place(_id: string, x: number, y: number) {
     if (x < 0 || x >= 384 || y < 0 || y >= 216) return;
     if (rectangle) {
-      const pos = tilePosition(brushCell(level, x + cam, y + top));
+      const pos = tilePosition(brushCell(brushLevel, x + cam, y + top));
       const end = { x: pos.x + pos.width / 2, y: pos.y + 8 };
       if (!corner) {
         anchor(end);
@@ -351,7 +363,7 @@ export function useWorkspace(
       }
       change((l, draft) => {
         if (tool !== "Erase") includeTile(draft, tile);
-        const staggered = l.grid === "Diamond";
+        const staggered = diamondTiles;
         const step = staggered ? 8 : 16;
         for (let row = upper; row <= lower; row += step)
           for (let col = left; col <= right; col += 16) {
@@ -364,7 +376,7 @@ export function useWorkspace(
               lower - row >= step
             )
               continue;
-            const key = brushCell(l, col, row);
+            const key = brushCell(brushLevel, col, row);
             if (tool === "Erase") delete l.ground[key];
             else l.ground[key] = tile;
           }
@@ -475,7 +487,7 @@ export function useWorkspace(
     view("Pixels");
   }
   function drawTile(t?: Tile, duplicate?: boolean) {
-    draw(tileDrawing(game, t, duplicate, level.grid === "Diamond"));
+    draw(tileDrawing(game, t, duplicate, diamondTiles));
   }
   function saveArt(
     data: Pick<Definition, "name" | "pixels" | "frames" | "pixelWidth" | "pixelHeight" | "hitbox">,
@@ -611,6 +623,10 @@ export function useWorkspace(
     pan,
     raise,
     tile,
+    diamondTiles,
+    chooseTiles,
+    brushLevel,
+    resetPalette: () => setPalette(undefined),
     tool,
     setTool,
     pickTile,

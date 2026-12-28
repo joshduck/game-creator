@@ -320,6 +320,15 @@ test("copy a selected frame to another object without changing the source", asyn
   await page.getByRole("button", { name: /^Colour/ }).click();
   await tap("#ff91af");
   await point(art, 23, 23);
+  await tap("Animate");
+  const preview = page.getByLabel("Animation at actual size");
+  await expect(preview).toHaveCSS("width", "24px");
+  await expect(preview).toHaveCSS("height", "24px");
+  await expect.poll(() => preview.evaluate(pixels).then((p) => p.length)).toBe(2);
+  await expect.poll(() => preview.evaluate(pixels).then((p) => p.length)).toBe(1);
+  await page.screenshot({ path: info.outputPath("animation.png") });
+  await tap("Stop");
+  await expect(preview).toHaveCount(0);
   const source = await art.evaluate(pixels);
   expect(source).toHaveLength(2);
   await tap("Copy frame");

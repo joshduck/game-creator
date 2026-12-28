@@ -29,6 +29,7 @@ function Layout() {
               c.change((d) => {
                 d.grid = grid;
               });
+              c.resetPalette();
               c.stop();
             }}
           >
@@ -36,7 +37,7 @@ function Layout() {
           </button>
         ))}
       </div>
-      <small>Choose tile shapes and where objects snap. Existing tiles stay put.</small>
+      <small>Sets object snapping and the starting tile palette. Mix both shapes in Map.</small>
       <strong>Drawing order</strong>
       <div className="perspectives">
         {(["Manual", "Automatic"] as const).map((order) => (
@@ -57,8 +58,8 @@ function Layout() {
       </div>
       <small>
         {l.drawingOrder === "Automatic"
-          ? "At the same Z, objects with a lower bottom edge appear in front."
-          : "Use Z and the stacking buttons to choose what goes in front."}
+          ? "At the same depth, the lower hitbox appears in front."
+          : "Set Depth on each instance. Higher numbers appear in front."}
       </small>
     </Section>
   );
@@ -229,6 +230,7 @@ export function Panel({ close, gameFirst = false }: { close: () => void; gameFir
             id={c.tile}
             edit={c.edit}
             select={c.pickTile}
+            chooseTiles={c.chooseTiles}
             draw={c.drawTile}
           />
         </div>

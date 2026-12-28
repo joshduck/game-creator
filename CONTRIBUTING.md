@@ -8,9 +8,16 @@
 
 ## Preview costs
 
-Routine PRs and main pushes run lint, Rust checks, Node tests, the production build and three short Chrome checks for editing, play and offline Python. They use the runner’s existing Chrome. Run affected tests locally in Chromium and touch WebKit before queueing, especially for iPad changes. Editing a PR description or retargeting it no longer starts another build. Always push the updated branch after retargeting.
+| When                         | Local command                                                                                  | GitHub                                                                                                                                                   |
+| ---------------------------- | ---------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Designing                    | `npm run quick` or `npm run focus -- tests/tiles.spec.ts -g 'paint order'`                     | No push needed                                                                                                                                           |
+| Feature PR                   | Run the affected cases, including touch for iPad changes. Run `npm run rust` for engine edits. | Lint, Node tests, type checking, production build and three Chrome smoke tests                                                                           |
+| Combined stack               | `npm run stack` or `npm run integration` on a fresh production build                           | Name only the final branch `studio/stack-<topic>`. When it targets main, Rust and the combined desktop and touch checks replace the ordinary smoke step. |
+| Release candidate or edition | `npm run check` for a local rehearsal                                                          | Run `gh workflow run studio.yml --ref main` for all Chromium and WebKit tests plus Rust, native and iOS builds.                                          |
 
-Use `gh workflow run studio.yml --ref main` for a full release check. This runs the complete Chromium and WebKit suites and the native and iOS builds. A regular preview cannot be published as an edition.
+Use the fast path for each iteration. The dev server has no offline worker or bundled UX labs. For production-only tests, run `npm run build` then `npm run e2e -- tests/portable.spec.ts`. Use Playwright tags `@quick`, `@smoke` and `@stack` on representative tests. Integration includes smoke cases. Use `--list` to inspect a selection.
+
+For a stack, follow step 5 and push after retargeting. This runs integration once against the combined changes before merging the tip. Earlier PRs can already be on main if that check fails. A single high-risk PR can use the same branch prefix. Main pushes refresh the development site with ordinary smoke checks. A stack preview cannot qualify an edition. Manual release verification does not publish a version.
 
 ## Pages setup
 

@@ -16,7 +16,9 @@ jobs:
   check:
     if: github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: ${{ github.event_name == 'workflow_dispatch' && 90 || 15 }}
+    env:
+      STACK: ${{ github.event_name == 'pull_request' && github.base_ref == 'main' && startsWith(github.head_ref, 'studio/stack-') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -27,15 +29,23 @@ jobs:
           cache: npm
       - run: npm ci
       - name: Check and build the preview
-        run: npm run lint && npm run rust && npm test && npm run build
+        run: npm run lint && npm test && npm run build
+      - name: Rust checks for stack tips and releases
+        if: env.STACK == 'true' || github.event_name == 'workflow_dispatch'
+        run: npm run rust
       - name: Smoke test editing, play and offline Python in preinstalled Chrome
-        if: github.event_name != 'workflow_dispatch'
+        if: github.event_name != 'workflow_dispatch' && env.STACK != 'true'
         run: CHROMIUM_PATH="$(command -v google-chrome)" npm run smoke
+      - name: Verify the combined stack in Chrome and touch WebKit
+        if: env.STACK == 'true'
+        run: |
+          npx playwright install --with-deps webkit
+          CHROMIUM_PATH="$(command -v google-chrome)" npm run integration
       - name: Full release browser suite
         if: github.event_name == 'workflow_dispatch'
         run: |
           npx playwright install --with-deps chromium webkit
-          npm run e2e
+          npm run e2e -- --workers=2
       - name: Link and exercise the C interface
         if: github.event_name == 'workflow_dispatch'
         run: npm run native

@@ -121,57 +121,58 @@ test("a new tile supports the player after reload, scenery lets them fall throug
   expect(await feet()).toContain('"y": 176');
 });
 
-test("paint order, visible pixel picking and erasing work across both palettes", async ({
-  page,
-  isMobile,
-}, info) => {
-  const { tap, point, b } = map(page, isMobile);
-  await page.goto("/?starter=room");
-  async function paint(grid: string, name: string, x: number) {
+test(
+  "paint order, visible pixel picking and erasing work across both palettes",
+  { tag: ["@stack"] },
+  async ({ page, isMobile }, info) => {
+    const { tap, point, b } = map(page, isMobile);
+    await page.goto("/?starter=room");
+    async function paint(grid: string, name: string, x: number) {
+      await tap("Map");
+      await tap(grid);
+      await tap(name);
+      await point(x, 40);
+      await tap("Done");
+    }
+    await paint("Diamond", "Slate", 34);
+    await paint("Square", "Rock", 36);
+    await expect(page.locator(".gameTitle small")).toHaveText("Saved on device");
+    await page.reload();
+    await tap("Select");
+    await point(36, 40);
+    const title = page.locator(".scopeHead");
+    await expect(title).toContainText("Tile Instance");
+    await expect(title).toContainText("Rock");
+    await page.screenshot({ path: info.outputPath("instance.png") });
+    await tap("Edit Tile Type");
+    await expect(title).toContainText("Tile Type");
+    await page.screenshot({ path: info.outputPath("type.png") });
     await tap("Map");
-    await tap(grid);
-    await tap(name);
-    await point(x, 40);
+    await tap("Diamond");
+    await tap("Erase tiles");
+    await point(36, 40);
     await tap("Done");
-  }
-  await paint("Diamond", "Slate", 34);
-  await paint("Square", "Rock", 36);
-  await expect(page.locator(".gameTitle small")).toHaveText("Saved on device");
-  await page.reload();
-  await tap("Select");
-  await point(36, 40);
-  const title = page.locator(".scopeHead");
-  await expect(title).toContainText("Tile Instance");
-  await expect(title).toContainText("Rock");
-  await page.screenshot({ path: info.outputPath("instance.png") });
-  await tap("Edit Tile Type");
-  await expect(title).toContainText("Tile Type");
-  await page.screenshot({ path: info.outputPath("type.png") });
-  await tap("Map");
-  await tap("Diamond");
-  await tap("Erase tiles");
-  await point(36, 40);
-  await tap("Done");
-  await tap("Select");
-  await point(36, 40);
-  await expect(title).toContainText("Slate");
-  await paint("Square", "Rock", 36);
-  await paint("Square", "Rock", 22);
-  await tap("Files");
-  const wait = page.waitForEvent("download");
-  await tap("Export project");
-  const files = unzipSync(await readFile(await (await wait).path()));
-  const l = JSON.parse(strFromU8(files["game.json"]!)).levels[0];
-  expect(Object.values(l.ground)).toHaveLength(102);
-  await tap("Close");
-  await paint("Diamond", "Slate", 34);
-  await tap("Select");
-  await point(46, 34);
-  await expect(title).toContainText("Rock");
-  await point(36, 40);
-  await expect(title).toContainText("Slate");
-  await tap("Delete tile instance");
-  await point(36, 40);
-  await expect(title).toContainText("Rock");
-  await expect(b("Edit Tile Type")).toBeVisible();
-});
+    await tap("Select");
+    await point(36, 40);
+    await expect(title).toContainText("Slate");
+    await paint("Square", "Rock", 36);
+    await paint("Square", "Rock", 22);
+    await tap("Files");
+    const wait = page.waitForEvent("download");
+    await tap("Export project");
+    const files = unzipSync(await readFile(await (await wait).path()));
+    const l = JSON.parse(strFromU8(files["game.json"]!)).levels[0];
+    expect(Object.values(l.ground)).toHaveLength(102);
+    await tap("Close");
+    await paint("Diamond", "Slate", 34);
+    await tap("Select");
+    await point(46, 34);
+    await expect(title).toContainText("Rock");
+    await point(36, 40);
+    await expect(title).toContainText("Slate");
+    await tap("Delete tile instance");
+    await point(36, 40);
+    await expect(title).toContainText("Rock");
+    await expect(b("Edit Tile Type")).toBeVisible();
+  },
+);

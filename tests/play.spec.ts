@@ -9,7 +9,7 @@ test.beforeEach(async ({ page }) => {
   await expect(page.getByRole("button", { name: "Pause" })).toBeEnabled();
 });
 
-test("walk, pick up a star, pause and restart", async ({ page }) => {
+test("walk, pick up a star, pause and restart", { tag: ["@quick", "@smoke"] }, async ({ page }) => {
   await expect(page.locator(".score")).toHaveText("0");
   await page.keyboard.down("ArrowRight");
   await expect(page.locator(".score")).not.toHaveText("0");

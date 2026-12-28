@@ -30,7 +30,11 @@ test("exported game starts offline with its own script and no editor", async ({
   await expect(standalone.locator(".editor")).toHaveCount(0);
 });
 
-test("installed app reloads and runs Python offline", async ({ page, context, browserName }) => {
+test("installed app reloads and runs Python offline", { tag: ["@smoke"] }, async ({
+  page,
+  context,
+  browserName,
+}) => {
   test.skip(browserName !== "chromium", "Playwright service worker control requires Chromium");
   await page.goto("/");
   await page.evaluate(async () => {
@@ -135,7 +139,9 @@ test("Files shares an editable ZIP on request and imports its Python into a new 
   await expect(page.locator(".hud")).toContainText("★ 4", { timeout: 10000 });
 });
 
-test("a failed local save can be backed up before switching projects", async ({ page }) => {
+test("a failed local save can be backed up before switching projects", { tag: ["@stack"] }, async ({
+  page,
+}) => {
   await page.addInitScript(() => {
     const open = IDBFactory.prototype.open;
     IDBFactory.prototype.open = function (name, version) {

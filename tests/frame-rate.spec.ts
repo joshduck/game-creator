@@ -2,7 +2,9 @@ import { expect, test } from "@playwright/test";
 
 // Give the worker ample real time, while the game sees exactly 15 frames in
 // half a simulated second. The first key event requires a Python round trip.
-test("a Python player covers 60 pixels in half a second on a 30 Hz display", async ({ page }) => {
+test("a Python player covers 60 pixels in half a second on a 30 Hz display", {
+  tag: ["@stack"],
+}, async ({ page }) => {
   const press = (name: string) => page.getByRole("button", { name, exact: true }).click();
   await page.addInitScript(() => {
     const request = window.requestAnimationFrame.bind(window);

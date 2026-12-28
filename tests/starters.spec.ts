@@ -58,10 +58,9 @@ test("solve the puzzle by touch after checking a locked square, duplicate and cl
   await expect(page.locator(".overlay h2")).toHaveText("Puzzle solved!");
 });
 
-test("a player-free screen accepts taps and keyboard events and resets mistakes", async ({
-  page,
-  isMobile,
-}) => {
+test("a player-free screen accepts taps and keyboard events and resets mistakes", {
+  tag: ["@stack"],
+}, async ({ page, isMobile }) => {
   const { play, tap, history, b } = pilot(page, isMobile);
   await play("signals");
   await tap(244, 138);

@@ -123,7 +123,8 @@ export function MapBoard({
               })
             }
             eraseObjects={eraseObjects}
-            pickTile={c.panel === "Map" && !eraseObjects ? c.pickTile : undefined}
+            tileKey={c.tileKey}
+            pickTile={!eraseObjects ? c.inspectTile : undefined}
           />
           {cursor}
           {corner && (
@@ -154,6 +155,13 @@ export function Editors({
 }) {
   const c = useStudio(),
     { mode, art } = c;
+  const instance =
+    !import.meta.env.PANEL_LAB &&
+    c.item &&
+    c.def &&
+    (c.def.instanceCode ?? c.def.behavior === "Button")
+      ? c.item
+      : undefined;
   const isPixel = mode === "Pixels";
   const frameClipboard = useFrameClipboard();
   const heading =
@@ -247,7 +255,7 @@ export function Editors({
             feedback={feedback}
             close={close}
             behaviours={
-              c.item && c.def && !import.meta.env.PANEL_LAB
+              instance && c.def
                 ? {
                     blocks: (
                       <div className="sharedCode">
@@ -274,12 +282,12 @@ export function Editors({
                   : undefined
             }
             edit={c.edit}
-            target={c.item && !import.meta.env.PANEL_LAB ? c.item.id : c.owner.id}
+            target={instance?.id ?? c.owner.id}
             line={c.line}
             level={c.level}
             game={c.game}
             active={!c.playing}
-            instance={c.item && c.def ? copyName(c.item, c.def) : undefined}
+            instance={instance && c.def ? copyName(instance, c.def) : undefined}
             navigate={c.navigate}
           />
         </div>

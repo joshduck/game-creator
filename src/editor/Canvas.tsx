@@ -1,10 +1,11 @@
 import { type PointerEvent, useEffect, useRef, useState } from "react";
 import { dimensions, paintItem, scenery, terrain } from "./art";
 import { levelPlayer } from "./behaviors";
-import { brushCell, snap } from "./grid";
+import { brushCell, snap, tilePosition } from "./grid";
 import { presets } from "./landscape";
 import { MiniMap } from "./MiniMap";
 import { type Game, type Item, includeTile, type Level, type Tile } from "./model";
+import { eraseTile, paintTile, tileAt } from "./paint";
 import { ordered } from "./stack";
 
 export type Tool = "Select" | "Hand" | "Erase" | Tile;
@@ -32,7 +33,8 @@ type Props = {
   setZoom: (z: number) => void;
   select: (id: string) => void;
   eraseObjects?: boolean;
-  pickTile?: (tile: Tile) => void;
+  pickTile?: (tile: Tile, key: number) => void;
+  tileKey?: number;
   place: (id: string, x: number, y: number) => void;
   update: (change: (l: Level, draft: Game) => void) => void;
 };
@@ -52,6 +54,7 @@ export function Canvas({
   setZoom,
   select,
   pickTile,
+  tileKey,
   eraseObjects = !pickTile,
   place,
   update,
@@ -67,7 +70,7 @@ export function Canvas({
     zoom: number;
   } | null>(null);
   const [move, setMove] = useState<Move>();
-  const [stroke, setStroke] = useState<Record<number, Tile | null>>({});
+  const [stroke, setStroke] = useState(new Map<number, Tile | null>());
   const [offset, setOffset] = useState({ x: 0, y: 0 });
   const scroll = useRef({ x: 0, y: 0 });
   const scale = zoom / 100;
@@ -98,12 +101,27 @@ export function Canvas({
     if (!g) return;
     g.imageSmoothingEnabled = false;
     scenery(g, level.theme, cam, level.backdrop, game.objects, top);
-    const ground = Object.keys(stroke).length ? { ...level.ground } : level.ground;
-    for (const [key, tile] of Object.entries(stroke)) {
-      if (tile) ground[key] = tile;
-      else delete ground[key];
+    let preview = level;
+    if (stroke.size) {
+      preview = {
+        ...level,
+        ground: { ...level.ground },
+        paintOrder: { ...level.paintOrder },
+        freeTiles: { ...level.freeTiles },
+      };
+      for (const [key, tile] of stroke)
+        if (tile) paintTile(game, preview, tile, key);
+        else eraseTile(preview, key);
     }
-    terrain(g, game, { ...level, ground }, cam, top, true);
+    terrain(g, game, preview, cam, top, true);
+    if (tileKey !== undefined && level.ground[tileKey]) {
+      const p = tilePosition(tileKey, level);
+      g.save();
+      g.strokeStyle = "#ffea64";
+      g.lineWidth = 1;
+      g.strokeRect(p.x - cam + 0.5, p.y - top + 0.5, p.width - 1, 15);
+      g.restore();
+    }
     if (level.grid !== "Diamond") {
       // Anchor the editing grid to the terrain. Paint objects last to keep their pixels clear.
       g.save();
@@ -133,7 +151,7 @@ export function Canvas({
       const def = game.objects[item.object];
       if (def) paintItem(g, item, def, cam, item.id === selected, 0, false, top);
     }
-  }, [level, move, game, selected, grid, cam, top, stroke]);
+  }, [level, move, game, selected, grid, cam, top, stroke, tileKey]);
   function hit(x: number, y: number) {
     return ordered(level.items, levelPlayer(game, level)?.id, level, game).findLast((item) => {
       if (item.props.visible === false) return false;
@@ -164,13 +182,19 @@ export function Canvas({
     const from = last.current ?? { x, y };
     last.current = { x, y };
     setStroke((prev) => {
-      const next = { ...prev };
+      const next = new Map(prev);
       const dx = x - from.x,
         dy = y - from.y;
       const steps = Math.max(1, Math.ceil(Math.max(Math.abs(dx), Math.abs(dy)) / 4));
-      for (let n = 0; n <= steps; n++)
-        next[brushCell(level, from.x + (dx * n) / steps, from.y + (dy * n) / steps)] =
-          tool === "Erase" ? null : tool;
+      for (let n = 0; n <= steps; n++) {
+        const px = from.x + (dx * n) / steps,
+          py = from.y + (dy * n) / steps;
+        const key = tool === "Erase" ? tileAt(game, level, px, py)?.key : brushCell(level, px, py);
+        if (key !== undefined) {
+          next.delete(key);
+          next.set(key, tool === "Erase" ? null : tool);
+        }
+      }
       return next;
     });
   }
@@ -179,7 +203,7 @@ export function Canvas({
     touches.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
     const { x, y } = coords(e.currentTarget, e.clientX, e.clientY);
     if (touches.current.size > 1 || tool === "Hand") {
-      setStroke({});
+      setStroke(new Map());
       setMove(undefined);
       pan.current = { ...gesture(), zoom, cam, top };
       scroll.current = { x: dx, y: dy };
@@ -245,21 +269,21 @@ export function Canvas({
       } else if (tool === "Select" && pickTile) {
         const { x, y } = coords(e.currentTarget, e.clientX, e.clientY);
         const pt = { x: x + cam, y: y + top };
-        const tile = level.ground[brushCell(level, pt.x, pt.y)];
-        if (tile) pickTile(tile);
-      } else if (Object.keys(stroke).length)
+        const found = tileAt(game, level, pt.x, pt.y);
+        if (found) pickTile(found.id, found.key);
+      } else if (stroke.size)
         update((l, draft) => {
-          for (const [key, tile] of Object.entries(stroke)) {
+          for (const [key, tile] of stroke) {
             if (tile) {
               includeTile(draft, tile);
-              l.ground[key] = tile;
-            } else delete l.ground[key];
+              paintTile(draft, l, tile, key);
+            } else eraseTile(l, key);
           }
         });
     }
     last.current = undefined;
     setMove(undefined);
-    setStroke({});
+    setStroke(new Map());
     pan.current = null;
   }
   return (

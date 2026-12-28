@@ -37,6 +37,7 @@ test("plant, harvest, sell and buy more seeds on a diamond map", async ({
   await expect(hud).toContainText("Seeds 5");
   await page.screenshot({ path: info.outputPath("farm.png") });
   await press("What happened?");
+  await expect(page.locator(".historyPanel ol")).toContainText("Shipping Box ran its tap code");
   await page.getByText("See values and full log", { exact: true }).click();
   await expect(page.locator(".historyPanel pre")).toContainText("Carrot Bed");
 });
@@ -47,7 +48,6 @@ test("filter the library by perspective, place an object, paint and save", async
   const { press, b, point } = tools(page, isMobile);
   await page.goto("/?starter=room");
   await press("Object");
-  await press("Snap to grid Off");
   await press("Library");
   const library = page.getByRole("dialog");
   await expect(
@@ -60,7 +60,7 @@ test("filter the library by perspective, place an object, paint and save", async
   await library.getByRole("button", { name: "Isometric", exact: true }).first().click();
   await page.screenshot({ path: info.outputPath("library.png") });
   await press("Stone Well");
-  await point(81, 110, "[data-stage]");
+  await point(80, 104, "[data-stage]");
   await press("Done");
   await press("Map");
   await press("Rock");
@@ -90,11 +90,10 @@ test("filter the library by perspective, place an object, paint and save", async
   await page.screenshot({ path: info.outputPath("placed.png") });
   await press("Game");
   await press("Open level Dream Room");
+  await expect(page.getByText("Map layout")).toHaveCount(0);
+  await press("Map");
   await press("Square");
   await press("Diamond");
-  await expect(page.getByRole("combobox", { name: "Placement", exact: true })).toHaveCount(0);
-  await expect(b("Automatic")).toHaveAttribute("aria-pressed", "true");
-  await press("Manual");
   await expect(b("Diamond")).toHaveAttribute("aria-pressed", "true");
   await page.screenshot({ path: info.outputPath("perspective.png") });
 });
@@ -189,8 +188,8 @@ test("edit a shared hitbox by touch, undo, save and switch map views", async ({
   await expect(page.locator(".gameTitle small")).toHaveText("Saved on device");
   await page.reload();
   await press("Open level Little Farm");
-  await press("Square");
   await press("Map");
+  await press("Square");
   await expect(b("Grass")).toBeVisible();
   await expect(b("Slate")).toHaveCount(0);
   await press("Close menu");
@@ -204,8 +203,8 @@ test("edit a shared hitbox by touch, undo, save and switch map views", async ({
   await press("Close editor");
   await press("Game");
   await press("Open level Little Farm");
-  await press("Diamond");
   await press("Map");
+  await press("Diamond");
   await expect(b("Grass")).toHaveCount(0);
   await expect(b("Slate")).toHaveCount(1);
 });
@@ -229,23 +228,22 @@ test("the numbered frames in the sample are selected by editable Python", async 
   await page.screenshot({ path: info.outputPath("frames-code.png") });
 });
 
-test("free placement is the default and Object can snap to either map", async ({
-  page,
-  isMobile,
-}, info) => {
+test("object placement stays free on both maps", async ({ page, isMobile }, info) => {
   const { press, point, b } = tools(page, isMobile);
   await page.goto("/?starter=room");
   await press("Object");
-  await expect(b("Snap to grid Off")).toHaveAttribute("aria-pressed", "false");
+  await expect(b("Snap to grid Off")).toHaveCount(0);
   await page.screenshot({ path: info.outputPath("snapping.png") });
   await press("Add Planter");
   await point(54, 89, "[data-stage]");
   await press("Done");
   await press("Game");
   await press("Open level Dream Room");
+  await press("Map");
   await press("Square");
+  await press("Close menu");
   await press("Object");
-  await press("Snap to map Off");
+  await expect(b("Snap to map Off")).toHaveCount(0);
   await press("Add Planter");
   await point(307, 82, "[data-stage]");
   await press("Done");
@@ -256,8 +254,8 @@ test("free placement is the default and Object can snap to either map", async ({
   const l = JSON.parse(strFromU8(files["game.json"]!)).levels[0];
   expect(Math.abs(l.items.at(-2).x - 54)).toBeLessThanOrEqual(1);
   expect(Math.abs(l.items.at(-2).y - 89)).toBeLessThanOrEqual(1);
-  expect(l.items.at(-1).x % 16).toBe(0);
-  expect(l.items.at(-1).y % 16).toBe(0);
+  expect(Math.abs(l.items.at(-1).x - 307)).toBeLessThanOrEqual(1);
+  expect(Math.abs(l.items.at(-1).y - 82)).toBeLessThanOrEqual(1);
   expect(Object.keys(l.ground)).toHaveLength(100);
   expect(l.otherGround).toBeUndefined();
 });

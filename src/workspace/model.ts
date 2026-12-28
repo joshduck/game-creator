@@ -18,6 +18,7 @@ import {
   uid,
 } from "../editor/model";
 import type { Drawing, PixelHistory } from "../editor/Pixel";
+import { eraseTile, paintTile, tileAt } from "../editor/paint";
 import { renameChoice } from "../editor/propertyKinds";
 import { tileDrawing } from "../editor/Tiles";
 import type { useProject } from "../editor/useProject";
@@ -67,9 +68,11 @@ export function useWorkspace(
   const [count, howMany] = useState(4);
   const [shape, setShape] = useState<Shape>(layout.id === "4B" ? "Block" : "Brush");
   const [palette, setPalette] = useState<{ id: string; diamond: boolean }>();
+  const [selectedTile, selectTile] = useState<number>();
   const [paint, tileTo] = useState<Tile>("Grass");
   const [active, activate] = useState<Tool>(layout.pair === 4 ? "Grass" : "Select");
-  const [grid, snap] = useState(false);
+  const [labGrid, snap] = useState(false);
+  const grid = Boolean(import.meta.env.PANEL_LAB && labGrid);
   const [zoom, scale] = useState(100);
   const [initialCam] = useState(() => {
     const initial = editingLevel(game);
@@ -115,9 +118,7 @@ export function useWorkspace(
   const tool =
     active === "Select" || active === "Erase" || active === "Hand" || valid(active) ? active : tile;
   const brushLevel: Level =
-    tool === "Select" || tool === "Hand"
-      ? level
-      : { ...level, grid: diamondTiles ? "Diamond" : "Square" };
+    palette?.id === level.id ? { ...level, grid: diamondTiles ? "Diamond" : "Square" } : level;
   const def = panel === "Objects" ? game.objects[type] : undefined;
   if (panel === "Objects" && !def && !import.meta.env.PANEL_LAB) setPanel("Game");
   const selected = level.items.find((i) => i.id === selection && i.object === type);
@@ -184,6 +185,7 @@ export function useWorkspace(
     });
   }
   function stop() {
+    selectTile(undefined);
     if (!import.meta.env.PANEL_LAB && panel === "Map") setPanel("Game");
     setPlacing(undefined);
     anchor(undefined);
@@ -280,6 +282,11 @@ export function useWorkspace(
     stamp(d.id, libraryBatch);
     nextBatch("single");
   }
+  function inspectTile(t: Tile, key?: number) {
+    pickTile(t);
+    activate("Select");
+    selectTile(key);
+  }
   function pickTile(t: Tile) {
     goTo("Map");
     if (game.tileTypes?.[t] || builtinTile(t))
@@ -330,7 +337,7 @@ export function useWorkspace(
     view("Canvas");
   }
   function mapPoint(x: number, y: number, screen: boolean) {
-    const p = snapTo(level, x + (screen ? 0 : cam), y + (screen ? 0 : top), grid && !screen);
+    const p = snapTo(brushLevel, x + (screen ? 0 : cam), y + (screen ? 0 : top), grid && !screen);
     return {
       x: bound(p.x, screen ? 384 : level.width),
       y: bound(p.y, screen ? 216 : level.height),
@@ -377,8 +384,10 @@ export function useWorkspace(
             )
               continue;
             const key = brushCell(brushLevel, col, row);
-            if (tool === "Erase") delete l.ground[key];
-            else l.ground[key] = tile;
+            if (tool === "Erase") {
+              const hit = tileAt(game, level, col, row);
+              if (hit) eraseTile(l, hit.key);
+            } else paintTile(draft, l, tile, key);
           }
       });
       anchor(undefined);
@@ -626,7 +635,11 @@ export function useWorkspace(
     diamondTiles,
     chooseTiles,
     brushLevel,
-    resetPalette: () => setPalette(undefined),
+    inspectTile,
+    tileKey:
+      panel === "Map" && selectedTile !== undefined && level.ground[selectedTile] === tile
+        ? selectedTile
+        : undefined,
     tool,
     setTool,
     pickTile,

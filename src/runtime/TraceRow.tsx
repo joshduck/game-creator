@@ -23,6 +23,7 @@ export const TraceRow = memo(function TraceRow({
       </span>
       <span>
         {entry.text}
+        {entry.repeats && <strong> · {entry.repeats} times</strong>}
         {entry.detail && <small>{entry.detail}</small>}
       </span>
     </div>

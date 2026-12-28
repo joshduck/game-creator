@@ -1,5 +1,7 @@
 import { expect, test } from "@playwright/test";
 
+import { writeScript } from "./code";
+
 test("start screen opens the playable project and crossing the door loads another level", async ({
   page,
   isMobile,
@@ -48,8 +50,8 @@ test("a custom level uses edited player properties", async ({ page }) => {
   await page.getByLabel("Hearts", { exact: true }).fill("8");
   await page.getByLabel("Hearts", { exact: true }).press("Enter");
   await b("Edit Type Code").click();
-  await page.locator(".cm-content").click();
-  await page.keyboard.insertText("def on_start(self):\n    show_message(str(self.hearts))");
+  await expect(page.locator(".cm-content")).toBeHidden();
+  await writeScript(page, "def on_start(self):\n    show_message(str(self.hearts))");
   await b("Play level").click();
   await expect(page.locator(".gameMessage")).toHaveText("8");
   await expect(page.locator(".hud")).toBeEmpty();

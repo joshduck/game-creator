@@ -162,6 +162,7 @@ const EventGroup = memo(function EventGroup({
         )}
         <span className="eventText">
           {e.text}
+          {e.repeats && <strong> · {e.repeats} times</strong>}
           {e.detail && e.detail !== "Collision" && <small>{e.detail}</small>}
         </span>
       </button>

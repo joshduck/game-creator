@@ -14,6 +14,7 @@ import {
   uid,
 } from "./model";
 import { readPixels } from "./Pixel";
+import { eraseTile } from "./paint";
 import { Field, Thumb } from "./ui";
 import type { Edit } from "./useProject";
 
@@ -127,7 +128,7 @@ export function TileSettings({
       else
         for (const level of g.levels) {
           for (const [key, tile] of Object.entries(level.ground))
-            if (tile === id) delete level.ground[key];
+            if (tile === id) eraseTile(level, Number(key));
         }
     });
     if (!original) select(settings.pixels?.length === 512 ? lawn : "Grass");

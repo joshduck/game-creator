@@ -10,7 +10,7 @@ import {
   settingsOf,
   togglePart,
 } from "../editor/behaviors";
-import { cameraFor, isStamp, stamp, tilePosition } from "../editor/grid";
+import { brushCell, cameraFor, isStamp, stamp, tilePosition } from "../editor/grid";
 import { bounds, intervals, placed, shape, touches } from "../editor/hitbox";
 import {
   applyPropertyConventions,
@@ -24,11 +24,14 @@ import {
   type Item,
   type Level,
   linkedProperty,
+  namedTiles,
   numberItems,
   type Props,
   type Scope,
+  type Tile,
   tileSettings,
 } from "../editor/model";
+import { paintTile } from "../editor/paint";
 import { ordered } from "../editor/stack";
 import type { Bridge } from "../python/bridge";
 import { activeRules, extra, prepareRules, ruleName } from "../python/convert";
@@ -39,6 +42,7 @@ import { type Animation, imageTime } from "./replay";
 type Physics = {
   memory: WebAssembly.Memory;
   spawn: (x: number, y: number, width: number) => void;
+  clear_tiles: () => void;
   clear_obstacles: () => void;
   obstacle_axis: (first: boolean, x: number, y: number, min: number, max: number) => void;
   world_height: (height: number) => void;
@@ -107,6 +111,7 @@ export type Status = {
 export const num = (v: Props[string] | undefined, d: number) =>
   typeof v === "number" && Number.isFinite(v) ? v : d;
 export type LogEntry = {
+  repeats?: number;
   tick: number;
   target?: string;
   other?: string;
@@ -520,6 +525,8 @@ export class Session {
       return;
     }
     this.level = structuredClone(original);
+    for (const i of this.level.items)
+      if (this.game.objects[i.object]?.instanceCode === false) delete i.script;
     this.numbers = numberItems(this.level);
     this.propsAtEntry = { ...this.game.props };
     this.time = 0;
@@ -604,23 +611,7 @@ export class Session {
     }
     if (!this.player) this.body.spawn(0, 0, this.level.width);
     this.body.world_height(this.level.height);
-    this.diamondWalls.clear();
-    for (const [key, tile] of Object.entries(this.level.ground)) {
-      const { collision } = tileSettings(this.game, tile);
-      if (collision === "scenery") continue;
-      if (isStamp(Number(key))) {
-        const { x, y } = tilePosition(Number(key));
-        this.diamondWalls.set(Number(key), [
-          [x + 16, y],
-          [x + 32, y + 8],
-          [x + 16, y + 16],
-          [x, y + 8],
-        ]);
-        continue;
-      }
-      const { col, row } = decodeCell(Number(key));
-      this.body.tile_at(col, row, collision === "wall" || this.flying);
-    }
+    this.syncTiles();
     this.displays = [];
     const hero = this.player && this.definition(this.player);
     if (this.player && hero) this.linkDisplay(hero, this.player);
@@ -687,6 +678,65 @@ export class Session {
     this.activeRegion = Number.NaN;
     this.focus();
   }
+  private looseWalls: ReturnType<typeof placed>[] = [];
+  private tileNames?: Map<string, Tile>;
+  drawTile(name: string, x: number, y: number, pixel: boolean) {
+    this.tileNames ??= namedTiles(this.game);
+    const id = this.tileNames.get(name);
+    if (!id) throw Error("No tile called “" + name + "”. Choose a name from Map.");
+    if (!Number.isFinite(x) || !Number.isFinite(y))
+      throw Error("Use numbers for the tile position.");
+    x = Math.round(x);
+    y = Math.round(y);
+    if (x < 0 || y < 0 || x >= this.level.width || y >= this.level.height) return;
+    const wide = tileSettings(this.game, id).pixels?.length === 512;
+    const target = pixel
+      ? { x, y, width: wide ? (32 as const) : (16 as const) }
+      : brushCell({ grid: wide ? "Diamond" : "Square" }, x, y);
+    paintTile(this.game, this.level, id, target);
+    this.replay?.paint(id, target);
+  }
+  syncTiles() {
+    this.body.clear_tiles();
+    this.diamondWalls.clear();
+    this.looseWalls = [];
+    for (const [key, tile] of Object.entries(this.level.ground)) {
+      const { collision } = tileSettings(this.game, tile);
+      if (collision === "scenery") continue;
+      const free = this.level.freeTiles?.[key];
+      if (free) {
+        const { x, y, width } = free;
+        this.looseWalls.push(
+          width === 16
+            ? [
+                [x, y],
+                [x + 16, y],
+                [x + 16, y + 16],
+                [x, y + 16],
+              ]
+            : [
+                [x + 16, y],
+                [x + 32, y + 8],
+                [x + 16, y + 16],
+                [x, y + 8],
+              ],
+        );
+        continue;
+      }
+      if (isStamp(Number(key))) {
+        const { x, y } = tilePosition(Number(key));
+        this.diamondWalls.set(Number(key), [
+          [x + 16, y],
+          [x + 32, y + 8],
+          [x + 16, y + 16],
+          [x, y + 8],
+        ]);
+        continue;
+      }
+      const { col, row } = decodeCell(Number(key));
+      this.body.tile_at(col, row, collision === "wall" || this.flying);
+    }
+  }
   private diamondWalls = new Map<number, ReturnType<typeof placed>>();
   obstacles(includeTiles = false) {
     const boxes: ReturnType<typeof placed>[] = [];
@@ -696,6 +746,7 @@ export class Session {
       if (!def || !(item.props.solid ?? def.solid)) continue;
       boxes.push(this.contact(def, item));
     }
+    boxes.push(...this.looseWalls);
     if (includeTiles && this.player && this.diamondWalls.size) {
       // Only shapes within one step of the player can block this frame.
       const p = this.player,
@@ -1086,6 +1137,7 @@ export class Session {
     for (const [key, id] of Object.entries(this.level.ground)) {
       const { collision } = tileSettings(this.game, id);
       if (collision === "scenery") continue;
+      if (this.level.freeTiles?.[key]) continue;
       if (isStamp(Number(key))) {
         const { x, y } = tilePosition(Number(key));
         tiles["d" + (x + 16) + "," + y] = 2;

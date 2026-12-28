@@ -13,6 +13,7 @@ test("show_message keeps controls active, finish takes no text and clears a stal
   await expect(page.locator(".reference")).toContainText("show_message(");
   const editor = page.locator(".cm-content");
   await page.keyboard.press("Escape");
+  await page.getByLabel("New Event", { exact: true }).selectOption("start");
   await editor.click();
   await page.keyboard.press("ControlOrMeta+a");
   await page.keyboard.insertText(

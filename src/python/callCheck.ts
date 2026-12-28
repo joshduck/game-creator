@@ -60,6 +60,8 @@ function wrongValue(method: string, key: string, node: SyntaxNode, source: strin
     (!numeric || Number(raw) < 1 || (!/^0x/i.test(raw) && /[.e]/i.test(raw)))
   )
     return "Frame numbers start at 1.";
+  if (key === "snap_to_pixel" && node.name !== "Boolean")
+    return "Use True or False for snap_to_pixel.";
   if (key === "obj") return "Use an object here, like player or other.";
   if (key === "direction" && !text && !numeric) return 'Use an angle or a direction like "up".';
   if (textArgs.has(key) && !text) return key + " needs text. Put the words in quotes.";
@@ -111,6 +113,7 @@ function mismatch(
       return warn(
         params.length === 0 ? name + " takes no arguments." : "There’s an extra value here.",
       );
+    if (key === "*") return warn("Write snap_to_pixel=True after the coordinates.");
     if (key.startsWith("*")) continue;
     if (used.has(key)) return warn("You already gave a value for " + key + ".");
     if (!arg.key) position++;

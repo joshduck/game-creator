@@ -118,6 +118,7 @@ export const extras = [
 ] as const;
 export type Extra = (typeof extras)[number];
 const definition = scope.extend({
+  instanceCode: z.boolean().optional(),
   pythonRules: z.boolean().optional(),
   helpers: z.partialRecord(z.enum(extras), props).optional(),
   hitbox: z.tuple([corner, corner, corner, corner]).refine(valid).optional(),
@@ -186,6 +187,14 @@ const level = scope.extend({
   items: z.array(placement),
   otherGround: z.record(z.string().regex(/^\d+$/), tileId).optional(),
   ground: z.record(z.string().regex(/^\d+$/), tileId),
+  paintOrder: z.record(z.string(), z.int().nonnegative()).optional(),
+  paintSerial: z.int().nonnegative().optional(),
+  freeTiles: z
+    .record(
+      z.string(),
+      z.object({ x: z.int(), y: z.int(), width: z.union([z.literal(16), z.literal(32)]) }),
+    )
+    .optional(),
 });
 const legacyCounter = z.object({
   property: id,
@@ -235,6 +244,19 @@ export function paletteTiles(game: Game, isometric = false): Tile[] {
   );
   if (isometric) return [...custom, ...isoTiles.keys()];
   return [...custom, ...tiles, ...tilePack.keys()];
+}
+export function namedTiles(game: Game) {
+  const types = [...paletteTiles(game), ...paletteTiles(game, true)];
+  const names = new Map<string, Tile>();
+  for (const id of types) {
+    const d = tileSettings(game, id);
+    const name = d.name;
+    const suffix = d.pixels?.length === 512 ? "Diamond" : "Square";
+    let title = names.has(name) ? name + " (" + suffix + ")" : name;
+    for (let n = 2; names.has(title); n++) title = name + " (" + suffix + " " + n + ")";
+    names.set(title, id);
+  }
+  return names;
 }
 export function defaultTile(id: Tile): TileType {
   if (!originalTile(id)) {
@@ -612,6 +634,11 @@ export function parseProject(input: unknown, script?: (id: string) => string | u
   }
   const game = manifest.parse(input);
   retainAdditions(input as Game, game);
+  for (const l of game.levels)
+    for (const item of l.items) {
+      const d = game.objects[item.object];
+      if (d && item.script?.trim() && d.instanceCode === undefined) d.instanceCode = true;
+    }
   // Restore the separate .py files before recognizing old sample scripts.
   if (script)
     for (const owner of [game, ...game.levels, ...Object.values(game.objects)]) {

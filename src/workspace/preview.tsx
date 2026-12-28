@@ -3,6 +3,7 @@ import { dimensions, paintItem, tileImage } from "../editor/art";
 import { bound, coords } from "../editor/Canvas";
 import { brushCell, snap, tilePosition } from "../editor/grid";
 import { createItem } from "../editor/model";
+import { tileAt } from "../editor/paint";
 import { ordered } from "../editor/stack";
 import { useStudio } from "./model";
 
@@ -102,7 +103,11 @@ export function StampPreview() {
         badge.style.left = Math.max(0, Math.min(left + 14, rect.width - badge.offsetWidth)) + "px";
         badge.style.top = (above > 48 ? above - 42 : above + 18) + "px";
       }
-      const tile = tilePosition(brushCell(c.brushLevel, world.x, world.y));
+      const tile =
+        tool === "Erase" && !hit
+          ? tileAt(game, level, world.x, world.y)
+          : tilePosition(brushCell(c.brushLevel, world.x, world.y));
+      if (!tile) return;
       const left = tile.x - cam,
         upper = tile.y - top;
       ctx.imageSmoothingEnabled = false;
@@ -125,7 +130,12 @@ export function StampPreview() {
       } else if (hit && !moving && (!batch || hit.object === def?.id)) {
         target.style.cursor = "move";
       } else if (def && sprite) {
-        const point = snap(level, screen ? x : world.x, screen ? y : world.y, c.grid && !screen);
+        const point = snap(
+          c.brushLevel,
+          screen ? x : world.x,
+          screen ? y : world.y,
+          c.grid && !screen,
+        );
         sprite.x = bound(point.x, screen ? 384 : level.width);
         sprite.y = bound(point.y, screen ? 216 : level.height);
         ctx.save();

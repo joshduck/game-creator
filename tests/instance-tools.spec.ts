@@ -10,11 +10,15 @@ test("shared and instance events run in order after reload and show their source
   await page.goto("/?starter=outpost");
   await tap("Open level Launch district");
   await tap("Inspect Vanguard 1 in Launch district");
-  await tap("Edit Type Code");
+  await expect(b("Edit Instance Code")).toHaveCount(0);
+  await tap("Type: Vanguard");
+  await page.getByLabel("Instances can have code").check();
+  await tap("Edit Code");
   await writeScript(page, "def on_start(self):\n    game.cells = 7");
   await tap("Close editor");
   await tap("Inspect Vanguard 1 in Launch district");
   await tap("Edit Instance Code");
+  await expect(page.locator(".cm-content")).toBeHidden();
   await expect(page.getByLabel("New behaviour", { exact: true })).toHaveCount(0);
   await writeScript(
     page,

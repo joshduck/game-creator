@@ -184,7 +184,9 @@ export function slot(
   const close = !more && last?.name !== ")" && !doc.slice(end).trimStart().startsWith(")");
   return {
     suffix:
-      ((method === "create" || method === "spawn") && !more ? ", 120, 80" : "") +
+      ((method === "draw_tile" || method === "create" || method === "spawn") && !more
+        ? ", 120, 80"
+        : "") +
       (method === "start_timer" && !more ? ", 1" : "") +
       (close ? ")" : ""),
     from,

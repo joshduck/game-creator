@@ -131,13 +131,13 @@ Select an object type and choose **Duplicate type** to make an independent copy 
 
 ## Keyboard shortcuts
 
-Press Ctrl or Command with Enter to run a level, or add Shift to play from the start. Escape stops play or returns to the map. V selects, H moves the map, E erases and G switches grid snapping. Arrow keys nudge a selected instance and Shift moves ten pixels. Use Ctrl or Command with C, V or D to copy, paste or duplicate. Delete removes the selected instance. Ctrl or Command with Z undoes, Shift Z redoes and S saves a pixel draft. Project edits save automatically. In Python, Tab and Shift+Tab indent and unindent. Ctrl or Command with Shift+F searches methods.
+Press Ctrl or Command with Enter to run a level, or add Shift to play from the start. Escape stops play or returns to the map. V selects, H moves the map and E erases. Arrow keys nudge a selected instance and Shift moves ten pixels. Use Ctrl or Command with C, V or D to copy, paste or duplicate. Delete removes the selected instance. Ctrl or Command with Z undoes, Shift Z redoes and S saves a pixel draft. Project edits save automatically. In Python, Tab and Shift+Tab indent and unindent. Ctrl or Command with Shift+F searches methods.
 
 Choose an object, level or Game to edit Python. The editor keeps one horizontal line for each line of Python. Events receive `self` first. For instance, `on_touch(self, other)` receives the two objects. Named timers use `on_timer(self, timer)`. Messages use `on_message(self, message, value)`. Call `play_sound("jump")` or `show_message("Go!")` directly. See the [Python guide](docs/python.md) for examples.
 
 ### Individual objects
 
-Select a placed object, then choose **Edit Instance Code** to add events for just that copy. Open **Shared code** to see the type's events. For example, let every button play a sound when tapped and let only Play open the first level. The shared handlers run first, then the instance's own handlers, with the same `self`. Duplicate copies the instance's script. Behaviours belong to the type.
+On an object type, turn on **Instances can have code**. Buttons start with this on. Turning it off keeps existing scripts and pauses them. Select a placed object, then choose **Edit Instance Code** to add events for just that copy. Open **Shared code** to see the type's events. For example, let every button play a sound when tapped and let only Play open the first level. The shared handlers run first, then the instance's own handlers, with the same `self`. Duplicate copies the instance's script. Behaviours belong to the type.
 
 Use **Stacking order** on an instance to move it one place or all the way to the front or back of its layer. The order affects drawing and which overlapping object receives a tap. It preserves positions, event order and instance numbers.
 
@@ -145,11 +145,11 @@ Enable **Solid** on the object type to block the moving player. The player can s
 
 ### Make an isometric game
 
-Try **Files → Little Farm**, **Dream Room** or **Crystal Village**. To get the same look in your own game, tap **Game**, pick a level and find **Map layout**.
+Try **Files → Little Farm**, **Dream Room** or **Crystal Village**. Use the Map menu to mix both tile shapes in any level.
 
-- Choose **Map → Diamond**. Each row starts halfway across the previous row. Switch to **Square** to paint square tiles. Both kinds stay on the same map. Choose the matching grid to erase a tile.
-- Choose **Automatic** for the drawing order. Walk around a tree to see the player pass behind it and then in front. At equal depth on the same layer, the lower edge of the hitbox appears in front. For sloping walls, the editor checks the edge where the objects overlap. **Manual** keeps the same order as objects move.
-- **Object → Library** has Platform, Top down, Isometric and All filters. Try a tree, cottage or planter. **Object → Snap to grid** lines up the bottom centre of the picture with the nearest diamond corner. Leave it off to place or drag freely.
+- Choose **Map → Diamond**. Each row starts halfway across the previous row. Switch to **Square** to paint square tiles. Both kinds stay on the same map. New tiles go on top. A tile disappears when all its painted pixels are covered. **Select** or **Remove Background** picks the visible tile under your finger, even through a transparent corner. Change the X or Y of one **Tile Instance**, or open **Edit Tile Type** to change them all.
+- Diamond maps use automatic drawing order by default. Walk around a tree to see the player pass behind it and then in front. At equal depth on the same layer, the lower edge of the hitbox appears in front. For sloping walls, the editor checks the edge where the objects overlap.
+- **Object → Library** has Platform, Top down, Isometric and All filters. Try a tree, cottage or planter. Place and drag objects freely on either grid.
 - Choose **Solid** on a diamond tile to block the player along its sloping edges. **Tile shape** makes a copy in the other shape and preserves the original. For objects, turn on **Solid** in type properties. Use **Edit Pixels → Hitbox** to draw a box or diamond around its base. Drag a dot or tap it and then tap its destination. All instances and frames of this type share the outline.
 - Give the player **Player - Free Movement**. Right always increases `x` and down always increases `y`. Look at the farmer’s Python to see how each key chooses a numbered frame. In Dream Room, tap the chair to turn it.
 - Use **Depth** on an instance or set `self.z` in Python. Within a layer higher numbers always draw in front. Changing Z leaves the picture and hitbox in place.

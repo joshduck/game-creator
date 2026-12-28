@@ -52,6 +52,9 @@ impl Motion {
             ..Default::default()
         }
     }
+    pub fn clear_tiles(&mut self) {
+        self.tiles.clear();
+    }
     pub fn tile(&mut self, key: i32, solid: bool) {
         self.tile_at(key / 16, key % 16, solid);
     }

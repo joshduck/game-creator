@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { pickSheet } from "./code";
+import { pickSheet, writeScript } from "./code";
 
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 
@@ -59,8 +59,7 @@ test("convert movement and contact rules once and run both", async ({ page }, in
   await expect(owner).toContainText("0 behaviours");
   await page.screenshot({ path: info.outputPath("bot-python.png") });
   await pickSheet(page);
-  await page.locator(".cm-content").click();
-  await page.keyboard.insertText("def on_start(self):\n    player.x = 284");
+  await writeScript(page, "def on_start(self):\n    player.x = 284");
   await b("Play level").click();
   await expect(page.locator(".hud")).toBeVisible();
 

@@ -69,7 +69,7 @@ function withPicker(option: Completion): Completion {
   const insert = option.apply;
   if (
     typeof insert !== "string" ||
-    !/^(play_sound|load_level|create|get_object|get_objects|spawn|touching|is_pressed|is_key_down)\("/.test(
+    !/^(play_sound|load_level|draw_tile|create|get_object|get_objects|spawn|touching|is_pressed|is_key_down)\("/.test(
       insert,
     )
   )
@@ -946,7 +946,12 @@ function Writer({
           </div>
         )}
         {behaviours?.blocks}
-        <div className="source" ref={el} data-empty={!scope.code.trim()} />
+        <div
+          className="source"
+          ref={el}
+          hidden={sheet && !scope.code.trim()}
+          data-empty={!scope.code.trim()}
+        />
         {destinations}
         {sheet && (
           <div className="eventHeader newEventBlock">
@@ -1079,7 +1084,9 @@ export function Code({
       ...objects,
       ...level.items.flatMap((i) => {
         const d = game.objects[i.object];
-        return d && (i.script?.trim() || i.id === target)
+        return d &&
+          (d.instanceCode ?? d.behavior === "Button") &&
+          (i.script?.trim() || i.id === target)
           ? [{ ...d, id: i.id, name: copyName(i, d), code: i.script ?? "", local: true }]
           : [];
       }),

@@ -1547,16 +1547,6 @@ a {
   display: none;
 }
 
-.zButtons {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 5px;
-}
-.zButtons button {
-  min-height: 44px;
-  font-size: 14px;
-  padding: 4px;
-}
 .sharedCode {
   display: flex;
   align-items: start;

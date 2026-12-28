@@ -406,7 +406,7 @@ export function suggestions(
       else if (label === "x" && d) detail += " · Pixels from the left. Increase to move right.";
       else if (label === "y" && d) detail += " · Pixels from the top. Increase to move down.";
       else if (d && label === "z")
-        detail += " · Higher numbers draw me in front of others on my layer.";
+        detail += " · Depth. Higher numbers draw me in front of others on my layer.";
       else if (label === "rotation") detail += " · Clockwise degrees from the original artwork.";
       else if (label === "instance_name") detail += " · This copy’s name, like Bunny 2";
       else if (label === "type_name") detail += " · Shared object type, like Bunny.";

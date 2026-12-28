@@ -11,18 +11,26 @@ export function useHitbox(
   const [preview, show] = useState<Quad>();
   const drag = useRef<{ x: number; y: number; index: number; point: Quad } | null>(null);
   const q = preview ?? value ?? box(width, height);
-  const [x, y] = q[index]!;
   function move(points: Quad, n: number, x: number, y: number) {
     const next = points.slice() as Quad;
     next[n] = [Math.max(0, Math.min(width, x)), Math.max(0, Math.min(height, y))];
     return valid(next) ? next : undefined;
   }
-  function nudge(dx: number, dy: number) {
-    const next = move(q, index, x + dx, y + dy);
-    if (next) change(next);
-  }
   const overlay = (
-    <div className="hitArea">
+    <div
+      className="hitArea"
+      onPointerDown={(event) => {
+        if (!event.isPrimary || (event.target as Element).closest("button")) return;
+        const rect = event.currentTarget.getBoundingClientRect();
+        const next = move(
+          q,
+          index,
+          Math.round(((event.clientX - rect.left) * width) / rect.width),
+          Math.round(((event.clientY - rect.top) * height) / rect.height),
+        );
+        if (next) change(next);
+      }}
+    >
       <svg aria-hidden="true" viewBox={"0 0 " + width + " " + height} preserveAspectRatio="none">
         <polygon points={q.map((p) => p.join(",")).join(" ")} vectorEffect="non-scaling-stroke" />
       </svg>
@@ -34,6 +42,19 @@ export function useHitbox(
           aria-pressed={n === index}
           style={{ left: (u / width) * 100 + "%", top: (v / height) * 100 + "%" }}
           onClick={() => select(n)}
+          onKeyDown={(event) => {
+            const delta = {
+              ArrowRight: [1, 0],
+              ArrowLeft: [-1, 0],
+              ArrowUp: [0, -1],
+              ArrowDown: [0, 1],
+            }[event.key];
+            if (!delta) return;
+            event.preventDefault();
+            select(n);
+            const next = move(q, n, u + delta[0]!, v + delta[1]!);
+            if (next) change(next);
+          }}
           onPointerDown={(e) => {
             if (!e.isPrimary) return;
             select(n);
@@ -63,7 +84,7 @@ export function useHitbox(
             show(undefined);
           }}
         >
-          <b>{n + 1}</b>
+          <b />
         </button>
       ))}
     </div>
@@ -80,51 +101,7 @@ export function useHitbox(
           Diamond
         </button>
       </div>
-      <span>Drag a corner or tap a number and use the arrows.</span>
-      <div>
-        {[1, 2, 3, 4].map((n) => (
-          <button
-            type="button"
-            className="soft"
-            key={n}
-            aria-label={"Select corner " + n}
-            aria-pressed={index === n - 1}
-            onClick={() => select(n - 1)}
-          >
-            {n}
-          </button>
-        ))}
-      </div>
-      <strong>
-        Corner {index + 1} · X {x} · Y {y}
-      </strong>
-      <div>
-        {(
-          [
-            ["left", "←", -1, 0],
-            ["right", "→", 1, 0],
-            ["up", "↑", 0, -1],
-            ["down", "↓", 0, 1],
-          ] as const
-        ).map(([label, arrow, dx, dy]) => (
-          <button
-            type="button"
-            key={label}
-            className="soft"
-            aria-label={"Move corner " + label}
-            disabled={
-              !move(q, index, x + dx, y + dy) ||
-              (dx < 0 && x === 0) ||
-              (dx > 0 && x === width) ||
-              (dy < 0 && y === 0) ||
-              (dy > 0 && y === height)
-            }
-            onClick={() => nudge(dx, dy)}
-          >
-            {arrow}
-          </button>
-        ))}
-      </div>
+      <span>Drag a dot, or tap it and then tap where it should go.</span>
     </div>
   );
   return { overlay, panel };

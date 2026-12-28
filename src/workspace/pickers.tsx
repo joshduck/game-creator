@@ -119,8 +119,21 @@ export function Tiles({ bar, choose }: Pick<Props, "bar" | "choose">) {
 
   return (
     <>
+      <div className="tileShapes">
+        {["Square", "Diamond"].map((label, n) => (
+          <button
+            className="soft"
+            key={label}
+            type="button"
+            aria-pressed={c.diamondTiles === !!n}
+            onClick={() => c.chooseTiles(!!n)}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
       <section className="pickItems" aria-label="Tiles">
-        {paletteTiles(c.game, c.level.grid === "Diamond").map((id) => (
+        {paletteTiles(c.game, c.diamondTiles).map((id) => (
           <button
             type="button"
             aria-pressed={c.tool === id}

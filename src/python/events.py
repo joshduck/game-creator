@@ -236,6 +236,16 @@ class Receiver:
             for solid in obstacles:
                 if _intersects(body,solid,False):
                     return False
+        if terrain.get("diamonds"):
+            body = self._shape(x,y)
+            left = x+self.left-self.x
+            top = y+self.top-self.y
+            for row in range(int(top//8)-1, int((top+h)//8)+1):
+                v = row*8
+                for col in range(int(left//16)-1,int((left+2*w)//16)+2):
+                    u = col*16
+                    if terrain.get("d"+str(u)+","+str(v)) and _intersects(body,[(u,v),(u+16,v+8),(u,v+16),(u-16,v+8)],False):
+                        return False
         x += self.left - self.x + w
         y += self.bottom - self.y
         if x < w or x + w > scene.width or y < h or y > scene.height:

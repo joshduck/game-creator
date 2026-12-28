@@ -92,7 +92,7 @@ export function MapBoard({
           <Canvas
             key={level.id}
             game={game}
-            level={level}
+            level={c.brushLevel}
             tool={c.rectangle ? "Select" : c.tool}
             selected={visible ? (c.item?.id ?? "") : ""}
             brush={c.brush}

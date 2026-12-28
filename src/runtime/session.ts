@@ -10,7 +10,7 @@ import {
   settingsOf,
   togglePart,
 } from "../editor/behaviors";
-import { cameraFor } from "../editor/grid";
+import { cameraFor, isStamp, stamp, tilePosition } from "../editor/grid";
 import { bounds, intervals, placed, shape, touches } from "../editor/hitbox";
 import {
   applyPropertyConventions,
@@ -604,9 +604,20 @@ export class Session {
     }
     if (!this.player) this.body.spawn(0, 0, this.level.width);
     this.body.world_height(this.level.height);
+    this.diamondWalls.clear();
     for (const [key, tile] of Object.entries(this.level.ground)) {
       const { collision } = tileSettings(this.game, tile);
       if (collision === "scenery") continue;
+      if (isStamp(Number(key))) {
+        const { x, y } = tilePosition(Number(key));
+        this.diamondWalls.set(Number(key), [
+          [x + 16, y],
+          [x + 32, y + 8],
+          [x + 16, y + 16],
+          [x, y + 8],
+        ]);
+        continue;
+      }
       const { col, row } = decodeCell(Number(key));
       this.body.tile_at(col, row, collision === "wall" || this.flying);
     }
@@ -676,13 +687,28 @@ export class Session {
     this.activeRegion = Number.NaN;
     this.focus();
   }
-  obstacles() {
+  private diamondWalls = new Map<number, ReturnType<typeof placed>>();
+  obstacles(includeTiles = false) {
     const boxes: ReturnType<typeof placed>[] = [];
     for (const item of this.nearby) {
       if (item.screen || item === this.player || this.hidden.has(item.id)) continue;
       const def = this.definition(item);
       if (!def || !(item.props.solid ?? def.solid)) continue;
       boxes.push(this.contact(def, item));
+    }
+    if (includeTiles && this.player && this.diamondWalls.size) {
+      // Only shapes within one step of the player can block this frame.
+      const p = this.player,
+        b = bounds(shape(this.definition(p)!, p));
+      const left = p.x + b.left - 26,
+        top = p.y + b.top - 26;
+      for (let y = Math.ceil(top / 8) * 8; y <= top + b.h + 36; y += 8) {
+        const offset = y % 16 === 0 ? 0 : 16;
+        for (let x = Math.ceil((left - offset) / 32) * 32 + offset; x <= left + b.w + 52; x += 32) {
+          const wall = this.diamondWalls.get(stamp(x, y));
+          if (wall) boxes.push(wall);
+        }
+      }
     }
     return boxes;
   }
@@ -861,7 +887,7 @@ export class Session {
       const wasFalling = this.vy > 0;
       this.body.clear_obstacles();
       const playerShape = shape(this.definition(p)!, p);
-      for (const solid of this.obstacles()) {
+      for (const solid of this.obstacles(true)) {
         const axes = intervals(playerShape, solid);
         axes.forEach((a, n) => {
           this.body.obstacle_axis(n === 0, ...a);
@@ -1060,6 +1086,12 @@ export class Session {
     for (const [key, id] of Object.entries(this.level.ground)) {
       const { collision } = tileSettings(this.game, id);
       if (collision === "scenery") continue;
+      if (isStamp(Number(key))) {
+        const { x, y } = tilePosition(Number(key));
+        tiles["d" + (x + 16) + "," + y] = 2;
+        tiles.diamonds = 1;
+        continue;
+      }
       const { col, row } = decodeCell(Number(key));
       tiles[col + "," + row] = this.flying || collision === "wall" ? 2 : 1;
     }

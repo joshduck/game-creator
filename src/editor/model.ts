@@ -731,8 +731,7 @@ export function parseProject(input: unknown, script?: (id: string) => string | u
       l.ground[key] = next;
     }
   }
-  for (const t of Object.values(game.tileTypes ?? {}))
-    if (t?.pixels?.length === 512) t.collision = "scenery";
+
   // Older saves stored the display label and automatic changes separately.
   if (!game.propertySettings && input && typeof input === "object") {
     game.propertySettings = {};

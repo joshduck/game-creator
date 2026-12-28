@@ -102,7 +102,7 @@ export function StampPreview() {
         badge.style.left = Math.max(0, Math.min(left + 14, rect.width - badge.offsetWidth)) + "px";
         badge.style.top = (above > 48 ? above - 42 : above + 18) + "px";
       }
-      const tile = tilePosition(brushCell(level, world.x, world.y));
+      const tile = tilePosition(brushCell(c.brushLevel, world.x, world.y));
       const left = tile.x - cam,
         upper = tile.y - top;
       ctx.imageSmoothingEnabled = false;

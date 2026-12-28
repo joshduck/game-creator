@@ -2,7 +2,6 @@ import { type PointerEvent, useEffect, useRef, useState } from "react";
 import { dimensions, paintItem, scenery, terrain } from "./art";
 import { levelPlayer } from "./behaviors";
 import { brushCell, snap } from "./grid";
-import { shape } from "./hitbox";
 import { presets } from "./landscape";
 import { MiniMap } from "./MiniMap";
 import { type Game, type Item, includeTile, type Level, type Tile } from "./model";
@@ -133,24 +132,6 @@ export function Canvas({
     for (const item of ordered(items, levelPlayer(game, level)?.id, level, game)) {
       const def = game.objects[item.object];
       if (def) paintItem(g, item, def, cam, item.id === selected, 0, false, top);
-    }
-    if (selected) {
-      const item = items.find((i) => i.id === selected);
-      const def = item && game.objects[item.object];
-      if (item && def && !item.screen && (def.hitbox || (item.props.solid ?? def.solid))) {
-        g.save();
-        g.beginPath();
-        for (const [x, y] of shape(def, item)) {
-          g.lineTo(item.x + x - cam, item.y + y - top);
-        }
-        g.closePath();
-        g.fillStyle = "#35f5d84d";
-        g.fill();
-        g.lineWidth = 1;
-        g.strokeStyle = "#ecfffb";
-        g.stroke();
-        g.restore();
-      }
     }
   }, [level, move, game, selected, grid, cam, top, stroke]);
   function hit(x: number, y: number) {

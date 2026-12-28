@@ -280,6 +280,7 @@ export function Pixel({
       index: frames.length,
     });
   }
+  const [playing, setPlaying] = useState(false);
   const [editingHitbox, toggleHitbox] = useState(false);
   const { overlay, panel } = useHitbox(width, height, current.hitbox, (hitbox) =>
     apply({ ...current, hitbox }),
@@ -325,13 +326,13 @@ export function Pixel({
   }
   useEffect(() => draw(canvas.current, page), [page]);
   useEffect(() => {
-    if (!active || editingHitbox) return;
+    if (!active || editingHitbox || (!tile && !playing)) return;
     let frame = 0;
     const animate = () => draw(preview.current, frames[frame++ % frames.length] ?? []);
     animate();
     const timer = setInterval(animate, 155);
     return () => clearInterval(timer);
-  }, [frames, active, editingHitbox]);
+  }, [frames, active, editingHitbox, playing, tile]);
   const original = useRef(frames);
   const dirty =
     frames !== original.current ||
@@ -413,6 +414,33 @@ export function Pixel({
       paint(e);
     }
   }
+  const importImage = (
+    <label className="soft file">
+      <Upload size={16} />
+      Import image
+      <input
+        aria-label={tile ? "Import tile" : "Import sprite"}
+        type="file"
+        accept="image/png,image/jpeg,image/webp"
+        onChange={async (e) => {
+          const file = e.target.files?.[0];
+          if (!file) return;
+          try {
+            if (
+              file.size > 6000000 ||
+              !["image/png", "image/jpeg", "image/webp"].includes(file.type)
+            )
+              throw Error();
+            const bmp = await createImageBitmap(file);
+            replace(readPixels(bmp, width, height));
+            bmp.close();
+          } catch {
+            alert("Choose a PNG, JPEG or WebP under 6 MB.");
+          }
+        }}
+      />
+    </label>
+  );
   return (
     <div className="pixelStudio" data-hitbox={editingHitbox}>
       <div
@@ -462,6 +490,16 @@ export function Pixel({
           ))}
         </div>
       </div>
+      {playing && !editingHitbox && !tile && (
+        <canvas
+          aria-label="Animation at actual size"
+          className="actualAnimation"
+          ref={preview}
+          width={width}
+          height={height}
+          style={{ width, height }}
+        />
+      )}
       <div className="palette">
         {!history && (
           <label className="artName">
@@ -488,7 +526,10 @@ export function Pixel({
               className="soft"
               type="button"
               aria-pressed={editingHitbox}
-              onClick={() => toggleHitbox(true)}
+              onClick={() => {
+                setPlaying(false);
+                toggleHitbox(true);
+              }}
             >
               Hitbox
             </button>
@@ -600,31 +641,7 @@ export function Pixel({
               <button className="plain" type="button" onClick={() => replace(blank(size))}>
                 Clear
               </button>
-              <label className="file">
-                <Upload size={16} />
-                Import image
-                <input
-                  aria-label={tile ? "Import tile" : "Import sprite"}
-                  type="file"
-                  accept="image/png,image/jpeg,image/webp"
-                  onChange={async (e) => {
-                    const file = e.target.files?.[0];
-                    if (!file) return;
-                    try {
-                      if (
-                        file.size > 6000000 ||
-                        !["image/png", "image/jpeg", "image/webp"].includes(file.type)
-                      )
-                        throw Error();
-                      const bmp = await createImageBitmap(file);
-                      replace(readPixels(bmp, width, height));
-                      bmp.close();
-                    } catch {
-                      alert("Choose a PNG, JPEG or WebP under 6 MB.");
-                    }
-                  }}
-                />
-              </label>
+              {tile && importImage}
             </div>
             {tile ? (
               <div className="tilePreview">
@@ -634,7 +651,14 @@ export function Pixel({
             ) : (
               <>
                 <div className="frameHeader">
-                  <canvas ref={preview} width={width} height={height} className="flipbook" />
+                  <button
+                    className="soft"
+                    type="button"
+                    aria-pressed={playing}
+                    onClick={() => setPlaying(!playing)}
+                  >
+                    {playing ? "Stop" : "Animate"}
+                  </button>
                   <span aria-live="polite">
                     Frame {index + 1} / {frames.length}
                   </span>
@@ -652,7 +676,7 @@ export function Pixel({
                     ))}
                   </div>
                 </div>
-                <div className="row frameTools">
+                <div className="frameActions">
                   <button
                     type="button"
                     aria-label="Duplicate frame"
@@ -676,7 +700,7 @@ export function Pixel({
                   </button>
                   <button
                     type="button"
-                    className="plain"
+                    className="soft"
                     disabled={frames.length === 1}
                     aria-label="Remove frame"
                     onClick={() =>
@@ -690,29 +714,30 @@ export function Pixel({
                     <Trash2 size={16} />
                     Remove
                   </button>
+                  {importImage}
+                  <button
+                    type="button"
+                    className="soft pasteFrame"
+                    disabled={!copied}
+                    onClick={paste}
+                    aria-label="Paste as new frame"
+                  >
+                    {copied ? <FramePreview frame={copied} /> : <ClipboardPaste size={18} />}
+                    <span>
+                      Paste as new frame
+                      {copied && (
+                        <small aria-live="polite">
+                          Copied {copied.name} · frame {copied.number}
+                        </small>
+                      )}
+                      {grow && (
+                        <small>
+                          Grows canvas to {grid.width} × {grid.height}
+                        </small>
+                      )}
+                    </span>
+                  </button>
                 </div>
-                <button
-                  type="button"
-                  className="soft pasteFrame"
-                  disabled={!copied}
-                  onClick={paste}
-                  aria-label="Paste as new frame"
-                >
-                  {copied ? <FramePreview frame={copied} /> : <ClipboardPaste size={18} />}
-                  <span>
-                    Paste as new frame
-                    {copied && (
-                      <small aria-live="polite">
-                        Copied {copied.name} · frame {copied.number}
-                      </small>
-                    )}
-                    {grow && (
-                      <small>
-                        Grows canvas to {grid.width} × {grid.height}
-                      </small>
-                    )}
-                  </span>
-                </button>
               </>
             )}
           </>

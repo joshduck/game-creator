@@ -95,7 +95,11 @@ const checkpointReturn = `def on_update(self):
         player.move_to(level.respawn_x, level.respawn_y)
         player.speed_y = 0`;
 const landing = "if player.is_falling() and player.bottom <= self.top + 10:";
-const horizontal = `def on_key_pressed(self, key):
+const horizontal = `def on_start(self):
+    if not level.player:
+        level.player = self
+
+def on_key_pressed(self, key):
     speed = {{speed}}
     if key == "left":
         self.speed_x = -speed
@@ -346,6 +350,7 @@ export function convert(game: Game, d: Definition, part: Part, python = source(d
   setup(game, d, part);
   if (part === roleOf(d)) {
     d.scriptedRole = true;
+    if (part === "Player" || part === "Explorer") d.assignsPlayer = true;
     if (part === "Drift") d.scriptedEdges = true;
     d.props = { ...behaviorDefaults[part], ...d.props };
     if (part === "Label") d.props.start_text ??= d.props.text ?? "Hello!";

@@ -30,7 +30,7 @@ Play level starts the selected level. Play game begins at the first level in the
 
 Choose Files → Cozy Cats for the latest adventure. It includes title and victory screens, three worlds, enemies, pickups, springboards and checkpoints. The sound effects and pixel art are original. Existing saves keep their own levels when an updated starter ships.
 
-Open Game, choose a level and pick its **Player**, or select an instance on the map and choose **Make this the player**. Choose **No player** for a menu or puzzle. Use **Edit Type Code → New Behaviour** to switch between **Player - Platform** and **Player - Free Movement**. Rock stops movement, while grass, wood and clouds support jumping from below. On a Door or Button choose a named destination or Next level. Use the screen layer for a fixed title or button. Mark the player persistent to carry property values between levels with the same player definition.
+Add a Player behaviour to the type you want to control. Its Start code sets `level.player = self` if nobody has claimed the role yet. The first copy takes control. A menu or puzzle can have no player. Use **Edit Type Code → New Behaviour** to switch between **Player - Platform** and **Player - Free Movement**. Rock stops movement, while grass, wood and clouds support jumping from below. On a Door or Button choose a named destination or Next level. Use the screen layer for a fixed title or button. Mark the player persistent to carry property values between levels with the same player definition.
 
 Read [Your first script](docs/python.md) for examples, supported events and runtime boundaries.
 

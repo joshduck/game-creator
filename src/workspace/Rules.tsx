@@ -345,7 +345,7 @@ export function BehaviourPicker({ d }: { d: Definition }) {
         parts.some(
           (p) =>
             effects.some((e) => e === p) || p.includes("player") || p === "Carry" || p === "Follow",
-        ) && <small>No player. Choose one in Level properties.</small>}
+        ) && <small>Add a Player behaviour or set level.player in Start.</small>}
     </>
   );
 }

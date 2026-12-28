@@ -230,7 +230,7 @@ export function suggestions(
       ["controls", "Check which buttons are held down"],
       ["game", game.name],
       ["level", level.name],
-      ["player", player?.name ?? "No player. Choose one in Level properties."],
+      ["player", player?.name ?? "Add a Player behaviour or set level.player in Start."],
     ];
     if (/def on_(?:collision|touch)\((?:self,\s*)?other\)/.test(before))
       names.push(["other", "The object that touched me"]);
@@ -276,7 +276,7 @@ export function suggestions(
       return ["x", "y", "left", "right", "top", "bottom", "speed_x", "speed_y"].map((label) => ({
         label,
         type: "property",
-        detail: "No player. Choose one in Level properties.",
+        detail: "Add a Player behaviour or set level.player in Start.",
       }));
     targets = [player];
   }
@@ -372,6 +372,7 @@ export function suggestions(
             width: level.width,
             height: level.height,
             top_down: false,
+            player: "",
             respawn_x: 0,
             respawn_y: 0,
           }
@@ -393,6 +394,8 @@ export function suggestions(
       let detail =
         prefix +
         (typeof value === "boolean" ? "yes/no" : typeof value === "number" ? "number" : "text");
+      if (obj === level && label === "player")
+        detail = "The object you control. In Start, write level.player = self.";
       let origin = starts.has(label) ? "From Start" : memberSet?.origins.get(label);
       if (starts.has(label) && Number.isNaN(value)) detail = prefix + "calculated in Start";
       if ((d || obj === level) && ["left", "right", "top", "bottom"].includes(label))

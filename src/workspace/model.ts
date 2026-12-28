@@ -1,5 +1,5 @@
 import { createContext, useContext, useState } from "react";
-import { choosePlayer, levelPlayer as player, updateDefinition } from "../editor/behaviors";
+import { levelPlayer as player, updateDefinition } from "../editor/behaviors";
 import { bound, type Tool } from "../editor/Canvas";
 import { brushCell, cameraFor, snap as snapTo, tilePosition } from "../editor/grid";
 import {
@@ -155,7 +155,7 @@ export function useWorkspace(
   function patch(props: Partial<Item>) {
     change((l, g) => {
       const i = l.items.find((i) => i.id === selection);
-      if (i && props.screen && player(g, l) === i) choosePlayer(l, "");
+      if (i && props.screen && l.controller === i.id) delete l.controller;
       if (i) {
         const d = g.objects[i.object];
         const before = d && displayName(i, d);
@@ -431,8 +431,8 @@ export function useWorkspace(
   }
   function remove() {
     if (!item) return;
-    change((l, g) => {
-      if (player(g, l)?.id === item.id) choosePlayer(l, "");
+    change((l) => {
+      if (l.controller === item.id) delete l.controller;
       l.items = l.items.filter((i) => i.id !== item.id);
     });
     chooseType(type);

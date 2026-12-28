@@ -129,6 +129,7 @@ const definition = scope.extend({
   solid: z.boolean().optional(),
   gravity: z.boolean().optional(),
   scriptedRole: z.boolean().optional(),
+  assignsPlayer: z.boolean().optional(),
   scriptedEdges: z.boolean().optional(),
   orientation: orientation.optional(),
   edgeRule: z.enum(edgeRules).optional(),

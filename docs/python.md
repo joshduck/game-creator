@@ -27,7 +27,7 @@ The editor underlines calls that need a fix before you press Play. For example, 
 - **Level** runs its Start events each time you enter that level.
 - **Object type** has one sheet. Each placed instance runs it separately. When Star 7 touches the cat, `self` is Star 7 and `other` is the cat. Instance names can contain spaces.
 - Hazard calls `player.flash(1.25)` to blink for 1¼ seconds. The same rule sets `player.safe_until = level.time + 1.25`. All hazards check this deadline. Each level starts its clock at zero and pausing stops the clock.
-- `game`, `level`, `controls` and `player` are available throughout. Choose **Game → a level → Player** to see who the camera follows. When you choose **No player**, `if player:` skips its code and objects aiming at `player.x, player.y` wait where they are.
+- `game`, `level`, `controls` and `player` are available throughout. Player behaviours assign `level.player = self` in Start. Assign a different instance to change who the camera follows, or set `level.player = None` to clear it. Without a player, `if player:` skips its code and objects aiming at `player.x, player.y` wait where they are.
 - On a Button or Exit, `self.target` is text. **Go to** saves a level ID so renaming that level is safe. The text `"Next"` means the following level in the list. You can also write `game.load_level("Sunny Meadow")`.
 
 Choose **New behaviour…** for a preset or **New Event…** to write your own Python. Several blocks can listen for the same event. The editor runs them from top to bottom, even when two functions have the same name. This is a feature of the studio. In an ordinary Python file, a second definition would replace the first.

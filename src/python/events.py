@@ -123,6 +123,8 @@ class Receiver:
                     collections.setdefault(self._id,{})[k] = [item,json.dumps(item, separators=(",",":"))]
 
     def __getattr__(self, key):
+        if key == "player" and self is scene:
+            return controlled or missing_player
         if self._type_id is not None and key not in self._props:
             if key == "speed_x":
                 return self._props["vx"]
@@ -167,6 +169,16 @@ class Receiver:
         raise AttributeError(self.name + " has no property " + key)
 
     def __setattr__(self, key, value):
+        if key == "player" and self is scene:
+            if value is None or value is missing_player:
+                value = None
+            elif not isinstance(value, Receiver) or not value._type_id or value._destroyed or nodes.get(value._id) is not value:
+                raise ValueError("Choose an object in this level. Try level.player = self in an object's Start event.")
+            if value:
+                value._props.setdefault("safe_until", 0)
+            select_player(value)
+            emit("player", self._id, value._id if value else "")
+            return
         if key in ("_destroyed", "_id", "name", "_props", "_fields", "_source", "_kind", "_parts", "_touches", "_type_id", "_instance_name", "_sensors", "_frame_count"):
             object.__setattr__(self, key, value)
             return
@@ -558,7 +570,7 @@ def show_message(text):
 
 
 # A missing player is never a collision target. A pursuer aims at its own
-# position, so it waits in place until the designer chooses a player.
+# position, so it waits in place until an object claims the role.
 class MissingPlayer:
     def __bool__(self):
         return False
@@ -572,7 +584,7 @@ class MissingPlayer:
             return 0
         if key.startswith("is_") or (not key.startswith("_") and hasattr(Receiver, key)):
             return self._ignore
-        raise AttributeError("Choose a player in Level properties to use player." + key)
+        raise AttributeError("Add a Player behaviour before using player." + key)
 
     def _ignore(self, *args):
         return False
@@ -581,6 +593,14 @@ class MissingPlayer:
         pass
 
 missing_player = MissingPlayer()
+
+def select_player(value):
+    global controlled
+    controlled = value
+    for scope in spaces.values():
+        scope["player"] = value or missing_player
+        if "_local" in scope:
+            scope["_local"]["player"] = scope["player"]
 
 
 class VersionFive(Receiver):

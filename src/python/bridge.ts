@@ -310,6 +310,13 @@ export class Bridge {
         this.forgotten.add(key);
       }
     const events = this.frameEvents.splice(0);
+    if (init && !player && !level.noPlayer) {
+      // Run the first movement script before game and level Start handlers.
+      const first = level.items.find((i) => !i.screen && game.objects[i.object]?.assignsPlayer);
+      const index =
+        first && events.findIndex(([id, event]) => id === first.id && event === "start");
+      if (index && index > 0) events.unshift(...events.splice(index, 1));
+    }
     this.busy = true;
     const gen = this.generation;
     const mapChanged = this.terrainChanged;
@@ -440,6 +447,15 @@ export class Bridge {
   private apply([op, id, key, value, extra, created]: unknown[]) {
     const obj = typeof id === "string" ? this.map.get(id) : undefined;
     if (!obj) return;
+    if (op === "player" && obj === this.run.level && typeof key === "string") {
+      const actor = this.map.get(key);
+      if (key && (!actor || !("object" in actor)))
+        throw Error("Choose an object in this level as the player.");
+      const flying = this.run.flying;
+      this.run.setPlayer(actor && "object" in actor ? actor : undefined);
+      if (flying !== this.run.flying) this.terrainChanged = true;
+      return;
+    }
     if (op === "draw_tile" && obj === this.run.level && typeof key === "string") {
       this.run.drawTile(key, Number(value), Number(extra), created === true);
       this.terrainChanged = true;

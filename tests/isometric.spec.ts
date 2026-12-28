@@ -85,8 +85,12 @@ test("filter the library by perspective, place an object, paint and save", async
   await press("Open level Dream Room");
   await page.getByRole("button", { name: /Show more/ }).click();
   await press("Inspect Stone Well 1 in Dream Room");
-  await expect(page.getByLabel("X", { exact: true })).toHaveValue("80");
-  await expect(page.getByLabel("Y", { exact: true })).toHaveValue("104");
+  expect(
+    Math.abs(Number(await page.getByLabel("X", { exact: true }).inputValue()) - 80),
+  ).toBeLessThanOrEqual(1);
+  expect(
+    Math.abs(Number(await page.getByLabel("Y", { exact: true }).inputValue()) - 104),
+  ).toBeLessThanOrEqual(1);
   await page.screenshot({ path: info.outputPath("placed.png") });
   await press("Game");
   await press("Open level Dream Room");

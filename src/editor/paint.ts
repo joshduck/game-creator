@@ -1,5 +1,5 @@
 import { tileImage } from "./art";
-import { cell, stamp, tilePosition } from "./grid";
+import { cell, freeTileBase, stamp, tilePosition } from "./grid";
 import type { Game, Level, Tile } from "./model";
 
 type Position = { x: number; y: number; width: 16 | 32 };
@@ -57,7 +57,7 @@ export function eraseTile(l: Level, key: number) {
 export function paintTile(game: Game, l: Level, id: Tile, target: number | Position) {
   const serial = (l.paintSerial ?? 0) + 1;
   l.paintSerial = serial;
-  const key = typeof target === "number" ? target : 3_000_000_000_000 + serial;
+  const key = typeof target === "number" ? target : freeTileBase + serial;
   const p = typeof target === "number" ? tilePosition(key, l) : target;
   if (p.width === 32) l.drawingOrder ??= "Automatic";
   l.paintOrder ??= {};
@@ -65,7 +65,7 @@ export function paintTile(game: Game, l: Level, id: Tile, target: number | Posit
   // A transparent replacement can leave part of the previous tile visible.
   const previous = l.ground[key];
   if (previous && previous !== id) {
-    const under = 3_000_000_000_000 + serial;
+    const under = freeTileBase + serial;
     l.freeTiles ??= {};
     l.freeTiles[under] = p;
     l.ground[under] = previous;

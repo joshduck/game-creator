@@ -44,7 +44,7 @@ export function useProject() {
         if (history.blocked) throw Error(history.blocked);
         const expected = stamps.current.get(game.id) ?? 0;
         if (history.opening && expected) {
-          await remember(game.id);
+          await remember(game.id, expected);
         } else {
           const stamp = await save(game, expected, checkpoints.current.has(game.id));
           checkpoints.current.delete(game.id);
@@ -91,7 +91,12 @@ export function useProject() {
           if (draft.levels[0]) draft.entry = draft.levels[0].id;
         });
         if (game === current.game) return current;
-        return { game, past: [...current.past.slice(-59), current.game], future: [] };
+        return {
+          blocked: current.blocked,
+          game,
+          past: [...current.past.slice(-59), current.game],
+          future: [],
+        };
       }),
     [],
   );
@@ -99,14 +104,24 @@ export function useProject() {
     set((h) => {
       const previous = h?.past.at(-1);
       if (!h || !previous) return h;
-      return { game: previous, past: h.past.slice(0, -1), future: [h.game, ...h.future] };
+      return {
+        blocked: h.blocked,
+        game: previous,
+        past: h.past.slice(0, -1),
+        future: [h.game, ...h.future],
+      };
     });
   }
   function redo() {
     set((h) => {
       const next = h?.future[0];
       if (!h || !next) return h;
-      return { game: next, past: [...h.past, h.game], future: h.future.slice(1) };
+      return {
+        blocked: h.blocked,
+        game: next,
+        past: [...h.past, h.game],
+        future: h.future.slice(1),
+      };
     });
   }
   return {

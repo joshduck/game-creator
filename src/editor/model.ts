@@ -5,7 +5,7 @@ import { isoTiles } from "../pack/isotiles";
 import { scenePack } from "../pack/scenes";
 import { tilePack } from "../pack/tiles";
 import { firstFrame, keyFrames, tapFrames } from "./frameScripts";
-import { cell, decodeCell, stamp } from "./grid";
+import { cell, decodeCell, freeTileBase, stamp } from "./grid";
 import { distant, nearby, skies } from "./landscape";
 import { base, valid } from "./quad";
 
@@ -801,9 +801,30 @@ export function parseProject(input: unknown, script?: (id: string) => string | u
   }
   for (const l of game.levels) {
     register(l.id);
-    for (const tile of Object.values(l.ground)) {
+    // Never reuse a saved placement key, even if a writer omitted the serial.
+    let serial = l.paintSerial ?? 0;
+    for (const [key, order] of Object.entries(l.paintOrder ?? {})) {
+      if (!Object.hasOwn(l.ground, key)) delete l.paintOrder?.[key];
+      else serial = Math.max(serial, order);
+    }
+    for (const key of Object.keys(l.freeTiles ?? {})) {
+      if (!Object.hasOwn(l.ground, key)) delete l.freeTiles?.[key];
+      else if (Number(key) <= freeTileBase) throw Error("Invalid tile position");
+    }
+    for (const [key, tile] of Object.entries(l.ground)) {
+      const n = Number(key);
+      if (!Number.isSafeInteger(n) || String(n) !== key) throw Error("Invalid tile key");
+      if (n >= freeTileBase) {
+        const point = l.freeTiles?.[key];
+        if (!point || point.width !== (tileSettings(game, tile).pixels?.length === 512 ? 32 : 16))
+          throw Error("Missing or mismatched tile position");
+        serial = Math.max(serial, n - freeTileBase);
+      }
       if (!originalTile(tile) && !game.tileTypes?.[tile]) throw Error("Unknown map tile");
     }
+    if (serial > Number.MAX_SAFE_INTEGER - freeTileBase - 1_000_000)
+      throw Error("Invalid tile order");
+    if (serial) l.paintSerial = serial;
     numberItems(l);
     for (const item of l.items) {
       register(item.id);

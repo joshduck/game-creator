@@ -10,7 +10,7 @@ import {
   settingsOf,
   togglePart,
 } from "../editor/behaviors";
-import { brushCell, cameraFor, isStamp, stamp, tilePosition } from "../editor/grid";
+import { brushCell, cameraFor, freeTileBase, isStamp, stamp, tilePosition } from "../editor/grid";
 import { bounds, intervals, placed, shape, touches } from "../editor/hitbox";
 import {
   applyPropertyConventions,
@@ -719,8 +719,22 @@ export class Session {
     const target = pixel
       ? { x, y, width: wide ? (32 as const) : (16 as const) }
       : brushCell({ grid: wide ? "Diamond" : "Square" }, x, y);
+    // Scripts often repaint the same tile every update. A repeated top stamp
+    // changes neither the image nor collisions, so keep it out of replay.
+    const serial = this.level.paintSerial;
+    if (serial) {
+      const key = typeof target === "number" ? target : freeTileBase + serial;
+      const pos = this.level.freeTiles?.[key];
+      if (
+        this.level.ground[key] === id &&
+        this.level.paintOrder?.[key] === serial &&
+        (typeof target === "number" || (pos?.x === x && pos.y === y))
+      )
+        return false;
+    }
     paintTile(this.game, this.level, id, target);
     this.replay?.paint(id, target);
+    return true;
   }
   syncTiles() {
     this.body.clear_tiles();

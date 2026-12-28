@@ -1,10 +1,9 @@
 import { dimensions } from "./art";
-import type { Definition, Item, Level } from "./model";
-import { iso } from "./projection";
+import type { Definition, Item } from "./model";
 import { box, type Corner, type Quad } from "./quad";
 
-// Local offsets from the bottom centre. Z changes the picture, never the ground contact.
-export function shape(level: Level, d: Definition, item?: Item): Quad {
+// Local offsets from the bottom centre. Z only controls drawing order.
+export function shape(d: Definition, item?: Item): Quad {
   const { w, h } = dimensions(d, item);
   const pose = item?.orientation ?? d.orientation;
   const turns = pose?.turns ?? 0,
@@ -16,7 +15,6 @@ export function shape(level: Level, d: Definition, item?: Item): Quad {
   const angle = ((typeof props.rotation === "number" ? props.rotation : 0) * Math.PI) / 180;
   const cos = Math.cos(angle),
     sin = Math.sin(angle);
-  const projected = iso(level) && !item?.screen;
   return (d.hitbox ?? box(width, height)).map(([x, y]): Corner => {
     x -= width / 2;
     y -= height / 2;
@@ -25,7 +23,7 @@ export function shape(level: Level, d: Definition, item?: Item): Quad {
     if (pose?.flipY) y = -y;
     const u = scale * (x * cos - y * sin),
       v = scale * (x * sin + y * cos - h / 2);
-    return projected ? [v + u / 2, v - u / 2] : [u, v];
+    return [u, v];
   }) as Quad;
 }
 export function bounds(q: Quad) {
@@ -35,8 +33,8 @@ export function bounds(q: Quad) {
     top = Math.min(...ys);
   return { left, top, w: Math.max(...xs) - left, h: Math.max(...ys) - top };
 }
-export function geometry(l: Level, d: Definition, i?: Item) {
-  const q = shape(l, d, i),
+export function geometry(d: Definition, i?: Item) {
+  const q = shape(d, i),
     { left, top, w, h } = bounds(q);
   return { _quad: q, _left: left, _top: top, width: w, height: h };
 }

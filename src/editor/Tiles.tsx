@@ -28,7 +28,12 @@ export function tileDrawing(game: Game, source?: Tile, copy = false, iso = false
     pixels: source
       ? readPixels(tileImage(game, source), width, 16)
       : Array<string>(width * 16).fill(""),
-    collision: source ? tileSettings(game, source).collision : ("wall" as const),
+    collision:
+      width === 32
+        ? ("scenery" as const)
+        : source
+          ? tileSettings(game, source).collision
+          : ("wall" as const),
   };
 }
 
@@ -90,8 +95,8 @@ export function TileSettings({ game, select, draw, id, edit }: Props & { id: Til
       if (original) includeTile(g, id);
       else
         for (const level of g.levels) {
-          for (const map of [level.ground, level.otherGround ?? {}])
-            for (const [key, tile] of Object.entries(map)) if (tile === id) delete map[key];
+          for (const [key, tile] of Object.entries(level.ground))
+            if (tile === id) delete level.ground[key];
         }
     });
     if (!original) select(settings.pixels?.length === 512 ? lawn : "Grass");
@@ -135,20 +140,24 @@ export function TileSettings({ game, select, draw, id, edit }: Props & { id: Til
         </p>
       </div>
       <Section title="How it works" icon={Footprints} tone="teal">
-        <div className="tileOptions">
-          {options.map(([collision, label, tip]) => (
-            <button
-              type="button"
-              className="plain"
-              key={collision}
-              aria-pressed={settings.collision === collision}
-              onClick={() => update({ collision })}
-            >
-              <strong>{label}</strong>
-              <span>{tip}</span>
-            </button>
-          ))}
-        </div>
+        {settings.pixels?.length === 512 ? (
+          <p>Diamond tiles are scenery. Place a solid object to stop the player.</p>
+        ) : (
+          <div className="tileOptions">
+            {options.map(([collision, label, tip]) => (
+              <button
+                type="button"
+                className="plain"
+                key={collision}
+                aria-pressed={settings.collision === collision}
+                onClick={() => update({ collision })}
+              >
+                <strong>{label}</strong>
+                <span>{tip}</span>
+              </button>
+            ))}
+          </div>
+        )}
         {settings.collision === "platform" && (
           <p>In a top-down game, platforms act like solid walls.</p>
         )}

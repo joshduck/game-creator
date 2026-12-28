@@ -2,8 +2,8 @@ import { ArrowDown, ArrowUp, Plus } from "lucide-react";
 import { useLayoutEffect, useRef } from "react";
 import { paintItem, scenery, terrain } from "../editor/art";
 import { levelPlayer } from "../editor/behaviors";
+import { cameraFor } from "../editor/grid";
 import type { Game, Level } from "../editor/model";
-import { cameraFor, iso, viewItem } from "../editor/projection";
 import { ordered } from "../editor/stack";
 import { useStudio } from "./model";
 export function Scene({ game, level }: { game: Game; level: Level }) {
@@ -14,11 +14,11 @@ export function Scene({ game, level }: { game: Game; level: Level }) {
     ctx.imageSmoothingEnabled = false;
     scenery(ctx, level.theme, 0, level.backdrop, game.objects);
     const hero = levelPlayer(game, level);
-    const v = iso(level) ? cameraFor(level, hero) : { x: 0, y: 0 };
+    const v = cameraFor(level, hero);
     terrain(ctx, game, level, v.x, v.y);
     for (const i of ordered(level.items, hero?.id, level, game)) {
       const d = game.objects[i.object];
-      if (d) paintItem(ctx, viewItem(level, i), d, v.x, false, 0, false, v.y);
+      if (d) paintItem(ctx, i, d, v.x, false, 0, false, v.y);
     }
   }, [game, level]);
   return <canvas className="scene" ref={ref} width="384" height="216" />;

@@ -60,7 +60,7 @@ test("filter the library by perspective, place an object, paint and save", async
   await library.getByRole("button", { name: "Isometric", exact: true }).first().click();
   await page.screenshot({ path: info.outputPath("library.png") });
   await press("Stone Well");
-  await point(80, 112, "[data-stage]");
+  await point(81, 110, "[data-stage]");
   await press("Done");
   await press("Map");
   await press("Rock");
@@ -73,24 +73,29 @@ test("filter the library by perspective, place an object, paint and save", async
   await press("Export project");
   const zip = unzipSync(await readFile(await (await download).path()));
   const saved = JSON.parse(strFromU8(zip["game.json"]!));
-  expect(saved.levels[0].perspective).toBe("Isometric");
-  // Screen (240, 152) is the centre of column 14, row 11.
-  const rock = saved.tileTypes[saved.levels[0].ground[14 * 16 + 11]];
+  expect(saved.levels[0].grid).toBe("Diamond");
+  expect(saved.levels[0].drawingOrder).toBe("Automatic");
+  expect(saved.levels[0].perspective).toBeUndefined();
+  const rock = Object.values(saved.levels[0].ground as Record<string, string>)
+    .map((id) => saved.tileTypes[id])
+    .find((t) => t.name === "Rock");
   expect(rock.name).toBe("Rock");
   expect(rock.pixels).toHaveLength(512);
   await press("Close");
   await press("Open level Dream Room");
   await page.getByRole("button", { name: /Show more/ }).click();
   await press("Inspect Stone Well 1 in Dream Room");
-  await expect(page.getByLabel("X", { exact: true })).toHaveValue("112");
-  await expect(page.getByLabel("Y", { exact: true })).toHaveValue("224");
+  await expect(page.getByLabel("X", { exact: true })).toHaveValue("80");
+  await expect(page.getByLabel("Y", { exact: true })).toHaveValue("104");
   await page.screenshot({ path: info.outputPath("placed.png") });
   await press("Game");
   await press("Open level Dream Room");
-  await press("2D");
-  await press("Isometric");
+  await press("Square");
+  await press("Diamond");
   await expect(page.getByRole("combobox", { name: "Placement", exact: true })).toHaveCount(0);
-  await page.getByRole("combobox", { name: "Movement", exact: true }).selectOption("grid");
+  await expect(b("Automatic")).toHaveAttribute("aria-pressed", "true");
+  await press("Manual");
+  await expect(b("Diamond")).toHaveAttribute("aria-pressed", "true");
   await page.screenshot({ path: info.outputPath("perspective.png") });
 });
 test("moving right on the screen collects a crystal across the grid", async ({
@@ -125,7 +130,7 @@ test("the well blocks the player at the same base that Python reports", async ({
   await writeScript(
     page,
     `def on_start(self):
-    if self.left == 224 and self.top == 128 and self.right == 240 and self.bottom == 144:
+    if self.left == 336 and self.top == 128 and self.right == 368 and self.bottom == 144:
         game.coins = 1
 
 def on_touch(self, other):
@@ -148,7 +153,7 @@ test("edit a shared hitbox by touch, undo, save and switch map views", async ({
   await page.goto("/?starter=farm");
   await press("Open level Little Farm");
   await press("Inspect Stone Well 1 in Little Farm");
-  const z = page.getByLabel("Z · Height in pixels", { exact: true });
+  const z = page.getByLabel("Z · Stacking order", { exact: true });
   await z.fill("9");
   await z.press("Enter");
   await press("Edit Type Pixels");
@@ -178,7 +183,7 @@ test("edit a shared hitbox by touch, undo, save and switch map views", async ({
   await expect(page.locator(".gameTitle small")).toHaveText("Saved on device");
   await page.reload();
   await press("Open level Little Farm");
-  await press("2D");
+  await press("Square");
   await press("Map");
   await expect(b("Grass")).toBeVisible();
   await expect(b("Slate")).toHaveCount(0);
@@ -195,7 +200,7 @@ test("edit a shared hitbox by touch, undo, save and switch map views", async ({
   await press("Close editor");
   await press("Game");
   await press("Open level Little Farm");
-  await press("Isometric");
+  await press("Diamond");
   await press("Map");
   await expect(b("Grass")).toHaveCount(0);
   await expect(b("Slate")).toHaveCount(1);
@@ -234,22 +239,23 @@ test("free placement is the default and Object can snap to either map", async ({
   await press("Done");
   await press("Game");
   await press("Open level Dream Room");
-  await press("2D");
+  await press("Square");
   await press("Object");
   await press("Snap to map Off");
   await press("Add Planter");
-  await point(54, 89, "[data-stage]");
+  await point(307, 82, "[data-stage]");
   await press("Done");
   await press("Files");
   const download = page.waitForEvent("download");
   await press("Export project");
   const files = unzipSync(await readFile(await (await download).path()));
   const l = JSON.parse(strFromU8(files["game.json"]!)).levels[0];
-  expect(l.items.at(-2).x % 16 || l.items.at(-2).y % 16).toBeTruthy();
+  expect(Math.abs(l.items.at(-2).x - 54)).toBeLessThanOrEqual(1);
+  expect(Math.abs(l.items.at(-2).y - 89)).toBeLessThanOrEqual(1);
   expect(l.items.at(-1).x % 16).toBe(0);
   expect(l.items.at(-1).y % 16).toBe(0);
-  expect(Object.keys(l.ground)).toHaveLength(0);
-  expect(Object.keys(l.otherGround)).toHaveLength(100);
+  expect(Object.keys(l.ground)).toHaveLength(100);
+  expect(l.otherGround).toBeUndefined();
 });
 test("Python sees the four corners and changing z never changes the ground", async ({
   page,
@@ -264,7 +270,7 @@ test("Python sees the four corners and changing z never changes the ground", asy
     page,
     `def on_start(self):
     self.z = 15
-    if self.is_touching_point(230, 140) and not self.is_touching_point(220, 140):
+    if self.is_touching_point(352, 136) and not self.is_touching_point(337, 129):
         game.coins = self.z
 
 def on_tap(self):

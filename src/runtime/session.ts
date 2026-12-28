@@ -10,6 +10,7 @@ import {
   settingsOf,
   togglePart,
 } from "../editor/behaviors";
+import { cameraFor } from "../editor/grid";
 import { bounds, intervals, placed, shape, touches } from "../editor/hitbox";
 import {
   applyPropertyConventions,
@@ -28,7 +29,6 @@ import {
   type Scope,
   tileSettings,
 } from "../editor/model";
-import { cameraFor, iso, unproject, viewItem } from "../editor/projection";
 import { ordered } from "../editor/stack";
 import type { Bridge } from "../python/bridge";
 import { activeRules, extra, prepareRules, ruleName } from "../python/convert";
@@ -357,7 +357,6 @@ export class Session {
   private dynamic = new Set<Item>();
   private playerOnly: Set<string>;
   private acceleration(item: Item, def: Definition) {
-    if (item === this.player && iso(this.level)) return 0;
     return (item.props.gravity ?? hasGravity(def)) ? 900 : 0;
   }
   trackMotion(item: Item) {
@@ -603,13 +602,13 @@ export class Session {
         this.body.spawn(actor.x, actor.y, this.level.width);
       }
     }
-    if (iso(this.level)) this.flying = true;
     if (!this.player) this.body.spawn(0, 0, this.level.width);
     this.body.world_height(this.level.height);
     for (const [key, tile] of Object.entries(this.level.ground)) {
-      const { col, row } = decodeCell(Number(key));
       const { collision } = tileSettings(this.game, tile);
-      if (collision !== "scenery") this.body.tile_at(col, row, collision === "wall" || this.flying);
+      if (collision === "scenery") continue;
+      const { col, row } = decodeCell(Number(key));
+      this.body.tile_at(col, row, collision === "wall" || this.flying);
     }
     this.displays = [];
     const hero = this.player && this.definition(this.player);
@@ -631,20 +630,17 @@ export class Session {
     this.regions.get(bucket)?.push(actor);
   }
   private focus() {
-    this.cam = Math.max(
-      0,
-      Math.min(this.level.width - 384, Math.round((this.player?.x ?? 0) - 144)),
-    );
-    const feet = Math.round(this.player?.y ?? 0);
-    const desired = this.flying ? feet - 116 : Math.max(feet - 156, Math.min(feet - 82, this.top));
-    this.top = Math.max(0, Math.min(this.level.height - 216, desired));
-    if (iso(this.level)) {
+    if (this.flying || !this.player) {
       const view = cameraFor(this.level, this.player);
       this.cam = view.x;
       this.top = view.y;
+    } else {
+      this.cam = Math.max(0, Math.min(this.level.width - 384, Math.round(this.player.x - 144)));
+      const feet = Math.round(this.player.y);
+      const desired = Math.max(feet - 156, Math.min(feet - 82, this.top));
+      this.top = Math.max(0, Math.min(this.level.height - 216, desired));
     }
-    const centre = unproject(this.level, this.cam + 192, this.top + 108);
-    const region = Math.floor((centre.x - 192) / 384) + Math.floor((centre.y - 108) / 216) * 100000;
+    const region = Math.floor(this.cam / 384) + Math.floor(this.top / 216) * 100000;
     if (region === this.activeRegion) return;
     this.activeRegion = region;
     this.nearby = [];
@@ -726,28 +722,27 @@ export class Session {
   }
   private offsetX(item: Item, width: number) {
     const d = this.definition(item)!;
-    if (!d.hitbox && !iso(this.level)) return 0;
-    return -bounds(shape(this.level, d, item)).left - width / 2;
+    if (!d.hitbox) return 0;
+    return -bounds(shape(d, item)).left - width / 2;
   }
   private boundsOf(d: Definition, item: Item) {
-    if (!d.hitbox && !iso(this.level)) return dimensions(d, item);
-    return bounds(shape(this.level, d, item));
+    if (!d.hitbox) return dimensions(d, item);
+    return bounds(shape(d, item));
   }
   private contact(d: Definition, item: Item) {
-    return placed(shape(this.level, d, item), item.x, item.y);
+    return placed(shape(d, item), item.x, item.y);
   }
   private handleTap(x: number, screenY: number) {
     this.scripts?.signal("screen_tap", Math.round(x), Math.round(screenY));
     for (const item of [...this.painted].reverse()) {
-      const v = viewItem(this.level, item);
       const y = screenY + (item.screen ? 0 : this.top);
       const def = this.definition(item);
       if (!def || item.props.visible === false || this.hidden.has(item.id)) continue;
       const { w, h } = dimensions(def, item);
       if (
-        Math.abs(v.x - x - (item.screen ? 0 : this.cam)) <= w / 2 + (item.screen ? 0 : 3) &&
-        y <= v.y + (item.screen ? 0 : 3) &&
-        y >= v.y - h - (item.screen ? 0 : 3)
+        Math.abs(item.x - x - (item.screen ? 0 : this.cam)) <= w / 2 + (item.screen ? 0 : 3) &&
+        y <= item.y + (item.screen ? 0 : 3) &&
+        y >= item.y - h - (item.screen ? 0 : 3)
       ) {
         this.log("Tapped " + this.name(item), item, undefined, "Tapped");
         this.scripts?.event(item, "tap");
@@ -861,24 +856,11 @@ export class Session {
       this.body.set_gravity(gravity);
       const free = this.flying && !gravity;
       const pace = num(p.props.speed, 120);
-      let vx = num(p.props.vx, scripted ? 0 : direction("right", "left") * pace);
-      let vy = num(p.props.vy, scripted ? 0 : direction("down", "up") * pace);
-      if (free && this.definition(p)?.behavior === "Player" && iso(this.level)) {
-        vy = direction("down", "up") * pace;
-      }
-      if (iso(this.level) && !this.level.gridMovement) {
-        const horizontal = direction("right", "left"),
-          vertical = direction("down", "up");
-        // Rotate the controls, never a script's independent world-space velocity.
-        if (horizontal || vertical) {
-          const amount = pace / Math.hypot(horizontal + vertical, vertical - horizontal);
-          vx = (horizontal + vertical) * amount;
-          vy = (vertical - horizontal) * amount;
-        }
-      }
+      const vx = num(p.props.vx, scripted ? 0 : direction("right", "left") * pace);
+      const vy = num(p.props.vy, scripted ? 0 : direction("down", "up") * pace);
       const wasFalling = this.vy > 0;
       this.body.clear_obstacles();
-      const playerShape = shape(this.level, this.definition(p)!, p);
+      const playerShape = shape(this.definition(p)!, p);
       for (const solid of this.obstacles()) {
         const axes = intervals(playerShape, solid);
         axes.forEach((a, n) => {
@@ -1001,7 +983,9 @@ export class Session {
     const hop =
       (this.input.has("left") || this.input.has("right")) && Math.floor(this.time / 6) % 2;
     const flags =
-      (this.face < 0 ? 1 : 0) | (hop ? 2 : 0) | (this.player && this.blinking(this.player) ? 4 : 0);
+      (this.face < 0 ? 1 : 0) |
+      (hop && !this.flying ? 2 : 0) |
+      (this.player && this.blinking(this.player) ? 4 : 0);
     this.replay.camera(this.cam, this.top, this.player, flags);
   }
   displace(item: Item, dx: number, dy: number, gravity: boolean, avoidGaps: boolean) {
@@ -1074,10 +1058,10 @@ export class Session {
   terrainData() {
     const tiles: Record<string, number> = {};
     for (const [key, id] of Object.entries(this.level.ground)) {
-      const { col, row } = decodeCell(Number(key));
       const { collision } = tileSettings(this.game, id);
-      if (collision !== "scenery")
-        tiles[col + "," + row] = this.flying || collision === "wall" ? 2 : 1;
+      if (collision === "scenery") continue;
+      const { col, row } = decodeCell(Number(key));
+      tiles[col + "," + row] = this.flying || collision === "wall" ? 2 : 1;
     }
     return tiles;
   }
@@ -1326,7 +1310,7 @@ export class Session {
     g.imageSmoothingEnabled = false;
     scenery(g, this.level.theme, this.cam, this.level.backdrop, this.game.objects, this.top);
     terrain(g, this.game, this.level, this.cam, this.top);
-    if (iso(this.level)) this.reorder();
+    if (this.level.drawingOrder === "Automatic") this.reorder();
     for (const item of this.painted) {
       const def = this.definition(item);
       if (!def || this.hidden.has(item.id) || this.blinking(item)) continue;
@@ -1340,7 +1324,7 @@ export class Session {
         : followsPlayer(def.behavior) && !!this.player && this.player.x < item.x;
       paintItem(
         g,
-        viewItem(this.level, hop && !iso(this.level) ? { ...item, y: item.y - hop } : item),
+        hop && !this.flying ? { ...item, y: item.y - hop } : item,
         def,
         this.cam,
         false,

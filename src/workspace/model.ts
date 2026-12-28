@@ -1,9 +1,9 @@
 import { createContext, useContext, useState } from "react";
 import { choosePlayer, levelPlayer as player, updateDefinition } from "../editor/behaviors";
 import { bound, type Tool } from "../editor/Canvas";
+import { brushCell, cameraFor, snap as snapTo, tilePosition } from "../editor/grid";
 import {
   builtinTile,
-  cell,
   createItem,
   type Definition,
   copyName as displayName,
@@ -18,7 +18,6 @@ import {
   uid,
 } from "../editor/model";
 import type { Drawing, PixelHistory } from "../editor/Pixel";
-import { cameraFor, extent, iso, align as snapTo, unproject } from "../editor/projection";
 import { renameChoice } from "../editor/propertyKinds";
 import { tileDrawing } from "../editor/Tiles";
 import type { useProject } from "../editor/useProject";
@@ -73,7 +72,7 @@ export function useWorkspace(
   const [zoom, scale] = useState(100);
   const [initialCam] = useState(() => {
     const initial = editingLevel(game);
-    return iso(initial) ? cameraFor(initial, player(game, initial)) : { x: 0, y: 0 };
+    return cameraFor(initial, player(game, initial));
   });
   const [horizontal, pan] = useState(initialCam.x);
   const [vertical, raise] = useState(initialCam.y);
@@ -99,14 +98,14 @@ export function useWorkspace(
   // Keep the selected level by ID, including after a file change or undo.
   if (level.id !== levelId) {
     setLevel(level.id);
-    if (iso(level)) camera(level, player(game, level));
+    camera(level, player(game, level));
   }
-  const cam = bound(horizontal, extent(level).width - 384),
-    top = bound(vertical, extent(level).height - 216);
+  const cam = bound(horizontal, level.width - 384),
+    top = bound(vertical, level.height - 216);
   const valid = (t: Tile) =>
     (builtinTile(t) || !!game.tileTypes?.[t]) &&
-    (tileSettings(game, t).pixels?.length === 512) === iso(level);
-  const tile = valid(paint) ? paint : iso(level) ? lawn : "Grass";
+    (tileSettings(game, t).pixels?.length === 512) === (level.grid === "Diamond");
+  const tile = valid(paint) ? paint : level.grid === "Diamond" ? lawn : "Grass";
   const tool =
     active === "Select" || active === "Erase" || active === "Hand" || valid(active) ? active : tile;
   const def = panel === "Objects" ? game.objects[type] : undefined;
@@ -198,14 +197,9 @@ export function useWorkspace(
   }
   function camera(l: Level, i?: Item) {
     scale(100);
-    if (iso(l)) {
-      const p = cameraFor(l, i?.screen ? undefined : i);
-      pan(p.x);
-      raise(p.y);
-      return;
-    }
-    pan(i && !i.screen ? bound(i.x - 192, l.width - 384) : 0);
-    raise(i && !i.screen ? bound(i.y - 120, l.height - 216) : 0);
+    const p = cameraFor(l, i?.screen ? undefined : i);
+    pan(p.x);
+    raise(p.y);
   }
   function go(id: string, outline = false) {
     const l = game.levels.find((l) => l.id === id);
@@ -324,18 +318,10 @@ export function useWorkspace(
     view("Canvas");
   }
   function mapPoint(x: number, y: number, screen: boolean) {
-    if (!screen && iso(level)) {
-      const pt = unproject(level, x + cam, y + top);
-      if (pt.x < 0 || pt.y < 0 || pt.x > level.width || pt.y > level.height) return;
-      return {
-        x: bound(snapTo(level, pt.x, grid), level.width),
-        y: bound(snapTo(level, pt.y, grid), level.height),
-      };
-    }
-    const align = (v: number) => (grid ? Math.round(v / 16) * 16 : v);
+    const p = snapTo(level, x + (screen ? 0 : cam), y + (screen ? 0 : top), grid && !screen);
     return {
-      x: bound(align(x + (screen ? 0 : cam)), screen ? 384 : level.width),
-      y: bound(align(y + (screen ? 0 : top)), screen ? 216 : level.height),
+      x: bound(p.x, screen ? 384 : level.width),
+      y: bound(p.y, screen ? 216 : level.height),
     };
   }
   function drop(id: string, x: number, y: number) {
@@ -348,9 +334,8 @@ export function useWorkspace(
   function place(_id: string, x: number, y: number) {
     if (x < 0 || x >= 384 || y < 0 || y >= 216) return;
     if (rectangle) {
-      const pt = unproject(level, x + cam, y + top);
-      if (pt.x < 0 || pt.y < 0 || pt.x >= level.width || pt.y >= level.height) return;
-      const end = { x: Math.floor(pt.x / 16) * 16, y: Math.floor(pt.y / 16) * 16 };
+      const pos = tilePosition(brushCell(level, x + cam, y + top));
+      const end = { x: pos.x + pos.width / 2, y: pos.y + 8 };
       if (!corner) {
         anchor(end);
         return;
@@ -366,18 +351,22 @@ export function useWorkspace(
       }
       change((l, draft) => {
         if (tool !== "Erase") includeTile(draft, tile);
-        for (let col = left; col <= right; col += 16)
-          for (let row = upper; row <= lower; row += 16) {
+        const staggered = l.grid === "Diamond";
+        const step = staggered ? 8 : 16;
+        for (let row = upper; row <= lower; row += step)
+          for (let col = left; col <= right; col += 16) {
+            if (staggered && (col / 16 + row / 8) % 2 === 0) continue;
             if (
               shape === "Outline" &&
-              col !== left &&
-              col !== right &&
-              row !== upper &&
-              row !== lower
+              col - left >= 16 &&
+              right - col >= 16 &&
+              row - upper >= step &&
+              lower - row >= step
             )
               continue;
-            if (tool === "Erase") delete l.ground[cell(col, row)];
-            else l.ground[cell(col, row)] = tile;
+            const key = brushCell(l, col, row);
+            if (tool === "Erase") delete l.ground[key];
+            else l.ground[key] = tile;
           }
       });
       anchor(undefined);
@@ -414,8 +403,7 @@ export function useWorkspace(
       ? source.x + (source.x > (source.screen ? 384 : level.width) - 30 ? -26 : 26)
       : (source.screen ? 0 : cam) + 192;
     const y = duplicate ? source.y : (source.screen ? 0 : top) + (source.y % 216);
-    const target =
-      !duplicate && !source.screen && iso(level) ? mapPoint(192, 108, false) : { x, y };
+    const target = { x, y };
     if (!target) return;
     saveInstances(source.object, [target], source.screen, source);
     open(undefined);
@@ -487,7 +475,7 @@ export function useWorkspace(
     view("Pixels");
   }
   function drawTile(t?: Tile, duplicate?: boolean) {
-    draw(tileDrawing(game, t, duplicate, iso(level)));
+    draw(tileDrawing(game, t, duplicate, level.grid === "Diamond"));
   }
   function saveArt(
     data: Pick<Definition, "name" | "pixels" | "frames" | "pixelWidth" | "pixelHeight" | "hitbox">,

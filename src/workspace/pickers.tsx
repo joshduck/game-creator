@@ -76,7 +76,7 @@ export function Objects({ stamp }: { stamp: (id: string) => void }) {
         aria-pressed={c.grid}
         onClick={() => c.snap(!c.grid)}
       >
-        {c.level.perspective === "Isometric" ? "Snap to grid" : "Snap to map"}
+        {c.level.grid === "Diamond" ? "Snap to grid" : "Snap to map"}
         <b>{c.grid ? "On" : "Off"}</b>
       </button>
       <section className="pickItems" aria-label="Objects in this game">
@@ -120,7 +120,7 @@ export function Tiles({ bar, choose }: Pick<Props, "bar" | "choose">) {
   return (
     <>
       <section className="pickItems" aria-label="Tiles">
-        {paletteTiles(c.game, c.level.perspective === "Isometric").map((id) => (
+        {paletteTiles(c.game, c.level.grid === "Diamond").map((id) => (
           <button
             type="button"
             aria-pressed={c.tool === id}

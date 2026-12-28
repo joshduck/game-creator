@@ -1,7 +1,7 @@
 import { CopyPlus, Ruler, Trash2, X } from "lucide-react";
 import { type ReactNode, useLayoutEffect, useRef } from "react";
 import { bound } from "../editor/Canvas";
-import { uid } from "../editor/model";
+import { duplicateLevel } from "../editor/model";
 import { Field } from "../editor/ui";
 import { useStudio } from "./model";
 
@@ -82,31 +82,7 @@ export function LevelActions({ choose }: { choose?: Pick }) {
   const c = useStudio(),
     { level } = c;
   function copy() {
-    const items = level.items.map((i) => ({ ...i, props: { ...i.props }, id: uid() }));
-    const ids = new Map(level.items.map((i, index) => [i.id, items[index]!.id]));
-    function remap(
-      owner: typeof level | (typeof c.game.objects)[string],
-      props: typeof level.props,
-    ) {
-      for (const [name, option] of Object.entries(owner.propertySettings ?? {})) {
-        const id = ids.get(String(props[name] ?? owner.props[name]));
-        if (option.kind === "reference" && id) props[name] = id;
-      }
-    }
-    for (const i of items) {
-      const owner = c.game.objects[i.object];
-      if (owner) remap(owner, i.props);
-    }
-    const props = { ...level.props };
-    remap(level, props);
-    const clone = {
-      ...level,
-      props,
-      name: (level.name + " copy").slice(0, 80),
-      items,
-      id: uid(),
-      controller: items[level.items.findIndex((i) => i.id === level.controller)]?.id,
-    };
+    const clone = duplicateLevel(c.game, level);
     c.edit((g) => {
       g.levels.push(clone);
     });

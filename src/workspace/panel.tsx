@@ -12,58 +12,54 @@ import { ManageLevels } from "./levels";
 import { LevelActions, Size } from "./menus";
 import { useStudio } from "./model";
 
-function Perspective() {
+function Layout() {
   const c = useStudio(),
     l = c.level;
-  const perspective = l.perspective === "Isometric" ? "Isometric" : "2D";
   return (
-    <Section title="Perspective" icon={Layers3} tone="blue">
+    <Section title="Map layout" icon={Layers3} tone="blue">
+      <strong>Placement grid</strong>
       <div className="perspectives">
-        {(["2D", "Isometric"] as const).map((v) => (
+        {(["Square", "Diamond"] as const).map((grid) => (
           <button
-            type="button"
-            key={v}
             className="soft"
-            aria-pressed={perspective === v}
+            type="button"
+            key={grid}
+            aria-pressed={(l.grid ?? "Square") === grid}
             onClick={() => {
-              const next = { ...l, perspective: v };
               c.change((d) => {
-                if ((d.perspective === "Isometric") !== (v === "Isometric")) {
-                  const old = d.ground;
-                  d.ground = d.otherGround ?? {};
-                  d.otherGround = old;
-                }
-                d.perspective = v;
+                d.grid = grid;
               });
-              c.camera(next, levelPlayer(c.game, next));
               c.stop();
             }}
           >
-            {v}
+            {grid}
           </button>
         ))}
       </div>
-      <small>Each view keeps its own painted map. Objects stay in both.</small>
-      {perspective === "Isometric" && (
-        <>
-          <label className="field">
-            Movement
-            <select
-              value={l.gridMovement ? "grid" : "screen"}
-              onChange={(e) => {
-                const grid = e.target.value === "grid";
-                c.change((d) => {
-                  d.gridMovement = grid;
-                });
-              }}
-            >
-              <option value="screen">Across screen</option>
-              <option value="grid">Along tiles</option>
-            </select>
-          </label>
-          <small>Use Move to explore the diamond. Paint Lawn or Path for walkable ground.</small>
-        </>
-      )}
+      <small>Choose tile shapes and where objects snap. Existing tiles stay put.</small>
+      <strong>Drawing order</strong>
+      <div className="perspectives">
+        {(["Manual", "Automatic"] as const).map((order) => (
+          <button
+            className="soft"
+            type="button"
+            key={order}
+            aria-pressed={(l.drawingOrder ?? "Manual") === order}
+            onClick={() =>
+              c.change((d) => {
+                d.drawingOrder = order;
+              })
+            }
+          >
+            {order}
+          </button>
+        ))}
+      </div>
+      <small>
+        {l.drawingOrder === "Automatic"
+          ? "At the same Z, objects with a lower bottom edge appear in front."
+          : "Use Z and the stacking buttons to choose what goes in front."}
+      </small>
     </Section>
   );
 }
@@ -257,7 +253,7 @@ export function Panel({ close, gameFirst = false }: { close: () => void; gameFir
             <>
               {!d && (
                 <>
-                  <Perspective />
+                  <Layout />
                   <PlayerPicker />
                 </>
               )}

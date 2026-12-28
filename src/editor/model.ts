@@ -5,6 +5,7 @@ import { isoTiles } from "../pack/isotiles";
 import { scenePack } from "../pack/scenes";
 import { tilePack } from "../pack/tiles";
 import { firstFrame, keyFrames, tapFrames } from "./frameScripts";
+import { cell, decodeCell, stamp } from "./grid";
 import { distant, nearby, skies } from "./landscape";
 import { base, valid } from "./quad";
 
@@ -156,6 +157,11 @@ const placement = z.object({
   screen: z.boolean(),
 });
 const level = scope.extend({
+  grid: z.enum(["Square", "Diamond"]).optional(),
+  drawingOrder: z.enum(["Manual", "Automatic"]).optional(),
+  // Preserve the opening view of converted maps without a player to follow.
+  cameraCentre: z.object({ x: z.number(), y: z.number() }).optional(),
+  // Read only while upgrading old saves.
   perspective: z.enum(["2D", "Platform", "Top down", "Isometric"]).optional(),
   gridMovement: z.boolean().optional(),
   snap: z.union([z.literal(0), z.literal(8), z.literal(16)]).optional(),
@@ -274,20 +280,7 @@ export function applyPropertyConventions(game: Game, added?: string) {
 }
 
 export const uid = () => crypto.randomUUID();
-// Preserve every old tile key. Reserve a disjoint range above the
-// maximum legacy column for rows that need more than four bits.
-const extended = 16777216,
-  columns = 625000;
-export function cell(x: number, y: number) {
-  const col = Math.floor(x / 16),
-    row = Math.floor(y / 16);
-  return row < 16 ? col * 16 + row : extended + (row - 16) * columns + col;
-}
-export function decodeCell(key: number) {
-  return key < extended
-    ? { col: Math.floor(key / 16), row: key % 16 }
-    : { col: (key - extended) % columns, row: 16 + Math.floor((key - extended) / columns) };
-}
+export { cell, decodeCell } from "./grid";
 export function emptyLevel(name: string): Level {
   return {
     id: uid(),
@@ -659,8 +652,45 @@ export function parseProject(input: unknown, script?: (id: string) => string | u
       delete d.directional;
     }
   }
+  for (const l of [...game.levels]) {
+    const alternate = l.otherGround;
+    delete l.otherGround;
+    if (alternate && Object.keys(alternate).length) {
+      const copy = duplicateLevel(game, l);
+      copy.name =
+        l.name.slice(0, 62) + (l.perspective === "Isometric" ? " (square map)" : " (diamond map)");
+      copy.perspective = l.perspective === "Isometric" ? "2D" : "Isometric";
+      copy.ground = alternate;
+      game.levels.push(copy);
+    }
+  }
   for (const l of game.levels) {
-    if (l.perspective !== "Isometric") continue;
+    const oldDiamond = l.perspective === "Isometric";
+    delete l.perspective;
+    delete l.gridMovement;
+    delete l.snap;
+    if (!oldDiamond) continue;
+    const height = Math.ceil(l.height / 32) * 32;
+    const span = l.width + height;
+    if (span > 10_000_000)
+      throw Error("This map is too wide to convert. Keep the original project.");
+    l.width = span;
+    l.height = Math.ceil(span / 2) + 64;
+    l.cameraCentre = { x: l.width / 2, y: l.height / 2 };
+    l.grid = "Diamond";
+    l.drawingOrder = "Automatic";
+    for (const i of l.items) {
+      if (i.screen) continue;
+      const { x, y } = i;
+      i.x = height + x - y;
+      i.y = 48 + Math.round((x + y) / 2);
+    }
+    const old = l.ground;
+    l.ground = {};
+    for (const [key, id] of Object.entries(old)) {
+      const { col, row } = decodeCell(Number(key));
+      l.ground[stamp(height + (col - row) * 16, 48 + (col + row) * 8)] = id;
+    }
     const remap = new Map<Tile, Tile>();
     for (const [key, id] of Object.entries(l.ground)) {
       const tile = tileSettings(game, id);
@@ -701,6 +731,8 @@ export function parseProject(input: unknown, script?: (id: string) => string | u
       l.ground[key] = next;
     }
   }
+  for (const t of Object.values(game.tileTypes ?? {}))
+    if (t?.pixels?.length === 512) t.collision = "scenery";
   // Older saves stored the display label and automatic changes separately.
   if (!game.propertySettings && input && typeof input === "object") {
     game.propertySettings = {};
@@ -742,7 +774,7 @@ export function parseProject(input: unknown, script?: (id: string) => string | u
   }
   for (const l of game.levels) {
     register(l.id);
-    for (const tile of [...Object.values(l.ground), ...Object.values(l.otherGround ?? {})]) {
+    for (const tile of Object.values(l.ground)) {
       if (!originalTile(tile) && !game.tileTypes?.[tile]) throw Error("Unknown map tile");
     }
     numberItems(l);
@@ -853,4 +885,29 @@ export function garden(): Game {
   ] as const)
     l.items.push(createItem(name, x, y));
   return game;
+}
+
+export function duplicateLevel(game: Game, level: Level): Level {
+  const items = level.items.map((i) => ({ ...i, props: { ...i.props }, id: uid() }));
+  const ids = new Map(level.items.map((i, index) => [i.id, items[index]!.id]));
+  function remap(owner: typeof level | (typeof game.objects)[string], props: typeof level.props) {
+    for (const [name, option] of Object.entries(owner.propertySettings ?? {})) {
+      const id = ids.get(String(props[name] ?? owner.props[name]));
+      if (option.kind === "reference" && id) props[name] = id;
+    }
+  }
+  for (const i of items) {
+    const owner = game.objects[i.object];
+    if (owner) remap(owner, i.props);
+  }
+  const props = { ...level.props };
+  remap(level, props);
+  return {
+    ...level,
+    props,
+    name: (level.name + " copy").slice(0, 80),
+    items,
+    id: uid(),
+    controller: items[level.items.findIndex((i) => i.id === level.controller)]?.id,
+  };
 }

@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { expect, type Page, test } from "@playwright/test";
 import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
+import { brushCell, stamp } from "../src/editor/grid";
 import type { Game } from "../src/editor/model";
 
 function tools(page: Page, touch: boolean) {
@@ -117,6 +118,9 @@ test("the live workspace edits behaviours on types and keeps numbered instances 
   await press("Little Farm");
   await expect(scope).toHaveText("Little Farm");
   await page.screenshot({ path: info.outputPath("isometric.png") });
+  await press("Open level Little Farm");
+  await b("Automatic").scrollIntoViewIfNeeded();
+  await page.screenshot({ path: info.outputPath("map-layout.png") });
 });
 
 test("legacy instance settings survive opening and an undoable type edit replaces only the edited setting", async ({
@@ -413,6 +417,13 @@ test("a legacy isometric project upgrades the artwork once and keeps custom code
   files["scripts/HillFarmer.py"] = strToU8("def on_start(self):\n    self.go_to_frame(3)");
   const level = game.levels[0]!;
   const tile = Object.values(level.ground)[0]!;
+  level.perspective = "Isometric";
+  delete level.grid;
+  delete level.drawingOrder;
+  level.ground = { 0: tile };
+  level.otherGround = { 0: "Grass" };
+  const oldX = level.items[0]!.x,
+    oldY = level.items[0]!.y;
   const legacy = game.tileTypes![tile]!;
   legacy.name = "Original pond";
   legacy.pixels = Array<string>(256).fill("#143fac");
@@ -434,8 +445,110 @@ test("a legacy isometric project upgrades the artwork once and keeps custom code
   expect(d.footWidth).toBeUndefined();
   expect(result.game.objects.HillFarmer!.directional).toBeUndefined();
   expect(strFromU8(result.files["scripts/HillFarmer.py"]!)).toContain("go_to_frame(3)");
+  const [converted, other] = result.game.levels;
+  expect(converted!.grid).toBe("Diamond");
+  expect(converted!.items[0]!.x).toBe(level.height + oldX - oldY);
+  expect(converted!.items[0]!.y).toBe(48 + (oldX + oldY) / 2);
+  expect(other!.ground).toEqual({ "0": "Grass" });
+  expect(other!.items[0]!.x).toBe(oldX);
+  expect(other!.controller).not.toBe(converted!.controller);
   const migrated = Object.values(result.game.levels[0]!.ground)[0]!;
   expect(result.game.tileTypes![migrated]!.pixels).toHaveLength(512);
   expect(result.game.tileTypes![migrated]!.pixels!.filter(Boolean)).toEqual(legacy.pixels);
   await press("Close");
+});
+
+test("automatic order uses the bottom of the hitbox then responds to Python Z on either grid", async ({
+  page,
+  isMobile,
+}, info) => {
+  const { press, backup, scope } = tools(page, isMobile);
+  await page.goto("/?starter=farm");
+  const { game, files } = await backup();
+  const level = game.levels[0]!;
+  level.width = 384;
+  level.height = 216;
+  // Paint opaque stamps out of order. The lower row must cover the higher one.
+  // The upper tip spans exactly two pixels on the first row.
+  expect(brushCell(level, 79, 56)).toBe(stamp(80, 56));
+  expect(brushCell(level, 80, 56)).toBe(stamp(80, 56));
+  expect(brushCell(level, 78, 56)).toBe(stamp(64, 48));
+  const [front, back] = new Set(Object.values(level.ground));
+  game.tileTypes![front!]!.pixels!.fill("#ffaa00");
+  game.tileTypes![back!]!.pixels!.fill("#bb33bb");
+  level.ground = { [stamp(80, 56)]: front!, [stamp(64, 48)]: back! };
+  delete level.controller;
+  // Red has a lower anchor but a higher bottom. Blue must cover red.
+  level.items = [];
+  for (const [id, y, edge, color] of [
+    ["Red", 104, 8, "#eb2020"],
+    ["Blue", 100, 16, "#3366ff"],
+  ] as const) {
+    game.objects[id] = {
+      id,
+      name: id,
+      behavior: "Still",
+      art: "Box",
+      code: "",
+      props: {},
+      pixelWidth: 16,
+      pixelHeight: 16,
+      pixels: Array<string>(256).fill(color),
+      hitbox: [
+        [0, 0],
+        [16, 0],
+        [16, edge],
+        [0, edge],
+      ],
+    };
+    level.items.push({
+      id: id + "1",
+      object: id,
+      x: 140,
+      y,
+      screen: false,
+      props: {},
+      stack: id === "Red" ? 1 : 0,
+    });
+  }
+  files["scripts/Blue.py"] = strToU8(
+    "def on_tap(self):\n    game.coins = self.bottom\n    self.z = -1",
+  );
+  files["scripts/Red.py"] = strToU8("def on_tap(self):\n    game.coins = self.bottom");
+  files["game.json"] = strToU8(JSON.stringify(game));
+  await page.getByLabel("Import project").setInputFiles({
+    name: "order.gamestudio",
+    mimeType: "application/zip",
+    buffer: Buffer.from(zipSync(files, { level: 0 })),
+  });
+  await expect(scope).toContainText("Little Farm copy");
+  const sample = (selector: string, x = 140, y = 94) =>
+    page
+      .locator(selector)
+      .evaluate(
+        (canvas: HTMLCanvasElement, { x, y }) =>
+          Array.from(canvas.getContext("2d")!.getImageData(x, y, 1, 1).data),
+        { x, y },
+      );
+  await expect.poll(() => sample("[data-stage]")).toEqual([51, 102, 255, 255]);
+  await press("Open level Little Farm");
+  await press("Square");
+  await expect.poll(() => sample("[data-stage]")).toEqual([51, 102, 255, 255]);
+  await press("Manual");
+  await expect.poll(() => sample("[data-stage]")).toEqual([235, 32, 32, 255]);
+  await press("Automatic");
+  await page.screenshot({ path: info.outputPath("drawing-order.png") });
+  await press("Play level");
+  const canvas = page.locator(".view canvas");
+  await expect.poll(() => sample(".view canvas")).toEqual([51, 102, 255, 255]);
+  expect(await sample(".view canvas", 70, 53)).toEqual([187, 51, 187, 255]);
+  expect(await sample(".view canvas", 70, 59)).toEqual([255, 170, 0, 255]);
+  const box = await canvas.boundingBox();
+  const position = { x: (box!.width * 140) / 384, y: (box!.height * 94) / 216 };
+  const tap = () => (isMobile ? canvas.tap({ position }) : canvas.click({ position }));
+  await tap();
+  await expect(page.locator(".hud")).toContainText("Coins 100");
+  await expect.poll(() => sample(".view canvas")).toEqual([235, 32, 32, 255]);
+  await tap();
+  await expect(page.locator(".hud")).toContainText("Coins 96");
 });

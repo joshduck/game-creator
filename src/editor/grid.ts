@@ -23,6 +23,11 @@ const start = 1_000_000_000_000,
 export function stamp(x: number, top: number) {
   return start + (top / 8 + 1) * stride + x / 16;
 }
+// Beyond all square and diamond cells, including a 10-million-pixel world.
+export const freeTileBase = 3_000_000_000_000;
+export function nextTileKey(level: Level) {
+  return freeTileBase + ((level.paintSerial ?? 0) + 1);
+}
 export function isStamp(key: number) {
   return key >= start;
 }

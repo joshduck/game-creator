@@ -2,7 +2,7 @@ import { Boxes, CodeXml, CopyPlus, Layers3, Palette, Ruler, X } from "lucide-rea
 import { useState } from "react";
 import { tileImage } from "../editor/art";
 import { levelPlayer } from "../editor/behaviors";
-import { tilePosition } from "../editor/grid";
+import { nextTileKey, tilePosition } from "../editor/grid";
 import { Section } from "../editor/Inspector";
 import { copyName, tileSettings } from "../editor/model";
 import { eraseTile, paintTile } from "../editor/paint";
@@ -125,7 +125,7 @@ export function Panel({ close, gameFirst = false }: { close: () => void; gameFir
       eraseTile(l, key);
       paintTile(g, l, c.tile, { x: Math.round(x), y: Math.round(y), width: pos.width });
     });
-    c.inspectTile(c.tile, 3_000_000_000_000 + (c.level.paintSerial ?? 0) + 1);
+    c.inspectTile(c.tile, nextTileKey(c.level));
   }
   if (tile)
     return (

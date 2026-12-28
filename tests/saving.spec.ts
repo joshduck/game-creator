@@ -77,6 +77,14 @@ test("opening leaves the original revision alone, incompatible upgrades cannot o
   await expect(page.getByRole("alert")).toContainText("newer Game Studio");
   await expect(page.locator(".gameTitle small")).toHaveText("Unsaved");
   expect(await stored(page)).toEqual(future);
+  await press("New level");
+  await press("Undo");
+  await press("Redo");
+  await expect(page.locator(".gameTitle small")).toHaveText("Unsaved");
+  await expect(page.getByRole("alert")).toContainText("newer Game Studio");
+  await page.reload();
+  await expect(page.getByRole("alert")).toContainText("newer Game Studio");
+  expect(await stored(page)).toEqual(future);
   await press("Files");
   await expect(page.locator(".savedList")).toContainText("Cozy Cats");
 });
@@ -374,4 +382,59 @@ test("a linked file can resume after permission loss without overwriting externa
     return new Uint8Array(await (await handle.getFile()).arrayBuffer()).every((x) => x === 9);
   });
   expect(external).toBeTruthy();
+});
+
+test("Files retries a failed database open without losing the original", async ({ page }) => {
+  const { press, saved } = studio(page);
+  await page.goto("/");
+  await saved();
+  await page.addInitScript(() => {
+    const real = indexedDB.open.bind(indexedDB);
+    indexedDB.open = () => {
+      indexedDB.open = real;
+      throw Error("Temporary storage failure");
+    };
+  });
+  await page.reload();
+  await expect(page.getByRole("alert")).toContainText("local saves");
+  await press("Files");
+  await expect(page.locator(".savedList")).toContainText("Cozy Cats");
+});
+test("a stale Files list cannot report an old revision as saved", async ({ page, context }) => {
+  const first = studio(page);
+  await page.goto("/");
+  await first.saved();
+  const other = await context.newPage();
+  await other.goto("/");
+  await studio(other).saved();
+  await first.press("Files");
+  await expect(page.locator(".savedList .fileRow")).toHaveCount(1);
+  await studio(other).press("New level");
+  await studio(other).saved();
+  await page.locator(".savedList .fileRow").click();
+  await expect(page.getByRole("alert")).toContainText("Another tab");
+  await expect(page.locator(".gameTitle small")).toHaveText("Unsaved");
+});
+test("an imported free tile must have a matching position and retain its order", async ({
+  page,
+}) => {
+  const { press, saved, read, load } = studio(page);
+  await page.goto("/");
+  await saved();
+  await press("Files");
+  const files = await read("Export project");
+  const game = manifest(files);
+  const level = game.levels[0];
+  const key = "3000000000012";
+  level.ground[key] = "Rock";
+  files["game.json"] = strToU8(JSON.stringify(game));
+  await load(files);
+  await expect(page.getByRole("alert")).toContainText("safe");
+  level.freeTiles = { [key]: { x: 32, y: 40, width: 16 } };
+  files["game.json"] = strToU8(JSON.stringify(game));
+  await load(files);
+  await expect(page.locator(".gameTitle b")).toContainText("Cozy Cats copy");
+  await saved();
+  await press("Files");
+  expect(manifest(await read("Export project")).levels[0].paintSerial).toBeGreaterThanOrEqual(12);
 });

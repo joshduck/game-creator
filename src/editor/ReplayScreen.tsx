@@ -38,6 +38,7 @@ export function ReplayScreen({
   const selected = active?.id;
   const { x, y } = active ? positionAt(active, tick) : { x: 0, y: 0 };
   const camera = cameraAt(visit, tick);
+  const playerId = visit.players?.findLast((change) => change.at <= tick)?.id;
   const focus = active?.item && tick >= active.from && !active.item.screen;
   const { x: cam, y: top } = focus ? cameraFor(visit.level, { x, y }) : camera;
   const px = x - (active?.item?.screen ? 0 : cam);
@@ -83,7 +84,7 @@ export function ReplayScreen({
       terrain(g, game, state.map, cam, top);
     } else terrain(g, game, level, cam, top);
 
-    const hero = visit.player ? tracks.get(visit.player) : undefined;
+    const hero = playerId ? tracks.get(playerId) : undefined;
     const playerX = hero && positionAt(hero, tick).x;
     function paint(track: Track, item: Item) {
       if (!g) return;
@@ -120,16 +121,17 @@ export function ReplayScreen({
           ? [{ ...t.item, props: valuesAt(t, tick), ...positionAt(t, tick) }]
           : [],
       ),
-      visit.player,
+      playerId,
       level,
       game,
     ))
       paint(tracks.get(i.id)!, i);
-  }, [game, visit, tick, selected, other, cam, top]);
+  }, [game, visit, tick, selected, other, cam, top, playerId]);
   const message = visit.messages.findLast((m) => m.at <= tick && tick - m.at < 180);
   return (
     <div
       className="replayStage"
+      data-player={playerId}
       data-camera-x={cam}
       data-camera-y={top}
       data-low={!!active?.item && py < 98}

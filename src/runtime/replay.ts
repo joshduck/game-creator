@@ -27,7 +27,7 @@ export type Track = {
 export type Visit = {
   from: number;
   level: Level;
-  player?: string;
+  players?: { at: number; id?: string }[];
   tiles?: { at: number; id: Tile; target: Parameters<typeof paintTile>[3] }[];
   tracks: Map<string, Track>;
   camera: number[];
@@ -219,10 +219,11 @@ export class Replay {
     }
   }
   camera(x: number, y: number, player: Item | undefined, flags: number) {
-    if (player) {
-      this.visit.player = player.id;
-      this.move(player);
+    if (this.visit.players?.at(-1)?.id !== player?.id) {
+      this.visit.players ??= [];
+      this.visit.players.push({ at: this.tick, id: player?.id });
     }
+    if (player) this.move(player);
     const c = this.visit.camera;
     if (c.at(-4) === this.tick) c.length -= 4;
     if (c.at(-3) !== x || c.at(-2) !== y || c.at(-1) !== flags) c.push(this.tick, x, y, flags);

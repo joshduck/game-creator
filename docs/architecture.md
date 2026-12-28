@@ -87,3 +87,5 @@ Within each drawing layer, higher `z` draws in front. Automatic order starts wit
 ### Map placement and replay
 
 The sparse ground map keeps old cell keys. A missing paint order uses the original row ordering. New paint records a serial per placement. A free tile stores its top left and width separately so exact pixel positions and partly covered tiles can coexist at a grid location. Picking tests alpha. Painting discards a neighbour only when newer opaque pixels together cover it. Runtime changes stay on the play copy and replay reapplies paint operations by time. The log folds consecutive matching rows for the same participants without deleting timestamps.
+
+A free placement uses a key above all regular cells and must have a matching position and artwork width. Loading drops unused placement metadata and restores a missing paint counter from the greatest saved order or free placement. Repeating the most recent placement at the same position in Python leaves collisions and replay unchanged. Replay records changes in player ownership separately from the camera so a rewind can restore the previous player.

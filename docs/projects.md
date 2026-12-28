@@ -45,3 +45,9 @@ Backups on iPad are manual. Save a new one after editing. Where supported, Ask b
 Where available, a worker writes a second local snapshot in the origin-private file system after edits settle. It keeps the latest two revisions per game. Files → Find recovery copies can retrieve a game even if the project database lost its record. These files share the site's storage and can disappear if the browser removes site data. An interrupted session may lack the newest recovery copy. A successful device save confirms the database write only.
 
 A library backup is a stored .gamestudio.zip containing one games.json with format GameStudioLibrary, version 1 and a games array. It includes the latest editable game designs, custom art and Python. The active project is first. Version history, permissions, file links and playtests stay on the device. The limit is 1,000 games and 96 MiB per library. Studio validates the collection before restoring any game and stores all copies in one transaction. An incompatible game or a failed restore leaves the existing library intact.
+
+### If a game won’t open
+
+A newer or unreadable project stays on disk. The temporary game shown in its place stays unsaved, even after editing, undo or redo. Use **Files → Save a copy** to keep that work separately. A temporary connection failure can clear when you reopen Files. Avoid clearing browser data to troubleshoot.
+
+If two tabs have the same project open, a stale tab cannot replace the newer revision. Save a copy before closing that tab. Reopen Files to refresh the list of saved versions.

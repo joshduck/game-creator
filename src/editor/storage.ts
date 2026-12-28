@@ -6,6 +6,14 @@ import { starters } from "./starters";
 export type Revision = { game: Game; stamp: number };
 const db = () =>
   openDB("studio-projects", 1, {
+    // Safari may terminate a background tab's connection. Reopen on the next request.
+    terminated() {
+      connection = undefined;
+    },
+    blocking(_old, _new, event) {
+      (event.target as IDBDatabase).close();
+      connection = undefined;
+    },
     upgrade(d) {
       d.createObjectStore("projects");
       d.createObjectStore("versions");
@@ -14,7 +22,10 @@ const db = () =>
   });
 let connection: ReturnType<typeof db> | undefined;
 function connect() {
-  connection ??= db();
+  connection ??= db().catch((error) => {
+    connection = undefined;
+    throw error;
+  });
   return connection;
 }
 export async function recent(): Promise<Revision> {
@@ -43,8 +54,14 @@ export async function versions(id: string): Promise<Revision[]> {
 
 // Opening is read-only for the project. Upgrading a save in memory should
 // never replace the original until there is a real edit.
-export async function remember(id: string) {
-  await (await connect()).put("prefs", id, "recent");
+const conflict = "Another tab saved this project. Save a copy to keep both.";
+export async function remember(id: string, expected: number) {
+  const tx = (await connect()).transaction(["projects", "prefs"], "readwrite");
+  // The Files list may have been open while a different tab saved.
+  const current = await tx.objectStore("projects").get(id);
+  if (current?.stamp !== expected) throw Error(conflict);
+  await tx.objectStore("prefs").put(id, "recent");
+  await tx.done;
 }
 export async function save(game: Game, expected: number, checkpoint = false) {
   const d = await connect();
@@ -52,8 +69,7 @@ export async function save(game: Game, expected: number, checkpoint = false) {
   const projects = tx.objectStore("projects");
   const history = tx.objectStore("versions");
   const prev = await projects.get(game.id);
-  if ((prev?.stamp ?? 0) !== expected)
-    throw Error("Another tab saved this project. Save a copy to keep both.");
+  if ((prev?.stamp ?? 0) !== expected) throw Error(conflict);
   const stamp = Math.max(Date.now(), expected + 1);
   if (prev) {
     const old = (await history.get(game.id)) ?? [];

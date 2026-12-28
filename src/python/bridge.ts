@@ -457,8 +457,8 @@ export class Bridge {
       return;
     }
     if (op === "draw_tile" && obj === this.run.level && typeof key === "string") {
-      this.run.drawTile(key, Number(value), Number(extra), created === true);
-      this.terrainChanged = true;
+      if (this.run.drawTile(key, Number(value), Number(extra), created === true))
+        this.terrainChanged = true;
     }
     if (
       this.run.replay &&

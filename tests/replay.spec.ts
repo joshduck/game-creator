@@ -206,3 +206,24 @@ test("Python paints grid and exact pixel tiles during play and folds repeated lo
   await expect.poll(() => sample(".replayStage canvas", 77, 33)).toEqual([255, 213, 132, 255]);
   await page.screenshot({ path: info.outputPath("draw-tile.png") });
 });
+
+test("rewinding restores the player before control was cleared", async ({ page }) => {
+  const { button, stage, time } = controls(page);
+  await page.goto("/");
+  await button("Edit Code").click();
+  await writeScript(
+    page,
+    `def on_update(self):
+    if level.time > 0.25 and player:
+        level.player = None
+        show_message("No player")`,
+  );
+  await button("Play level").click();
+  await expect(page.locator(".gameMessage")).toHaveText("No player", { timeout: 10000 });
+  await button("Stop").click();
+  await button("Replay").click();
+  await time.press("Home");
+  await expect(stage).toHaveAttribute("data-player", /.+/);
+  await time.press("End");
+  await expect(stage).not.toHaveAttribute("data-player", /.+/);
+});

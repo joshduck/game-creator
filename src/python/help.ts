@@ -405,6 +405,9 @@ export function suggestions(
           (d ? " Moving this edge moves the object." : " Read only.");
       else if (label === "x" && d) detail += " · Pixels from the left. Increase to move right.";
       else if (label === "y" && d) detail += " · Pixels from the top. Increase to move down.";
+      else if (d && label === "z")
+        detail +=
+          " · Higher numbers bring me forward in 2D or lift me in pixels in isometric levels.";
       else if (label === "rotation") detail += " · Clockwise degrees from the original artwork.";
       else if (label === "instance_name") detail += " · This copy’s name, like Bunny 2";
       else if (label === "type_name") detail += " · Shared object type, like Bunny.";

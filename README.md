@@ -147,10 +147,11 @@ Enable **Solid** on the object type to block the moving player. The player can s
 
 Choose **Game → a level → Perspective → Isometric**. Or start with **Files → Little Farm**, **Dream Room** or **Crystal Village**. Try watering and harvesting a plant, turning a chair or walking to a crystal.
 
-- **Map** paints diamond tiles. Choose whole tiles, half tiles or free placement for objects. **Move** pans the map.
+- **Map** has separate artwork for 2D and isometric tiles. Each view keeps its own painted map. **Object → Snap to grid** aligns the bottom centre of a picture with a diamond corner. In 2D, choose **Snap to map**. Leave it off to place or drag freely.
 - **Object → Library** lets you switch between Platform, Top down, Isometric and All. Shared art works in multiple views. The isometric collection includes houses, trees, crops, furniture and people.
 - Give the player **Player - Free Movement**. **Across screen** moves right when you press right. **Along tiles** follows the sloping edges instead.
-- Set the object's **Ground area** to the space its base takes up. Width and depth extend back from the bottom tip of the picture along the two tile edges. Check **Solid** to block the player. A tree can have a narrow trunk and a much wider picture. World objects draw in order of distance, with stacking order breaking ties. Use Ground for rugs and Foreground for objects that should always cover the player.
-- In **Edit Pixels**, directional objects have four views. The arrows select the view. Each group of four frames makes one animation step.
+- In **Edit Pixels → Hitbox**, start with Box or Diamond. Drag a corner or tap its number and use the arrows. This outline applies to all frames and instances of that type. With **Solid** on, the player stops at the outline. Try giving a tall tree a tiny base.
+- Frames are numbered in every game. Look at the farmer’s Python to see how each key chooses a picture with `self.go_to_frame(2)`. In Dream Room, tap the chair to cycle through its frames.
+- Use **Z** on an instance or set `self.z` in Python. In 2D, higher numbers draw in front within each layer. In isometric, Z lifts the picture in pixels while the feet still determine depth and contact. Screen objects always use Z for stacking. Manual stacking breaks ties.
 
 Python still sees a flat map. Increasing `x` takes you down and right, increasing `y` takes you down and left. A tile is 16 units along either axis. Changing perspective keeps positions and scripts. There are no height levels or ramps.

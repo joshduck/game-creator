@@ -15,15 +15,11 @@ import { useStudio } from "./model";
 function Perspective() {
   const c = useStudio(),
     l = c.level;
-  const perspective =
-    l.perspective ??
-    (c.game.objects[levelPlayer(c.game, l)?.object ?? ""]?.behavior === "Explorer"
-      ? "Top down"
-      : "Platform");
+  const perspective = l.perspective === "Isometric" ? "Isometric" : "2D";
   return (
     <Section title="Perspective" icon={Layers3} tone="blue">
       <div className="perspectives">
-        {(["Platform", "Top down", "Isometric"] as const).map((v) => (
+        {(["2D", "Isometric"] as const).map((v) => (
           <button
             type="button"
             key={v}
@@ -32,6 +28,11 @@ function Perspective() {
             onClick={() => {
               const next = { ...l, perspective: v };
               c.change((d) => {
+                if ((d.perspective === "Isometric") !== (v === "Isometric")) {
+                  const old = d.ground;
+                  d.ground = d.otherGround ?? {};
+                  d.otherGround = old;
+                }
                 d.perspective = v;
               });
               c.camera(next, levelPlayer(c.game, next));
@@ -42,24 +43,9 @@ function Perspective() {
           </button>
         ))}
       </div>
+      <small>Each view keeps its own painted map. Objects stay in both.</small>
       {perspective === "Isometric" && (
         <>
-          <label className="field">
-            Placement
-            <select
-              value={l.snap ?? 16}
-              onChange={(e) => {
-                const step = Number(e.target.value) as 0 | 8 | 16;
-                c.change((d) => {
-                  d.snap = step;
-                });
-              }}
-            >
-              <option value="16">Whole tile</option>
-              <option value="8">Half tile</option>
-              <option value="0">Free</option>
-            </select>
-          </label>
           <label className="field">
             Movement
             <select

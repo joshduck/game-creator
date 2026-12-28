@@ -1,5 +1,6 @@
 import { floorLayers } from "../pack/floors";
-import { tilePack } from "../pack/tiles";
+import { isoTiles } from "../pack/isotiles";
+import { firstFrame, keyFrames, tapFrames } from "./frameScripts";
 import { cell, createItem, emptyLevel, fresh, includeTile, type Props, type Tile } from "./model";
 
 function island(title: string, room = false) {
@@ -10,7 +11,7 @@ function island(title: string, room = false) {
   l.perspective = "Isometric";
   l.height = 384;
   l.backdrop = floorLayers(room ? "Dungeon" : "Shallows");
-  const tiles = new Map(Array.from(tilePack, ([id, d]) => [d.name, id]));
+  const tiles = new Map(Array.from(isoTiles, ([id, d]) => [d.name, id]));
   function tile(x: number, y: number, name: string) {
     const id = tiles.get(name)! as Tile;
     includeTile(game, id);
@@ -32,6 +33,7 @@ function island(title: string, room = false) {
     const d = game.objects[id]!;
     d.behavior = "Explorer";
     d.props.speed = 86;
+    d.code = keyFrames;
     l.controller = put(id, 0, 0).id;
   }
   function caption(message: string) {
@@ -135,14 +137,7 @@ export function room() {
   put("TownLamp", 0, -3);
   put("Planter", -3, 3);
   for (const id of ["PlumSofa", "OakChair"]) {
-    game.objects[id]!.props.facing = 0;
-    code(
-      id,
-      `def on_tap(self):
-    self.facing += 1
-    if self.facing == 4:
-        self.facing = 0`,
-    );
+    code(id, tapFrames);
   }
   // Each crystal marks a spot that can become a planter or a chair.
   for (const [x, y] of [
@@ -203,7 +198,9 @@ export function village() {
   );
   code(
     "HillFarmer",
-    `def on_tap(self):
+    `${firstFrame}
+
+def on_tap(self):
     show_message("Bring three crystals to the red cottage.")`,
   );
   code(
@@ -216,7 +213,7 @@ export function village() {
   );
   caption("Walk to the crystals. Tap the red cottage to enter.");
   const hall = emptyLevel("Inside the cottage");
-  hall.perspective = "Top down";
+  hall.perspective = "2D";
   hall.backdrop = floorLayers("Cabin floor");
   hall.items.push(
     createItem("FieldGuide", 192, 156),

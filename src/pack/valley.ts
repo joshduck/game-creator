@@ -1,4 +1,5 @@
 // Original 2:1 pixel artwork. All faces meet on whole native pixels.
+import { firstFrame } from "../editor/frameScripts";
 import type { Entry } from "./index";
 import {
   aqua,
@@ -51,12 +52,16 @@ function block(
   p(top, x, y - h, u, y - a / 2 - h, w, t - h, v, y - b / 2 - h);
   l(ink, x, y - h, x, y);
 }
+
+import { base } from "../editor/quad";
+
 function prop(art: Drawing, solid = true, width = 1, depth = 1): Entry {
   return {
     art,
     group: "Isometric",
     behavior: "Still",
-    iso: { solid, footWidth: width, footDepth: depth },
+    solid,
+    hitbox: base(art.width, art.height, width, depth),
   };
 }
 function house(roof: string, light: string, shade: string, shop = false) {
@@ -165,7 +170,7 @@ function seat(sofa: boolean) {
         4,
       ),
     ),
-    directional: true,
+    starterCode: firstFrame,
   };
 }
 function person(coat: string, cap: string) {
@@ -206,7 +211,7 @@ function person(coat: string, cap: string) {
       ),
       false,
     ),
-    directional: true,
+    starterCode: firstFrame,
   };
 }
 function plant(ripe: boolean) {

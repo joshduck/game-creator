@@ -1,7 +1,6 @@
 import { useLayoutEffect, useRef } from "react";
 import { dimensions, paintItem, tileImage } from "../editor/art";
 import { bound, coords } from "../editor/Canvas";
-import { diamond } from "../editor/diamonds";
 import { createItem } from "../editor/model";
 import { iso, project, align as snapTo, unproject, viewItem } from "../editor/projection";
 import { ordered } from "../editor/stack";
@@ -120,10 +119,10 @@ export function StampPreview() {
         if (tool === "Erase") {
           ctx.fillStyle = "#e53957";
           for (let j = 0; j < 16; j++) {
-            const w = 16 - 2 * Math.max(7 - j, j - 8);
+            const w = 15 - 2 * Math.max(7 - j, j - 8);
             ctx.fillRect(p.x - cam - w, p.y - top + j, w * 2, 1);
           }
-        } else ctx.drawImage(diamond(tileImage(game, tool)), p.x - cam - 16, p.y - top);
+        } else ctx.drawImage(tileImage(game, tool), p.x - cam - 16, p.y - top);
         ctx.restore();
         return;
       }

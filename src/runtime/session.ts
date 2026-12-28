@@ -10,6 +10,7 @@ import {
   settingsOf,
   togglePart,
 } from "../editor/behaviors";
+import { bounds, intervals, placed, shape, touches } from "../editor/hitbox";
 import {
   applyPropertyConventions,
   copyName,
@@ -27,7 +28,7 @@ import {
   type Scope,
   tileSettings,
 } from "../editor/model";
-import { cameraFor, footprint, groundArea, iso, unproject, viewItem } from "../editor/projection";
+import { cameraFor, iso, unproject, viewItem } from "../editor/projection";
 import { ordered } from "../editor/stack";
 import type { Bridge } from "../python/bridge";
 import { activeRules, extra, prepareRules, ruleName } from "../python/convert";
@@ -39,7 +40,7 @@ type Physics = {
   memory: WebAssembly.Memory;
   spawn: (x: number, y: number, width: number) => void;
   clear_obstacles: () => void;
-  obstacle: (left: number, top: number, right: number, bottom: number) => void;
+  obstacle_axis: (first: boolean, x: number, y: number, min: number, max: number) => void;
   world_height: (height: number) => void;
   tile_at: (column: number, row: number, solid: boolean) => void;
   advance_axes: (
@@ -356,8 +357,7 @@ export class Session {
   private dynamic = new Set<Item>();
   private playerOnly: Set<string>;
   private acceleration(item: Item, def: Definition) {
-    if (item === this.player && (iso(this.level) || this.level.perspective === "Top down"))
-      return 0;
+    if (item === this.player && iso(this.level)) return 0;
     return (item.props.gravity ?? hasGravity(def)) ? 900 : 0;
   }
   trackMotion(item: Item) {
@@ -603,7 +603,7 @@ export class Session {
         this.body.spawn(actor.x, actor.y, this.level.width);
       }
     }
-    if (this.level.perspective) this.flying = this.level.perspective !== "Platform";
+    if (iso(this.level)) this.flying = true;
     if (!this.player) this.body.spawn(0, 0, this.level.width);
     this.body.world_height(this.level.height);
     for (const [key, tile] of Object.entries(this.level.ground)) {
@@ -681,13 +681,12 @@ export class Session {
     this.focus();
   }
   obstacles() {
-    const boxes: number[][] = [];
+    const boxes: ReturnType<typeof placed>[] = [];
     for (const item of this.nearby) {
       if (item.screen || item === this.player || this.hidden.has(item.id)) continue;
       const def = this.definition(item);
       if (!def || !(item.props.solid ?? def.solid)) continue;
-      const { left, top, right, bottom } = this.contactBox(def, item, true);
-      boxes.push([left, top, right, bottom]);
+      boxes.push(this.contact(def, item));
     }
     return boxes;
   }
@@ -725,21 +724,17 @@ export class Session {
     }
     this.inChain(() => this.handleTap(x, screenY));
   }
-  // Rust takes the centre of the front edge. Isometric props store its corner.
   private offsetX(item: Item, width: number) {
-    return iso(this.level) && item !== this.player && !item.screen ? width / 2 : 0;
+    const d = this.definition(item)!;
+    if (!d.hitbox && !iso(this.level)) return 0;
+    return -bounds(shape(this.level, d, item)).left - width / 2;
   }
-  private boundsOf(def: Definition, item: Item) {
-    if (!item.screen && iso(this.level))
-      return item === this.player ? { w: 14, h: 18 } : footprint(def, item);
-    if (!item.screen && (def.footWidth || def.footDepth)) return footprint(def);
-    return dimensions(def, item);
+  private boundsOf(d: Definition, item: Item) {
+    if (!d.hitbox && !iso(this.level)) return dimensions(d, item);
+    return bounds(shape(this.level, d, item));
   }
-  private contactBox(def: Definition, item: Item, solid = false) {
-    const { w, h } = this.boundsOf(def, item);
-    const scale =
-      solid && !iso(this.level) ? Math.min(8, Math.max(0.1, num(item.props.scale, 1))) : 1;
-    return groundArea(item, { w: w * scale, h: h * scale }, iso(this.level));
+  private contact(d: Definition, item: Item) {
+    return placed(shape(this.level, d, item), item.x, item.y);
   }
   private handleTap(x: number, screenY: number) {
     this.scripts?.signal("screen_tap", Math.round(x), Math.round(screenY));
@@ -868,7 +863,7 @@ export class Session {
       const pace = num(p.props.speed, 120);
       let vx = num(p.props.vx, scripted ? 0 : direction("right", "left") * pace);
       let vy = num(p.props.vy, scripted ? 0 : direction("down", "up") * pace);
-      if (free && this.definition(p)?.behavior === "Player" && this.level.perspective) {
+      if (free && this.definition(p)?.behavior === "Player" && iso(this.level)) {
         vy = direction("down", "up") * pace;
       }
       if (iso(this.level) && !this.level.gridMovement) {
@@ -881,16 +876,15 @@ export class Session {
           vy = (vertical - horizontal) * amount;
         }
       }
-      if (this.definition(p)?.directional && (vx || vy)) {
-        const facing = Math.abs(vx) >= Math.abs(vy) ? (vx > 0 ? 0 : 2) : vy > 0 ? 1 : 3;
-        if (p.props.facing !== facing) {
-          p.props.facing = facing;
-          this.replay?.set(p.id, "facing", facing);
-        }
-      }
       const wasFalling = this.vy > 0;
       this.body.clear_obstacles();
-      for (const box of this.obstacles()) this.body.obstacle(box[0]!, box[1]!, box[2]!, box[3]!);
+      const playerShape = shape(this.level, this.definition(p)!, p);
+      for (const solid of this.obstacles()) {
+        const axes = intervals(playerShape, solid);
+        axes.forEach((a, n) => {
+          this.body.obstacle_axis(n === 0, ...a);
+        });
+      }
       const previousX = p.x;
       const previousY = p.y;
       const ptr = this.body.advance_axes(
@@ -930,6 +924,7 @@ export class Session {
     }
     this.jump = false;
     this.focus();
+    const playerContact = p ? this.contact(this.definition(p)!, p) : undefined;
     const hits = new Set<string>();
     for (const item of this.nearby) {
       const def = this.definition(item);
@@ -954,10 +949,8 @@ export class Session {
           );
         this.replay?.move(item);
       }
-      if (!p || item.screen || (!iso(this.level) && Math.abs(p.x - item.x) > 110)) continue;
-      const box = this.contactBox(def, item);
-      if (p.x + 7 < box.left || p.x - 7 > box.right || p.y < box.top || p.y - 18 > box.bottom)
-        continue;
+      if (!p || item.screen || !playerContact) continue;
+      if (!touches(playerContact, this.contact(def, item))) continue;
       hits.add(item.id);
       if (this.lastHit.has(item.id)) continue;
       this.inChain(() => {
@@ -1307,21 +1300,14 @@ export class Session {
         !["Auto", "Script"].includes(def.contact ?? "Auto")
       )
         continue;
-      const a = this.contactBox(def, item);
+      const a = this.contact(def, item);
       for (const other of this.nearby) {
-        if (
-          item === other ||
-          other === this.player ||
-          other.screen ||
-          this.hidden.has(other.id) ||
-          (!iso(this.level) && Math.abs(item.x - other.x) > 128)
-        )
+        if (item === other || other === this.player || other.screen || this.hidden.has(other.id))
           continue;
         const target = this.definition(other);
         if (!target || ["Button", "Label"].includes(target.behavior)) continue;
-        const b = this.contactBox(target, other);
-        if (a.right <= b.left || b.right <= a.left || a.bottom <= b.top || b.bottom <= a.top)
-          continue;
+        const b = this.contact(target, other);
+        if (!touches(a, b, false)) continue;
         const key = item.id + ":" + other.id;
         hits.add(key);
         if (!this.lastHit.has(key)) {
@@ -1333,12 +1319,14 @@ export class Session {
       }
     }
   }
+  reorder() {
+    this.painted = ordered(this.visible, this.player?.id, this.level, this.game);
+  }
   draw(g: CanvasRenderingContext2D) {
     g.imageSmoothingEnabled = false;
     scenery(g, this.level.theme, this.cam, this.level.backdrop, this.game.objects, this.top);
     terrain(g, this.game, this.level, this.cam, this.top);
-    if (iso(this.level) || this.level.perspective === "Top down")
-      this.painted = ordered(this.visible, this.player?.id, this.level, this.game);
+    if (iso(this.level)) this.reorder();
     for (const item of this.painted) {
       const def = this.definition(item);
       if (!def || this.hidden.has(item.id) || this.blinking(item)) continue;
@@ -1357,7 +1345,7 @@ export class Session {
         this.cam,
         false,
         this.time,
-        !def.directional && flip,
+        !this.animations.get(item.id)?.paused && flip,
         this.top,
         imageTime(this.animations.get(item.id), this.time),
       );

@@ -1,4 +1,5 @@
 import { Copy, Footprints, Pencil, Plus, RotateCcw, Trash2 } from "lucide-react";
+import { lawn } from "../pack/isotiles";
 import { tileImage } from "./art";
 import { Inspector, Section } from "./Inspector";
 import {
@@ -16,14 +17,17 @@ import { readPixels } from "./Pixel";
 import { Field, Thumb } from "./ui";
 import type { Edit } from "./useProject";
 
-export function tileDrawing(game: Game, source?: Tile, copy = false) {
+export function tileDrawing(game: Game, source?: Tile, copy = false, iso = false) {
+  const width = source ? tileImage(game, source).width : iso ? 32 : 16;
   const id: Tile = source && !copy ? source : `tile-${uid()}`;
   const name = source ? tileSettings(game, source).name : "My tile";
   return {
     tile: true as const,
     id,
     name: copy ? name.slice(0, 59) + " copy" : name,
-    pixels: source ? readPixels(tileImage(game, source), 16, 16) : Array<string>(256).fill(""),
+    pixels: source
+      ? readPixels(tileImage(game, source), width, 16)
+      : Array<string>(width * 16).fill(""),
     collision: source ? tileSettings(game, source).collision : ("wall" as const),
   };
 }
@@ -86,11 +90,11 @@ export function TileSettings({ game, select, draw, id, edit }: Props & { id: Til
       if (original) includeTile(g, id);
       else
         for (const level of g.levels) {
-          for (const [key, tile] of Object.entries(level.ground))
-            if (tile === id) delete level.ground[key];
+          for (const map of [level.ground, level.otherGround ?? {}])
+            for (const [key, tile] of Object.entries(map)) if (tile === id) delete map[key];
         }
     });
-    if (!original) select("Grass");
+    if (!original) select(settings.pixels?.length === 512 ? lawn : "Grass");
   }
   return (
     <Inspector
@@ -126,8 +130,8 @@ export function TileSettings({ game, select, draw, id, edit }: Props & { id: Til
           change={(v) => update({ name: String(v).trim().slice(0, 64) || settings.name })}
         />
         <p>
-          16 × 16 pixels. Changes apply everywhere this tile appears. Use Copy tile to make a new
-          version.
+          {settings.pixels?.length === 512 ? 32 : 16} × 16 pixels. Changes apply everywhere this
+          tile appears. Use Copy tile to make a new version.
         </p>
       </div>
       <Section title="How it works" icon={Footprints} tone="teal">

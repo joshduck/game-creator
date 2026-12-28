@@ -507,3 +507,14 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.snapToggle {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  flex-shrink: 0;
+}
+.snapToggle[aria-pressed="true"] {
+  background: var(--accent);
+  color: white;
+}

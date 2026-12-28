@@ -11,7 +11,7 @@ import {
 } from "../runtime/replay";
 import { dimensions, paintItem, scenery, terrain } from "./art";
 import { followsPlayer } from "./behaviors";
-import type { Game } from "./model";
+import type { Game, Item } from "./model";
 import { cameraFor, iso, project, viewItem } from "./projection";
 import { ordered } from "./stack";
 
@@ -52,7 +52,10 @@ export function ReplayScreen({
         ? Math.round(Math.max(0, Math.min(y - 120, visit.level.height - 216)))
         : camera.y;
   const px = projected.x - (active?.item?.screen ? 0 : cam);
-  const py = projected.y - (active?.item?.screen ? 0 : top);
+  const py =
+    projected.y -
+    (focus && iso(visit.level) ? Number(valuesAt(active, tick).z) || 0 : 0) -
+    (active?.item?.screen ? 0 : top);
   const actions = active ? actionsAt(active, tick, eventId) : [];
   const event = actions.find((a) => a.id === eventId) ?? actions.at(-1);
   const progress = event ? (tick - event.tick) / 60 : 0;
@@ -71,17 +74,16 @@ export function ReplayScreen({
 
     const hero = visit.player ? tracks.get(visit.player) : undefined;
     const playerX = hero && positionAt(hero, tick).x;
-    function paint(track: Track) {
-      const base = track.item;
-      if (!g || !base || !visible(track, tick)) return;
+    function paint(track: Track, base: Item) {
+      if (!g) return;
       const def = game.objects[base.object];
       if (!def) return;
       const player = track === hero;
-      const pos = viewItem(level, { ...base, ...positionAt(track, tick) });
+      const pos = viewItem(level, base);
       const x = pos.x - (base.screen ? 0 : cam);
       const y = pos.y - (base.screen ? 0 : top);
       if (x < -192 || x > 576 || y < 0 || y > 432) return;
-      const item = { ...base, ...pos, props: valuesAt(track, tick) };
+      const item = pos;
       if (!iso(level) && player && flags & 2) item.y--;
       const chosen = track.id === selected || track.id === other?.id;
       const flash = track.flashes?.findLast((f) => f.at <= tick);
@@ -98,20 +100,22 @@ export function ReplayScreen({
         cam,
         chosen,
         time,
-        !def.directional && flip,
+        !clock?.paused && flip,
         top,
         imageTime(clock, time),
       );
     }
     for (const i of ordered(
       Array.from(tracks.values()).flatMap((t) =>
-        t.item ? [{ ...t.item, ...positionAt(t, tick) }] : [],
+        t.item && visible(t, tick)
+          ? [{ ...t.item, props: valuesAt(t, tick), ...positionAt(t, tick) }]
+          : [],
       ),
       visit.player,
       level,
       game,
     ))
-      paint(tracks.get(i.id)!);
+      paint(tracks.get(i.id)!, i);
   }, [game, visit, tick, selected, other, cam, top]);
   const message = visit.messages.findLast((m) => m.at <= tick && tick - m.at < 180);
   return (

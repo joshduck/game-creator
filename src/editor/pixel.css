@@ -163,50 +163,19 @@
   width: calc(100% - 48px);
   margin-block: 24px;
 }
-.hitArea,
-.hitArea svg {
+.hitArea {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   z-index: 2;
+  cursor: crosshair;
   touch-action: none;
+  background: #211d4255;
 }
-.hitArea polygon {
-  stroke: #066555;
-  fill: #1defbb52;
-  stroke-width: 3px;
-}
-.hitArea svg {
-  overflow: visible;
-  filter: drop-shadow(0 0 1px white);
-}
-.hitArea button {
-  position: absolute;
-  transform: translate(-50%, -50%);
-  touch-action: none;
-  z-index: 3;
-  width: 44px;
-  height: 44px;
-  display: grid;
-  place-items: center;
-  padding: 0;
-  background: transparent;
-  cursor: grab;
-}
-.hitArea b {
-  display: grid;
-  place-items: center;
-  border-radius: 50%;
-  color: white;
-  background: #087b69;
-  border: 2px solid white;
-  box-shadow: 0 1px 5px #14244677;
-  height: 28px;
-  width: 28px;
-}
-.hitArea button[aria-pressed="true"] b {
+.pixelStudio .hitTools button[aria-pressed="true"] {
   background: #513bd6;
+  color: white;
 }
 .shapeSwitch,
 .hitTools > div {

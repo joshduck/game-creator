@@ -164,7 +164,7 @@ function InkPicker({ color, pick }: { color: string; pick: (ink: string) => void
 
 export type PixelHistory = { undo?: () => void; redo?: () => void };
 type Grid = { width: number; height: number };
-type Snapshot = Grid & { hitbox?: Quad; frames: string[][]; index: number };
+type Snapshot = Grid & { hitbox?: Quad; mask?: string[]; frames: string[][]; index: number };
 type CopiedFrame = Grid & { pixels: string[]; name: string; number: number };
 
 // The editor owns the clipboard so switching drawings keeps it, even on iPad.
@@ -212,6 +212,7 @@ export function Pixel({
       pixelWidth: number;
       pixelHeight: number;
       hitbox?: Quad;
+      mask?: string[];
       frames: string[][];
     },
     keepArt: boolean,
@@ -229,6 +230,7 @@ export function Pixel({
       width,
       height,
       hitbox: tile ? undefined : object.hitbox,
+      mask: tile ? undefined : object.mask,
       frames: tile
         ? [object.pixels]
         : object.pixels
@@ -272,6 +274,15 @@ export function Pixel({
     const existing = grow ? frames.map((frame) => pad(frame, current, grid)) : frames;
     apply({
       ...grid,
+      mask:
+        current.mask &&
+        (grow
+          ? Array.from({ length: grid.height }, (_, y) => {
+              const left = Math.ceil(grid.width / 2) - Math.ceil(width / 2);
+              const row = current.mask?.[y - grid.height + height] ?? "";
+              return ("0".repeat(left) + row).padEnd(grid.width, "0");
+            })
+          : current.mask),
       hitbox: current.hitbox?.map(([x, y]) => [
         x + Math.ceil(grid.width / 2) - Math.ceil(width / 2),
         y + grid.height - height,
@@ -282,8 +293,13 @@ export function Pixel({
   }
   const [playing, setPlaying] = useState(false);
   const [editingHitbox, toggleHitbox] = useState(false);
-  const { overlay, panel } = useHitbox(width, height, current.hitbox, (hitbox) =>
-    apply({ ...current, hitbox }),
+  const { overlay, panel } = useHitbox(
+    editingHitbox,
+    width,
+    height,
+    current.hitbox,
+    current.mask,
+    (mask) => apply({ ...current, mask, hitbox: undefined }),
   );
   const page = frames[index] ?? blank(size);
   function apply(next: Snapshot) {
@@ -337,7 +353,7 @@ export function Pixel({
   const dirty =
     frames !== original.current ||
     name !== object.name ||
-    (!tile && object.hitbox !== current.hitbox);
+    (!tile && (object.hitbox !== current.hitbox || object.mask !== current.mask));
   useEffect(() => {
     mark(dirty);
     if (!dirty) return;
@@ -753,9 +769,12 @@ export function Pixel({
                 pixelWidth: width,
                 pixelHeight: height,
                 hitbox: current.hitbox,
+                mask: current.mask,
                 frames: frames.slice(1),
               },
-              !tile && frames === original.current && current.hitbox !== object.hitbox,
+              !tile &&
+                frames === original.current &&
+                (current.hitbox !== object.hitbox || current.mask !== object.mask),
             )
           }
         >

@@ -1,5 +1,13 @@
 import wasm from "../../target/wasm32-unknown-unknown/release/studio_engine.wasm?url";
-import { dimensions, frameCount, frameDuration, paintItem, scenery, terrain } from "../editor/art";
+import {
+  frameCount,
+  frameDuration,
+  paintItem,
+  scaledDimensions,
+  scaleOf,
+  scenery,
+  terrain,
+} from "../editor/art";
 import {
   effectsOf,
   followsPlayer,
@@ -11,7 +19,7 @@ import {
   togglePart,
 } from "../editor/behaviors";
 import { brushCell, cameraFor, freeTileBase, isStamp, stamp, tilePosition } from "../editor/grid";
-import { bounds, intervals, placed, shape, touches } from "../editor/hitbox";
+import { bounds, intervals, pieces, placed, shape, touches } from "../editor/hitbox";
 import {
   applyPropertyConventions,
   copyName,
@@ -43,6 +51,7 @@ type Physics = {
   memory: WebAssembly.Memory;
   spawn: (x: number, y: number, width: number) => void;
   clear_tiles: () => void;
+  player_scale: (scale: number) => void;
   clear_obstacles: () => void;
   obstacle_axis: (first: boolean, x: number, y: number, min: number, max: number) => void;
   world_height: (height: number) => void;
@@ -784,7 +793,7 @@ export class Session {
       if (item.screen || item === this.player || this.hidden.has(item.id)) continue;
       const def = this.definition(item);
       if (!def || !(item.props.solid ?? def.solid)) continue;
-      boxes.push(this.contact(def, item));
+      boxes.push(...this.contact(def, item));
     }
     boxes.push(...this.looseWalls);
     if (includeTiles && this.player && this.diamondWalls.size) {
@@ -839,15 +848,15 @@ export class Session {
   }
   private offsetX(item: Item, width: number) {
     const d = this.definition(item)!;
-    if (!d.hitbox) return 0;
+    if (!d.hitbox && !d.mask) return 0;
     return -bounds(shape(d, item)).left - width / 2;
   }
   private boundsOf(d: Definition, item: Item) {
-    if (!d.hitbox) return dimensions(d, item);
+    if (!d.hitbox && !d.mask) return scaledDimensions(d, item);
     return bounds(shape(d, item));
   }
   private contact(d: Definition, item: Item) {
-    return placed(shape(d, item), item.x, item.y);
+    return pieces(d, item).map((q) => placed(q, item.x, item.y));
   }
   private handleTap(x: number, screenY: number) {
     this.scripts?.signal("screen_tap", Math.round(x), Math.round(screenY));
@@ -855,7 +864,7 @@ export class Session {
       const y = screenY + (item.screen ? 0 : this.top);
       const def = this.definition(item);
       if (!def || item.props.visible === false || this.hidden.has(item.id)) continue;
-      const { w, h } = dimensions(def, item);
+      const { w, h } = scaledDimensions(def, item);
       if (
         Math.abs(item.x - x - (item.screen ? 0 : this.cam)) <= w / 2 + (item.screen ? 0 : 3) &&
         y <= item.y + (item.screen ? 0 : 3) &&
@@ -976,14 +985,16 @@ export class Session {
       const vx = num(p.props.vx, scripted ? 0 : direction("right", "left") * pace);
       const vy = num(p.props.vy, scripted ? 0 : direction("down", "up") * pace);
       const wasFalling = this.vy > 0;
+      this.body.player_scale(scaleOf(p));
       this.body.clear_obstacles();
-      const playerShape = shape(this.definition(p)!, p);
-      for (const solid of this.obstacles(true)) {
-        const axes = intervals(playerShape, solid);
-        axes.forEach((a, n) => {
-          this.body.obstacle_axis(n === 0, ...a);
-        });
-      }
+      const playerShapes = pieces(this.definition(p)!, p);
+      for (const solid of this.obstacles(true))
+        for (const playerShape of playerShapes) {
+          const axes = intervals(playerShape, solid);
+          axes.forEach((a, n) => {
+            this.body.obstacle_axis(n === 0, ...a);
+          });
+        }
       const previousX = p.x;
       const previousY = p.y;
       const ptr = this.body.advance_axes(
@@ -1049,7 +1060,8 @@ export class Session {
         this.replay?.move(item);
       }
       if (!p || item.screen || !playerContact) continue;
-      if (!touches(playerContact, this.contact(def, item))) continue;
+      const targetShapes = this.contact(def, item);
+      if (!playerContact.some((a) => targetShapes.some((b) => touches(a, b)))) continue;
       hits.add(item.id);
       if (this.lastHit.has(item.id)) continue;
       this.inChain(() => {
@@ -1415,7 +1427,7 @@ export class Session {
         const target = this.definition(other);
         if (!target || ["Button", "Label"].includes(target.behavior)) continue;
         const b = this.contact(target, other);
-        if (!touches(a, b, false)) continue;
+        if (!a.some((q) => b.some((r) => touches(q, r, false)))) continue;
         const key = item.id + ":" + other.id;
         hits.add(key);
         if (!this.lastHit.has(key)) {

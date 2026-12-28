@@ -1,4 +1,4 @@
-import { shape } from "./hitbox";
+import { pieces, shape } from "./hitbox";
 import type { Game, Item, Level } from "./model";
 import type { Quad } from "./quad";
 
@@ -22,20 +22,27 @@ function footprint(game: Game, i: Item) {
     bottom = Math.max(bottom, y);
     top = Math.min(top, y);
   }
-  return { q, left: left + i.x, right: right + i.x, top: top + i.y, bottom: bottom + i.y };
+  return {
+    parts: d.mask ? pieces(d, i) : [q],
+    left: left + i.x,
+    right: right + i.x,
+    top: top + i.y,
+    bottom: bottom + i.y,
+  };
 }
 
 // Find the front edge of a footprint at a particular world X. With a
 // sloping wall, the building's lowest corner can be many pixels away.
-function edge(q: Quad, item: Item, x: number) {
+function edge(parts: Quad[], item: Item, x: number) {
   const u = x - item.x;
   let y = -Infinity;
-  for (let n = 0; n < 4; n++) {
-    const [a, b] = q[n]!,
-      [c, d] = q[(n + 1) % 4]!;
-    if (a === c || u < Math.min(a, c) || u > Math.max(a, c)) continue;
-    y = Math.max(y, b + ((u - a) * (d - b)) / (c - a));
-  }
+  for (const q of parts)
+    for (let n = 0; n < 4; n++) {
+      const [a, b] = q[n]!,
+        [c, d] = q[(n + 1) % 4]!;
+      if (a === c || u < Math.min(a, c) || u > Math.max(a, c)) continue;
+      y = Math.max(y, b + ((u - a) * (d - b)) / (c - a));
+    }
   return y + item.y;
 }
 
@@ -43,7 +50,11 @@ export function ordered(items: Item[], player?: string, l?: Level, game?: Game) 
   const automatic = game && l?.drawingOrder === "Automatic";
   const shaped =
     automatic &&
-    items.some((i) => !i.screen && (game.objects[i.object]?.hitbox || i.props.rotation));
+    items.some(
+      (i) =>
+        !i.screen &&
+        (game.objects[i.object]?.mask || game.objects[i.object]?.hitbox || i.props.rotation),
+    );
   const feet = new Map<Item, NonNullable<ReturnType<typeof footprint>>>();
   if (shaped && game)
     for (const item of items) {
@@ -82,7 +93,10 @@ export function ordered(items: Item[], player?: string, l?: Level, game?: Game) 
         right = Math.min(f.right, g.right);
       if (left >= right) continue;
       const x = (left + right) / 2;
-      const reverse = edge(f.q, a, x) < edge(g.q, b, x);
+      const first = edge(f.parts, a, x),
+        second = edge(g.parts, b, x);
+      if (!Number.isFinite(first) || !Number.isFinite(second)) continue;
+      const reverse = first < second;
       if (reverse) changed = true;
       const front = reverse ? b : a;
       const deps = behind.get(front) ?? [];

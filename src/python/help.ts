@@ -135,7 +135,7 @@ const fieldTips: Record<string, string> = {
   frame: "The frame showing now. Use go_to_frame to change it.",
   frame_count: "Number of pictures in my animation.",
   opacity: "100 is fully visible and 0 is transparent.",
-  scale: "1 is normal size. 2 doubles the picture. The collision box stays the same.",
+  scale: "1 is normal size. 2 doubles the picture and hitbox. Choose 0.1 to 8.",
   time: "Seconds since entering the level, excluding pauses.",
   safe_until: "Hazards skip hits until this time in the level.",
   grounded: "True when my feet are on a platform.",

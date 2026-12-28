@@ -1,5 +1,5 @@
 import { type PointerEvent, useEffect, useRef, useState } from "react";
-import { dimensions, paintItem, scenery, terrain } from "./art";
+import { paintItem, scaledDimensions, scenery, terrain } from "./art";
 import { levelPlayer } from "./behaviors";
 import { brushCell, snap, tilePosition } from "./grid";
 import { presets } from "./landscape";
@@ -157,7 +157,7 @@ export function Canvas({
       if (item.props.visible === false) return false;
       const def = game.objects[item.object];
       if (!def) return false;
-      const { w, h } = dimensions(def, item);
+      const { w, h } = scaledDimensions(def, item);
       return (
         Math.abs(x + (item.screen ? 0 : cam) - item.x) <
           Math.max(10, w / 2 + (item.screen ? 0 : 2)) &&

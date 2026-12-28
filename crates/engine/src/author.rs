@@ -236,3 +236,12 @@ pub extern "C" fn obstacle_axis(first: bool, x: f64, y: f64, min: f64, max: f64)
         }
     });
 }
+
+#[cfg_attr(target_arch = "wasm32", unsafe(no_mangle))]
+#[cfg_attr(
+    not(target_arch = "wasm32"),
+    unsafe(export_name = "studio_player_scale")
+)]
+pub extern "C" fn player_scale(scale: f64) {
+    MOVER.with_borrow_mut(|m| m.player_scale = scale.clamp(0.1, 8.));
+}

@@ -404,6 +404,15 @@ function InstanceFields({ d, i, simple }: { d: Definition; i: Item; simple: bool
           }
         />
         <Field
+          label="Scale"
+          value={Number(i.props.scale ?? 1)}
+          validate={(text) =>
+            Number(text) < 0.1 || Number(text) > 8 ? "Use a scale from 0.1 to 8." : undefined
+          }
+          change={(scale) => c.patch({ props: { ...i.props, scale: Number(scale) } })}
+        />
+        <small className="depthHint">1 is normal size. 2 doubles the picture and hitbox.</small>
+        <Field
           label="Depth"
           value={Number(i.props.z ?? 0)}
           change={(z) => c.patch({ props: { ...i.props, z: Math.trunc(Number(z)) } })}

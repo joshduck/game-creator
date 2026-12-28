@@ -23,7 +23,6 @@ import { type ReactNode, useLayoutEffect, useMemo, useRef, useState } from "reac
 import {
   acceptsTouch,
   behaviorKeys,
-  choosePlayer,
   effectsOf,
   hasGravity,
   info,
@@ -153,7 +152,7 @@ export function Events({ d }: { d: Definition }) {
         );
       })}
       {acceptsTouch(role) && !player(c.game, c.level) && (
-        <p>Choose a player in Level properties to trigger player events.</p>
+        <p>Add a Player behaviour to the object you want to control.</p>
       )}
       {d.contact && <p>Changing behaviours will replace the old touch rule.</p>}
     </div>
@@ -308,21 +307,11 @@ function InstanceFields({ d, i, simple }: { d: Definition; i: Item; simple: bool
             value={copyName(i, d)}
             change={(v) => c.patch({ name: String(v).trim() || undefined })}
           />
-          {!i.screen &&
-            !import.meta.env.PANEL_LAB &&
-            (i === player(c.game, c.level) ? (
-              <div className="playerBadge">
-                <Gamepad2 size={18} /> Player for this level
-              </div>
-            ) : (
-              <button
-                type="button"
-                className="soft wide"
-                onClick={() => c.change((l) => choosePlayer(l, i.id))}
-              >
-                <Gamepad2 size={18} /> Make this the player
-              </button>
-            ))}
+          {!i.screen && i === player(c.game, c.level) && (
+            <div className="playerBadge">
+              <Gamepad2 size={18} /> Player for this level
+            </div>
+          )}
         </div>
       )}
       {(!simple || import.meta.env.PANEL_LAB) && (
@@ -444,22 +433,6 @@ function InstanceFields({ d, i, simple }: { d: Definition; i: Item; simple: bool
           </button>
         </div>
         <OrientationTools def={d} item={i} change={(orientation) => c.patch({ orientation })} />
-        {(!simple || import.meta.env.PANEL_LAB) &&
-          !i.screen &&
-          ["Player", "Explorer"].includes(d.behavior) &&
-          i !== player(c.game, c.level) && (
-            <button
-              type="button"
-              className="soft wide"
-              onClick={() =>
-                c.change((l) => {
-                  choosePlayer(l, i.id);
-                })
-              }
-            >
-              Control this instance
-            </button>
-          )}
       </Section>
       {!simple && (
         <Section title="Make unique" icon={Box}>

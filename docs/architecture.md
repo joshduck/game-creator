@@ -70,13 +70,13 @@ Conversion emits editable Python into the owning type’s sheet in a single undo
 
 ### Player selection
 
-Level.controller stores a placement ID. Level.noPlayer remembers an explicit empty choice. Levels with neither use the first world instance with a player movement preset. The camera, Python, suggestions and inspector resolve the same instance. Selecting a player leaves shared behaviour definitions intact. A custom player keeps its own movement code. An unassigned player in current scripts is false in a condition and returns the caller's coordinates to a pursuer. It never participates in contact dispatch.
+The player presets claim the first available player slot in Start. A converted type keeps its physics role but owns the Python assignment, so deleting that line removes its claim. A saved controller ID still selects its original instance. The editor predicts the initial player for suggestions. During play, assigning level.player updates the Python alias in every scope and moves camera and control ownership. A missing player is false in a condition, returns the caller's coordinates to a pursuer and never participates in contact dispatch.
 
 ### Flat maps and drawing order
 
-The editor, runtime, Python and replay share screen-aligned world pixels. Level.grid selects Square or Diamond placement independently of Level.drawingOrder. Optional object snapping uses the bottom centre of the picture. Tile painting selects the cell containing the pointer.
+The editor, runtime, Python and replay share screen-aligned world pixels. Level.grid provides the initial tile palette. The Map menu switches palettes without changing the level. Objects move freely. Tile painting selects the cell containing the pointer.
 
-One sparse `ground` map keeps the original square keys and a separate numeric range for 32 × 16 stamps. A stamp stores its horizontal centre and top. Rows are 8 pixels apart and alternate a 16 pixel horizontal offset. The renderer visits visible rows top to bottom and blits the original artwork. Changing grid leaves existing tiles and objects alone. Solid diamond tiles use the existing convex obstacle solver with the native diamond outline. Only tiles in reach of the player enter the solver. Python movement tests query the same outline by grid location.
+One sparse `ground` map keeps the original square keys and a separate numeric range for 32 × 16 stamps. A stamp stores its horizontal centre and top. Rows are 8 pixels apart and alternate a 16 pixel horizontal offset. The renderer finds visible rows, sorts by paint order and blits the original artwork. Changing grid leaves existing tiles and objects alone. Solid diamond tiles use the existing convex obstacle solver with the native diamond outline. Only tiles in reach of the player enter the solver. Python movement tests query the same outline by grid location.
 
 On import, projected maps convert once to pixel positions. A nonempty alternate map becomes a separate level with fresh instance IDs. The camera retains the old opening centre if there is no player. Custom square artwork is centred unchanged in a wide tile when needed. User Python is preserved, so check literal coordinates, Z and any former reliance on diamond tile walls.
 

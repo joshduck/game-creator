@@ -565,15 +565,22 @@ export class Session {
     this.checkpoint = undefined;
     this.jump = false;
     this.input.clear();
-    const controlled = levelPlayer(this.game, this.level);
-    this.spawnPoint = { x: controlled?.x ?? 0, y: controlled?.y ?? 0 };
+    const candidate = levelPlayer(this.game, this.level);
+    // New movement scripts claim the role in Start. Keep saved controllers
+    // and older scripts which predate level.player working as before.
+    const controlled =
+      candidate && !this.level.controller && this.definition(candidate)?.assignsPlayer
+        ? undefined
+        : candidate;
+    this.spawnPoint = { x: candidate?.x ?? 0, y: candidate?.y ?? 0 };
+    if (candidate) this.flying = this.definition(candidate)?.behavior === "Explorer";
     let setupEntries = 0;
     const startup = ++this.cause;
     for (const actor of this.level.items) {
       const def = this.game.objects[actor.object];
       if (!def) continue;
       actor.props = { ...def.props, ...actor.props, ...this.carried.get(actor.object) };
-      if (actor === controlled) actor.props.safe_until = 0;
+      if (actor === candidate) actor.props.safe_until = 0;
       this.trackMotion(actor);
       this.trackDrift(actor, def);
       this.replay?.add(actor);
@@ -612,14 +619,33 @@ export class Session {
     if (!this.player) this.body.spawn(0, 0, this.level.width);
     this.body.world_height(this.level.height);
     this.syncTiles();
+    this.refreshDisplays();
+    this.life++;
+    this.focus();
+    this.recordView();
+  }
+  setPlayer(actor?: Item) {
+    if (actor === this.player) return;
+    if (actor && (actor.screen || this.hidden.has(actor.id)))
+      throw Error("Choose a visible object on the map as the player.");
+    const def = actor && this.definition(actor);
+    this.player = actor;
+    this.flying =
+      !!def && (def.behavior === "Explorer" || (def.behavior !== "Player" && !hasGravity(def)));
+    this.vy = 0;
+    this.spawnPoint = { x: actor?.x ?? 0, y: actor?.y ?? 0 };
+    if (actor) actor.props.safe_until ??= 0;
+    this.body.move_to(this.spawnPoint.x, this.spawnPoint.y, 0);
+    this.refreshDisplays();
+    this.focus();
+    this.recordView();
+  }
+  private refreshDisplays() {
     this.displays = [];
     const hero = this.player && this.definition(this.player);
     if (this.player && hero) this.linkDisplay(hero, this.player);
     this.linkDisplay(this.game, this.game);
     this.linkDisplay(this.level, this.level);
-    this.life++;
-    this.focus();
-    this.recordView();
   }
   private index(actor: Item) {
     if (!this.startPos.has(actor.id)) this.startPos.set(actor.id, actor.x);
@@ -1051,7 +1077,7 @@ export class Session {
       this.walls.delete(id + ":left");
       this.walls.delete(id + ":right");
     }
-    if (this.player?.id === id) this.player = undefined;
+    if (this.player?.id === id) this.setPlayer();
     this.drifters.delete(id);
     this.replay?.remove(id);
   }

@@ -3,59 +3,38 @@ import { addEvent, pickSheet, writeScript } from "./code";
 
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 
-test("pick one instance, clear the player, restore the choice and delete it", async ({
-  page,
-  isMobile,
-}, info) => {
-  test.setTimeout(60000);
-  const press = (name: string) =>
-    isMobile ? button(page, name).tap() : button(page, name).click();
-  const picker = page.getByLabel("Level player", { exact: true });
-  const level = async () => {
-    await press("Game properties");
-    await press("Open level Sunny Meadow");
-  };
+test("Start assigns the shared player and a missing player is safe", async ({ page }) => {
+  const b = (name: string) => button(page, name);
   await page.goto("/");
-  await press("Open level Sunny Meadow");
-  await expect(picker.locator("option:checked")).toHaveText("Cat 1");
-  await press("Inspect Cat 1 in Sunny Meadow");
-  await press("Duplicate");
-  await press("Make this the player");
-  await expect(page.locator(".playerBadge")).toBeVisible();
-  await page.screenshot({ path: info.outputPath("player-instance.png") });
-  await level();
-  await expect(picker.locator("option:checked")).toHaveText("Cat 2");
-  await page.screenshot({ path: info.outputPath("level-player.png") });
-  await press("Edit Code");
-  await writeScript(page, "def on_start(self):\n    show_message(player.instance_name)");
-  await press("Play level");
-  await expect(page.locator(".gameMessage")).toHaveText("Cat 2", { timeout: 10000 });
-  await press("Stop");
-  await press("Close editor");
-  await picker.selectOption("");
-  await expect(page.locator(".gameTitle small")).toHaveText("Saved on device");
-  await page.reload();
-  await press("Open level Sunny Meadow");
-  await expect(picker.locator("option:checked")).toHaveText("No player");
-  await press("Edit Code");
+  await b("Open level Sunny Meadow").click();
+  await expect(page.getByLabel("Level player", { exact: true })).toHaveCount(0);
+  await b("Inspect Cat 1 in Sunny Meadow").click();
+  await b("Delete").click();
+  await b("Game").click();
+  await b("Edit Code").click();
   await pickSheet(page, "Mushroom");
   await page.getByLabel("New behaviour").selectOption({ label: "Move towards player" });
   await writeScript(
     page,
-    'def on_update(self):\n    if not player and self.x == self.start_x:\n        show_message("Waiting here")',
+    `def on_update(self):
+    if not player and level.player is player and self != player and self.x == self.start_x:
+        show_message("Waiting here")`,
   );
-  await press("Play level");
+  await b("Play level").click();
   await expect(page.locator(".gameMessage")).toHaveText("Waiting here", { timeout: 10000 });
-  await press("Stop");
-  await press("Close editor");
-  await level();
-  await picker.selectOption({ label: "Cat 2" });
-  await press("Inspect Cat 2 in Sunny Meadow");
-  await press("Delete");
-  await level();
-  await expect(picker).toHaveValue("");
-  await press("Undo");
-  await expect(picker.locator("option:checked")).toHaveText("Cat 2");
+  await b("Stop").click();
+  await writeScript(
+    page,
+    `def on_start(self):
+    level.player = self
+    if player is self and level.player is self:
+        level.player = None
+        if not player and level.player is player:
+            level.player = self
+            show_message("I am the player")`,
+  );
+  await b("Play level").click();
+  await expect(page.locator(".gameMessage")).toHaveText("I am the player", { timeout: 10000 });
 });
 
 test("walls fire once per approach. Speed, bounds and flash work after conversion", async ({
@@ -168,13 +147,14 @@ for (const movement of ["Player - Platform", "Player - Free Movement"]) {
     await b("Open level Sunny Meadow").click();
     await b("Inspect Cat 1 in Sunny Meadow").click();
     await b("Duplicate").click();
-    await b("Make this the player").click();
+    await expect(b("Make this the player")).toHaveCount(0);
     await b("Edit Type Code").click();
     if (movement === "Player - Free Movement")
       await page.getByLabel("New behaviour").selectOption({ label: movement });
     await expect(page.locator(".ruleStack")).not.toContainText("self is not player");
     await b("Convert to Python").click();
     const script = page.locator(".cm-content");
+    await expect(script).toContainText("level.player = self");
     await expect(script).toContainText("def on_key_pressed(self, key)");
     await expect(script).not.toContainText("self is not player");
     await script.focus();
@@ -182,15 +162,15 @@ for (const movement of ["Player - Platform", "Player - Free Movement"]) {
     await page.keyboard.insertText(`
 
 def on_key_pressed(self, key):
-    if self.instance_name == "Cat 1":
+    if self.instance_name == "Cat 2":
         game.shields = 1000
-    if self.instance_name == "Cat 2" and self.x > 80:
-        show_message("Cat 2 moved")`);
-    await expect(script).toContainText("Cat 2 moved");
+    if self.instance_name == "Cat 1" and self.x > 80:
+        show_message("Cat 1 moved")`);
+    await expect(script).toContainText("Cat 1 moved");
     await b("Play level").click();
     await expect(page.locator(".hud")).toBeVisible();
     await page.keyboard.down("ArrowRight");
-    await expect(page.locator(".gameMessage")).toHaveText("Cat 2 moved", { timeout: 10000 });
+    await expect(page.locator(".gameMessage")).toHaveText("Cat 1 moved", { timeout: 10000 });
     await page.keyboard.up("ArrowRight");
     await expect(page.locator(".hud")).not.toContainText("1000");
   });

@@ -228,6 +228,15 @@ export function dimensions(def: Definition, item?: Item) {
   return { w: img.width, h: img.height };
 }
 
+export function scaleOf(item?: Item) {
+  const s = item?.props.scale;
+  return typeof s === "number" ? Math.max(0.1, Math.min(8, s)) : 1;
+}
+export function scaledDimensions(def: Definition, item: Item) {
+  const { w, h } = dimensions(def, item),
+    scale = scaleOf(item);
+  return { w: w * scale, h: h * scale };
+}
 export function paintItem(
   g: G,
   item: Item,
@@ -243,8 +252,7 @@ export function paintItem(
   const { w, h } = dimensions(def, item);
   const x = Math.round(item.x - (item.screen ? 0 : cam));
   const y = Math.round(item.y - (item.screen ? 0 : top));
-  const scale =
-    typeof item.props.scale === "number" ? Math.max(0.1, Math.min(8, item.props.scale)) : 1;
+  const scale = scaleOf(item);
   if (y < 0 || y > 216 + h * scale) return;
   if (x < -w * scale || x > 384 + w * scale) return;
   g.save();

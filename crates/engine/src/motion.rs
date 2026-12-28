@@ -11,6 +11,7 @@ pub struct Motion {
     pub height: i32,
     pub airborne: bool,
     pub gravity: f64,
+    pub player_scale: f64,
     grace: u8,
     buffer: u8,
     pub obstacles: Vec<Vec<[f64; 4]>>,
@@ -47,6 +48,7 @@ impl Motion {
             y,
             width,
             height: 216,
+            player_scale: 1.,
             face: 1,
             gravity: 900.,
             ..Default::default()
@@ -68,11 +70,24 @@ impl Motion {
         self.tiles.get(&(x as i32 / 16, y as i32 / 16)) == Some(&true)
     }
     fn blocked(&self, x: f64, y: f64) -> bool {
-        [-7., 7.].iter().any(|dx| {
-            [-18., -9., -0.01]
-                .iter()
-                .any(|dy| self.solid(x + dx, y + dy))
+        let scale = self.player_scale;
+        if scale == 1. {
+            return [-7., 7.].iter().any(|dx| {
+                [-18., -9., -0.01]
+                    .iter()
+                    .any(|dy| self.solid(x + dx, y + dy))
+            });
+        }
+        // Large players can span several tiles. Include the cells between the sides.
+        self.columns(x).any(|col| {
+            let top = ((y - 18. * scale) / 16.).floor() as i32;
+            let bottom = ((y - 0.01) / 16.).floor() as i32;
+            (top..=bottom).any(|row| self.tiles.get(&(col, row)) == Some(&true))
         })
+    }
+    fn columns(&self, x: f64) -> std::ops::RangeInclusive<i32> {
+        let half = 7. * self.player_scale;
+        ((x - half) / 16.).floor() as i32..=((x + half) / 16.).floor() as i32
     }
     #[cfg(test)]
     pub fn step(
@@ -116,11 +131,14 @@ impl Motion {
         if dx != 0 {
             self.face = dx.signum()
         }
+        let margin = (9. * self.player_scale).min(self.width as f64 / 2.);
+        let head = 18. * self.player_scale;
         let vx = dx.clamp(-1, 1) as f64 * speed;
         self.airborne = true;
         let steps = (vx.abs().max(self.vy.abs()) / 60.).ceil().max(1.) as i32;
         for _ in 0..steps {
-            let mut x = (self.x + vx / 60. / steps as f64).clamp(9., (self.width - 9) as f64);
+            let mut x =
+                (self.x + vx / 60. / steps as f64).clamp(margin, self.width as f64 - margin);
             for axes in &self.obstacles {
                 if let Some((left, right)) = limits(axes, self.y, false) {
                     if self.x <= left + 1e-8 && x > left {
@@ -135,8 +153,8 @@ impl Motion {
                 self.x = x
             }
             let mut y = self.y + self.vy / 60. / steps as f64;
-            if y < 18. {
-                y = 18.;
+            if y < head {
+                y = head;
                 self.vy = 0.;
             }
             if flying {
@@ -145,9 +163,9 @@ impl Motion {
             if !flying && self.vy >= 0. && y < self.height as f64 {
                 let row = y as i32 / 16;
                 let top = (row * 16) as f64;
-                let floor = [-7., 7.]
-                    .iter()
-                    .any(|dx| self.tiles.contains_key(&((self.x + dx) as i32 / 16, row)));
+                let floor = self
+                    .columns(self.x)
+                    .any(|col| self.tiles.contains_key(&(col, row)));
                 if floor && self.y <= top {
                     self.vy = 0.;
                     self.grace = 6;
@@ -322,6 +340,20 @@ pub fn patrol(origin: f64, speed: f64, radius: f64, tick: u32) -> f64 {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn scaled_player_checks_the_whole_body_and_world_margin() {
+        let mut m = Motion::spawn(92., 144., 384);
+        m.player_scale = 4.;
+        m.tile_at(5, 5, true);
+        assert!(m.blocked(92., 144.));
+        m.clear_tiles();
+        m.x = 36.;
+        m.step(-1, 0, false, 120., 0., true);
+        assert_eq!(m.x, 36.);
+        m.player_scale = 0.5;
+        m.step(-1, 0, false, 120., 0., true);
+        assert!(m.x < 36.);
+    }
     #[test]
     fn pursuit_stops_at_a_gap_then_turns_and_stops_at_a_wall() {
         let mut world = Motion::spawn(300., 160., 384);

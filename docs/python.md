@@ -175,7 +175,7 @@ Use `level.restart()` to retry this level, `game.restart()` to start over from t
 
 `self.angle_to(player.x, player.y)` gives the angle towards the player. Use `self.set_speed(angle, 120)` to travel that way at 120 pixels per second. Up is 0°, right is 90°. Turning the picture is separate. `self.stop()` zeroes both speeds. Gravity still applies.
 
-`self.is_touching_point(x, y)` tests a point against the shared four-corner hitbox in the same coordinate system. `self.frame` and `self.frame_count` tell you which picture is showing and how many there are. Change pictures with `go_to_frame`. Set `self.opacity` from 0 to 100 or `self.scale` from 0.1 to 8. Scaling also changes the area that touches other objects.
+`self.is_touching_point(x, y)` tests a point against the shared hitbox, including gaps between painted pixels, in the same coordinate system. `self.frame` and `self.frame_count` tell you which picture is showing and how many there are. Change pictures with `go_to_frame`. Set `self.opacity` from 0 to 100 or `self.scale` from 0.1 to 8. Scaling also changes the area that touches other objects.
 
 Choose Patrol - Side to side to turn at walls and drops, Patrol - Up and down to move vertically, or Patrol - All directions to try each direction in clockwise order. Each shows its own Python.
 

@@ -673,3 +673,63 @@ test(
     await expect(map).toBeVisible();
   },
 );
+
+test("painted gaps and doubled size agree with Python points and touch events", {
+  tag: "@stack",
+}, async ({ page, isMobile }) => {
+  const { backup, press, scope } = tools(page, isMobile);
+  await page.goto("/?starter=farm");
+  const { game, files } = await backup();
+  const l = game.levels[0]!;
+  l.items = [];
+  l.ground = {};
+  delete l.controller;
+  l.width = 384;
+  l.height = 216;
+  for (const [id, x] of [
+    ["Gate", 120],
+    ["Pass", 120],
+    ["Stop", 106],
+  ] as const) {
+    const gate = id === "Gate",
+      size = gate ? 16 : 2;
+    game.objects[id] = {
+      id,
+      name: id,
+      behavior: "Still",
+      art: "Box",
+      props: {},
+      code: "",
+      pixelWidth: size,
+      pixelHeight: size,
+      pixels: Array(size * size).fill("#3366ff"),
+      mask: gate ? Array(16).fill("1111000000001111") : undefined,
+    };
+    l.items.push({
+      id: id + "1",
+      object: id,
+      x,
+      y: gate ? 100 : 93,
+      screen: false,
+      props: gate ? { scale: 2 } : {},
+    });
+  }
+  files["scripts/Gate.py"] = strToU8(`def on_start(self):
+    game.coins = 0
+    if self.is_touching_point(106, 90) and not self.is_touching_point(120, 90):
+        game.coins = 10
+
+def on_touch(self, other):
+    if self.is_touching(other):
+        game.coins += 1
+`);
+  files["game.json"] = strToU8(JSON.stringify(game));
+  await page.getByLabel("Import project").setInputFiles({
+    name: "painted.gamestudio",
+    mimeType: "application/zip",
+    buffer: Buffer.from(zipSync(files, { level: 0 })),
+  });
+  await expect(scope).toContainText("Little Farm copy");
+  await press("Play level");
+  await expect(page.locator(".hud")).toContainText("Coins 11");
+});

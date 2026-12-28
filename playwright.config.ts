@@ -9,7 +9,7 @@ export default defineConfig({
   testDir: "tests",
   webServer: {
     command: dev
-      ? "npm run dev -- --port 5174 --strictPort"
+      ? "npm run dev -- --port 5174 --strictPort --bypass-lock"
       : "npm run preview -- --port 4173 --strictPort --bypass-lock",
     url: baseURL,
   },

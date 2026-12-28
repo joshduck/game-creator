@@ -499,7 +499,10 @@ export function useWorkspace(
     draw(tileDrawing(game, t, duplicate, diamondTiles));
   }
   function saveArt(
-    data: Pick<Definition, "name" | "pixels" | "frames" | "pixelWidth" | "pixelHeight" | "hitbox">,
+    data: Pick<
+      Definition,
+      "name" | "pixels" | "frames" | "pixelWidth" | "pixelHeight" | "hitbox" | "mask"
+    >,
     keepArt = false,
   ) {
     if (!art) return;
@@ -520,7 +523,14 @@ export function useWorkspace(
         const d = g.objects[id] ?? art;
         g.objects[id] = {
           ...d,
-          ...(keepArt ? { hitbox: data.hitbox } : data),
+          ...(keepArt
+            ? {
+                hitbox: data.hitbox,
+                mask: data.mask,
+                pixelWidth: data.pixelWidth,
+                pixelHeight: data.pixelHeight,
+              }
+            : data),
           name: data.name === art.name ? d.name : data.name,
           inGame: true,
         };

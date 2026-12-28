@@ -121,6 +121,11 @@ const definition = scope.extend({
   instanceCode: z.boolean().optional(),
   pythonRules: z.boolean().optional(),
   helpers: z.partialRecord(z.enum(extras), props).optional(),
+  mask: z
+    .array(z.string().regex(/^[01]{1,128}$/))
+    .min(1)
+    .max(128)
+    .optional(),
   hitbox: z.tuple([corner, corner, corner, corner]).refine(valid).optional(),
   footWidth: z.number().min(0.25).max(12).optional(),
   footDepth: z.number().min(0.25).max(12).optional(),
@@ -651,7 +656,7 @@ export function parseProject(input: unknown, script?: (id: string) => string | u
   // Import the first flat-isometric prototype once. Keep user scripts intact.
   for (const d of Object.values(game.objects)) {
     const art = catalogue[d.art]?.art;
-    if (!d.hitbox && (d.footWidth || d.footDepth)) {
+    if (!d.mask && !d.hitbox && (d.footWidth || d.footDepth)) {
       d.hitbox = base(
         d.pixelWidth ?? art?.width ?? 24,
         d.pixelHeight ?? art?.height ?? 24,
@@ -790,6 +795,13 @@ export function parseProject(input: unknown, script?: (id: string) => string | u
   for (const [key, obj] of Object.entries(game.objects)) {
     if (key !== obj.id) throw Error("Mismatched object");
     register(key);
+    if (obj.mask) {
+      const native = catalogue[obj.art]?.art;
+      const w = obj.pixelWidth ?? native?.width ?? 24,
+        h = obj.pixelHeight ?? native?.height ?? 24;
+      if (obj.mask.length !== h || obj.mask.some((row) => row.length !== w))
+        throw Error("Invalid hitbox dimensions");
+    }
     const size = (obj.pixelWidth ?? 24) * (obj.pixelHeight ?? 24);
     if ((obj.pixels && obj.pixels.length !== size) || obj.frames?.some((f) => f.length !== size))
       throw Error("Invalid frame dimensions");

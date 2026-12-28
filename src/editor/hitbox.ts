@@ -1,9 +1,10 @@
 import { dimensions } from "./art";
+import { rectangles } from "./mask";
 import type { Definition, Item } from "./model";
 import { box, type Corner, type Quad } from "./quad";
 
 // Local offsets from the bottom centre. Z only controls drawing order.
-export function shape(d: Definition, item?: Item): Quad {
+function transform(d: Definition, item?: Item) {
   const { w, h } = dimensions(d, item);
   const pose = item?.orientation ?? d.orientation;
   const turns = pose?.turns ?? 0,
@@ -15,16 +16,45 @@ export function shape(d: Definition, item?: Item): Quad {
   const angle = ((typeof props.rotation === "number" ? props.rotation : 0) * Math.PI) / 180;
   const cos = Math.cos(angle),
     sin = Math.sin(angle);
-  return (d.hitbox ?? box(width, height)).map(([x, y]): Corner => {
-    x -= width / 2;
-    y -= height / 2;
-    for (let n = 0; n < turns; n++) [x, y] = [-y, x];
-    if (!!pose?.flipX !== (props.flipped === true)) x = -x;
-    if (pose?.flipY) y = -y;
-    const u = scale * (x * cos - y * sin),
-      v = scale * (x * sin + y * cos - h / 2);
-    return [u, v];
-  }) as Quad;
+  return (quad: Quad = box(width, height)) =>
+    quad.map(([x, y]): Corner => {
+      x -= width / 2;
+      y -= height / 2;
+      for (let n = 0; n < turns; n++) [x, y] = [-y, x];
+      if (!!pose?.flipX !== (props.flipped === true)) x = -x;
+      if (pose?.flipY) y = -y;
+      const u = scale * (x * cos - y * sin),
+        v = scale * (x * sin + y * cos - h / 2);
+      return [u, v];
+    }) as Quad;
+}
+// Preserve exact vector shapes for older projects until the first brush stroke.
+export function pieces(d: Definition, item?: Item): Quad[] {
+  const convert = transform(d, item);
+  return d.mask ? rectangles(d.mask).map(convert) : [convert(d.hitbox)];
+}
+function envelope(qs: Quad[]): Quad {
+  let l = Infinity,
+    t = Infinity,
+    r = -Infinity,
+    b = -Infinity;
+  for (const q of qs)
+    for (const [x, y] of q) {
+      l = Math.min(l, x);
+      r = Math.max(r, x);
+      t = Math.min(t, y);
+      b = Math.max(b, y);
+    }
+  return [
+    [l, t],
+    [r, t],
+    [r, b],
+    [l, b],
+  ];
+}
+export function shape(d: Definition, item?: Item): Quad {
+  const qs = pieces(d, item);
+  return qs.length > 1 ? envelope(qs) : (qs[0] ?? transform(d, item)());
 }
 export function bounds(q: Quad) {
   const xs = q.map((p) => p[0]),
@@ -34,9 +64,17 @@ export function bounds(q: Quad) {
   return { left, top, w: Math.max(...xs) - left, h: Math.max(...ys) - top };
 }
 export function geometry(d: Definition, i?: Item) {
-  const q = shape(d, i),
+  const qs = pieces(d, i),
+    q = qs.length > 1 ? envelope(qs) : (qs[0] ?? transform(d, i)()),
     { left, top, w, h } = bounds(q);
-  return { _quad: q, _left: left, _top: top, width: w, height: h };
+  return {
+    ...(d.mask ? { _pixels: qs } : {}),
+    _quad: q,
+    _left: left,
+    _top: top,
+    width: w,
+    height: h,
+  };
 }
 export function placed(q: Quad, x: number, y: number): Quad {
   return q.map(([u, v]) => [u + x, v + y]) as Quad;

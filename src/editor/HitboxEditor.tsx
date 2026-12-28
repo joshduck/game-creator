@@ -1,107 +1,128 @@
-import { useRef, useState } from "react";
-import { box, diamond, type Quad, valid } from "./quad";
+import { type PointerEvent, useRef, useState } from "react";
+import { raster } from "./mask";
+import { diamond, type Quad } from "./quad";
 
 export function useHitbox(
+  active: boolean,
   width: number,
   height: number,
-  value: Quad | undefined,
-  change: (q?: Quad) => void,
+  quad: Quad | undefined,
+  mask: string[] | undefined,
+  change: (mask?: string[]) => void,
 ) {
-  const [index, select] = useState(0);
-  const [preview, show] = useState<Quad>();
-  const drag = useRef<{ x: number; y: number; index: number; point: Quad } | null>(null);
-  const q = preview ?? value ?? box(width, height);
-  function move(points: Quad, n: number, x: number, y: number) {
-    const next = points.slice() as Quad;
-    next[n] = [Math.max(0, Math.min(width, x)), Math.max(0, Math.min(height, y))];
-    return valid(next) ? next : undefined;
+  const [erase, setErase] = useState(false);
+  const [draft, show] = useState<string[]>();
+  const pen = useRef<{ rows: string[]; x: number; y: number; id: number } | null>(null);
+  if (!active) return { overlay: null, panel: null };
+  const original = mask ?? raster(width, height, quad);
+  const rows = draft ?? original;
+  function draw(e: PointerEvent<SVGSVGElement>) {
+    const el = e.currentTarget,
+      rect = el.getBoundingClientRect();
+    const x = Math.floor(((e.clientX - rect.left) * width) / rect.width),
+      y = Math.floor(((e.clientY - rect.top) * height) / rect.height);
+    if (e.type === "pointerdown" && e.isPrimary && e.button === 0) {
+      if (x < 0 || y < 0 || x >= width || y >= height) return;
+      el.setPointerCapture(e.pointerId);
+      pen.current = { rows: rows.slice(), x, y, id: e.pointerId };
+    }
+    const p = pen.current;
+    if (!p || p.id !== e.pointerId || x < 0 || y < 0 || x >= width || y >= height) return;
+    const steps = Math.max(1, Math.abs(x - p.x), Math.abs(y - p.y));
+    for (let n = 1; n <= steps; n++) {
+      const col = Math.round(p.x + ((x - p.x) * n) / steps),
+        row = Math.round(p.y + ((y - p.y) * n) / steps);
+      const old = p.rows[row]!;
+      p.rows[row] = old.slice(0, col) + (erase ? "0" : "1") + old.slice(col + 1);
+    }
+    p.x = x;
+    p.y = y;
+    show(p.rows.slice());
+  }
+  function finish(e: PointerEvent<SVGSVGElement>) {
+    const p = pen.current;
+    if (!p || p.id !== e.pointerId) return;
+    pen.current = null;
+    show(undefined);
+    if (e.type !== "pointercancel" && p.rows.some((row, y) => row !== original[y])) change(p.rows);
   }
   const overlay = (
-    <div
+    <svg
       className="hitArea"
-      onPointerDown={(event) => {
-        if (!event.isPrimary || (event.target as Element).closest("button")) return;
-        const rect = event.currentTarget.getBoundingClientRect();
-        const next = move(
-          q,
-          index,
-          Math.round(((event.clientX - rect.left) * width) / rect.width),
-          Math.round(((event.clientY - rect.top) * height) / rect.height),
-        );
-        if (next) change(next);
-      }}
+      aria-label="Paint hitbox"
+      viewBox={`0 0 ${width} ${height}`}
+      preserveAspectRatio="none"
+      onPointerDown={draw}
+      onPointerMove={draw}
+      onPointerUp={finish}
+      onPointerCancel={finish}
+      onLostPointerCapture={finish}
     >
-      <svg aria-hidden="true" viewBox={"0 0 " + width + " " + height} preserveAspectRatio="none">
-        <polygon points={q.map((p) => p.join(",")).join(" ")} vectorEffect="non-scaling-stroke" />
-      </svg>
-      {q.map(([u, v], n) => (
-        <button
-          type="button"
-          key={["first", "second", "third", "fourth"][n]}
-          aria-label={"Drag corner " + (n + 1)}
-          aria-pressed={n === index}
-          style={{ left: (u / width) * 100 + "%", top: (v / height) * 100 + "%" }}
-          onClick={() => select(n)}
-          onKeyDown={(event) => {
-            const delta = {
-              ArrowRight: [1, 0],
-              ArrowLeft: [-1, 0],
-              ArrowUp: [0, -1],
-              ArrowDown: [0, 1],
-            }[event.key];
-            if (!delta) return;
-            event.preventDefault();
-            select(n);
-            const next = move(q, n, u + delta[0]!, v + delta[1]!);
-            if (next) change(next);
-          }}
-          onPointerDown={(e) => {
-            if (!e.isPrimary) return;
-            select(n);
-            drag.current = { x: e.clientX, y: e.clientY, index: n, point: q };
-            e.currentTarget.setPointerCapture(e.pointerId);
-          }}
-          onPointerMove={(e) => {
-            const start = drag.current;
-            if (!start || !e.currentTarget.hasPointerCapture(e.pointerId)) return;
-            const rect = e.currentTarget.parentElement!.getBoundingClientRect();
-            const [a, b] = start.point[start.index]!;
-            const next = move(
-              start.point,
-              n,
-              a + Math.round(((e.clientX - start.x) * width) / rect.width),
-              b + Math.round(((e.clientY - start.y) * height) / rect.height),
-            );
-            if (next) show(next);
-          }}
-          onPointerCancel={() => {
-            drag.current = null;
-            show(undefined);
-          }}
-          onLostPointerCapture={() => {
-            if (preview && drag.current) change(preview);
-            drag.current = null;
-            show(undefined);
-          }}
-        >
-          <b />
-        </button>
-      ))}
-    </div>
+      <title>Paint the pixels that can touch other objects</title>
+      <path
+        fill="#00ffbd88"
+        fillRule="evenodd"
+        d={rows
+          .flatMap((row, y) =>
+            Array.from(
+              row.matchAll(/1+/g),
+              (m) => `M${m.index},${y}h${m[0].length}v1h-${m[0].length}Z`,
+            ),
+          )
+          .join("")}
+      />
+      <path
+        fill="none"
+        stroke="#102c38"
+        opacity=".3"
+        strokeWidth=".6"
+        vectorEffect="non-scaling-stroke"
+        d={
+          Array.from({ length: width + 1 }, (_, x) => `M${x},0v${height}`).join("") +
+          Array.from({ length: height + 1 }, (_, y) => `M0,${y}h${width}`).join("")
+        }
+      />
+    </svg>
   );
   const panel = (
     <div className="hitTools">
       <strong>Hitbox</strong>
-      <span>Only this area touches other objects. It’s shared by every frame.</span>
+      <span>Only green pixels touch other objects. All frames share this shape.</span>
+      <div>
+        <button
+          type="button"
+          className="soft"
+          aria-pressed={!erase}
+          onClick={() => setErase(false)}
+        >
+          Paint
+        </button>
+        <button type="button" className="soft" aria-pressed={erase} onClick={() => setErase(true)}>
+          Erase
+        </button>
+      </div>
       <div>
         <button type="button" className="soft" onClick={() => change()}>
           Box
         </button>
-        <button type="button" className="soft" onClick={() => change(diamond(width, height))}>
+        <button
+          type="button"
+          className="soft"
+          onClick={() => change(raster(width, height, diamond(width, height)))}
+        >
           Diamond
         </button>
+        <button
+          type="button"
+          className="soft"
+          onClick={() => {
+            change(Array(height).fill("0".repeat(width)));
+            setErase(false);
+          }}
+        >
+          Clear
+        </button>
       </div>
-      <span>Drag a dot, or tap it and then tap where it should go.</span>
     </div>
   );
   return { overlay, panel };

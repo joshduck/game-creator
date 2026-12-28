@@ -9,7 +9,7 @@ import {
   valuesAt,
   visible,
 } from "../runtime/replay";
-import { dimensions, paintItem, scenery, terrain } from "./art";
+import { paintItem, scaledDimensions, scenery, terrain } from "./art";
 import { followsPlayer } from "./behaviors";
 import { cameraFor } from "./grid";
 import type { Game, Item } from "./model";
@@ -47,7 +47,7 @@ export function ReplayScreen({
   const event = actions.find((a) => a.id === eventId) ?? actions.at(-1);
   const progress = event ? (tick - event.tick) / 60 : 0;
   const def = active?.item && game.objects[active.item.object];
-  const h = def && active?.item ? dimensions(def, active.item).h : 0;
+  const h = def && active?.item ? scaledDimensions(def, active.item).h : 0;
   const painted = useRef<{ visit: Visit; map: Visit["level"]; next: number } | null>(null);
   const ref = useRef<HTMLCanvasElement>(null);
 

@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef } from "react";
-import { dimensions, paintItem, tileImage } from "../editor/art";
+import { paintItem, scaledDimensions, tileImage } from "../editor/art";
 import { bound, coords } from "../editor/Canvas";
 import { brushCell, snap, tilePosition } from "../editor/grid";
 import { createItem } from "../editor/model";
@@ -80,7 +80,7 @@ export function StampPreview() {
         ordered(level.items, undefined, level, game).findLast((i) => {
           const obj = game.objects[i.object];
           if (!obj) return false;
-          const { w, h } = dimensions(obj, i);
+          const { w, h } = scaledDimensions(obj, i);
           const dx = x + (i.screen ? 0 : cam) - i.x,
             dy = y + (i.screen ? 0 : top) - i.y;
           return (
@@ -120,7 +120,7 @@ export function StampPreview() {
         return;
       }
       if (tool === "Erase") {
-        const box = hit ? dimensions(game.objects[hit.object]!, hit) : { w: 16, h: 16 };
+        const box = hit ? scaledDimensions(game.objects[hit.object]!, hit) : { w: 16, h: 16 };
         const l = hit ? hit.x - (hit.screen ? 0 : cam) - Math.floor(box.w / 2) : left;
         const t = hit ? hit.y - (hit.screen ? 0 : top) - box.h : upper;
         ctx.fillStyle = "#ff265449";

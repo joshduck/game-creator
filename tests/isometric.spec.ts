@@ -148,70 +148,77 @@ def on_touch(self, other):
   await page.keyboard.up("ArrowRight");
 });
 
-test("edit a shared hitbox by touch, undo, save and switch map views", async ({
-  page,
-  isMobile,
-}, info) => {
-  const { press, b } = tools(page, isMobile);
-  await page.goto("/?starter=farm");
-  await press("Open level Little Farm");
-  await press("Inspect Stone Well 1 in Little Farm");
-  const z = page.getByLabel("Depth", { exact: true });
-  await z.fill("9");
-  await z.press("Enter");
-  await press("Edit Type Pixels");
-  await press("Hitbox");
-  await press("Box");
-  await press("Diamond");
-  const handle = await b("Drag corner 4").boundingBox();
-  expect(handle!.x).toBeGreaterThan(0);
-  if (!isMobile) {
-    await page.mouse.move(handle!.x + 22, handle!.y + 22);
-    await page.mouse.down();
-    await page.mouse.move(handle!.x + 58, handle!.y + 22, { steps: 5 });
-    await page.mouse.up();
-    await expect(b("Drag corner 4")).not.toHaveCSS("left", "0px");
+test(
+  "edit a shared hitbox by touch, undo, save and switch map views",
+  { tag: "@stack" },
+  async ({ page, isMobile }, info) => {
+    const { press, b } = tools(page, isMobile);
+    await page.goto("/?starter=farm");
+    await press("Open level Little Farm");
+    await press("Inspect Stone Well 1 in Little Farm");
+    const z = page.getByLabel("Depth", { exact: true });
+    const scale = page.getByLabel("Scale", { exact: true });
+    await scale.fill("1.5");
+    await scale.press("Enter");
+    await z.fill("9");
+    await z.press("Enter");
+    await press("Edit Type Pixels");
+    await press("Hitbox");
+    await press("Box");
+    await press("Diamond");
+    const area = page.locator(".hitArea");
+    const path = area.locator("path").first();
+    const preset = await path.getAttribute("d");
+    await press("Clear");
+    const rect = (await area.boundingBox())!;
+    async function dot(x: number, y: number) {
+      const position = { x: ((x + 0.5) * rect.width) / 42, y: ((y + 0.5) * rect.height) / 45 };
+      if (isMobile) await area.tap({ position });
+      else await area.click({ position });
+    }
+    await dot(21, 6);
+    await expect(path).toHaveAttribute("d", "M21,6h1v1h-1Z");
     await press("Undo");
-  }
-  const area = page.locator(".hitArea");
-  const rect = (await area.boundingBox())!;
-  const move = async (n: number, x: number, y: number) => {
-    await press("Drag corner " + n);
-    const position = { x: (rect.width * x) / 42, y: (rect.height * y) / 45 };
-    if (isMobile) await area.tap({ position });
-    else await area.click({ position });
-  };
-  await move(1, 21, 6);
-  await expect(area.locator("polygon")).toHaveAttribute("points", /^21,6 /);
-  await press("Undo");
-  await expect(area.locator("polygon")).toHaveAttribute("points", /^21,0 /);
-  await press("Redo");
-  await move(2, 36, 22);
-  await page.screenshot({ path: info.outputPath("corners.png") });
-  await press("Save artwork");
-  await expect(page.locator(".gameTitle small")).toHaveText("Saved on device");
-  await page.reload();
-  await press("Open level Little Farm");
-  await press("Map");
-  await press("Square");
-  await expect(b("Grass")).toBeVisible();
-  await expect(b("Slate")).toHaveCount(0);
-  await press("Close menu");
-  await press("Game");
-  await press("Open level Little Farm");
-  await press("Inspect Stone Well 1 in Little Farm");
-  await expect(page.getByLabel("Depth", { exact: true })).toHaveValue("9");
-  await press("Edit Type Pixels");
-  await press("Hitbox");
-  await expect(area.locator("polygon")).toHaveAttribute("points", /^21,6 36,22 /);
-  await press("Close editor");
-  await press("Game");
-  await press("Open level Little Farm");
-  await press("Map");
-  await press("Diamond");
-  await expect(b("Grass")).toHaveCount(0);
-  await expect(b("Slate")).toHaveCount(1);
-});
+    await expect(path).toHaveAttribute("d", "");
+    await press("Undo");
+    await expect(path).toHaveAttribute("d", preset!);
+    await press("Redo");
+    await press("Redo");
+    await dot(23, 6);
+    await press("Erase");
+    await dot(21, 6);
+    await expect(path).toHaveAttribute("d", "M23,6h1v1h-1Z");
+    await press("Diamond");
+    await press("Paint");
+    await dot(1, 2);
+    const savedMask = await path.getAttribute("d");
+    await page.screenshot({ path: info.outputPath("painted-hitbox.png") });
+    await press("Save artwork");
+    await expect(page.locator(".gameTitle small")).toHaveText("Saved on device");
+    await page.reload();
+    await press("Open level Little Farm");
+    await press("Map");
+    await press("Square");
+    await expect(b("Grass")).toBeVisible();
+    await expect(b("Slate")).toHaveCount(0);
+    await press("Close menu");
+    await press("Game");
+    await press("Open level Little Farm");
+    await press("Inspect Stone Well 1 in Little Farm");
+    await expect(scale).toHaveValue("1.5");
+    await expect(page.getByLabel("Depth", { exact: true })).toHaveValue("9");
+    await press("Edit Type Pixels");
+    await press("Hitbox");
+    await expect(path).toHaveAttribute("d", savedMask!);
+    await press("Close editor");
+    await press("Game");
+    await press("Open level Little Farm");
+    await press("Map");
+    await press("Diamond");
+    await expect(b("Grass")).toHaveCount(0);
+    await expect(b("Slate")).toHaveCount(1);
+  },
+);
 
 test("the numbered frames in the sample are selected by editable Python", async ({
   page,

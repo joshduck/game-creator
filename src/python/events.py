@@ -216,6 +216,17 @@ class Receiver:
             return
         if type(value) not in (int, float, str, bool):
             raise ValueError("Use a number, text, True or False, a list or a dictionary")
+        if key == "scale" and self._type_id and "_quad" in self._props:
+            if type(value) not in (float,int) or not 0.1 <= value <= 8:
+                raise ValueError("Use a scale from 0.1 to 8.")
+            ratio = value/self._props.get("scale",1)
+            def resize(q):
+                return [(x*ratio,y*ratio) for x,y in q]
+            self._props["_quad"] = resize(self._props["_quad"])
+            if "_pixels" in self._props:
+                self._props["_pixels"] = [resize(q) for q in self._props["_pixels"]]
+            for field in ("width","height","_left","_top"):
+                self._props[field] *= ratio
         self._props[key] = value
         emit("set", self._id, key, value, starting and current is self)
 
@@ -238,25 +249,25 @@ class Receiver:
     def _tile(self, x, y):
         return terrain.get(str(int(x // 16)) + "," + str(int(y // 16)), 0)
 
-    def _shape(self,x,y):
-        return [(x+i,y+j) for i,j in self._props["_quad"]]
+    def _shapes(self,x,y):
+        for q in self._props.get("_pixels", (self._props["_quad"],)):
+            yield [(x+i,y+j) for i,j in q]
 
     def _clear(self, x, y):
         w, h = self.width / 2, self.height
         if self is controlled and obstacles:
-            body = self._shape(x,y)
-            for solid in obstacles:
-                if _intersects(body,solid,False):
-                    return False
+            for body in self._shapes(x,y):
+                for solid in obstacles:
+                    if _intersects(body,solid,False):
+                        return False
         if terrain.get("diamonds"):
-            body = self._shape(x,y)
             left = x+self.left-self.x
             top = y+self.top-self.y
             for row in range(int(top//8)-1, int((top+h)//8)+1):
                 v = row*8
                 for col in range(int(left//16)-1,int((left+2*w)//16)+2):
                     u = col*16
-                    if terrain.get("d"+str(u)+","+str(v)) and _intersects(body,[(u,v),(u+16,v+8),(u,v+16),(u-16,v+8)],False):
+                    if terrain.get("d"+str(u)+","+str(v)) and any(_intersects(body,[(u,v),(u+16,v+8),(u,v+16),(u-16,v+8)],False) for body in self._shapes(x,y)):
                         return False
         x += self.left - self.x + w
         y += self.bottom - self.y
@@ -371,7 +382,9 @@ class Receiver:
         self.speed_y = 0
 
     def is_touching_point(self, x, y):
-        q = self._shape(self.x,self.y)
+        return any(self._point_in(q,x,y) for q in self._shapes(self.x,self.y))
+
+    def _point_in(self,q,x,y):
         sides = []
         for n in range(4):
             u,v = q[n]
@@ -386,8 +399,11 @@ class Receiver:
             raise ValueError("Use an object like self.is_touching(player).")
         if self._id not in nodes or obj._id not in nodes:
             return False
-        return _intersects(self._shape(self.x,self.y),obj._shape(obj.x,obj.y),
-                           self is controlled or obj is controlled)
+        for a in self._shapes(self.x,self.y):
+            for b in obj._shapes(obj.x,obj.y):
+                if _intersects(a,b,self is controlled or obj is controlled):
+                    return True
+        return False
 
     def move_towards(self, x, y=None, speed=None):
         if isinstance(x, Receiver) and x._type_id is not None:

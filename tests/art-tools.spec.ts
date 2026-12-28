@@ -167,48 +167,49 @@ test("top-down floors stay aligned when the camera crosses both repeat boundarie
   await expect.poll(pixels).toEqual(initial);
 });
 
-test("choose ink, sample it from another frame and use the game toolbar for strokes", async ({
-  page,
-  isMobile,
-}, info) => {
-  const { button, tap, art, point, count } = controls(page, isMobile);
-  await page.goto("/");
-  await tap("Object");
-  await tap("Draw New");
-  await page.getByLabel("Type name").fill("Plum");
-  await expect(page.getByLabel("Artwork name")).toHaveCount(0);
-  await expect(button("Undo")).toBeDisabled();
-  const colour = page.getByRole("button", { name: /^Colour/ });
-  await expect(button("#ff91af")).toBeHidden();
-  await colour.click();
-  await expect(button("#ff91af")).toBeInViewport();
-  await page.screenshot({ path: info.outputPath("colour-dropdown.png") });
-  await tap("#ff91af");
-  await expect(button("#ff91af")).toBeHidden();
-  await point(art, 1, 1);
-  await tap("Duplicate frame");
-  await colour.click();
-  await page.getByLabel("Custom ink").fill("#226633");
-  await expect(colour).toContainText("#226633");
-  await page.keyboard.press("Escape");
-  await point(art, 2, 2);
-  await tap("Eyedropper");
-  await point(art, 1, 1);
-  await expect(colour).toContainText("#ff91af");
-  await expect(button("Draw")).toHaveAttribute("aria-pressed", "true");
-  await page.keyboard.press("ControlOrMeta+z");
-  await expect.poll(count).toBe(1);
-  await page.keyboard.press("ControlOrMeta+Shift+z");
-  await expect.poll(count).toBe(2);
-  await point(art, 3, 3);
-  expect(
-    await art.evaluate((c: HTMLCanvasElement) =>
-      Array.from(c.getContext("2d")!.getImageData(3, 3, 1, 1).data),
-    ),
-  ).toEqual([255, 145, 175, 255]);
-  await tap("Save artwork");
-  await expect(page.locator(".scopeHead")).toContainText("Plum");
-});
+test(
+  "choose ink, sample it from another frame and use the game toolbar for strokes",
+  { tag: ["@stack"] },
+  async ({ page, isMobile }, info) => {
+    const { button, tap, art, point, count } = controls(page, isMobile);
+    await page.goto("/");
+    await tap("Object");
+    await tap("Draw New");
+    await page.getByLabel("Type name").fill("Plum");
+    await expect(page.getByLabel("Artwork name")).toHaveCount(0);
+    await expect(button("Undo")).toBeDisabled();
+    const colour = page.getByRole("button", { name: /^Colour/ });
+    await expect(button("#ff91af")).toBeHidden();
+    await colour.click();
+    await expect(button("#ff91af")).toBeInViewport();
+    await page.screenshot({ path: info.outputPath("colour-dropdown.png") });
+    await tap("#ff91af");
+    await expect(button("#ff91af")).toBeHidden();
+    await point(art, 1, 1);
+    await tap("Duplicate frame");
+    await colour.click();
+    await page.getByLabel("Custom ink").fill("#226633");
+    await expect(colour).toContainText("#226633");
+    await page.keyboard.press("Escape");
+    await point(art, 2, 2);
+    await tap("Eyedropper");
+    await point(art, 1, 1);
+    await expect(colour).toContainText("#ff91af");
+    await expect(button("Draw")).toHaveAttribute("aria-pressed", "true");
+    await page.keyboard.press("ControlOrMeta+z");
+    await expect.poll(count).toBe(1);
+    await page.keyboard.press("ControlOrMeta+Shift+z");
+    await expect.poll(count).toBe(2);
+    await point(art, 3, 3);
+    expect(
+      await art.evaluate((c: HTMLCanvasElement) =>
+        Array.from(c.getContext("2d")!.getImageData(3, 3, 1, 1).data),
+      ),
+    ).toEqual([255, 145, 175, 255]);
+    await tap("Save artwork");
+    await expect(page.locator(".scopeHead")).toContainText("Plum");
+  },
+);
 
 test("Python holds and resumes different frames per instance, including replay", async ({
   page,

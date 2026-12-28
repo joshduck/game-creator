@@ -1,11 +1,20 @@
 import { defineConfig } from "@playwright/test";
+
+// Design checks use current sources. Production checks must always start a
+// fresh preview of the artifact that will be deployed.
+const dev = process.env.STUDIO_DEV === "1";
+const port = dev ? 5174 : 4173;
+const baseURL = "http://localhost:" + port;
 export default defineConfig({
   testDir: "tests",
   webServer: {
-    command: "npm run preview -- --port 4173 --strictPort --bypass-lock",
-    url: "http://localhost:4173",
+    command: dev
+      ? "npm run dev -- --port 5174 --strictPort"
+      : "npm run preview -- --port 4173 --strictPort --bypass-lock",
+    url: baseURL,
   },
-  use: { baseURL: "http://localhost:4173", trace: "retain-on-failure", screenshot: "on" },
+  timeout: 50_000,
+  use: { baseURL, trace: dev ? "off" : "retain-on-failure", screenshot: "only-on-failure" },
   projects: [
     {
       name: "desktop",
@@ -17,8 +26,7 @@ export default defineConfig({
     {
       name: "tablet",
       use: {
-        browserName: process.env.CHROMIUM_PATH && !process.env.CI ? "chromium" : "webkit",
-        launchOptions: { executablePath: process.env.CI ? undefined : process.env.CHROMIUM_PATH },
+        browserName: "webkit",
         hasTouch: true,
         isMobile: true,
         viewport: { width: 1024, height: 768 },

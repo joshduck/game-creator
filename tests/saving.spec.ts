@@ -62,9 +62,9 @@ async function stored(page: Page, action: "read" | "future" | "clear" = "read") 
     }
   }, action);
 }
-test("opening leaves the original revision alone, incompatible upgrades cannot overwrite it", async ({
-  page,
-}) => {
+test("opening leaves the original revision alone, incompatible upgrades cannot overwrite it", {
+  tag: ["@stack"],
+}, async ({ page }) => {
   const { press, saved } = studio(page);
   await page.goto("/");
   await saved();
@@ -143,57 +143,57 @@ test("additional level, type and instance fields survive an edit and a second ex
   expect(result.levels).toHaveLength(2);
 });
 
-test("one backup transfers multiple editable games to an independent browser without replacing anything", async ({
-  page,
-  browser,
-  baseURL,
-}, info) => {
-  const { press, saved, read } = studio(page);
-  await page.goto("/");
-  await saved();
-  await press("Files");
-  await press("Outpost Dash");
-  await press("Edit Code");
-  const script = 'def on_start(self):\n    show_message("Recovered")';
-  await writeScript(page, script);
-  await press("Close editor");
-  await saved();
-  await press("Files");
-  const files = await read("Back up all games");
-  await page.screenshot({ path: info.outputPath("files.png") });
-  const dest = await browser.newPage({ baseURL });
-  try {
-    const next = studio(dest);
-    await dest.goto("/?starter=sudoku");
-    await next.saved();
-    await next.press("Files");
-    const data = manifest(files, "games.json");
-    expect(data.games).toHaveLength(2);
-    data.games[1].version = 99;
-    await next.load({ "games.json": strToU8(JSON.stringify(data)) });
-    await expect(dest.getByRole("alert")).toContainText("newer Game Studio");
-    await next.press("Close");
-    await dest.reload();
-    await next.saved();
-    await next.press("Files");
-    await expect(dest.locator(".savedList .fileRow")).toHaveCount(1);
-    dest.once("dialog", (d) => d.accept());
-    await next.load(files);
-    await expect(dest.locator(".gameTitle b")).toHaveText("Outpost Dash copy");
-    await next.saved();
-    await next.press("Edit Code");
-    await expect(dest.locator(".cm-content")).toContainText("Recovered");
-    await next.press("Play level");
-    await expect(dest.locator(".gameMessage")).toHaveText("Recovered", { timeout: 10000 });
-    await next.press("Stop");
-    await next.press("Files");
-    await expect(dest.locator(".savedList .fileRow")).toHaveCount(3);
-    await expect(dest.locator(".savedList")).toContainText("Mini Sudoku");
-    await expect(dest.locator(".savedList")).toContainText("Cozy Cats copy");
-  } finally {
-    await dest.close();
-  }
-});
+test(
+  "one backup transfers multiple editable games to an independent browser without replacing anything",
+  { tag: ["@stack"] },
+  async ({ page, browser, baseURL }, info) => {
+    const { press, saved, read } = studio(page);
+    await page.goto("/");
+    await saved();
+    await press("Files");
+    await press("Outpost Dash");
+    await press("Edit Code");
+    const script = 'def on_start(self):\n    show_message("Recovered")';
+    await writeScript(page, script);
+    await press("Close editor");
+    await saved();
+    await press("Files");
+    const files = await read("Back up all games");
+    await page.screenshot({ path: info.outputPath("files.png") });
+    const dest = await browser.newPage({ baseURL });
+    try {
+      const next = studio(dest);
+      await dest.goto("/?starter=sudoku");
+      await next.saved();
+      await next.press("Files");
+      const data = manifest(files, "games.json");
+      expect(data.games).toHaveLength(2);
+      data.games[1].version = 99;
+      await next.load({ "games.json": strToU8(JSON.stringify(data)) });
+      await expect(dest.getByRole("alert")).toContainText("newer Game Studio");
+      await next.press("Close");
+      await dest.reload();
+      await next.saved();
+      await next.press("Files");
+      await expect(dest.locator(".savedList .fileRow")).toHaveCount(1);
+      dest.once("dialog", (d) => d.accept());
+      await next.load(files);
+      await expect(dest.locator(".gameTitle b")).toHaveText("Outpost Dash copy");
+      await next.saved();
+      await next.press("Edit Code");
+      await expect(dest.locator(".cm-content")).toContainText("Recovered");
+      await next.press("Play level");
+      await expect(dest.locator(".gameMessage")).toHaveText("Recovered", { timeout: 10000 });
+      await next.press("Stop");
+      await next.press("Files");
+      await expect(dest.locator(".savedList .fileRow")).toHaveCount(3);
+      await expect(dest.locator(".savedList")).toContainText("Mini Sudoku");
+      await expect(dest.locator(".savedList")).toContainText("Cozy Cats copy");
+    } finally {
+      await dest.close();
+    }
+  },
+);
 
 test("an unavailable private directory leaves browser saves and portable backups available", async ({
   page,
@@ -281,10 +281,9 @@ test("private recovery files can restore a missing browser project offline", asy
   }
 });
 
-test("two tabs keep conflicting changes separate and preserve the first save", async ({
-  page,
-  context,
-}) => {
+test("two tabs keep conflicting changes separate and preserve the first save", {
+  tag: ["@stack"],
+}, async ({ page, context }) => {
   const first = studio(page);
   await page.goto("/");
   await first.saved();

@@ -22,15 +22,20 @@
     "preview": "vite preview",
     "lint": "biome check .",
     "test": "node --test scripts/*.test.mjs",
-    "smoke": "playwright test --project=desktop tests/workspace.spec.ts tests/portable.spec.ts tests/play.spec.ts --grep 'the live workspace edits|installed app reloads|walk, pick up a star'",
+    "smoke": "playwright test --project=desktop --grep @smoke",
     "e2e": "playwright test",
-    "check": "npm run lint && npm run rust && npm test && npm run build && npm run e2e",
+    "check": "npm run verify && npm run e2e",
     "queue": "node scripts/queue.mjs",
     "engine": "cargo build --locked --release --target wasm32-unknown-unknown",
     "rust": "cargo fmt --check && cargo clippy --locked --all-targets -- -D warnings && cargo test --locked",
     "pack": "node scripts/pack.mjs",
     "native": "bash native/build.sh check",
-    "ios": "bash native/build.sh ios"
+    "ios": "bash native/build.sh ios",
+    "quick": "npm test && npm run focus -- --grep @quick",
+    "focus": "STUDIO_DEV=1 playwright test --project=desktop",
+    "integration": "playwright test --grep '@smoke|@stack' --workers=2",
+    "stack": "npm run verify && npm run integration",
+    "verify": "npm run lint && npm run rust && npm test && npm run build"
   },
   "dependencies": {
     "@codemirror/autocomplete": "6.20.4",

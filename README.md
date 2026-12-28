@@ -20,7 +20,9 @@ npx playwright install --with-deps chromium webkit
 npm run dev
 ```
 
-Run `npm run engine` after editing Rust during development. Run `npm run check` to lint, run tests, type-check, bundle and exercise the production build in desktop Chromium and touch WebKit. With only system Chromium available, use `CHROMIUM_PATH=/usr/bin/chromium npm run check` for both viewport sizes. Report the substitution. WebKit emulation cannot validate a real iPad's keyboard, memory limits or speed.
+Use `npm run quick` while designing. It runs Node tests and two desktop browser checks against current sources. Run `npm run focus -- tests/workspace.spec.ts -g 'short landscape'` for one case. Use `npm run engine` after editing Rust in a running dev server.
+
+Use `npm run stack` for a production build and cross-browser integration checks, or `npm run check` for the full suite. `CHROMIUM_PATH` selects a system desktop browser. Tablet checks always require WebKit. Emulation cannot verify physical iPad performance. See [the workflow](CONTRIBUTING.md).
 
 Read [AGENTS.md](AGENTS.md), [the PR workflow](CONTRIBUTING.md), [product and design](docs/product.md) and [engine decisions](docs/architecture.md) before implementing a change.
 

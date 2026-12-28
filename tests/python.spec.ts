@@ -19,7 +19,7 @@ test("message delivery, real Python and project persistence", async ({ page }) =
   await expect(page.locator(".hud")).toContainText("★ 4", { timeout: 10000 });
   await b("Stop").click();
 });
-test("script errors and loops leave the editor usable", async ({ page }) => {
+test("script errors and loops leave the editor usable", { tag: ["@stack"] }, async ({ page }) => {
   await page.goto("/");
   const b = (name: string) => page.getByRole("button", { name, exact: true });
   await b("Edit Code").click();

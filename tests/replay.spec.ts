@@ -207,7 +207,9 @@ test("Python paints grid and exact pixel tiles during play and folds repeated lo
   await page.screenshot({ path: info.outputPath("draw-tile.png") });
 });
 
-test("rewinding restores the player before control was cleared", async ({ page }) => {
+test("rewinding restores the player before control was cleared", { tag: ["@stack"] }, async ({
+  page,
+}) => {
   const { button, stage, time } = controls(page);
   await page.goto("/");
   await button("Edit Code").click();

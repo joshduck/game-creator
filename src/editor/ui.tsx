@@ -39,34 +39,72 @@ export function Field({
   label,
   value,
   change,
+  validate,
 }: {
+  validate?: (value: string) => string | undefined;
   label: string;
   value: number | string | boolean;
   change: (v: number | string | boolean) => void;
 }) {
   const id = useId();
+  const [error, explain] = useState("");
   return (
-    <label htmlFor={id} className="field">
-      {label}
-      {typeof value === "boolean" ? (
-        <input id={id} type="checkbox" checked={value} onChange={(e) => change(e.target.checked)} />
-      ) : (
-        <input
-          id={id}
-          key={String(value)}
-          type={typeof value === "number" ? "number" : "text"}
-          maxLength={80}
-          defaultValue={value}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") e.currentTarget.blur();
-          }}
-          onBlur={(e) => {
-            const v = e.currentTarget.value;
-            if (v !== String(value)) change(typeof value === "number" ? Number(v) : v);
-          }}
-        />
+    <>
+      <label htmlFor={id} className="field">
+        {label}
+        {typeof value === "boolean" ? (
+          <input
+            id={id}
+            type="checkbox"
+            checked={value}
+            onChange={(e) => change(e.target.checked)}
+          />
+        ) : (
+          <input
+            id={id}
+            key={String(value)}
+            type={typeof value === "number" ? "number" : "text"}
+            maxLength={80}
+            aria-describedby={error ? id + "-error" : undefined}
+            onInput={() => explain("")}
+            defaultValue={value}
+            onKeyDown={(e) => {
+              if (e.nativeEvent.isComposing) return;
+              if (e.key === "Escape") {
+                e.preventDefault();
+                e.stopPropagation();
+                e.currentTarget.value = String(value);
+                explain("");
+                e.currentTarget.blur();
+              }
+              if (e.key === "Enter") e.currentTarget.blur();
+            }}
+            onBlur={(e) => {
+              const v = e.currentTarget.value;
+              if (v === String(value)) return;
+              const message =
+                typeof value === "number" && (!v || !Number.isFinite(Number(v)))
+                  ? "Enter a number. Kept the previous value."
+                  : validate?.(v.trim());
+              if (message) {
+                e.currentTarget.value = String(value);
+                explain(message);
+                return;
+              }
+              // A clamp or a trimmed name can resolve to the previous value.
+              // In that case React keeps this input instead of remounting it.
+              e.currentTarget.value = String(value);
+              change(typeof value === "number" ? Number(v) : v);
+            }}
+          />
+        )}
+      </label>
+      {error && (
+        <small className="fieldError" role="alert" id={id + "-error"}>
+          {error}
+        </small>
       )}
-    </label>
+    </>
   );
 }
 
@@ -289,6 +327,20 @@ function PropertyDialog({
         return explain(
           "Every object already has this property. Find it in Direction or Edit Code.",
         );
+      if (
+        "items" in scope &&
+        [
+          "player",
+          "draw_tile",
+          "time",
+          "top_down",
+          "width",
+          "height",
+          "respawn_x",
+          "respawn_y",
+        ].includes(name)
+      )
+        return explain("The level already uses " + name + ". Choose a different name.");
       if (reserved.has(name))
         return explain("Python already uses this word. Try a different name.");
     }

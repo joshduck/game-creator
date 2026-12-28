@@ -113,6 +113,8 @@ test("the live workspace edits behaviours on types and keeps numbered instances 
   await expect(speed).toHaveValue("42");
   await press("Close editor");
   await press("Files");
+  await expect(page.locator(".savedList")).toContainText("Outpost Dash");
+  await page.screenshot({ path: info.outputPath("files-navigation.png") });
   await press("Little Farm");
   await expect(scope).toHaveText("Little Farm");
   await page.screenshot({ path: info.outputPath("isometric.png") });
@@ -228,7 +230,7 @@ test("Map removes painted tiles behind a bot and undo restores just the tile", a
   expect(before.ground[key]).toBe("Rock");
   await press("Map");
   await page.screenshot({ path: info.outputPath("map-tools.png") });
-  await press("Remove Background");
+  await press("Erase tiles");
   await paint();
   await press("Done");
   const after = await read();
@@ -608,4 +610,61 @@ test("both sloping walls hide a character behind the cottage but not in front", 
     );
   await expect.poll(visible).toEqual([true, true, false, false]);
   await page.screenshot({ path: info.outputPath("walls.png") });
+});
+
+test("Files shortcuts show saves, playable exports and storage on touch", async ({
+  page,
+  isMobile,
+}, info) => {
+  const { press, saved, b } = tools(page, isMobile);
+  await page.goto("/?starter=outpost");
+  await expect(saved).toHaveText("Saved on device");
+  await press("Files");
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.locator(".savedList")).toContainText("Outpost Dash");
+  await page.screenshot({ path: info.outputPath("files-shortcuts.png") });
+  await press("Back up & share");
+  await expect(dialog.getByRole("heading", { name: "Back up & share" })).toBeInViewport();
+  await expect(b("Export project")).toBeInViewport();
+  await b("Storage").scrollIntoViewIfNeeded();
+  await press("Storage");
+  await expect(dialog.getByRole("heading", { name: "Storage" })).toBeInViewport();
+});
+test("duplicate names and empty numbers keep the previous value", async ({ page, isMobile }) => {
+  const { press } = tools(page, isMobile);
+  await page.goto("/");
+  await press("Open level Sunny Meadow");
+  const field = (name: string) => page.getByLabel(name, { exact: true });
+  await field("Name").fill("Sunset Grove");
+  await field("Name").press("Enter");
+  await expect(page.getByRole("alert")).toContainText("Another level");
+  await expect(field("Name")).toHaveValue("Sunny Meadow");
+  await field("Name").fill("Cancel this");
+  await field("Name").press("Escape");
+  await expect(field("Name")).toHaveValue("Sunny Meadow");
+  await press("Inspect Cat 1 in Sunny Meadow");
+  const x = field("X");
+  const before = await x.inputValue();
+  await x.fill("13.5");
+  await x.press("Enter");
+  await expect(x).toHaveValue(before);
+  await expect(page.getByRole("alert")).toContainText("whole number");
+  await x.fill("");
+  await x.press("Enter");
+  await expect(x).toHaveValue(before);
+  await expect(page.getByRole("alert")).toContainText("Enter a number");
+});
+test("short landscape gives the map and code room to work", async ({ page, isMobile }, info) => {
+  const { press } = tools(page, isMobile);
+  await page.setViewportSize({ width: 667, height: 375 });
+  await page.goto("/?starter=outpost");
+  const map = page.getByLabel("Level canvas");
+  await expect(map).toBeVisible();
+  expect((await map.boundingBox())?.width).toBeGreaterThan(310);
+  await page.screenshot({ path: info.outputPath("landscape-map.png") });
+  await press("Edit Code");
+  await expect(page.getByLabel("New Event", { exact: true })).toBeVisible();
+  await expect(page.locator(".itemProperties")).toBeHidden();
+  await press("Close editor");
+  await expect(map).toBeVisible();
 });

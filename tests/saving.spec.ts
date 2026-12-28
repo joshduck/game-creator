@@ -389,9 +389,10 @@ test("Files retries a failed database open without losing the original", async (
   await page.goto("/");
   await saved();
   await page.addInitScript(() => {
-    const real = indexedDB.open.bind(indexedDB);
-    indexedDB.open = () => {
-      indexedDB.open = real;
+    const real = IDBFactory.prototype.open;
+    IDBFactory.prototype.open = function (name, version) {
+      if (name !== "studio-projects") return real.call(this, name, version);
+      IDBFactory.prototype.open = real;
       throw Error("Temporary storage failure");
     };
   });

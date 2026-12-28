@@ -11,7 +11,7 @@ import {
   Unlink,
   Upload,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { fresh, type Game, NewerProject, parseProject } from "./model";
 import {
   findCopies,
@@ -73,6 +73,13 @@ export function Files({
   const [busy, setBusy] = useState(false);
   const [preparing, prepare] = useState(false);
   const [notice, notify] = useState("");
+  const feedback = useRef<HTMLDivElement>(null);
+  const backupSection = useRef<HTMLHeadingElement>(null);
+  const storageSection = useRef<HTMLHeadingElement>(null);
+  const newSection = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (notice || error) feedback.current?.scrollIntoView({ block: "nearest" });
+  }, [notice, error]);
   async function playable(format: "html" | "website") {
     setError("");
     prepare(true);
@@ -192,8 +199,137 @@ export function Files({
             Couldn’t make an extra recovery copy on this device. Keep a backup in Files.
           </p>
         )}
-        <div role="status">{notice && <p className="fileNotice">{notice}</p>}</div>
-        {error && <p role="alert">{error}</p>}
+        <div ref={feedback} className="fileFeedback">
+          <div role="status">{notice && <p className="fileNotice">{notice}</p>}</div>
+          {error && <p role="alert">{error}</p>}
+        </div>
+        <nav className="fileJump" aria-label="Files sections">
+          {(
+            [
+              ["New game", newSection],
+              ["Back up & share", backupSection],
+              ["Storage", storageSection],
+            ] as const
+          ).map(([label, section]) => (
+            <button
+              key={label}
+              type="button"
+              className="soft"
+              onClick={() => {
+                section.current?.focus({ preventScroll: true });
+                section.current?.scrollIntoView({ block: "start" });
+              }}
+            >
+              {label}
+            </button>
+          ))}
+        </nav>
+        <div className="projectTools">
+          <button type="button" className="soft" onClick={() => load(copy(game), 0, true)}>
+            <Copy size={18} /> Save a copy
+          </button>
+          <label className="file">
+            <Upload size={18} />
+            Import project
+            <input
+              type="file"
+              aria-label="Import project"
+              onChange={async (e) => {
+                const file = e.target.files?.[0];
+                if (!file) return;
+                e.currentTarget.value = "";
+                notify("");
+                setError("");
+                try {
+                  const value = await importBackup(file);
+                  if (!Array.isArray(value)) load(copy(value));
+                  else {
+                    if (
+                      !confirm(
+                        "Open " +
+                          value.length +
+                          " games as new copies? Your existing games will stay here.",
+                      )
+                    )
+                      return;
+                    if (
+                      unsaved &&
+                      !confirm("Your latest edits are unsaved. Leave this game anyway?")
+                    )
+                      return;
+                    try {
+                      const first = await restoreCollection(value);
+                      open(first);
+                      close();
+                    } catch {
+                      setError(
+                        "Couldn’t store all the games. Check the space on this device and keep the original ZIP.",
+                      );
+                    }
+                  }
+                } catch (error) {
+                  if (error instanceof NewerProject) {
+                    setError(error.message);
+                    return;
+                  }
+                  setError(
+                    /-website\.zip$|\.html?$/i.test(file.name)
+                      ? "That file is for playing. To edit your game, choose the backup from Export project (.gamestudio) or Save to Files (.gamestudio.zip)."
+                      : "Choose a .gamestudio or .gamestudio.zip backup. Your open game is safe.",
+                  );
+                }
+              }}
+            />
+          </label>
+        </div>
+        <h3>My games</h3>
+        <p>Saved in this browser. Back up your games before clearing data or switching devices.</p>
+        {!loaded && !error && <p>Looking for your games…</p>}
+        {loaded && saved.length === 0 && <p>Your games will appear here after your first edit.</p>}
+        <div className="savedList">
+          {saved.map((r) => (
+            <button
+              type="button"
+              className="fileRow"
+              aria-current={r.game.id === game.id ? "true" : undefined}
+              key={r.game.id}
+              onClick={() => load(r.game, r.stamp)}
+            >
+              {r.game.name}
+              <small>
+                {r.game.id === game.id ? "Open now" : new Date(r.stamp).toLocaleString()}
+              </small>
+            </button>
+          ))}
+        </div>
+        <div className="newGameRow">
+          <h3 tabIndex={-1} ref={newSection}>
+            Start a new game
+          </h3>
+          <button type="button" onClick={() => load(fresh(false))}>
+            <FilePlus2 size={18} /> Blank game
+          </button>
+        </div>
+        <div className="options starterGrid">
+          {Object.values(starters).map((starter) => (
+            <button
+              type="button"
+              className="soft startCard"
+              key={starter.title}
+              aria-label={starter.title}
+              onClick={() => load(starter.make())}
+            >
+              <LibraryBig size={19} />
+              <span>
+                {starter.title}
+                <small>{starter.type}</small>
+              </span>
+            </button>
+          ))}
+        </div>
+        <h3 tabIndex={-1} ref={backupSection}>
+          Back up &amp; share
+        </h3>
         {canLink && (
           <div className="linkBox">
             <h3>Sync to a file</h3>
@@ -297,8 +433,7 @@ export function Files({
                 : "Choose Export project, then move the download to a safe folder in Files."}
           </p>
           <p>
-            Browser saves stay at this web address. Before changing sites or devices, back up all
-            games and use Import project at the new address.
+            To move your games, back up all games here. Choose Import project on the new device.
           </p>
           <div className="backupChoices">
             {sharing && (
@@ -313,6 +448,9 @@ export function Files({
             </button>
           </div>
         </div>
+        <p>
+          Choose Export project to edit again. Export game and Export website are for playing only.
+        </p>
         <div className="downloads">
           <button
             type="button"
@@ -353,107 +491,9 @@ export function Files({
         <p className="sharingNote">
           Downloads include your artwork and code. Check for private details before sharing.
         </p>
-        <div className="projectTools">
-          <button type="button" className="soft" onClick={() => load(copy(game), 0, true)}>
-            <Copy size={18} /> Save a copy
-          </button>
-          <label className="file">
-            <Upload size={18} />
-            Import project
-            <input
-              type="file"
-              aria-label="Import project"
-              onChange={async (e) => {
-                const file = e.target.files?.[0];
-                if (!file) return;
-                e.currentTarget.value = "";
-                notify("");
-                setError("");
-                try {
-                  const value = await importBackup(file);
-                  if (!Array.isArray(value)) load(copy(value));
-                  else {
-                    if (
-                      !confirm(
-                        "Open " +
-                          value.length +
-                          " games as new copies? Your existing games will stay here.",
-                      )
-                    )
-                      return;
-                    if (
-                      unsaved &&
-                      !confirm("Your latest edits are unsaved. Leave this game anyway?")
-                    )
-                      return;
-                    try {
-                      const first = await restoreCollection(value);
-                      open(first);
-                      close();
-                    } catch {
-                      setError(
-                        "Couldn’t store all the games. Check the space on this device and keep the original ZIP.",
-                      );
-                    }
-                  }
-                } catch (error) {
-                  if (error instanceof NewerProject) {
-                    setError(error.message);
-                    return;
-                  }
-                  setError(
-                    /-website\.zip$|\.html?$/i.test(file.name)
-                      ? "That file is for playing. To edit your game, choose the backup from Export project (.gamestudio) or Save to Files (.gamestudio.zip)."
-                      : "Choose a .gamestudio or .gamestudio.zip backup. Your open game is safe.",
-                  );
-                }
-              }}
-            />
-          </label>
-        </div>
-        <div className="newGameRow">
-          <h3>Start a new game</h3>
-          <button type="button" onClick={() => load(fresh(false))}>
-            <FilePlus2 size={18} /> Blank game
-          </button>
-        </div>
-        <div className="options starterGrid">
-          {Object.values(starters).map((starter) => (
-            <button
-              type="button"
-              className="soft startCard"
-              key={starter.title}
-              aria-label={starter.title}
-              onClick={() => load(starter.make())}
-            >
-              <LibraryBig size={19} />
-              <span>
-                {starter.title}
-                <small>{starter.type}</small>
-              </span>
-            </button>
-          ))}
-        </div>
-        <h3>Saved in this browser</h3>
-        <p>Clearing browser data deletes these saves. Keep a separate backup.</p>
-        {saved.length === 0 && <p>Your games will appear here after your first edit.</p>}
-        <div className="savedList">
-          {saved.map((r) => (
-            <button
-              type="button"
-              className="fileRow"
-              aria-current={r.game.id === game.id ? "true" : undefined}
-              key={r.game.id}
-              onClick={() => load(r.game, r.stamp)}
-            >
-              {r.game.name}
-              <small>
-                {r.game.id === game.id ? "Open now" : new Date(r.stamp).toLocaleString()}
-              </small>
-            </button>
-          ))}
-        </div>
-        <h3>Storage</h3>
+        <h3 tabIndex={-1} ref={storageSection}>
+          Storage
+        </h3>
         {edition && <p>Game Studio {edition} · This link keeps opening this version.</p>}
         <p>
           {offline

@@ -153,8 +153,10 @@ const placement = z.object({
   id,
   object: id,
   number: z.int().positive().max(1000000000).optional(),
-  x: z.int().min(0).max(10000000),
-  y: z.int().min(0).max(10000000),
+  // Earlier inspectors allowed decimals that the old integer reader rejected.
+  // Recover them on the pixel grid, retaining the original save until an edit.
+  x: z.number().min(0).max(10000000).transform(Math.round),
+  y: z.number().min(0).max(10000000).transform(Math.round),
   props,
   screen: z.boolean(),
 });
@@ -950,10 +952,16 @@ export function duplicateLevel(game: Game, level: Level): Level {
   }
   const props = { ...level.props };
   remap(level, props);
+  const names = new Set(game.levels.map((l) => l.name));
+  let name = level.name.slice(0, 75) + " copy";
+  for (let n = 2; names.has(name); n++) {
+    const suffix = " copy " + n;
+    name = level.name.slice(0, 80 - suffix.length) + suffix;
+  }
   return {
     ...level,
     props,
-    name: (level.name + " copy").slice(0, 80),
+    name,
     items,
     id: uid(),
     controller: items[level.items.findIndex((i) => i.id === level.controller)]?.id,

@@ -146,7 +146,7 @@
   min-height: 0;
   position: relative;
 }
-.editor nav,
+.editor nav:where(.classicNav),
 .library,
 .inspector {
   background: white;
@@ -156,11 +156,11 @@
   flex-shrink: 0;
   scrollbar-width: thin;
 }
-.editor nav {
+.editor nav:where(.classicNav) {
   width: 90px;
   padding: 12px 7px;
 }
-.editor nav button {
+.editor nav:where(.classicNav) button {
   width: 100%;
   background: white;
   color: #625e76;
@@ -171,10 +171,10 @@
   gap: 5px;
   min-height: 68px;
 }
-.editor nav button:hover {
+.editor nav:where(.classicNav) button:hover {
   background: #f6f5fa;
 }
-.editor nav button[aria-pressed="true"] {
+.editor nav:where(.classicNav) button[aria-pressed="true"] {
   color: #6538db;
   background: #f1edff;
 }
@@ -211,7 +211,7 @@
   padding: 0 10px;
   background: #f6f5fa;
   border-radius: 12px;
-  color: #847b95;
+  color: #59536d;
   margin: 10px 0;
 }
 .editor .search input {
@@ -454,11 +454,11 @@
   font-size: 12px;
 }
 @media (max-width: 1170px) {
-  .editor nav {
+  .editor nav:where(.classicNav) {
     width: 76px;
     padding: 8px 5px;
   }
-  .editor nav button {
+  .editor nav:where(.classicNav) button {
     font-size: 12px;
   }
   .library {
@@ -505,19 +505,19 @@
   .layout {
     flex-direction: column;
   }
-  .editor nav {
+  .editor nav:where(.classicNav) {
     order: 3;
     display: flex;
     width: 100%;
     height: 62px;
     padding: 0 4px;
   }
-  .editor nav button {
+  .editor nav:where(.classicNav) button {
     min-height: 56px;
     flex: 1;
     margin: 0;
   }
-  .editor nav button svg {
+  .editor nav:where(.classicNav) button svg {
     height: 18px;
   }
   .library,

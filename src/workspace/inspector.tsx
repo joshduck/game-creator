@@ -188,6 +188,15 @@ function TypeFields({ d, simple }: { d: Definition; simple: boolean }) {
       <Section title="Type properties" icon={Braces}>
         <Field
           label="Type name"
+          validate={(name) =>
+            !name
+              ? "Give this type a name."
+              : Object.values(c.game.objects).some(
+                    (other) => other.id !== d.id && other.name === name,
+                  )
+                ? "Another type already has this name. Choose a different one."
+                : undefined
+          }
           value={d.name}
           change={(v) => c.redefine({ name: String(v).trim() || d.name })}
         />
@@ -266,6 +275,14 @@ function TypeFields({ d, simple }: { d: Definition; simple: boolean }) {
     </>
   );
 }
+function coordinate(limit: number) {
+  return (text: string) => {
+    const n = Number(text);
+    if (!Number.isInteger(n) || n < 0 || n > limit)
+      return "Use a whole number from 0 to " + limit + ".";
+  };
+}
+
 function InstanceFields({ d, i, simple }: { d: Definition; i: Item; simple: boolean }) {
   const c = useStudio();
   const shared = d.scriptedRole && d.behavior === "Button" ? [] : behaviorKeys(d);
@@ -304,6 +321,16 @@ function InstanceFields({ d, i, simple }: { d: Definition; i: Item; simple: bool
           )}
           <Field
             label="Instance name"
+            validate={(name) =>
+              !name
+                ? undefined
+                : c.level.items.some((other) => {
+                      const type = c.game.objects[other.object];
+                      return other.id !== i.id && type && copyName(other, type) === name;
+                    })
+                  ? "Another instance in this level already has this name."
+                  : undefined
+            }
             value={copyName(i, d)}
             change={(v) => c.patch({ name: String(v).trim() || undefined })}
           />
@@ -362,6 +389,7 @@ function InstanceFields({ d, i, simple }: { d: Definition; i: Item; simple: bool
       <Section title="Position" icon={Move} tone="blue">
         <Field
           label="X"
+          validate={coordinate(i.screen ? 384 : c.level.width)}
           value={i.x}
           change={(x) =>
             c.patch({ x: Math.max(0, Math.min(Number(x), i.screen ? 384 : c.level.width)) })
@@ -369,6 +397,7 @@ function InstanceFields({ d, i, simple }: { d: Definition; i: Item; simple: bool
         />
         <Field
           label="Y"
+          validate={coordinate(i.screen ? 216 : c.level.height)}
           value={i.y}
           change={(y) =>
             c.patch({ y: Math.max(0, Math.min(Number(y), i.screen ? 216 : c.level.height)) })
@@ -470,6 +499,14 @@ function ProjectFields() {
       <Section title={isGame ? "Game properties" : "Level properties"} icon={Braces}>
         <Field
           label="Name"
+          validate={(name) =>
+            !name
+              ? "Enter a name."
+              : !isGame &&
+                  c.game.levels.some((other) => other.id !== owner.id && other.name === name)
+                ? "Another level already has this name."
+                : undefined
+          }
           value={owner.name}
           change={(v) => {
             const name = String(v).trim() || owner.name;

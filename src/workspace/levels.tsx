@@ -33,7 +33,7 @@ export function ManageLevels() {
   }
   return (
     <>
-      <p>The game starts at the first level. Tap a level to open its settings.</p>
+      <p>Play game starts with the first level. Tap a level to edit it.</p>
       <div className="flyList">
         {c.game.levels.map((l, n) => (
           <div key={l.id} className="flyRow">
@@ -58,24 +58,28 @@ export function ManageLevels() {
                 </small>
               </span>
             </button>
-            <button
-              type="button"
-              className="plain stepOrder"
-              disabled={n === 0}
-              aria-label={"Move " + l.name + " up"}
-              onClick={() => move(n, -1)}
-            >
-              <ArrowUp />
-            </button>
-            <button
-              type="button"
-              className="plain stepOrder"
-              disabled={n === c.game.levels.length - 1}
-              aria-label={"Move " + l.name + " down"}
-              onClick={() => move(n, 1)}
-            >
-              <ArrowDown />
-            </button>
+            {c.game.levels.length > 1 && (
+              <>
+                <button
+                  type="button"
+                  className="plain stepOrder"
+                  disabled={n === 0}
+                  aria-label={"Move " + l.name + " up"}
+                  onClick={() => move(n, -1)}
+                >
+                  <ArrowUp />
+                </button>
+                <button
+                  type="button"
+                  className="plain stepOrder"
+                  disabled={n === c.game.levels.length - 1}
+                  aria-label={"Move " + l.name + " down"}
+                  onClick={() => move(n, 1)}
+                >
+                  <ArrowDown />
+                </button>
+              </>
+            )}
           </div>
         ))}
       </div>

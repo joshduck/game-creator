@@ -86,6 +86,15 @@
   white-space: nowrap;
   text-overflow: ellipsis;
 }
+@container inspector (max-width: 300px) {
+  .gameLevels .flyRow:has(.stepOrder) .scene {
+    display: none;
+  }
+  .gameLevels .levelKey b {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
 .gameLevels .flyRow .scene {
   width: 52px;
 }
@@ -363,6 +372,14 @@
   object-fit: contain;
   image-rendering: pixelated;
   flex: none;
+}
+.mapLab[data-live] .itemProperties:has(.instanceIdentity) {
+  scroll-padding-bottom: 70px;
+}
+.mapLab[data-live] .instanceIdentity .field,
+.mapLab[data-live] .objectScroll:has(.instanceIdentity) .field {
+  min-height: 44px;
+  margin-block: 2px;
 }
 .mapLab[data-live] .orientation {
   padding: 0;
@@ -681,4 +698,34 @@
   .mapLab[data-trial="AddFlow"] .overMap .pixelStudio[data-hitbox="true"] .paintGrid {
     width: min(100% - 48px, max(60px, min(46cqh - 48px, 100cqh - 256px)) * var(--pixel-ratio));
   }
+}
+
+/* Short landscape displays need enough height for both the canvas and fields. */
+@container lab (min-width: 630px) and (max-width: 735px) and (max-height: 500px) {
+  .mapLab[data-live] .labLayout.mapWork[data-side="true"]:has([data-editor="Canvas"]) {
+    grid-template-columns: minmax(0, 1fr) 246px;
+    grid-template-rows: minmax(0, 1fr);
+  }
+}
+@container lab (max-width: 735px) and (max-height: 500px) {
+  .mapLab[data-live]
+    .labLayout.mapWork[data-side="true"][data-cover="false"]:has(.sheetFeedback:empty) {
+    grid-template-rows: minmax(0, 1fr);
+  }
+  .mapLab[data-live] .mapWork[data-cover="false"] .propertyColumn:has(.sheetFeedback:empty),
+  .mapLab[data-live] .mapWork[data-cover="false"] .propertyColumn .itemProperties {
+    display: none;
+  }
+}
+@container stage (max-width: 480px) {
+  .mapLab[data-live] button.miniMap:disabled {
+    transform: scale(0.62);
+    transform-origin: top right;
+  }
+}
+.editor .fieldError {
+  display: block;
+  color: #9a2340;
+  line-height: 1.4;
+  margin: 3px 0 8px;
 }

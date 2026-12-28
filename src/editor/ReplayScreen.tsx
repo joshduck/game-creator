@@ -11,8 +11,8 @@ import {
 } from "../runtime/replay";
 import { dimensions, paintItem, scenery, terrain } from "./art";
 import { followsPlayer } from "./behaviors";
+import { cameraFor } from "./grid";
 import type { Game, Item } from "./model";
-import { cameraFor, iso, project, viewItem } from "./projection";
 import { ordered } from "./stack";
 
 export function ReplayScreen({
@@ -38,24 +38,9 @@ export function ReplayScreen({
   const { x, y } = active ? positionAt(active, tick) : { x: 0, y: 0 };
   const camera = cameraAt(visit, tick);
   const focus = active?.item && tick >= active.from && !active.item.screen;
-  const projected = focus ? project(visit.level, x, y) : { x, y };
-  const cam =
-    focus && iso(visit.level)
-      ? cameraFor(visit.level, { x, y }).x
-      : focus
-        ? Math.round(Math.max(0, Math.min(x - 192, visit.level.width - 384)))
-        : camera.x;
-  const top =
-    focus && iso(visit.level)
-      ? cameraFor(visit.level, { x, y }).y
-      : focus
-        ? Math.round(Math.max(0, Math.min(y - 120, visit.level.height - 216)))
-        : camera.y;
-  const px = projected.x - (active?.item?.screen ? 0 : cam);
-  const py =
-    projected.y -
-    (focus && iso(visit.level) ? Number(valuesAt(active, tick).z) || 0 : 0) -
-    (active?.item?.screen ? 0 : top);
+  const { x: cam, y: top } = focus ? cameraFor(visit.level, { x, y }) : camera;
+  const px = x - (active?.item?.screen ? 0 : cam);
+  const py = y - (active?.item?.screen ? 0 : top);
   const actions = active ? actionsAt(active, tick, eventId) : [];
   const event = actions.find((a) => a.id === eventId) ?? actions.at(-1);
   const progress = event ? (tick - event.tick) / 60 : 0;
@@ -74,23 +59,21 @@ export function ReplayScreen({
 
     const hero = visit.player ? tracks.get(visit.player) : undefined;
     const playerX = hero && positionAt(hero, tick).x;
-    function paint(track: Track, base: Item) {
+    function paint(track: Track, item: Item) {
       if (!g) return;
-      const def = game.objects[base.object];
+      const def = game.objects[item.object];
       if (!def) return;
       const player = track === hero;
-      const pos = viewItem(level, base);
-      const x = pos.x - (base.screen ? 0 : cam);
-      const y = pos.y - (base.screen ? 0 : top);
+      const x = item.x - (item.screen ? 0 : cam);
+      const y = item.y - (item.screen ? 0 : top);
       if (x < -192 || x > 576 || y < 0 || y > 432) return;
-      const item = pos;
-      if (!iso(level) && player && flags & 2) item.y--;
+      if (player && flags & 2) item.y--;
       const chosen = track.id === selected || track.id === other?.id;
       const flash = track.flashes?.findLast((f) => f.at <= tick);
       if (!chosen && ((player && flags & 4) || (flash && (flash.until - tick) % 8 >= 5))) return;
       const flip = player
         ? !!(flags & 1)
-        : followsPlayer(def.behavior) && playerX !== undefined && pos.x > playerX;
+        : followsPlayer(def.behavior) && playerX !== undefined && item.x > playerX;
       const time = tick - visit.from;
       const clock = track.animation?.findLast((event) => event.at <= tick);
       paintItem(

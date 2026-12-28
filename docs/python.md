@@ -179,7 +179,7 @@ Use `level.restart()` to retry this level, `game.restart()` to start over from t
 
 Choose Patrol - Side to side to turn at walls and drops, Patrol - Up and down to move vertically, or Patrol - All directions to try each direction in clockwise order. Each shows its own Python.
 
-Set `self.z = 12` to bring an object in front of lower numbers on its 2D layer. In an isometric level the same line lifts its picture 12 pixels above the ground. Height doesn't let it fly over walls. The hitbox stays on the ground at the same `x` and `y`. On the screen layer Z always sets drawing order.
+Set `self.z = 12` to draw an object in front of lower numbers on the same layer. Its position and hitbox stay put. With Automatic drawing order, objects with equal Z are sorted by `self.bottom`. The one with the larger bottom value appears in front. On both grids, `x` increases to the right and `y` increases down the screen.
 
 ## Pick a destination
 

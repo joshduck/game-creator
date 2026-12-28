@@ -47,7 +47,7 @@ import {
 } from "../editor/model";
 import { OrientationTools } from "../editor/Orientation";
 import { renameChoice } from "../editor/propertyKinds";
-import { depth, ordered, plane } from "../editor/stack";
+import { bottom, ordered, plane } from "../editor/stack";
 import { Field, Properties } from "../editor/ui";
 import { inspect } from "../python/inspect";
 import { Defaults, Icon, short } from "./fields";
@@ -261,9 +261,13 @@ function TypeFields({ d, simple }: { d: Definition; simple: boolean }) {
 function StackButtons({ item }: { item: Item }) {
   const c = useStudio();
   const group = plane(c.game, item);
+  const auto = c.level.drawingOrder === "Automatic" && !item.screen;
   const layer = ordered(c.level.items, player(c.game, c.level)?.id, c.level, c.game).filter(
     (x) =>
-      plane(c.game, x) === group && (group !== 1 || depth(c.level, x) === depth(c.level, item)),
+      plane(c.game, x) === group &&
+      (!auto ||
+        (Number(x.props.z ?? 0) === Number(item.props.z ?? 0) &&
+          bottom(c.game, x) === bottom(c.game, item))),
   );
   const index = layer.indexOf(item);
   function move(to: number) {
@@ -275,15 +279,17 @@ function StackButtons({ item }: { item: Item }) {
       for (const i of l.items)
         if (ranks.has(i.id)) {
           i.stack = ranks.get(i.id);
-          if (i.id === item.id && (i.screen || l.perspective !== "Isometric"))
-            i.props.z = Number(layer[to]?.props.z ?? 0);
+          if (i.id === item.id && !auto) i.props.z = Number(layer[to]?.props.z ?? 0);
         }
     });
   }
   return (
     <Section title="Stacking order" icon={Move} tone="blue">
-      {c.level.perspective === "Isometric" && plane(c.game, item) === 1 && (
-        <small>Nearer objects appear in front. These buttons break ties.</small>
+      {auto && (
+        <small>
+          Higher Z draws in front. At the same Z, the lower bottom edge wins. These buttons break
+          ties.
+        </small>
       )}
       <div className="zButtons">
         {["Move Up", "Move Down", "Move to Top", "Move to Bottom"].map((label, n) => {
@@ -425,11 +431,7 @@ function InstanceFields({ d, i, simple }: { d: Definition; i: Item; simple: bool
           />
         </div>
         <Field
-          label={
-            c.level.perspective === "Isometric" && !i.screen
-              ? "Z · Height in pixels"
-              : "Z · Stacking order"
-          }
+          label="Z · Stacking order"
           value={Number(i.props.z ?? 0)}
           change={(z) => c.patch({ props: { ...i.props, z: Number(z) } })}
         />

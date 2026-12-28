@@ -1,23 +1,15 @@
 import { type PointerEvent, useEffect, useRef, useState } from "react";
 import { dimensions, paintItem, scenery, terrain } from "./art";
 import { levelPlayer } from "./behaviors";
+import { brushCell, snap } from "./grid";
+import { shape } from "./hitbox";
 import { presets } from "./landscape";
 import { MiniMap } from "./MiniMap";
-import {
-  cell,
-  decodeCell,
-  type Game,
-  type Item,
-  includeTile,
-  type Level,
-  type Tile,
-} from "./model";
-import { align, extent, iso, project, unproject, viewItem } from "./projection";
+import { type Game, type Item, includeTile, type Level, type Tile } from "./model";
 import { ordered } from "./stack";
 
 export type Tool = "Select" | "Hand" | "Erase" | Tile;
 
-import { shape } from "./hitbox";
 export const bound = (n: number, max: number) => Math.min(max, Math.max(0, Math.round(n)));
 export function coords(canvas: HTMLCanvasElement, clientX: number, clientY: number) {
   const rect = canvas.getBoundingClientRect();
@@ -84,7 +76,7 @@ export function Canvas({
   const limit = (v: number) => Math.sign(v) * Math.min(Math.abs(v), (scale - 1) / 2);
   const dx = limit(offset.x),
     dy = limit(offset.y);
-  const bounds = extent(level);
+  const bounds = level;
   const left = cam + (0.5 - (0.5 + dx) / scale) * 384;
   const upper = top + (0.5 - (0.5 + dy) / scale) * 216;
   function center(x: number, y: number) {
@@ -113,7 +105,7 @@ export function Canvas({
       else delete ground[key];
     }
     terrain(g, game, { ...level, ground }, cam, top, true);
-    if (!iso(level)) {
+    if (level.grid !== "Diamond") {
       // Anchor the editing grid to the terrain. Paint objects last to keep their pixels clear.
       g.save();
       const sky = level.backdrop?.floor ?? (level.backdrop ?? presets[level.theme]).sky;
@@ -140,7 +132,7 @@ export function Canvas({
       : level.items;
     for (const item of ordered(items, levelPlayer(game, level)?.id, level, game)) {
       const def = game.objects[item.object];
-      if (def) paintItem(g, viewItem(level, item), def, cam, item.id === selected, 0, false, top);
+      if (def) paintItem(g, item, def, cam, item.id === selected, 0, false, top);
     }
     if (selected) {
       const item = items.find((i) => i.id === selected);
@@ -148,9 +140,8 @@ export function Canvas({
       if (item && def && !item.screen && (def.hitbox || (item.props.solid ?? def.solid))) {
         g.save();
         g.beginPath();
-        for (const [x, y] of shape(level, def, item)) {
-          const p = project(level, item.x + x, item.y + y);
-          g.lineTo(p.x - cam, p.y - top);
+        for (const [x, y] of shape(def, item)) {
+          g.lineTo(item.x + x - cam, item.y + y - top);
         }
         g.closePath();
         g.fillStyle = "#35f5d84d";
@@ -163,9 +154,8 @@ export function Canvas({
     }
   }, [level, move, game, selected, grid, cam, top, stroke]);
   function hit(x: number, y: number) {
-    return ordered(level.items, levelPlayer(game, level)?.id, level, game).findLast((base) => {
-      const item = viewItem(level, base);
-      if (base.props.visible === false) return false;
+    return ordered(level.items, levelPlayer(game, level)?.id, level, game).findLast((item) => {
+      if (item.props.visible === false) return false;
       const def = game.objects[item.object];
       if (!def) return false;
       const { w, h } = dimensions(def, item);
@@ -184,25 +174,22 @@ export function Canvas({
       ? { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, dist: Math.hypot(a.x - b.x, a.y - b.y) }
       : { ...a, dist: 0 };
   }
-  const last = useRef<number | undefined>(undefined);
+  const last = useRef<{ x: number; y: number } | undefined>(undefined);
   function paint(x: number, y: number) {
     if (tool === "Hand" || tool === "Select") return;
-    ({ x, y } = unproject(level, x + cam, y + top));
+    x += cam;
+    y += top;
     if (x < 0 || y < 0 || x >= level.width || y >= level.height) return;
-    const key = cell(x, y);
-    const from = last.current ?? key;
-    last.current = key;
+    const from = last.current ?? { x, y };
+    last.current = { x, y };
     setStroke((prev) => {
       const next = { ...prev };
-      const a = decodeCell(from),
-        b = decodeCell(key);
-      const dx = b.col - a.col,
-        dy = b.row - a.row,
-        n = Math.max(1, Math.abs(dx), Math.abs(dy));
-      for (let i = 0; i <= n; i++)
-        next[
-          cell((a.col + Math.round((dx * i) / n)) * 16, (a.row + Math.round((dy * i) / n)) * 16)
-        ] = tool === "Erase" ? null : tool;
+      const dx = x - from.x,
+        dy = y - from.y;
+      const steps = Math.max(1, Math.ceil(Math.max(Math.abs(dx), Math.abs(dy)) / 4));
+      for (let n = 0; n <= steps; n++)
+        next[brushCell(level, from.x + (dx * n) / steps, from.y + (dy * n) / steps)] =
+          tool === "Erase" ? null : tool;
       return next;
     });
   }
@@ -223,7 +210,7 @@ export function Canvas({
     if (tool === "Select") {
       if (!item) select("");
       if (item) {
-        const pt = item.screen ? { x, y } : unproject(level, x + cam, y + top);
+        const pt = item.screen ? { x, y } : { x: x + cam, y: y + top };
         setMove({ id: item.id, dx: item.x - pt.x, dy: item.y - pt.y, x: item.x, y: item.y });
       }
     } else if (tool === "Erase" && item)
@@ -251,9 +238,9 @@ export function Canvas({
     } else if (move && tool === "Select") {
       const item = level.items.find((i) => i.id === move.id);
       if (!item) return;
-      const pt = item.screen ? { x, y } : unproject(level, x + cam, y + top);
-      const snap = (v: number) => (item.screen ? v : align(level, v, grid));
-      const pos = drag(item, snap(pt.x + move.dx), snap(pt.y + move.dy));
+      const pt = item.screen ? { x, y } : { x: x + cam, y: y + top };
+      const target = snap(level, pt.x + move.dx, pt.y + move.dy, grid && !item.screen);
+      const pos = drag(item, target.x, target.y);
       setMove({ ...move, x: pos.x, y: pos.y });
     } else if (!move && !brush) paint(x, y);
   }
@@ -276,8 +263,8 @@ export function Canvas({
         });
       } else if (tool === "Select" && pickTile) {
         const { x, y } = coords(e.currentTarget, e.clientX, e.clientY);
-        const pt = unproject(level, x + cam, y + top);
-        const tile = level.ground[cell(pt.x, pt.y)];
+        const pt = { x: x + cam, y: y + top };
+        const tile = level.ground[brushCell(level, pt.x, pt.y)];
         if (tile) pickTile(tile);
       } else if (Object.keys(stroke).length)
         update((l, draft) => {

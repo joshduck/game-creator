@@ -1,30 +1,39 @@
 import { floorLayers } from "../pack/floors";
 import { isoTiles } from "../pack/isotiles";
 import { firstFrame, keyFrames, tapFrames } from "./frameScripts";
-import { cell, createItem, emptyLevel, fresh, includeTile, type Props, type Tile } from "./model";
+import { stamp } from "./grid";
+import { createItem, emptyLevel, fresh, includeTile, type Props, type Tile } from "./model";
 
 function island(title: string, room = false) {
   const game = fresh(false);
   game.name = title;
   const l = game.levels[0]!;
   l.name = title;
-  l.perspective = "Isometric";
-  l.height = 384;
+  l.grid = "Diamond";
+  l.drawingOrder = "Automatic";
+  l.width = room ? 384 : 512;
+  l.height = room ? 216 : 288;
+  const centre = room ? 192 : 256,
+    baseline = room ? 112 : 144;
   l.backdrop = floorLayers(room ? "Dungeon" : "Shallows");
   const tiles = new Map(Array.from(isoTiles, ([id, d]) => [d.name, id]));
   function tile(x: number, y: number, name: string) {
     const id = tiles.get(name)! as Tile;
     includeTile(game, id);
-    l.ground[cell(192 + x * 16, 192 + y * 16)] = id;
+    l.ground[stamp(centre + x, baseline + y)] = id;
   }
   const size = room ? 5 : 7;
   for (let x = -size; x < size; x++)
     for (let y = -size; y < size; y++) {
       const edge = x === -size || y === -size || x === size - 1 || y === size - 1;
-      tile(x, y, room ? "Boards" : edge ? "Pond" : x === 0 || y === 0 ? "Path" : "Lawn");
+      tile(
+        (x - y) * 16,
+        (x + y) * 8,
+        room ? "Boards" : edge ? "Pond" : x === 0 || y === 0 ? "Path" : "Lawn",
+      );
     }
   function put(id: string, x: number, y: number, props: Props = {}) {
-    const item = createItem(id, 192 + x * 16, 192 + y * 16);
+    const item = createItem(id, centre + x, baseline + y);
     item.props = props;
     l.items.push(item);
     return item;
@@ -63,23 +72,27 @@ export function farm() {
     carrots: { label: "Carrots" },
     seeds: { label: "Seeds" },
   };
-  put("MarketHall", -3, -1);
-  put("StoneWell", 3, -3);
-  put("ShippingBox", -1, -3);
+  put("MarketHall", -32, -32);
+  put("StoneWell", 96, 0);
+  put("ShippingBox", 32, -32);
   for (const [x, y] of [
-    [-5, -3],
-    [-5, 1],
-    [1, -5],
-    [5, 1],
-    [1, 5],
-    [-1, 5],
+    [-32, -64],
+    [-96, -32],
+    [96, -32],
+    [64, 48],
+    [-64, 48],
+    [-96, 32],
   ] as const)
     put("AppleTree", x, y);
-  for (const x of [1, 3])
-    for (const y of [1, 3]) {
-      tile(x, y, "Path");
-      put("SeedBed", x, y, { watered: false });
-    }
+  for (const [x, y] of [
+    [0, 16],
+    [-32, 32],
+    [32, 32],
+    [0, 48],
+  ] as const) {
+    tile(x, y, "Path");
+    put("SeedBed", x, y, { watered: false });
+  }
   code(
     "SeedBed",
     `def on_tap(self):
@@ -129,22 +142,22 @@ def on_timer(self, timer):
 }
 export function room() {
   const { game, put, caption, code } = island("Dream Room", true);
-  put("WovenRug", 1, 1);
-  put("PlumSofa", -3, -1);
+  put("WovenRug", 0, 16);
+  put("PlumSofa", -32, -32);
   put("OakTable", 0, 0);
-  put("OakChair", 2, -1);
-  put("Planter", -3, -3);
-  put("TownLamp", 0, -3);
-  put("Planter", -3, 3);
+  put("OakChair", 48, 8);
+  put("Planter", 0, -48);
+  put("TownLamp", 48, -24);
+  put("Planter", -96, 0);
   for (const id of ["PlumSofa", "OakChair"]) {
     code(id, tapFrames);
   }
   // Each crystal marks a spot that can become a planter or a chair.
   for (const [x, y] of [
-    [-1, 2],
-    [3, 2],
-    [2, -3],
-    [1, 3],
+    [-48, 8],
+    [16, 40],
+    [80, -8],
+    [-32, 32],
   ] as const)
     put("SunCrystal", x, y);
   code(
@@ -167,25 +180,25 @@ export function village() {
   player("FieldGuide");
   game.props.crystals = 0;
   game.propertySettings = { crystals: { label: "Crystals" } };
-  put("HillCottage", -3, -1);
-  put("MarketHall", 2, -3);
-  put("HillFarmer", 3, -2);
-  put("StoneWell", -3, 2);
-  put("TownLamp", 0, 3);
-  put("TownLamp", -1, -3);
+  put("HillCottage", -32, -32);
+  put("MarketHall", 80, -8);
+  put("HillFarmer", 80, 8);
+  put("StoneWell", -80, -8);
+  put("TownLamp", -48, 24);
+  put("TownLamp", 32, -32);
   for (const [x, y] of [
-    [-5, -1],
-    [5, 1],
-    [1, 5],
-    [4, -4],
-    [-4, 4],
-    [-5, 0],
+    [-64, -48],
+    [64, 48],
+    [-64, 48],
+    [128, 0],
+    [-128, 0],
+    [-80, -40],
   ] as const)
     put("OrchardTree", x, y);
   for (const [x, y] of [
-    [2, -1],
-    [-2, 1],
-    [2, 2],
+    [48, 0],
+    [-48, 0],
+    [0, 32],
   ] as const)
     put("SunCrystal", x, y);
   code(
@@ -213,7 +226,7 @@ def on_tap(self):
   );
   caption("Walk to the crystals. Tap the red cottage to enter.");
   const hall = emptyLevel("Inside the cottage");
-  hall.perspective = "2D";
+  hall.drawingOrder = "Automatic";
   hall.backdrop = floorLayers("Cabin floor");
   hall.items.push(
     createItem("FieldGuide", 192, 156),

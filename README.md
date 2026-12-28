@@ -145,13 +145,13 @@ Enable **Solid** on the object type to block the moving player. The player can s
 
 ### Make an isometric game
 
-Choose **Game → a level → Perspective → Isometric**. Or start with **Files → Little Farm**, **Dream Room** or **Crystal Village**. Try watering and harvesting a plant, turning a chair or walking to a crystal.
+Try **Files → Little Farm**, **Dream Room** or **Crystal Village**. To get the same look in your own game, tap **Game**, pick a level and find **Map layout**.
 
-- **Map** has separate artwork for 2D and isometric tiles. Each view keeps its own painted map. **Object → Snap to grid** aligns the bottom centre of a picture with a diamond corner. In 2D, choose **Snap to map**. Leave it off to place or drag freely.
-- **Object → Library** lets you switch between Platform, Top down, Isometric and All. Shared art works in multiple views. The isometric collection includes houses, trees, crops, furniture and people.
-- Give the player **Player - Free Movement**. **Across screen** moves right when you press right. **Along tiles** follows the sloping edges instead.
-- In **Edit Pixels → Hitbox**, start with Box or Diamond. Drag a corner or tap its number and use the arrows. This outline applies to all frames and instances of that type. With **Solid** on, the player stops at the outline. Try giving a tall tree a tiny base.
-- Frames are numbered in every game. Look at the farmer’s Python to see how each key chooses a picture with `self.go_to_frame(2)`. In Dream Room, tap the chair to cycle through its frames.
-- Use **Z** on an instance or set `self.z` in Python. In 2D, higher numbers draw in front within each layer. In isometric, Z lifts the picture in pixels while the feet still determine depth and contact. Screen objects always use Z for stacking. Manual stacking breaks ties.
+- Choose **Diamond** for the placement grid. **Map** now offers diamond tiles. Each row starts halfway across the previous row. Switch to **Square** to paint square tiles. Both kinds stay on the same map. Choose the matching grid to erase a tile.
+- Choose **Automatic** for the drawing order. Walk around a tree to see the player pass behind it and then in front. On the same layer and Z, the lower bottom edge of the hitbox goes in front. This works with either grid. **Manual** uses the stacking buttons instead.
+- **Object → Library** has Platform, Top down, Isometric and All filters. Try a tree, cottage or planter. **Object → Snap to grid** lines up the bottom centre of the picture with the nearest diamond corner. Leave it off to place or drag freely.
+- Diamond tiles are scenery. To block the player, add a **Solid** object. Use **Edit Pixels → Hitbox** to draw a box or diamond around its base. Drag a corner or tap its number and use the arrows. All instances and frames of this type share the outline.
+- Give the player **Player - Free Movement**. Right always increases `x` and down always increases `y`. Look at the farmer’s Python to see how each key chooses a numbered frame. In Dream Room, tap the chair to turn it.
+- Use **Z** on an instance or set `self.z` in Python. Within a layer higher numbers always draw in front. Changing Z leaves the picture and hitbox in place.
 
-Python still sees a flat map. Increasing `x` takes you down and right, increasing `y` takes you down and left. A tile is 16 units along either axis. Changing perspective keeps positions and scripts. There are no height levels or ramps.
+**Opening an older isometric project?** Export a backup first. The editor converts the old view to pixel positions and recovers a second painted map as an extra level. Check scripts that use fixed coordinates or Z for height. Replace blocking diamond tiles with Solid objects.

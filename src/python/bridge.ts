@@ -112,7 +112,7 @@ export class Bridge {
           ...motionDefaults,
           rotation: 0,
           ...this.run.motionProperties(target),
-          ...(def ? geometry(this.run.level, def, target) : {}),
+          ...(def ? geometry(def, target) : {}),
           ...target.props,
           x: target.x,
           y: target.y,
@@ -255,7 +255,7 @@ export class Bridge {
     const table: Record<string, unknown[]> = Object.create(null);
     for (const d of types) {
       if (!Object.hasOwn(table, d.name)) {
-        const hitbox = geometry(level, d);
+        const hitbox = geometry(d);
         table[d.name] = [
           d.id,
           {

@@ -3,6 +3,7 @@ import { floorLayers } from "../pack/floors";
 import { raster } from "../pack/ink";
 import { blob, cat, flowers, grass, pine, rect, sprite, star, surface } from "../scene";
 import { effectsOf } from "./behaviors";
+import { stamp } from "./grid";
 import { isFloor, type Layers, landscape, presets, type Scene } from "./landscape";
 import {
   type Art,
@@ -17,7 +18,6 @@ import {
   type Tile,
   type tiles,
 } from "./model";
-import { iso, project, unproject } from "./projection";
 
 const palette = {
   "#": "#4c334e",
@@ -185,36 +185,26 @@ export function scenery(
   );
 }
 export function terrain(g: G, game: Game, level: Level, cam: number, top = 0, grid = false) {
-  if (iso(level)) {
-    // Visit just the intersecting diagonals, irrespective of the world size.
-    const start = unproject(level, cam, top);
-    const low = Math.floor((start.x + start.y) / 16) - 1;
-    for (let row = Math.max(0, low); row <= low + 29; row++) {
-      const first = Math.floor((cam - level.height + row * 16) / 32);
-      for (let a = Math.max(0, first); a <= first + 13; a++) {
-        const b = row - a;
-        if (b < 0 || a * 16 >= level.width || b * 16 >= level.height) continue;
-        const tile = level.ground[cell(a * 16, b * 16)];
-        const p = project(level, a * 16, b * 16);
-        const x = p.x - cam,
-          y = p.y - top;
-        if (tile) g.drawImage(tileImage(game, tile), x - 16, y);
-        if (grid) {
-          g.fillStyle = tile ? "#1c254733" : "#e2ecfa70";
-          for (let i = 0; i < 8; i++) {
-            g.fillRect(x - 2 - i * 2, y + i, 2, 1);
-            g.fillRect(x + i * 2, y + i, 2, 1);
-          }
+  // Traverse visible stamp rows from back to front. Windows read the same
+  // sparse map even if the designer changed the placement grid mid-level.
+  g.save();
+  g.translate(0, -top);
+  for (let y = Math.floor(top / 8) * 8 - 8; y < top + 216; y += 8) {
+    const shift = y % 16 === 0 ? 0 : 16;
+    for (let x = Math.ceil((cam - 16 - shift) / 32) * 32 + shift; x < cam + 400; x += 32) {
+      if (x < 0 || x > level.width) continue;
+      const tile = level.ground[stamp(x, y)];
+      if (tile) g.drawImage(tileImage(game, tile), x - cam - 16, y);
+      if (grid && level.grid === "Diamond") {
+        g.fillStyle = tile ? "#1c254733" : "#e2ecfa70";
+        for (let j = 0; j < 8; j++) {
+          g.fillRect(x - cam - 2 - j * 2, y + j, 2, 1);
+          g.fillRect(x - cam + j * 2, y + j, 2, 1);
         }
       }
     }
-    return;
-  }
-
-  g.save();
-  g.translate(0, -top);
-  for (let x = Math.floor(cam / 16) * 16; x < cam + 384; x += 16)
-    for (let y = Math.floor(top / 16) * 16; y < top + 216; y += 16) {
+    if (y < 0 || y % 16 !== 0) continue;
+    for (let x = Math.floor(cam / 16) * 16; x < cam + 384; x += 16) {
       const tile = level.ground[cell(x, y)];
       if (!tile) continue;
       g.drawImage(tileImage(game, tile), x - cam, y);
@@ -229,6 +219,7 @@ export function terrain(g: G, game: Game, level: Level, cam: number, top = 0, gr
         rect(g, "#864251", x - cam + 11, y + 10, 3, 4);
       }
     }
+  }
   g.restore();
 }
 const size = (v: unknown, defaultSize: number, max: number) =>

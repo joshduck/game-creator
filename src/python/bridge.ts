@@ -389,7 +389,7 @@ export class Bridge {
           " sent “" +
           event +
           "” to " +
-          name +
+          this.run.name(receiver) +
           (input ? " with " + input : ""),
         receiver,
         detail,

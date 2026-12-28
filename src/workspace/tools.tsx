@@ -139,7 +139,7 @@ export function MapTools({ menu, choose }: ToolState) {
           ) : (
             <Paintbrush />
           )}
-          <span>Map</span>
+          <span>{erasing ? "Erase" : "Map"}</span>
         </button>
         {import.meta.env.PANEL_LAB && (
           <button

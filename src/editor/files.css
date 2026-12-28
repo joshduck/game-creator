@@ -219,3 +219,26 @@
 .files .linkBox p {
   overflow-wrap: anywhere;
 }
+
+.files .fileJump {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+.files .fileJump button {
+  flex: 1 1 auto;
+  min-height: 44px;
+}
+.files :is(h3, .fileFeedback) {
+  scroll-margin-block: 80px 12px;
+}
+.files .fileFeedback [role="alert"] {
+  color: #8e1b3b;
+  background: #fff0f3;
+  padding: 10px;
+  border-radius: 10px;
+}
+.files .fileRow {
+  overflow-wrap: anywhere;
+}

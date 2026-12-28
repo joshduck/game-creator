@@ -648,7 +648,7 @@ export function Editor() {
         </div>
       )}
       <div className="layout" data-view={view}>
-        <nav>
+        <nav className="classicNav">
           {(Object.keys(panels) as Panel[]).map((name) => {
             const Icon = panels[name];
             return (

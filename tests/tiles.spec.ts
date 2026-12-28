@@ -149,7 +149,7 @@ test("paint order, visible pixel picking and erasing work across both palettes",
   await page.screenshot({ path: info.outputPath("type.png") });
   await tap("Map");
   await tap("Diamond");
-  await tap("Remove Background");
+  await tap("Erase tiles");
   await point(36, 40);
   await tap("Done");
   await tap("Select");

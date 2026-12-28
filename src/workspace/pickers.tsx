@@ -168,7 +168,7 @@ export function Tiles({ bar, choose }: Pick<Props, "bar" | "choose">) {
               choose();
             }}
           >
-            <Eraser /> Remove Background
+            <Eraser /> Erase tiles
           </button>
         )}
       </div>

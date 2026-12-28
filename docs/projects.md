@@ -20,7 +20,7 @@ Game, level and object properties keep their starting values in `props`. A Game 
 
 ## File sync and standalone games
 
-Use Files → Export project for a portable backup, including on iPad. Import always creates a copy. On browsers with the File System Access API, Link new file saves subsequent edits to a chosen file as well. Open & sync reads a local file as a new working copy and links edits back to it. Handles stay in IndexedDB. The last working project reopens automatically. Devices may require renewed permission.
+Use Files → Back up & share → Export project for a portable backup, including on iPad. Import always creates a copy. On browsers with the File System Access API, Link new file saves subsequent edits to a chosen file as well. Open & sync reads a local file as a new working copy and links edits back to it. Handles stay in IndexedDB. The last working project reopens automatically. Devices may require renewed permission.
 
 Use a folder synced by the operating system if you want an off-device copy. Before writing, Studio compares the modification time and size, plus a SHA-256 digest for files linked or written by this version. It verifies the written content before updating the link. Renew access with Resume sync. A mismatch pauses file writes and preserves local edits. To reconcile, export a local backup, unlink and open the external version separately. Another program could still write between the check and the save. Keep independent backups.
 
@@ -35,14 +35,14 @@ Install the site from the browser or choose Share → Add to Home Screen in Safa
 ## Back up to iCloud Drive
 
 1. In Safari, visit [Game Studio](https://studio.game-creator-4gb.pages.dev/). If you want an icon, choose Share → Add to Home Screen before creating games. Keep using the same icon. A Home Screen app and a Safari tab can have separate local saves.
-2. In Studio, choose Files → Back up all games. For just the current game, use Save to Files. In the share sheet choose Save to Files → iCloud Drive and save the ZIP. If sharing is unavailable, move the downloaded ZIP or the single-game Export project file from Downloads in the Files app.
+2. In Studio, choose Files → Back up & share → Back up all games. For just the current game, use Save to Files. In the share sheet choose Save to Files → iCloud Drive and save the ZIP. If sharing is unavailable, move the downloaded ZIP or the single-game Export project file from Downloads in the Files app.
 3. Before switching to a different address, browser or device, make a fresh backup on the original site. Verify the file is in Files. At the new address choose Files → Import project and select the unopened backup. Confirm to restore all games as editable copies. Check that your latest work is there before removing anything. On older builds without Back up all games, export each game separately.
 
 Backups on iPad are manual. Save a new one after editing. Where supported, Ask browser to keep saves requests persistent local storage. It cannot protect against device loss or manually clearing browser data. Projects stay in this browser unless you explicitly export or link a file. If saving fails, cancel the warning before switching projects and export the current design first.
 
 ## Device recovery and library format
 
-Where available, a worker writes a second local snapshot in the origin-private file system after edits settle. It keeps the latest two revisions per game. Files → Find recovery copies can retrieve a game even if the project database lost its record. These files share the site's storage and can disappear if the browser removes site data. An interrupted session may lack the newest recovery copy. A successful device save confirms the database write only.
+Where available, a worker writes a second local snapshot in the origin-private file system after edits settle. It keeps the latest two revisions per game. Files → Storage → Find recovery copies can retrieve a game even if the project database lost its record. These files share the site's storage and can disappear if the browser removes site data. An interrupted session may lack the newest recovery copy. A successful device save confirms the database write only.
 
 A library backup is a stored .gamestudio.zip containing one games.json with format GameStudioLibrary, version 1 and a games array. It includes the latest editable game designs, custom art and Python. The active project is first. Version history, permissions, file links and playtests stay on the device. The limit is 1,000 games and 96 MiB per library. Studio validates the collection before restoring any game and stores all copies in one transaction. An incompatible game or a failed restore leaves the existing library intact.
 

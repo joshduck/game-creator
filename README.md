@@ -6,7 +6,7 @@ A touch-first 2D game maker for learning Python by building games. Start with a 
 
 **Keep your version.** The original Game Studio link stays on the familiar build. Development previews are separate. Numbered editions are published only on request. For a new installation use the numbered production link from the [edition workflow](https://github.com/joshduck/game-creator/actions/workflows/edition.yml). Save the complete address including the version. Opening another version is optional. [Publishing and restoring editions](CONTRIBUTING.md#numbered-ipad-releases).
 
-On iPad, open the link in Safari and choose Share → Add to Home Screen before starting a project. Always launch from that icon. Use Files → Back up all games and save the ZIP to iCloud Drive after each session. Moving from another address? Back up there first, then choose Files → Import project here. See [saving and recovery](docs/projects.md#back-up-to-icloud-drive).
+On iPad, open the link in Safari and choose Share → Add to Home Screen before starting a project. Always launch from that icon. Use Files → Back up & share → Back up all games and save the ZIP to iCloud Drive after each session. Moving from another address? Back up there first, then choose Files → Import project here. See [saving and recovery](docs/projects.md#back-up-to-icloud-drive).
 
 Open the [performance lab](https://studio-dev.game-creator-4gb.pages.dev/?lab) to play Sunny Meadow using the arrow keys and Space or the on-screen controls. Collect stars, switch level size, scrub to the far end or add 400 butterflies. Read [how the measurements work](docs/performance.md). See the [delivery plan](docs/product.md).
 
@@ -86,7 +86,7 @@ Try **Files → Garden Trail**. Choose **Background** and try Garden grass, Sand
 
 ## Scroll in every direction
 
-Tap **Game** above the map, select a level, then enter Width and Height in level properties. A faint grid shows each 16 × 16 tile. Use Move to pan or drag with two fingers. Pinch to zoom. The minimap shows where you are in a scrolling world. Choose Map to paint. With **Map → Remove Background**, tap or drag to erase painted tiles. Objects and the backdrop stay in place. To remove an object, select it and tap Delete.
+Tap **Game** above the map, select a level, then enter Width and Height in level properties. A faint grid shows each 16 × 16 tile. Use Move to pan or drag with two fingers. Pinch to zoom. The minimap shows where you are in a scrolling world. Choose Map to paint. With **Map → Erase tiles**, tap or drag to erase painted tiles. Objects and the backdrop stay in place. To remove an object, select it and tap Delete.
 
 Choose **Background** to apply a scene preset to this level. Existing custom layer mixes are preserved until you choose a new preset. To adjust individual layers, open the classic editor from Files.
 
@@ -147,7 +147,7 @@ Enable **Solid** on the object type to block the moving player. The player can s
 
 Try **Files → Little Farm**, **Dream Room** or **Crystal Village**. Use the Map menu to mix both tile shapes in any level.
 
-- Choose **Map → Diamond**. Each row starts halfway across the previous row. Switch to **Square** to paint square tiles. Both kinds stay on the same map. New tiles go on top. A tile disappears when all its painted pixels are covered. **Select** or **Remove Background** picks the visible tile under your finger, even through a transparent corner. Change the X or Y of one **Tile Instance**, or open **Edit Tile Type** to change them all.
+- Choose **Map → Diamond**. Each row starts halfway across the previous row. Switch to **Square** to paint square tiles. Both kinds stay on the same map. New tiles go on top. A tile disappears when all its painted pixels are covered. **Select** or **Erase tiles** picks the visible tile under your finger, even through a transparent corner. Change the X or Y of one **Tile Instance**, or open **Edit Tile Type** to change them all.
 - Diamond maps use automatic drawing order by default. Walk around a tree to see the player pass behind it and then in front. At equal depth on the same layer, the lower edge of the hitbox appears in front. For sloping walls, the editor checks the edge where the objects overlap.
 - **Object → Library** has Platform, Top down, Isometric and All filters. Try a tree, cottage or planter. Place and drag objects freely on either grid.
 - Choose **Solid** on a diamond tile to block the player along its sloping edges. **Tile shape** makes a copy in the other shape and preserves the original. For objects, turn on **Solid** in type properties. Use **Edit Pixels → Hitbox** to draw a box or diamond around its base. Drag a dot or tap it and then tap its destination. All instances and frames of this type share the outline.

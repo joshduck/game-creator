@@ -311,11 +311,11 @@
   min-width: 0;
 }
 @media (min-width: 711px) and (max-width: 990px) {
-  .editor nav {
+  .editor nav:where(.classicNav) {
     width: 66px;
     padding: 5px 2px;
   }
-  .editor nav button {
+  .editor nav:where(.classicNav) button {
     font-size: 11px;
   }
   .library {

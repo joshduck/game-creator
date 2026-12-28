@@ -671,3 +671,14 @@
 .collectionField [role="alert"] {
   color: #982445;
 }
+
+/* Keep 44px corner targets inside the editing surface on a small iPad. */
+.mapLab[data-trial="AddFlow"] .overMap .pixelStudio[data-hitbox="true"] .paintGrid {
+  width: min(100% - 48px, (100cqh - 68px) * var(--pixel-ratio));
+  margin: auto;
+}
+@container pixels (max-width: 565px) {
+  .mapLab[data-trial="AddFlow"] .overMap .pixelStudio[data-hitbox="true"] .paintGrid {
+    width: min(100% - 48px, max(60px, min(46cqh - 48px, 100cqh - 256px)) * var(--pixel-ratio));
+  }
+}

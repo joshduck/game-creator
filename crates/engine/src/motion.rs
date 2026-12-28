@@ -13,8 +13,32 @@ pub struct Motion {
     pub gravity: f64,
     grace: u8,
     buffer: u8,
-    pub obstacles: Vec<[f64; 4]>,
+    pub obstacles: Vec<Vec<[f64; 4]>>,
     tiles: BTreeMap<(i32, i32), bool>,
+}
+// Intersect a horizontal or vertical line with the expanded convex solid.
+// Parallel contact is allowed so the player can slide along the edge.
+fn limits(axes: &[[f64; 4]], fixed: f64, vertical: bool) -> Option<(f64, f64)> {
+    let mut lo = f64::NEG_INFINITY;
+    let mut hi = f64::INFINITY;
+    for &[x, y, min, max] in axes {
+        let (a, b) = if vertical { (y, x) } else { (x, y) };
+        let offset = b * fixed;
+        if a.abs() < 1e-10 {
+            if offset <= min + 1e-8 || offset >= max - 1e-8 {
+                return None;
+            }
+            continue;
+        }
+        let u = (min - offset) / a;
+        let v = (max - offset) / a;
+        lo = lo.max(u.min(v));
+        hi = hi.min(u.max(v));
+        if hi <= lo + 1e-8 {
+            return None;
+        }
+    }
+    Some((lo, hi))
 }
 impl Motion {
     pub fn spawn(x: f64, y: f64, width: i32) -> Self {
@@ -94,15 +118,14 @@ impl Motion {
         let steps = (vx.abs().max(self.vy.abs()) / 60.).ceil().max(1.) as i32;
         for _ in 0..steps {
             let mut x = (self.x + vx / 60. / steps as f64).clamp(9., (self.width - 9) as f64);
-            for &[left, top, right, bottom] in &self.obstacles {
-                if self.y <= top || self.y - 18. >= bottom {
-                    continue;
-                }
-                if self.x + 7. <= left && x + 7. > left {
-                    x = left - 7.;
-                }
-                if self.x - 7. >= right && x - 7. < right {
-                    x = right + 7.;
+            for axes in &self.obstacles {
+                if let Some((left, right)) = limits(axes, self.y, false) {
+                    if self.x <= left + 1e-8 && x > left {
+                        x = left;
+                    }
+                    if self.x >= right - 1e-8 && x < right {
+                        x = right;
+                    }
                 }
             }
             if !self.blocked(x, self.y) {
@@ -129,20 +152,20 @@ impl Motion {
                     y = top;
                 }
             }
-            for &[left, top, right, bottom] in &self.obstacles {
-                if self.x + 7. <= left || self.x - 7. >= right {
+            for axes in &self.obstacles {
+                let Some((top, bottom)) = limits(axes, self.x, true) else {
                     continue;
-                }
-                if self.y <= top && y >= top && self.vy >= 0. {
+                };
+                if self.y <= top + 1e-8 && y >= top && self.vy >= 0. {
                     self.vy = 0.;
                     if !flying {
                         self.grace = 6;
                         self.airborne = false;
                     }
                     y = top;
-                } else if self.y - 18. >= bottom && y - 18. < bottom {
+                } else if self.y >= bottom - 1e-8 && y < bottom {
                     self.vy = 0.;
-                    y = bottom + 18.;
+                    y = bottom;
                 }
             }
             if !self.blocked(self.x, y) {
@@ -425,7 +448,8 @@ mod tests {
     #[test]
     fn object_blocks_one_axis_and_supports_jump() {
         let mut body = Motion::spawn(30., 100., 384);
-        body.obstacles.push([42., 70., 62., 115.]);
+        body.obstacles
+            .push(vec![[1., 0., 35., 69.], [0., 1., 70., 133.]]);
         body.step(1, 1, false, 600., 330., true);
         assert_eq!((body.x, body.y), (35., 110.));
         body.x = 50.;
@@ -436,6 +460,17 @@ mod tests {
         assert!(!body.airborne);
         assert!(body.step(0, 0, true, 100., 330., false));
         assert!(body.y < 70.);
+    }
+    #[test]
+    fn diamond_blocks_at_its_slope_and_allows_motion_past_the_corner() {
+        let mut body = Motion::spawn(30., 96., 384);
+        body.obstacles
+            .push(vec![[1., 1., 130., 150.], [1., -1., -70., -50.]]);
+        body.step(1, 0, false, 600., 330., true);
+        assert_eq!(body.x, 34.);
+        body.y = 90.;
+        body.step(1, 0, false, 600., 330., true);
+        assert_eq!(body.x, 44.);
     }
     #[test]
     fn patrol_stays_in_range() {

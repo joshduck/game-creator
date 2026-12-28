@@ -19,7 +19,7 @@ import {
   X,
 } from "lucide-react";
 import { type ReactNode, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { artFrames } from "../editor/art";
+
 import {
   acceptsTouch,
   behaviorKeys,
@@ -162,7 +162,6 @@ export function Events({ d }: { d: Definition }) {
 function TypeFields({ d, simple }: { d: Definition; simple: boolean }) {
   const c = useStudio();
   const common = simple && !import.meta.env.PANEL_LAB;
-  const flat = simple && c.level.perspective && c.level.perspective !== "Platform";
   const solid = (
     <Field label="Solid" value={!!d.solid} change={(v) => c.redefine({ solid: Boolean(v) })} />
   );
@@ -218,8 +217,8 @@ function TypeFields({ d, simple }: { d: Definition; simple: boolean }) {
           change={(props) => c.redefine({ props })}
         />
       </Section>
-      {flat && (
-        <Section title="Ground area" icon={Layers3} tone="blue">
+      {simple && (
+        <Section title="Collisions and layers" icon={Layers3} tone="blue">
           {solid}
           <label className="field">
             Draw layer
@@ -232,40 +231,11 @@ function TypeFields({ d, simple }: { d: Definition; simple: boolean }) {
               ))}
             </select>
           </label>
-          {(["footWidth", "footDepth"] as const).map((k) => (
-            <label className="field" key={k}>
-              {k === "footWidth" ? "Width in tiles" : "Depth in tiles"}
-              <select
-                value={d[k] ?? 1}
-                onChange={(e) => c.redefine({ [k]: Number(e.target.value) })}
-              >
-                {[0.25, 0.5, 1, 1.5, 2, 3, 4, 5, 6, 8, 10, 12].map((n) => (
-                  <option key={n}>{n}</option>
-                ))}
-              </select>
-            </label>
-          ))}
-          <small>
-            {c.level.perspective === "Isometric"
-              ? "The base starts at the bottom tip of the picture. Turn on Solid to block the player. Select a copy to see its outline."
-              : "Only this area at the feet blocks the player when Solid is on."}
-          </small>
+          <small>Change the hitbox in Edit Pixels. Turn on Solid to block the player.</small>
         </Section>
       )}
       <Section title="Direction" icon={Move} tone="blue">
-        {(artFrames(d) >= 4 || d.directional) && (
-          <>
-            <Field
-              label="Four directions"
-              value={!!d.directional}
-              change={(v) => c.redefine({ directional: Boolean(v) })}
-            />
-            {d.directional && (
-              <small>Each set of four frames faces ↘ ↙ ↖ ↗. Turn to change the view.</small>
-            )}
-          </>
-        )}
-        {!flat && solid}
+        {!simple && solid}
         {common && (
           <Field
             label="Gravity"
@@ -302,12 +272,17 @@ function StackButtons({ item }: { item: Item }) {
     ids.splice(to, 0, item.id);
     const ranks = new Map(ids.map((id, n) => [id, n + 1 - ids.length]));
     c.change((l) => {
-      for (const i of l.items) if (ranks.has(i.id)) i.stack = ranks.get(i.id);
+      for (const i of l.items)
+        if (ranks.has(i.id)) {
+          i.stack = ranks.get(i.id);
+          if (i.id === item.id && (i.screen || l.perspective !== "Isometric"))
+            i.props.z = Number(layer[to]?.props.z ?? 0);
+        }
     });
   }
   return (
     <Section title="Stacking order" icon={Move} tone="blue">
-      {c.level.perspective && c.level.perspective !== "Platform" && plane(c.game, item) === 1 && (
+      {c.level.perspective === "Isometric" && plane(c.game, item) === 1 && (
         <small>Nearer objects appear in front. These buttons break ties.</small>
       )}
       <div className="zButtons">
@@ -449,6 +424,15 @@ function InstanceFields({ d, i, simple }: { d: Definition; i: Item; simple: bool
             }
           />
         </div>
+        <Field
+          label={
+            c.level.perspective === "Isometric" && !i.screen
+              ? "Z · Height in pixels"
+              : "Z · Stacking order"
+          }
+          value={Number(i.props.z ?? 0)}
+          change={(z) => c.patch({ props: { ...i.props, z: Number(z) } })}
+        />
         <Field
           label="Screen layer"
           value={i.screen}

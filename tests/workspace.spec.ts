@@ -99,6 +99,9 @@ test("the live workspace edits behaviours on types and keeps numbered instances 
       await press("Copy frame");
       await expect(b("Paste as new frame")).toContainText("Security Bot · frame 1");
       await page.screenshot({ path: info.outputPath("copy-frame.png") });
+      await press("Hitbox");
+      await page.screenshot({ path: info.outputPath("hitbox.png") });
+      await press("Pixels");
     }
     await press("Close editor");
     await expect(canvas).toBeVisible();
@@ -393,4 +396,46 @@ test("compact screens keep both toolbars short and touch targets usable", async 
     ).toBe(true);
     await page.screenshot({ path: info.outputPath("compact-" + width + ".png") });
   }
+});
+
+test("a legacy isometric project upgrades the artwork once and keeps custom code", async ({
+  page,
+  isMobile,
+}) => {
+  const { press, backup, scope } = tools(page, isMobile);
+  await page.goto("/?starter=farm");
+  const { game, files } = await backup();
+  const well = game.objects.StoneWell!;
+  delete well.hitbox;
+  well.footWidth = 1;
+  well.footDepth = 1;
+  game.objects.HillFarmer!.directional = true;
+  files["scripts/HillFarmer.py"] = strToU8("def on_start(self):\n    self.go_to_frame(3)");
+  const level = game.levels[0]!;
+  const tile = Object.values(level.ground)[0]!;
+  const legacy = game.tileTypes![tile]!;
+  legacy.name = "Original pond";
+  legacy.pixels = Array<string>(256).fill("#143fac");
+  files["game.json"] = strToU8(JSON.stringify(game));
+  await page.getByLabel("Import project").setInputFiles({
+    name: "farm.gamestudio",
+    mimeType: "application/zip",
+    buffer: Buffer.from(zipSync(files, { level: 0 })),
+  });
+  await expect(scope).toContainText("Little Farm copy");
+  const result = await backup();
+  const d = result.game.objects.StoneWell!;
+  expect(d.hitbox).toEqual([
+    [21, 29],
+    [37, 37],
+    [21, 45],
+    [5, 37],
+  ]);
+  expect(d.footWidth).toBeUndefined();
+  expect(result.game.objects.HillFarmer!.directional).toBeUndefined();
+  expect(strFromU8(result.files["scripts/HillFarmer.py"]!)).toContain("go_to_frame(3)");
+  const migrated = Object.values(result.game.levels[0]!.ground)[0]!;
+  expect(result.game.tileTypes![migrated]!.pixels).toHaveLength(512);
+  expect(result.game.tileTypes![migrated]!.pixels!.filter(Boolean)).toEqual(legacy.pixels);
+  await press("Close");
 });

@@ -12,19 +12,12 @@ import {
   type Level,
   type Tile,
 } from "./model";
-import {
-  align,
-  extent,
-  footprint,
-  groundArea,
-  iso,
-  project,
-  unproject,
-  viewItem,
-} from "./projection";
+import { align, extent, iso, project, unproject, viewItem } from "./projection";
 import { ordered } from "./stack";
 
 export type Tool = "Select" | "Hand" | "Erase" | Tile;
+
+import { shape } from "./hitbox";
 export const bound = (n: number, max: number) => Math.min(max, Math.max(0, Math.round(n)));
 export function coords(canvas: HTMLCanvasElement, clientX: number, clientY: number) {
   const rect = canvas.getBoundingClientRect();
@@ -149,27 +142,14 @@ export function Canvas({
       const def = game.objects[item.object];
       if (def) paintItem(g, viewItem(level, item), def, cam, item.id === selected, 0, false, top);
     }
-    // The ground area remains visible even when the picture covers the tile.
-    if (iso(level) && selected) {
+    if (selected) {
       const item = items.find((i) => i.id === selected);
       const def = item && game.objects[item.object];
-      if (
-        item &&
-        def &&
-        !item.screen &&
-        item !== levelPlayer(game, level) &&
-        (item.props.solid ?? def.solid)
-      ) {
-        const { left, top: back, right, bottom } = groundArea(item, footprint(def, item), true);
+      if (item && def && !item.screen && (def.hitbox || (item.props.solid ?? def.solid))) {
         g.save();
         g.beginPath();
-        for (const [x, y] of [
-          [left, bottom],
-          [right, bottom],
-          [right, back],
-          [left, back],
-        ] as const) {
-          const p = project(level, x, y);
+        for (const [x, y] of shape(level, def, item)) {
+          const p = project(level, item.x + x, item.y + y);
           g.lineTo(p.x - cam, p.y - top);
         }
         g.closePath();

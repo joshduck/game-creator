@@ -14,6 +14,7 @@ import {
   type Level,
   nextNumber,
   type Tile,
+  tileSettings,
   uid,
 } from "../editor/model";
 import type { Drawing, PixelHistory } from "../editor/Pixel";
@@ -21,6 +22,8 @@ import { cameraFor, extent, iso, align as snapTo, unproject } from "../editor/pr
 import { renameChoice } from "../editor/propertyKinds";
 import { tileDrawing } from "../editor/Tiles";
 import type { useProject } from "../editor/useProject";
+import { catalogue } from "../pack";
+import { lawn } from "../pack/isotiles";
 import type { Destination } from "../python/CodeSearch";
 import type { Report } from "../runtime/Player";
 
@@ -100,8 +103,10 @@ export function useWorkspace(
   }
   const cam = bound(horizontal, extent(level).width - 384),
     top = bound(vertical, extent(level).height - 216);
-  const valid = (t: Tile) => builtinTile(t) || !!game.tileTypes?.[t];
-  const tile = valid(paint) ? paint : "Grass";
+  const valid = (t: Tile) =>
+    (builtinTile(t) || !!game.tileTypes?.[t]) &&
+    (tileSettings(game, t).pixels?.length === 512) === iso(level);
+  const tile = valid(paint) ? paint : iso(level) ? lawn : "Grass";
   const tool =
     active === "Select" || active === "Erase" || active === "Hand" || valid(active) ? active : tile;
   const def = panel === "Objects" ? game.objects[type] : undefined;
@@ -263,7 +268,10 @@ export function useWorkspace(
   function addToLibrary(d: Definition) {
     edit((g) => {
       const t = g.objects[d.id];
-      if (t) t.inGame = true;
+      if (t) {
+        if (!t.inGame && !t.code && !t.pixels) t.code = catalogue[t.art]?.starterCode ?? "";
+        t.inGame = true;
+      }
     });
     stamp(d.id, libraryBatch);
     nextBatch("single");
@@ -479,10 +487,11 @@ export function useWorkspace(
     view("Pixels");
   }
   function drawTile(t?: Tile, duplicate?: boolean) {
-    draw(tileDrawing(game, t, duplicate));
+    draw(tileDrawing(game, t, duplicate, iso(level)));
   }
   function saveArt(
-    data: Pick<Definition, "name" | "pixels" | "frames" | "pixelWidth" | "pixelHeight">,
+    data: Pick<Definition, "name" | "pixels" | "frames" | "pixelWidth" | "pixelHeight" | "hitbox">,
+    keepArt = false,
   ) {
     if (!art) return;
     if ("tile" in art) {
@@ -502,7 +511,7 @@ export function useWorkspace(
         const d = g.objects[id] ?? art;
         g.objects[id] = {
           ...d,
-          ...data,
+          ...(keepArt ? { hitbox: data.hitbox } : data),
           name: data.name === art.name ? d.name : data.name,
           inGame: true,
         };

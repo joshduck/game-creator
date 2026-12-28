@@ -935,8 +935,8 @@ export function Editor() {
                     const current = g.objects[next.id];
                     if (!current) g.objects[next.id] = next;
                     else {
-                      const { pixels, frames, pixelWidth, pixelHeight } = next;
-                      Object.assign(current, { pixels, frames, pixelWidth, pixelHeight });
+                      const { pixels, frames, pixelWidth, pixelHeight, hitbox } = next;
+                      Object.assign(current, { pixels, frames, pixelWidth, pixelHeight, hitbox });
                       if (next.name !== art.name) current.name = next.name;
                     }
                   });

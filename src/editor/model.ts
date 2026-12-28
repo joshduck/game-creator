@@ -1,9 +1,12 @@
 import { z } from "zod";
 import { catalogue, packIds } from "../pack";
 import { floorLayers, floors } from "../pack/floors";
+import { isoTiles } from "../pack/isotiles";
 import { scenePack } from "../pack/scenes";
 import { tilePack } from "../pack/tiles";
+import { firstFrame, keyFrames, tapFrames } from "./frameScripts";
 import { distant, nearby, skies } from "./landscape";
+import { base, valid } from "./quad";
 
 export const behaviors = [
   "Player",
@@ -82,6 +85,7 @@ const scope = z.object({
   code: z.string().max(100000),
   propertySettings: z.record(id, propertyOptions).optional(),
 });
+const corner = z.tuple([z.number().min(0).max(128), z.number().min(0).max(128)]);
 const picture = z
   .array(z.string().regex(/^(#[0-9a-fA-F]{6})?$/))
   .min(1)
@@ -90,7 +94,7 @@ const tileId = z.union([z.enum(tiles), z.templateLiteral(["tile-", z.uuid()])]);
 const tileType = z.object({
   name: z.string().min(1).max(64),
   collision: z.enum(["wall", "platform", "scenery"]),
-  pixels: picture.length(256).optional(),
+  pixels: z.union([picture.length(256), picture.length(512)]).optional(),
 });
 const contactChoices = ["Auto", "Reward", "Bounce", "Hurt", "Ignore", "Script"] as const;
 // Keep in sync with the native studio_drift rule numbers.
@@ -115,6 +119,7 @@ export type Extra = (typeof extras)[number];
 const definition = scope.extend({
   pythonRules: z.boolean().optional(),
   helpers: z.partialRecord(z.enum(extras), props).optional(),
+  hitbox: z.tuple([corner, corner, corner, corner]).refine(valid).optional(),
   footWidth: z.number().min(0.25).max(12).optional(),
   footDepth: z.number().min(0.25).max(12).optional(),
   directional: z.boolean().optional(),
@@ -151,7 +156,7 @@ const placement = z.object({
   screen: z.boolean(),
 });
 const level = scope.extend({
-  perspective: z.enum(["Platform", "Top down", "Isometric"]).optional(),
+  perspective: z.enum(["2D", "Platform", "Top down", "Isometric"]).optional(),
   gridMovement: z.boolean().optional(),
   snap: z.union([z.literal(0), z.literal(8), z.literal(16)]).optional(),
   controller: id.optional(),
@@ -173,6 +178,7 @@ const level = scope.extend({
   width: z.int().min(384).max(10000000),
   height: z.int().min(216).max(10000000).default(216),
   items: z.array(placement),
+  otherGround: z.record(z.string().regex(/^\d+$/), tileId).optional(),
   ground: z.record(z.string().regex(/^\d+$/), tileId),
 });
 const legacyCounter = z.object({
@@ -215,15 +221,18 @@ export function originalTile(id: Tile): id is (typeof tiles)[number] {
   return !id.startsWith("tile-");
 }
 export function builtinTile(id: Tile) {
-  return originalTile(id) || tilePack.has(id);
+  return originalTile(id) || tilePack.has(id) || isoTiles.has(id);
 }
-export function paletteTiles(game: Game): Tile[] {
-  const custom = (Object.keys(game.tileTypes ?? {}) as Tile[]).filter((id) => !builtinTile(id));
+export function paletteTiles(game: Game, isometric = false): Tile[] {
+  const custom = (Object.keys(game.tileTypes ?? {}) as Tile[]).filter(
+    (id) => !builtinTile(id) && (game.tileTypes?.[id]?.pixels?.length === 512) === isometric,
+  );
+  if (isometric) return [...custom, ...isoTiles.keys()];
   return [...custom, ...tiles, ...tilePack.keys()];
 }
 export function defaultTile(id: Tile): TileType {
   if (!originalTile(id)) {
-    const design = tilePack.get(id);
+    const design = tilePack.get(id) ?? isoTiles.get(id);
     if (design) return design;
   }
   return { name: id, collision: id === "Rock" ? "wall" : "platform" };
@@ -235,7 +244,7 @@ export function tileSettings(game: Game, id: Tile): TileType {
 // Earlier editions will see a normal custom tile with all 256 pixels.
 export function includeTile(game: Game, id: Tile) {
   if (originalTile(id) || game.tileTypes?.[id]) return;
-  const design = tilePack.get(id);
+  const design = tilePack.get(id) ?? isoTiles.get(id);
   if (design) {
     game.tileTypes ??= {};
     game.tileTypes[id] = design;
@@ -372,8 +381,8 @@ function addPack(objects: Game["objects"], taken = new Set<string>()) {
         behavior: entry.behavior === "Decoration" ? "Still" : entry.behavior,
         code: "",
         props: { ...entry.props },
-        ...entry.iso,
-        ...(entry.directional ? { directional: true } : {}),
+        ...(entry.hitbox ? { hitbox: entry.hitbox, solid: entry.solid } : {}),
+
         ...(entry.layer ? { layer: entry.layer } : {}),
       };
   }
@@ -616,6 +625,82 @@ export function parseProject(input: unknown, script?: (id: string) => string | u
       const source = script(owner.id);
       if (source !== undefined) owner.code = scope.shape.code.parse(source);
     }
+  // Import the first flat-isometric prototype once. Keep user scripts intact.
+  for (const d of Object.values(game.objects)) {
+    const art = catalogue[d.art]?.art;
+    if (!d.hitbox && (d.footWidth || d.footDepth)) {
+      d.hitbox = base(
+        d.pixelWidth ?? art?.width ?? 24,
+        d.pixelHeight ?? art?.height ?? 24,
+        d.footWidth ?? 1,
+        d.footDepth ?? 1,
+      );
+    }
+    delete d.footWidth;
+    delete d.footDepth;
+    if (d.directional) {
+      if (
+        d.code ===
+        `def on_tap(self):
+    self.facing += 1
+    if self.facing == 4:
+        self.facing = 0`
+      ) {
+        d.code = tapFrames;
+        delete d.props.facing;
+      } else if (!d.code && game.levels.some((l) => l.items.some((i) => i.object === d.id)))
+        d.code = d.behavior === "Explorer" ? keyFrames : firstFrame;
+      else if (
+        d.code ===
+        `def on_tap(self):
+    show_message("Bring three crystals to the red cottage.")`
+      )
+        d.code = firstFrame + "\n\n" + d.code;
+      delete d.directional;
+    }
+  }
+  for (const l of game.levels) {
+    if (l.perspective !== "Isometric") continue;
+    const remap = new Map<Tile, Tile>();
+    for (const [key, id] of Object.entries(l.ground)) {
+      const tile = tileSettings(game, id);
+      if (tile.pixels?.length === 512) continue;
+      if (!originalTile(id) && !game.tileTypes?.[id]) throw Error("Unknown map tile");
+      let next = remap.get(id);
+      if (!next) {
+        const original = defaultTile(id);
+        const match =
+          original.name === "Grass"
+            ? "Lawn"
+            : original.name === "Wood"
+              ? "Boards"
+              : original.name === "Cloud"
+                ? "Snow"
+                : original.name;
+        const pair = Array.from(isoTiles).find(([, t]) => t.name === match);
+        if (
+          pair &&
+          tile.name === original.name &&
+          tile.collision === original.collision &&
+          JSON.stringify(tile.pixels) === JSON.stringify(original.pixels)
+        ) {
+          next = pair[0];
+          includeTile(game, next);
+        } else {
+          // Centre legacy custom pixels unchanged, never warp or resample artwork.
+          const pixels = !tile.pixels && pair ? [...pair[1].pixels] : Array<string>(512).fill("");
+          tile.pixels?.forEach((color, n) => {
+            pixels[32 * Math.floor(n / 16) + 8 + (n % 16)] = color;
+          });
+          next = `tile-${uid()}`;
+          game.tileTypes ??= {};
+          game.tileTypes[next] = { ...tile, pixels };
+        }
+        remap.set(id, next);
+      }
+      l.ground[key] = next;
+    }
+  }
   // Older saves stored the display label and automatic changes separately.
   if (!game.propertySettings && input && typeof input === "object") {
     game.propertySettings = {};
@@ -657,7 +742,7 @@ export function parseProject(input: unknown, script?: (id: string) => string | u
   }
   for (const l of game.levels) {
     register(l.id);
-    for (const tile of Object.values(l.ground)) {
+    for (const tile of [...Object.values(l.ground), ...Object.values(l.otherGround ?? {})]) {
       if (!originalTile(tile) && !game.tileTypes?.[tile]) throw Error("Unknown map tile");
     }
     numberItems(l);
@@ -753,7 +838,7 @@ export function garden(): Game {
   }
   for (const [name, x, y] of [
     ["Cat", 56, 64],
-    ["Fish", 76, 157],
+    ["Fish", 90, 157],
     ["Fish", 175, 104],
     ["Heart", 186, 155],
     ["Star", 280, 50],

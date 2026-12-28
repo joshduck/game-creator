@@ -200,9 +200,17 @@ export function feedback(scan: Scan, game: Game, level: Level, scope: Scope) {
         const kind = owner?.propertySettings?.[key]?.kind;
         if (game.objects[owner?.id ?? ""] || root === "player" || root === "other") {
           if (
-            (["x", "y", "speed_x", "speed_y", "scale", "opacity", "rotation", "frame"].includes(
-              key,
-            ) &&
+            ([
+              "x",
+              "y",
+              "z",
+              "speed_x",
+              "speed_y",
+              "scale",
+              "opacity",
+              "rotation",
+              "frame",
+            ].includes(key) &&
               ["String", "Boolean"].includes(value.name)) ||
             (["gravity", "visible", "flipped"].includes(key) &&
               ["Number", "String"].includes(value.name))

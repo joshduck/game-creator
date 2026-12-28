@@ -159,8 +159,9 @@ export const originals: Record<string, Drawing> = {
 };
 
 export type Entry = {
-  iso?: { solid: boolean; footWidth: number; footDepth: number };
-  directional?: boolean;
+  solid?: boolean;
+  hitbox?: import("../editor/quad").Quad;
+  starterCode?: string;
   layer?: "Ground" | "World" | "Foreground";
   art: Drawing;
   group: string;

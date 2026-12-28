@@ -39,7 +39,7 @@ export function ProjectDialogs() {
   if (modal === "library")
     return (
       <ObjectLibrary
-        perspective={c.level.perspective}
+        perspective={c.level.perspective === "Isometric" ? "Isometric" : undefined}
         objects={Object.values(c.game.objects)}
         inGame={c.inGame}
         choose={c.addToLibrary}

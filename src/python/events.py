@@ -86,6 +86,19 @@ def save_collections():
             pair[1] = text
     dirty.clear()
 
+def _intersects(a,b,edge=True):
+    tolerance = 0.0000001 if edge else -0.0000001
+    for q in (a,b):
+        for n in range(4):
+            x,y = q[n]
+            u,v = q[(n+1)%4]
+            p = [i*(v-y)-j*(u-x) for i,j in a]
+            r = [i*(v-y)-j*(u-x) for i,j in b]
+            if max(p)+tolerance < min(r) or max(r)+tolerance < min(p):
+                return False
+    return True
+
+
 class Receiver:
     def __init__(self, record):
         self._destroyed = False
@@ -116,13 +129,13 @@ class Receiver:
             if key == "speed_y":
                 return self._props["vy"]
             if key == "left":
-                return self.x - (self.width if self._props.get("_corner") else self.width / 2)
+                return self.x + self._props.get("_left",-self.width/2)
             if key == "right":
-                return self.x if self._props.get("_corner") else self.x + self.width / 2
+                return self.left + self.width
             if key == "top":
-                return self.y - self.height
+                return self.y + self._props.get("_top",-self.height)
             if key == "bottom":
-                return self.y
+                return self.top + self.height
         if self._kind == "Level" and key not in self._props:
             if key in ("top", "left"):
                 return 0
@@ -163,14 +176,13 @@ class Receiver:
             elif key == "speed_y":
                 key = "vy"
             elif key in ("left", "right"):
-                if self._props.get("_corner"):
-                    value += self.width if key == "left" else 0
-                else:
-                    value += self.width / 2 if key == "left" else -self.width / 2
+                value += self.x - (self.left if key == "left" else self.right)
                 key = "x"
             elif key in ("top", "bottom"):
-                value += self.height if key == "top" else 0
+                value += self.y - (self.top if key == "top" else self.bottom)
                 key = "y"
+        if self._type_id and key == "z" and type(value) not in (int,float):
+            raise ValueError("Use a number for z, like self.z = 10.")
         if self._type_id and key in ("frame","frame_count","type_name","instance_name"):
             raise AttributeError("Use go_to_frame(number) to change the frame." if key == "frame" else key + " is read only.")
         if self._kind == "Level" and key == "time" and "time" not in self._props:
@@ -214,14 +226,18 @@ class Receiver:
     def _tile(self, x, y):
         return terrain.get(str(int(x // 16)) + "," + str(int(y // 16)), 0)
 
+    def _shape(self,x,y):
+        return [(x+i,y+j) for i,j in self._props["_quad"]]
+
     def _clear(self, x, y):
         w, h = self.width / 2, self.height
-        if self._props.get("_corner"):
-            x -= w
         if self is controlled and obstacles:
-            for left,top,right,bottom in obstacles:
-                if x+7>left and x-7<right and y>top and y-18<bottom:
+            body = self._shape(x,y)
+            for solid in obstacles:
+                if _intersects(body,solid,False):
                     return False
+        x += self.left - self.x + w
+        y += self.bottom - self.y
         if x < w or x + w > scene.width or y < h or y > scene.height:
             return False
         for row in range(int((y-h)//16), int((y-0.001)//16)+1):
@@ -240,7 +256,7 @@ class Receiver:
             px, py = self.x + x * i / steps, self.y + y * i / steps
             if y > 0 and int((py-0.001) // 16) > int((py - y / steps-0.001) // 16):
                 edge = self.width / 2 - 0.01
-                center = px - self.width / 2 if self._props.get("_corner") else px
+                center = px + self.left - self.x + self.width / 2
                 if self._tile(center - edge, py) or self._tile(center + edge, py):
                     return (i-1) / steps
             if not self._clear(px, py):
@@ -333,7 +349,13 @@ class Receiver:
         self.speed_y = 0
 
     def is_touching_point(self, x, y):
-        return self.left <= x <= self.right and self.top <= y <= self.bottom
+        q = self._shape(self.x,self.y)
+        sides = []
+        for n in range(4):
+            u,v = q[n]
+            i,j = q[(n+1)%4]
+            sides.append((x-u)*(j-v)-(y-v)*(i-u))
+        return min(sides) >= -0.0000001 or max(sides) <= 0.0000001
 
     def is_touching(self, obj):
         if obj is None or obj is missing_player or obj is self:
@@ -342,12 +364,8 @@ class Receiver:
             raise ValueError("Use an object like self.is_touching(player).")
         if self._id not in nodes or obj._id not in nodes:
             return False
-        if self is controlled or obj is controlled:
-            other = obj if self is controlled else self
-            return (other.left - 7 <= controlled.x <= other.right + 7
-                    and other.top <= controlled.y <= other.bottom + 18)
-        return (self.left < obj.right and self.right > obj.left
-                and self.bottom > obj.top and self.top < obj.bottom)
+        return _intersects(self._shape(self.x,self.y),obj._shape(obj.x,obj.y),
+                           self is controlled or obj is controlled)
 
     def move_towards(self, x, y=None, speed=None):
         if isinstance(x, Receiver) and x._type_id is not None:

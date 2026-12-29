@@ -406,3 +406,17 @@
   color: #483a8a;
   background: #f6f5fe;
 }
+.runLog[hidden] {
+  display: none;
+}
+.runLog .sourceLink {
+  margin: 4px 8px 8px;
+  min-height: 44px;
+  max-width: calc(100% - 16px);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.sheetScroll .replayRule {
+  background: #fdf0bd;
+  box-shadow: inset 4px 0 #e4a42b;
+}

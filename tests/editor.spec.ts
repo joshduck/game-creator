@@ -30,7 +30,7 @@ test("place, override and persist a shared object across levels", async ({ page 
   await expect(lives).toHaveValue("3");
   await b("Undo").click();
   await expect(lives).toHaveValue("7");
-  await expect(page.locator(".gameTitle small")).toHaveText("Saved on device");
+  await expect(page.locator(".gameTitle small")).toHaveText("Saved in this browser");
   await page.reload();
   await expect(b("Open level Level 2")).toBeVisible();
 });
@@ -47,7 +47,7 @@ test("paints, exports and restores an independent project", async ({ page, isMob
   await expect(b("Undo")).toBeEnabled();
   await b("Files").click();
   const pending = page.waitForEvent("download");
-  await b("Export project").click();
+  await b("Back up project").click();
   const file = await pending;
   expect(file.suggestedFilename()).toMatch(/gamestudio$/);
   await page

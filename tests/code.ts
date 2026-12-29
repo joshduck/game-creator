@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 export async function addEvent(page: Page, name: string) {
-  const picker = page.getByLabel("New Event", { exact: true });
+  const picker = page.getByLabel("Add Python event", { exact: true });
   if (await picker.count()) {
     await picker.selectOption(name);
     return;

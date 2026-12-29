@@ -31,6 +31,51 @@ export function useInteraction(
     mini && trial.shelf ? (trial.index === 1 ? "Draw map" : "Place object") : undefined,
   );
   const root = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const container = root.current;
+    if (!container || mini || c.mode !== "Python") return;
+    const viewport = window.visualViewport;
+    let before: number | undefined;
+    let frame = 0;
+    function resize() {
+      if (!container) return;
+      const height = viewport && viewport.scale === 1 ? viewport.height : window.innerHeight;
+      const sheet = container.querySelector(".sheetScroll");
+      const compact =
+        height < window.innerHeight - 100 ||
+        (height <= 450 && !!sheet?.querySelector(".cm-focused"));
+      container.style.height = height + "px";
+      container.style.top = viewport && viewport.scale === 1 ? viewport.offsetTop + "px" : "";
+      container.toggleAttribute("data-keyboard", compact);
+      if (!sheet) return;
+      cancelAnimationFrame(frame);
+      if (compact) {
+        before ??= sheet.scrollTop;
+        frame = requestAnimationFrame(() => {
+          const cursor = sheet.querySelector(".cm-cursor") ?? sheet.querySelector(".cm-activeLine");
+          cursor?.scrollIntoView({ block: "center", inline: "nearest" });
+        });
+      } else if (before !== undefined) {
+        sheet.scrollTop = before;
+        before = undefined;
+      }
+    }
+    resize();
+    viewport?.addEventListener("resize", resize);
+    viewport?.addEventListener("scroll", resize);
+    container.addEventListener("focusin", resize);
+    container.addEventListener("focusout", resize);
+    return () => {
+      cancelAnimationFrame(frame);
+      viewport?.removeEventListener("resize", resize);
+      viewport?.removeEventListener("scroll", resize);
+      container.removeEventListener("focusin", resize);
+      container.removeEventListener("focusout", resize);
+      container.removeAttribute("data-keyboard");
+      container.style.height = "";
+      container.style.top = "";
+    };
+  }, [c.mode, mini]);
   const tileOpen =
     panel &&
     c.panel === "Map" &&
@@ -56,6 +101,11 @@ export function useInteraction(
     choose(undefined);
   }
   function close() {
+    if (!import.meta.env.PANEL_LAB) {
+      c.closeEditor();
+      choose(undefined);
+      return;
+    }
     if (panel && c.mode === "Pixels" && c.panel === "Map" && c.art?.id === c.tile)
       c.pickTile(c.tile);
     if (c.mode === "Pixels" && !c.dirty) c.drawing(undefined);
@@ -118,12 +168,6 @@ export function useInteraction(
       }
     }
     window.addEventListener("beforeunload", protectDraft);
-    const viewport = window.visualViewport;
-    function resize() {
-      if (root.current)
-        root.current.style.height =
-          viewport && viewport.scale === 1 && c.mode === "Python" ? viewport.height + "px" : "";
-    }
     function commands(e: KeyboardEvent) {
       if (c.playing || c.modal || document.querySelector("dialog[open]") || e.defaultPrevented)
         return;
@@ -156,7 +200,8 @@ export function useInteraction(
         (k === "z" || k === "y") &&
         !(e.target instanceof HTMLInputElement)
       ) {
-        const action = k === "y" || e.shiftKey ? c.pixelHistory.redo : c.pixelHistory.undo;
+        const history = import.meta.env.PANEL_LAB ? c.pixelHistory : project;
+        const action = k === "y" || e.shiftKey ? history.redo : history.undo;
         action?.();
         e.preventDefault();
         return;
@@ -207,12 +252,10 @@ export function useInteraction(
       else return;
       e.preventDefault();
     }
-    resize();
-    viewport?.addEventListener("resize", resize);
+
     window.addEventListener("keydown", commands, true);
     window.addEventListener("keydown", key);
     return () => {
-      viewport?.removeEventListener("resize", resize);
       window.removeEventListener("keydown", commands, true);
       window.removeEventListener("keydown", key);
       window.removeEventListener("beforeunload", protectDraft);

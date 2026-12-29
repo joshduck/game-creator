@@ -11,8 +11,8 @@ test("library opens settings, combines patrol with hazard, and keeps the event o
   await tap("Add Mushroom");
   await tap("Done");
   await tap("Edit Code");
-  await page.getByLabel("New behaviour").selectOption("Patrol");
-  await page.getByLabel("New behaviour").selectOption("Hazard");
+  await page.getByLabel("Add behaviour").selectOption("Patrol");
+  await page.getByLabel("Add behaviour").selectOption("Hazard");
   await expect(page.locator(".ruleStack")).toContainText("Patrol");
   await expect(b("Delete Hazard")).toBeVisible();
   await expect(page.getByLabel("Patrol distance", { exact: true })).toHaveValue("30");
@@ -20,7 +20,7 @@ test("library opens settings, combines patrol with hazard, and keeps the event o
   await expect(page.locator(".ruleStack")).toContainText("Hazard");
   await expect(page.locator(".sheetOwner")).toContainText("Mushroom");
   await tap("Close editor");
-  await expect(page.locator(".gameTitle small")).toHaveText("Saved on device");
+  await expect(page.locator(".gameTitle small")).toHaveText("Saved in this browser");
   await page.reload();
   await tap("Object");
   await tap("Add Mushroom");

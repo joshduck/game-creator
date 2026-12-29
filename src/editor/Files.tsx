@@ -41,16 +41,18 @@ import {
   standalone,
   versions,
 } from "./storage";
-import { Modal } from "./ui";
+import { Field, Modal } from "./ui";
 import "./files.css";
 export function Files({
   game,
   unsaved,
   clearSyncWarning,
+  rename,
   open,
   close,
 }: {
   game: Game;
+  rename?: (name: string) => void;
   unsaved: boolean;
   clearSyncWarning: () => void;
   open: (r: Revision) => void;
@@ -74,6 +76,24 @@ export function Files({
   const [preparing, prepare] = useState(false);
   const [notice, notify] = useState("");
   const feedback = useRef<HTMLDivElement>(null);
+  const backupKey = "studio.last-backup." + game.id;
+  const [lastBackup, setLastBackup] = useState(() => {
+    try {
+      return localStorage.getItem(backupKey);
+    } catch {
+      return null;
+    }
+  });
+  function noteBackup() {
+    const stamp = new Date().toISOString();
+    setLastBackup(stamp);
+    try {
+      localStorage.setItem(backupKey, stamp);
+    } catch {
+      /* Storage may be unavailable. */
+    }
+  }
+  const shareSection = useRef<HTMLHeadingElement>(null);
   const backupSection = useRef<HTMLHeadingElement>(null);
   const storageSection = useRef<HTMLHeadingElement>(null);
   const newSection = useRef<HTMLHeadingElement>(null);
@@ -98,7 +118,7 @@ export function Files({
     } catch {
       notify("");
       setError(
-        "Couldn’t prepare the game. Reconnect to the internet and try again. You can still use Export project for a backup.",
+        "Couldn’t prepare the game. Reconnect to the internet and try again. You can still use Back up project for a backup.",
       );
     } finally {
       prepare(false);
@@ -112,8 +132,9 @@ export function Files({
       const data = collection(game, saved, unsaved);
       if (sharing && !downloadAll) await saveToFiles(data, name);
       else download(data, name + ".gamestudio.zip");
+      noteBackup();
       notify(
-        "Check that the ZIP is in Files. To move your games, choose Import project on the new site.",
+        "Check that the ZIP is in Files. To move your games, choose Open project file on the new site.",
       );
     } catch (e) {
       if (e instanceof Error && e.name === "AbortError") return;
@@ -135,16 +156,17 @@ export function Files({
         notify("Check for your copy in Files. Save again after making changes.");
       } else {
         download(data, game.name + ".gamestudio");
-        notify("Keep the .gamestudio file somewhere safe. Use Import project to edit a copy.");
+        notify("Keep the .gamestudio file somewhere safe. Use Open project file to edit a copy.");
       }
+      noteBackup();
     } catch (e) {
       if (e instanceof Error && e.name === "AbortError") return;
       setError(
         e instanceof RangeError
           ? "This backup is over 32 MB. Keep the original and split a copy into smaller games."
           : useShare
-            ? "Save to Files is unavailable. Choose Export project to download a backup."
-            : "Couldn’t export this project. Keep it open and choose Save a copy.",
+            ? "Save to Files is unavailable. Choose Back up project to download a backup."
+            : "Couldn’t export this project. Keep it open and choose Duplicate game.",
       );
     }
   }
@@ -168,7 +190,7 @@ export function Files({
         setPast(versions);
       })
       .catch(() =>
-        setError("Couldn’t open your saved games. Export project to keep a copy of this game."),
+        setError("Couldn’t open your saved games. Back up project to keep a copy of this game."),
       );
   }, [game.id]);
   function load(game: Game, stamp = 0, preserve = false) {
@@ -190,7 +212,16 @@ export function Files({
   return (
     <Modal title="Files" close={close}>
       <div className="files">
-        <h3 className="activeFile">{game.name}</h3>
+        {rename ? (
+          <Field
+            label="Game name"
+            value={game.name}
+            validate={(v) => (!v ? "Enter a game name." : undefined)}
+            change={(name) => rename(String(name).trim())}
+          />
+        ) : (
+          <h3 className="activeFile">{game.name}</h3>
+        )}
         {unsaved && (
           <p role="alert">Your latest edits are unsaved. Export a project backup before leaving.</p>
         )}
@@ -207,7 +238,8 @@ export function Files({
           {(
             [
               ["New game", newSection],
-              ["Back up & share", backupSection],
+              ["Keep a copy", backupSection],
+              ["Share", shareSection],
               ["Storage", storageSection],
             ] as const
           ).map(([label, section]) => (
@@ -226,14 +258,14 @@ export function Files({
         </nav>
         <div className="projectTools">
           <button type="button" className="soft" onClick={() => load(copy(game), 0, true)}>
-            <Copy size={18} /> Save a copy
+            <Copy size={18} /> Duplicate game
           </button>
           <label className="file">
             <Upload size={18} />
-            Import project
+            Open project file
             <input
               type="file"
-              aria-label="Import project"
+              aria-label="Open project file"
               onChange={async (e) => {
                 const file = e.target.files?.[0];
                 if (!file) return;
@@ -274,7 +306,7 @@ export function Files({
                   }
                   setError(
                     /-website\.zip$|\.html?$/i.test(file.name)
-                      ? "That file is for playing. To edit your game, choose the backup from Export project (.gamestudio) or Save to Files (.gamestudio.zip)."
+                      ? "That file is for playing. To edit your game, choose the backup from Back up project (.gamestudio) or Save to Files (.gamestudio.zip)."
                       : "Choose a .gamestudio or .gamestudio.zip backup. Your open game is safe.",
                   );
                 }
@@ -328,8 +360,15 @@ export function Files({
           ))}
         </div>
         <h3 tabIndex={-1} ref={backupSection}>
-          Back up &amp; share
+          Keep a copy
         </h3>
+        <p>
+          {lastBackup
+            ? "Last backup requested " +
+              new Date(lastBackup).toLocaleString() +
+              ". Check your copy in Files."
+            : "No backup recorded for this game in this browser."}
+        </p>
         {canLink && (
           <div className="linkBox">
             <h3>Sync to a file</h3>
@@ -429,11 +468,11 @@ export function Files({
             {sharing
               ? "Choose Save to Files, then pick iCloud Drive or On My iPad. Save another copy after editing."
               : canLink
-                ? "Link a file above for automatic saves. Export project makes a separate backup."
-                : "Choose Export project, then move the download to a safe folder in Files."}
+                ? "Link a file above for automatic saves. Back up project makes a separate backup."
+                : "Choose Back up project, then move the download to a safe folder in Files."}
           </p>
           <p>
-            To move your games, back up all games here. Choose Import project on the new device.
+            To move your games, back up all games here. Choose Open project file on the new device.
           </p>
           <div className="backupChoices">
             {sharing && (
@@ -448,31 +487,35 @@ export function Files({
             </button>
           </div>
         </div>
-        <p>
-          Choose Export project to edit again. Export game and Export website are for playing only.
-        </p>
+
         <div className="downloads">
           <button
             type="button"
-            aria-label="Export project"
+            aria-label="Back up project"
             aria-describedby="projectPurpose"
             onClick={() => backup(false)}
           >
             <Download size={20} />
             <span>
-              Export project<small id="projectPurpose">Edit later · .gamestudio</small>
+              Back up project<small id="projectPurpose">Edit later · .gamestudio</small>
             </span>
           </button>
+        </div>
+        <h3 tabIndex={-1} ref={shareSection}>
+          Share
+        </h3>
+        <p>These files play the game without the editor.</p>
+        <div className="downloads">
           <button
             type="button"
-            aria-label="Export game"
+            aria-label="Save playable game"
             aria-describedby="gamePurpose"
             disabled={preparing}
             onClick={() => playable("html")}
           >
             <Play size={20} />
             <span>
-              Export game<small id="gamePurpose">Play offline · HTML</small>
+              Save playable game<small id="gamePurpose">Play offline · HTML</small>
             </span>
           </button>
           <button

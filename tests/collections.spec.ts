@@ -21,7 +21,7 @@ test("independent inventories, puzzle state, undo, reload and replay", async ({ 
   await button(page, "Undo").click();
   await expect(page.getByLabel("Bag", { exact: true })).toHaveCount(0);
   await button(page, "Redo").click();
-  await expect(page.locator(".gameTitle small")).toHaveText("Saved on device");
+  await expect(page.locator(".gameTitle small")).toHaveText("Saved in this browser");
   await page.reload();
   await button(page, "Edit Code").click();
   await writeScript(

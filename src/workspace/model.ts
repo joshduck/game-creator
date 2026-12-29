@@ -1,4 +1,4 @@
-import { createContext, useContext, useState } from "react";
+import { createContext, useContext, useMemo, useState } from "react";
 import { levelPlayer as player, updateDefinition } from "../editor/behaviors";
 import { bound, type Tool } from "../editor/Canvas";
 import { brushCell, cameraFor, snap as snapTo, tilePosition } from "../editor/grid";
@@ -84,7 +84,28 @@ export function useWorkspace(
   const [mode, view] = useState<Mode>("Canvas");
   const [pixelHistory, setPixelHistory] = useState<PixelHistory>({});
   const [draftName, setDraftName] = useState<string>();
-  const [art, drawing] = useState<Drawing>();
+  const [drawingTarget, drawing] = useState<Drawing>();
+  const art = useMemo(() => {
+    if (!drawingTarget || import.meta.env.PANEL_LAB) return drawingTarget;
+    const { id } = drawingTarget;
+    if ("tile" in drawingTarget) {
+      if (!game.tileTypes?.[drawingTarget.id] && !builtinTile(drawingTarget.id)) return;
+      return tileDrawing(game, drawingTarget.id);
+    }
+    return game.objects[id];
+  }, [drawingTarget, game]);
+  if (mode === "Pixels" && !art) view("Canvas");
+  const [origin, rememberOrigin] = useState<{ id: string; scroll: number }>();
+  function rememberCopy(id: string) {
+    if (import.meta.env.PANEL_LAB) return;
+    if (item && item.object === id)
+      rememberOrigin({
+        id: item.id,
+        scroll: document.querySelector(".propertyColumn .itemProperties")?.scrollTop ?? 0,
+      });
+    else if (mode === "Canvas" || id !== type) rememberOrigin(undefined);
+  }
+
   const [placeAfterDrawing, setPlacement] = useState<Batch>();
   const [dirty, mark] = useState(false);
   const [clipboard, copy] = useState<Item>();
@@ -95,6 +116,7 @@ export function useWorkspace(
   >();
   const [playing, play] = useState("");
   const [report, record] = useState<Report>();
+  const [replaySource, showSource] = useState<{ id: string; rule?: string }>();
   const [line, jump] = useState(0);
   const [showList, list] = useState(false);
   const [fold, unfold] = useState("Slime");
@@ -123,6 +145,7 @@ export function useWorkspace(
   if (panel === "Objects" && !def && !import.meta.env.PANEL_LAB) setPanel("Game");
   const selected = level.items.find((i) => i.id === selection && i.object === type);
   const item = def && scope === "instance" ? selected : undefined;
+  const returnCopy = origin && !item && def && selected?.id === origin.id ? selected : undefined;
   const owner = def ?? (panel === "Levels" ? level : game);
   const used = new Set(game.levels.flatMap((l) => l.items.map((i) => i.object)));
   const inGame = (d: Definition) => !!(used.has(d.id) || d.pixels || d.code || d.inGame);
@@ -474,6 +497,30 @@ export function useWorkspace(
     open(undefined);
   }
   function draw(d: Drawing, placement?: Batch) {
+    if (!import.meta.env.PANEL_LAB) {
+      rememberCopy(d.id);
+      setPlacement(placement);
+      drawing(d);
+      if ("tile" in d) {
+        if (!game.tileTypes?.[d.id] && !builtinTile(d.id)) {
+          edit((g) => {
+            g.tileTypes ??= {};
+            g.tileTypes[d.id] = { name: d.name, pixels: d.pixels, collision: d.collision };
+          });
+        }
+        pickTile(d.id);
+        chooseTiles(d.pixels.length === 512);
+      } else {
+        if (!game.objects[d.id])
+          edit((g) => {
+            g.objects[d.id] = { ...d, inGame: true };
+          });
+        chooseType(d.id, true);
+      }
+      open(undefined);
+      view("Pixels");
+      return;
+    }
     if (art?.id !== d.id && dirty && !confirm("Discard your unfinished drawing?")) return;
     if (art?.id !== d.id) {
       mark(false);
@@ -516,6 +563,7 @@ export function useWorkspace(
           collision: old?.collision ?? art.collision,
         };
       });
+      if (!import.meta.env.PANEL_LAB) return;
       pickTile(art.id);
     } else {
       const id = art.id;
@@ -535,6 +583,7 @@ export function useWorkspace(
           inGame: true,
         };
       });
+      if (!import.meta.env.PANEL_LAB) return;
       if (placeAfterDrawing) stamp(id, placeAfterDrawing);
       else chooseType(id);
     }
@@ -543,6 +592,7 @@ export function useWorkspace(
     view("Canvas");
   }
   function navigate({ id, copy: instance, level: lid, line: n }: Destination) {
+    rememberCopy(id);
     const l = game.levels.find((l) => l.id === lid);
     const parent = game.levels.find((level) => level.items.some((i) => i.id === id));
     const local = parent?.items.find((i) => i.id === id);
@@ -556,12 +606,17 @@ export function useWorkspace(
     view("Python");
     list(false);
   }
+  function replayCode(id: string, n: number, rule?: string) {
+    showSource({ id, rule });
+    code(id, n);
+  }
   function code(id = owner.id, n = 0) {
     navigate({ id, line: n });
   }
   function playtest(id: string) {
     if (dirty && !confirm("Your drawing isn’t saved yet. Play without it?")) return;
     open(undefined);
+    showSource(undefined);
     play(id);
   }
   function opened() {
@@ -674,6 +729,31 @@ export function useWorkspace(
     draw,
     drawTile,
     saveArt,
+    returnCopy,
+    replayCode,
+    replaySource,
+    closeEditor() {
+      if (replaySource && mode === "Python") {
+        showSource(undefined);
+        view("Log");
+        return;
+      }
+      if (mode === "Pixels") {
+        if (art && "tile" in art) pickTile(art.id);
+        else if (art && placeAfterDrawing) stamp(art.id, placeAfterDrawing);
+        drawing(undefined);
+        setPlacement(undefined);
+      }
+      if (returnCopy && origin && (mode === "Python" || mode === "Pixels")) {
+        chooseInstance(returnCopy, level, false);
+        requestAnimationFrame(() => {
+          const scroll = document.querySelector(".propertyColumn .itemProperties");
+          if (scroll) scroll.scrollTop = origin.scroll;
+        });
+      }
+      rememberOrigin(undefined);
+      view("Canvas");
+    },
     navigate,
     code,
     line,

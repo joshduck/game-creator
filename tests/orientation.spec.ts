@@ -33,7 +33,7 @@ test("turn and mirror the type or just one copy without changing its source pixe
   await expect.poll(pixels).toEqual(rotated?.slice().reverse());
   await tap("Undo");
   await expect.poll(pixels).toEqual(rotated);
-  await expect(page.locator(".gameTitle small")).toHaveText("Saved on device");
+  await expect(page.locator(".gameTitle small")).toHaveText("Saved in this browser");
   await page.reload();
   await tap("Open level Launch district");
   await tap("Inspect Security Bot 1 in Launch district");

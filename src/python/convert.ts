@@ -361,7 +361,8 @@ export function convert(game: Game, d: Definition, part: Part, python = source(d
 }
 // Only the play copy is expanded. Keep old games on their original native
 // path until the author edits a rule. Drift keeps its native edge callbacks.
-export function prepareRules(game: Game) {
+export type RuleRange = { first: number; last: number; part: Part };
+export function prepareRules(game: Game, ranges?: Map<string, RuleRange[]>) {
   const playerOnly = new Set<string>();
   for (const d of Object.values(game.objects)) {
     if (!d.pythonRules && !d.helpers) continue;
@@ -392,6 +393,18 @@ export function prepareRules(game: Game) {
           extra(part) || (d.pythonRules && part !== "Drift" && !(patrol && part === "Patrol")),
       )
       .map((part) => ({ part, python: source(d, part, game) }));
+    if (ranges && cards.length) {
+      let first = 1;
+      ranges.set(
+        d.id,
+        cards.map(({ part, python }) => {
+          const last = first + python.split("\n").length - 1;
+          const range = { part, first, last };
+          first = last + 2;
+          return range;
+        }),
+      );
+    }
     d.code = "";
     for (const { part, python } of cards) convert(game, d, part, python);
     d.code = [d.code, code].filter(Boolean).join("\n\n");

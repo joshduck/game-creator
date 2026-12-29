@@ -62,14 +62,14 @@ test("one background list and 24 editable tiles round-trip with artwork and coll
   await tap("Hedge");
   await expect(page.locator('.tileOptions [aria-pressed="true"]')).toContainText("Solid");
   await point(stage, 152, 88);
-  await expect(page.locator(".gameTitle small")).toHaveText("Saved on device");
+  await expect(page.locator(".gameTitle small")).toHaveText("Saved in this browser");
   await page.reload();
   await tap("Background");
   await expect(button("Dungeon")).toHaveAttribute("aria-pressed", "true");
   await tap("Close menu");
   await tap("Files");
   const pending = page.waitForEvent("download");
-  await tap("Export project");
+  await tap("Back up project");
   const zip = await (await pending).path();
   const files = unzipSync(await readFile(zip));
   const game: Game = JSON.parse(strFromU8(files["game.json"]!));
@@ -85,7 +85,7 @@ test("one background list and 24 editable tiles round-trip with artwork and coll
     expect(settings[id]).toMatchObject({ name, collision: kind });
     expect(settings[id]?.pixels).toHaveLength(256);
   }
-  await page.getByLabel("Import project").setInputFiles(zip);
+  await page.getByLabel("Open project file").setInputFiles(zip);
   await expect(page.locator(".scopeHead strong")).toContainText("Garden Trail copy");
   await tap("Play level");
   await expect(page.getByLabel("Game preview")).toBeVisible();
@@ -129,7 +129,7 @@ for (const tile of [true, false])
       await expect(button("Brush size 5 pixels")).toBeDisabled();
       await point(art, 8, 8);
       await expect.poll(count).toBe(tile ? 256 : 576);
-      await tap(tile ? "Save tile" : "Save artwork");
+      await tap("Close editor");
       await expect(page.getByLabel("Level canvas")).toBeVisible();
     },
   );
@@ -177,7 +177,7 @@ test(
     await tap("Draw New");
     await page.getByLabel("Type name").fill("Plum");
     await expect(page.getByLabel("Artwork name")).toHaveCount(0);
-    await expect(button("Undo")).toBeDisabled();
+    await expect(button("Undo")).toBeEnabled(); // Creating the type is a project edit.
     const colour = page.getByRole("button", { name: /^Colour/ });
     await expect(button("#ff91af")).toBeHidden();
     await colour.click();
@@ -206,7 +206,7 @@ test(
         Array.from(c.getContext("2d")!.getImageData(3, 3, 1, 1).data),
       ),
     ).toEqual([255, 145, 175, 255]);
-    await tap("Save artwork");
+    await tap("Close editor");
     await expect(page.locator(".scopeHead")).toContainText("Plum");
   },
 );
@@ -226,7 +226,7 @@ test("Python holds and resumes different frames per instance, including replay",
   await page.getByRole("button", { name: /^Colour/ }).click();
   await tap("#ff91af");
   await point(art, 0, 0);
-  await tap("Save artwork");
+  await tap("Close editor");
   await tap("Done");
   await tap("Edit Code");
   await writeScript(
@@ -336,7 +336,7 @@ test("copy a selected frame to another object without changing the source", asyn
   await expect(page.locator(".frameHeader")).toHaveText(/Frame 2 \/ 2/);
   await expect(button("Paste as new frame")).toContainText("Plum · frame 2");
   await point(art, 4, 4);
-  await tap("Save artwork");
+  await tap("Close editor");
   await tap("Done");
   await tap("Object");
   await tap("Add Pine");
@@ -352,8 +352,8 @@ test("copy a selected frame to another object without changing the source", asyn
   await expect.poll(() => art.evaluate(pixels)).toEqual(original);
   await tap("Redo");
   await expect.poll(() => art.evaluate(pixels)).toEqual(source);
-  await tap("Save artwork");
-  await expect(page.locator(".gameTitle small")).toHaveText("Saved on device");
+  await tap("Close editor");
+  await expect(page.locator(".gameTitle small")).toHaveText("Saved in this browser");
   await page.reload();
   await tap("Object");
   await tap("Add Pine");
@@ -403,9 +403,9 @@ test("paste larger artwork at full resolution and undo the canvas growth", async
   await expect(page.locator(".frameStrip button")).toHaveCount(3);
   await expect.poll(() => art.evaluate(pixels)).toEqual(source);
   await page.screenshot({ path: info.outputPath("small-paste.png") });
-  await tap("Save artwork");
+  await tap("Close editor");
   await page.setViewportSize({ width: 1024, height: 768 });
-  await expect(page.locator(".gameTitle small")).toHaveText("Saved on device");
+  await expect(page.locator(".gameTitle small")).toHaveText("Saved in this browser");
   await page.reload();
   await tap("Object");
   await tap("Add Sprout");

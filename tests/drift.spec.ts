@@ -13,7 +13,7 @@ test("Star Sweep fires on A, drops rocks, wraps the satellite and catches a star
   await tap("Play level");
   await tap("A");
   await expect(page.locator(".hud")).toContainText("★ 1", { timeout: 10000 });
-  await tap("What happened?");
+  await tap("Replay");
   const history = page.locator(".historyPanel ol");
   await expect(history).toContainText("Satellite 1 wrapped around");
   await expect(history).toContainText("Spark 1 appeared");
@@ -33,12 +33,13 @@ test("a stopped drifter changes direction in on_edge and replays its velocity", 
   await b("Add Security Bot").click();
   await b("Done").click();
   await b("Edit Code").click();
-  await page.getByLabel("New behaviour").selectOption("Drift - Stop");
+  await page.getByLabel("Add behaviour").selectOption("Drift - Stop");
+  await b("Replace with Drift - Stop").click();
   await expect(page.locator(".ruleStack")).toContainText("Hazard");
   const field = page.getByLabel("Right (speed_x)", { exact: true });
   await field.fill("-220");
   await field.press("Enter");
-  await expect(page.locator(".gameTitle small")).toHaveText("Saved on device");
+  await expect(page.locator(".gameTitle small")).toHaveText("Saved in this browser");
   await page.reload();
   await b("Object").click();
   await b("Add Security Bot").click();
@@ -152,6 +153,6 @@ def on_message(self, message, value):
   );
   await b("Play level").click();
   await expect(page.locator(".gameMessage")).toHaveText("Moving left", { timeout: 10000 });
-  await b("What happened?").click();
+  await b("Replay").click();
   await expect(page.locator(".historyPanel ol")).not.toContainText("disappeared at the right edge");
 });

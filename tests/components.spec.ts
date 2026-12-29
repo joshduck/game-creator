@@ -20,7 +20,7 @@ test("press and release controls, set a timer, inspect the log and fix a failing
   if (isMobile) await b("action").tap();
   else await page.keyboard.press("z");
   await expect(page.locator(".hud")).toContainText("★ 7");
-  await b("What happened?").click();
+  await b("Replay").click();
   await expect(page.locator(".historyPanel ol")).toContainText("Timer fired");
   await expect(page.locator(".historyPanel ol")).toContainText("on_key_press(action)");
   await b("Stop").click();
@@ -65,7 +65,7 @@ test("old sample behaviours move to the inspector while custom Python still runs
   await page.goto("/?classic=1&starter=outpost");
   await b("Files").click();
   const pending = page.waitForEvent("download");
-  await b("Export project").click();
+  await b("Back up project").click();
   const files = unzipSync(await readFile(await (await pending).path()));
   const game = JSON.parse(strFromU8(files["game.json"]!));
   delete game.scriptVersion;
@@ -90,7 +90,7 @@ test("old sample behaviours move to the inspector while custom Python still runs
   const custom =
     'def on_start():\n    self.add_behavior("Patrol", speed=10, range=12)\n    log("kept patrol", self.range)\n    game.cells = self.range';
   files["scripts/PowerCell.py"] = strToU8(custom);
-  await page.getByLabel("Import project").setInputFiles({
+  await page.getByLabel("Open project file").setInputFiles({
     name: "old.gamestudio",
     mimeType: "application/zip",
     buffer: Buffer.from(zipSync(files, { level: 0 })),
@@ -107,7 +107,7 @@ test("old sample behaviours move to the inspector while custom Python still runs
   await expect(page.locator(".cm-content")).toContainText("self.add_behavior");
   await b("Run").click();
   await expect(page.locator(".hud")).toContainText("⚡ 12", { timeout: 10000 });
-  await b("What happened?").click();
-  await b("Stop & open log").click();
+  await b("Replay").click();
+  await b("Stop & open replay").click();
   await expect(page.locator(".runLog")).toContainText("kept patrol 12");
 });

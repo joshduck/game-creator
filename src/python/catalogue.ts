@@ -251,7 +251,7 @@ export const catalogue: Entry[] = [
     name: "log",
     params: "*values",
     example: 'log("Hello")',
-    tip: "Write a clue in the Log. Open What happened? during play to see it.",
+    tip: "Write a clue in Replay. Open Replay during play to see it.",
     returns: "None",
   },
   {

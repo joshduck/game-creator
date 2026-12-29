@@ -20,7 +20,7 @@ test("typed choices reload, update on rename and retain the rotation dial", asyn
     else await field.selectOption(value);
     await b(page, "Create property").click();
   }
-  await expect(page.locator(".gameTitle small")).toHaveText("Saved on device");
+  await expect(page.locator(".gameTitle small")).toHaveText("Saved in this browser");
   await page.reload();
   await expect(page.getByLabel("Tint", { exact: true })).toHaveValue("#224466");
   await expect(page.getByRole("combobox", { name: "Friend", exact: true })).toHaveValue("Bunny 1");
@@ -45,7 +45,7 @@ test("plain button gains a destination only with Go to level", async ({ page }) 
   await b(page, "Done").click();
   await expect(page.getByRole("combobox", { name: "Go to", exact: true })).toHaveCount(0);
   await b(page, "Edit Code").click();
-  await page.getByLabel("New behaviour").selectOption("Navigate");
+  await page.getByLabel("Add behaviour").selectOption("Navigate");
   await expect(page.locator(".ruleStack")).toContainText("game.load_level(self.target)");
   await expect(page.getByRole("combobox", { name: "Go to", exact: true })).toBeVisible();
   await b(page, "Delete Go to level").click();

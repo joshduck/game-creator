@@ -128,7 +128,7 @@ const helpers: Method[] = [
   ],
   ["show_message", 'show_message("Ready!")', "Show text for 3 seconds while play continues."],
   ["play_sound", 'play_sound("win")', "Pick a sound and play it once."],
-  ["log", 'log("Hello")', "Write a clue in the Log. Open What happened? during play to see it."],
+  ["log", 'log("Hello")', "Write a clue in Replay. Open Replay during play to see it."],
   ["is_pressed", 'is_pressed("right")', "True while that control is held down."],
 ];
 const fieldTips: Record<string, string> = {

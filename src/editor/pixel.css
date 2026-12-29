@@ -50,7 +50,7 @@
   width: var(--cell-width);
   height: var(--cell-height);
   filter: drop-shadow(0 0 1px #211933);
-  z-index: 1;
+  z-index: 3;
 }
 .brushTip span {
   position: absolute;

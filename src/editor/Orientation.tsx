@@ -1,54 +1,75 @@
-import { FlipHorizontal2, FlipVertical2, RotateCw } from "lucide-react";
+import { FlipHorizontal2, FlipVertical2, RotateCcw, RotateCw } from "lucide-react";
 import type { Definition, Item, Orientation } from "./model";
 
 export function OrientationTools({
   def,
   item,
   change,
+  rotate,
+  reset,
 }: {
   def: Definition;
   item?: Item;
+  rotate?: (degrees: number) => void;
+  reset?: () => void;
   change: (orientation?: Orientation) => void;
 }) {
   const own = item ? item.orientation : def.orientation;
   const { turns, flipX, flipY } = own ??
     def.orientation ?? { turns: 0, flipX: false, flipY: false };
+  const swapped = !!(rotate && Number(item?.props.rotation) % 180 === 90);
+  const turn = (delta: number) =>
+    rotate
+      ? rotate(delta)
+      : change({ turns: (turns + delta / 90 + 4) % 4, flipX: flipY, flipY: flipX });
   return (
     <fieldset className="orientation">
-      <legend>Flip &amp; rotate · {turns * 90}°</legend>
+      <legend>Flip &amp; rotate{!rotate && " · " + turns * 90 + "°"}</legend>
       <div>
         <button
           type="button"
           className="soft"
-          aria-pressed={flipX}
+          aria-pressed={swapped ? flipY : flipX}
           aria-label="Flip left to right"
-          onClick={() => change({ turns, flipX: !flipX, flipY })}
+          onClick={() =>
+            change(swapped ? { turns, flipX, flipY: !flipY } : { turns, flipX: !flipX, flipY })
+          }
         >
           <FlipHorizontal2 size={18} />
-          Left/right
+          Flip horizontal
         </button>
         <button
           type="button"
           className="soft"
-          aria-pressed={flipY}
+          aria-pressed={swapped ? flipX : flipY}
           aria-label="Flip up and down"
-          onClick={() => change({ turns, flipX, flipY: !flipY })}
+          onClick={() =>
+            change(swapped ? { turns, flipX: !flipX, flipY } : { turns, flipX, flipY: !flipY })
+          }
         >
           <FlipVertical2 size={18} />
-          Up/down
+          Flip vertical
+        </button>
+        <button
+          type="button"
+          className="soft"
+          aria-label="Rotate counterclockwise 90 degrees"
+          onClick={() => turn(-90)}
+        >
+          <RotateCcw size={18} /> Turn left
         </button>
         <button
           type="button"
           className="soft"
           aria-label="Rotate clockwise 90 degrees"
-          onClick={() => change({ turns: (turns + 1) % 4, flipX: flipY, flipY: flipX })}
+          onClick={() => turn(90)}
         >
           <RotateCw size={18} />
-          Turn 90°
+          Turn right
         </button>
       </div>
-      {own && (
-        <button className="plain" type="button" onClick={() => change(undefined)}>
+      {(own || (rotate && !!item?.props.rotation)) && (
+        <button className="plain" type="button" onClick={reset ?? (() => change(undefined))}>
           {item ? "Use type’s direction" : "Reset direction"}
         </button>
       )}

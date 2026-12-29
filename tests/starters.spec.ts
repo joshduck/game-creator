@@ -17,7 +17,7 @@ function pilot(page: Page, isMobile: boolean) {
     else await canvas.click({ position });
   };
   const history = async (text: string) => {
-    await b("What happened?").click();
+    await b("Replay").click();
     await expect(page.locator(".historyPanel ol")).toContainText(text);
     await b("Continue").click();
   };
@@ -85,7 +85,7 @@ test("top-down crystal changes position and resets the clock", async ({ page, is
   await expect(page.locator(".hud")).toContainText(/◆ [1-5]/, { timeout: 9000 });
   await page.keyboard.up("ArrowRight");
   await page.waitForTimeout(250);
-  await b("What happened?").click();
+  await b("Replay").click();
   await page.getByText("See values and full log", { exact: true }).click();
   await expect(page.locator(".historyPanel pre")).toContainText(
     /set found = 1[\s\S]*on_message\("clock", 20\)/,

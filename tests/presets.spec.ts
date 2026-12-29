@@ -21,9 +21,9 @@ test("editable literals play as shown, survive reload and become separate Python
   const points = page.getByLabel("Points", { exact: true });
   await points.fill("7");
   await points.press("Enter");
-  await page.getByLabel("New behaviour").selectOption("Face");
+  await page.getByLabel("Add behaviour").selectOption("Face");
   await page.getByLabel("Direction", { exact: true }).selectOption("90");
-  await expect(page.locator(".gameTitle small")).toHaveText("Saved on device");
+  await expect(page.locator(".gameTitle small")).toHaveText("Saved in this browser");
   await page.reload();
   await b("Edit Code").click();
   await pickSheet(page, "Star");
@@ -35,9 +35,9 @@ test("editable literals play as shown, survive reload and become separate Python
   await b("Stop").click();
   if (!(await page.locator(".sheetOwner").isVisible())) await b("Edit Code").click();
   await pickSheet(page, "Star");
-  await b("Convert to Python").first().click();
+  await b("Edit as Python").first().click();
   await expect(page.locator(".cm-content")).toContainText("game.stars += 7");
-  await b("Convert to Python").click();
+  await b("Edit as Python").click();
   await expect(page.locator(".cm-content")).toContainText("self.rotate_to(90)");
   await b("Undo").click();
   await expect(page.getByLabel("Direction", { exact: true })).toHaveValue("90");
@@ -50,7 +50,7 @@ test("Shoot supplies controls, a projectile and an independent reload timer", as
   await page.goto("/");
   await b("Edit Code").click();
   await pickSheet(page, "Cat");
-  await page.getByLabel("New behaviour").selectOption("Shoot");
+  await page.getByLabel("Add behaviour").selectOption("Shoot");
   await page.getByLabel("Projectile", { exact: true }).selectOption("Mushroom");
   await page.getByLabel("Reload seconds").fill("0.6");
   await page.getByLabel("Reload seconds").press("Enter");

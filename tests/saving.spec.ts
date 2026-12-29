@@ -12,14 +12,14 @@ function manifest(files: Record<string, Uint8Array>, key = "game.json") {
 function studio(page: Page) {
   const button = (name: string) => page.getByRole("button", { name, exact: true });
   const press = (name: string) => button(name).click();
-  const saved = () => expect(page.locator(".gameTitle small")).toHaveText("Saved on device");
+  const saved = () => expect(page.locator(".gameTitle small")).toHaveText("Saved in this browser");
   const read = async (name: string) => {
     const pending = page.waitForEvent("download");
     await press(name);
     return unzipSync(await readFile(await (await pending).path()));
   };
   const load = (files: Record<string, Uint8Array>) =>
-    page.getByLabel("Import project").setInputFiles({
+    page.getByLabel("Open project file").setInputFiles({
       name: "games.gamestudio.zip",
       mimeType: "application/zip",
       buffer: Buffer.from(zipSync(files, { level: 0 })),
@@ -121,7 +121,7 @@ test("additional level, type and instance fields survive an edit and a second ex
   await page.goto("/?starter=outpost");
   await saved();
   await press("Files");
-  const files = await read("Export project");
+  const files = await read("Back up project");
   const game = manifest(files);
   game.authorNote = "hello";
   game.levels[0].weather = { clouds: [3, 6], wind: "E" };
@@ -135,7 +135,7 @@ test("additional level, type and instance fields survive an edit and a second ex
   await page.reload();
   await saved();
   await press("Files");
-  const result = manifest(await read("Export project"));
+  const result = manifest(await read("Back up project"));
   expect(result.authorNote).toBe("hello");
   expect(result.levels[0].weather).toEqual(game.levels[0].weather);
   expect(result.objects.SecurityBot.wheels).toBe(2);
@@ -298,7 +298,7 @@ test("two tabs keep conflicting changes separate and preserve the first save", {
   await name.press("Enter");
   await expect(other.getByRole("alert")).toContainText("Another tab");
   await second.press("Files");
-  await second.press("Save a copy");
+  await second.press("Duplicate game");
   await second.saved();
   await second.press("Files");
   await expect(other.locator(".savedList")).toContainText("My own cats copy");
@@ -422,7 +422,7 @@ test("an imported free tile must have a matching position and retain its order",
   await page.goto("/");
   await saved();
   await press("Files");
-  const files = await read("Export project");
+  const files = await read("Back up project");
   const game = manifest(files);
   const level = game.levels[0];
   const key = "3000000000012";
@@ -436,5 +436,5 @@ test("an imported free tile must have a matching position and retain its order",
   await expect(page.locator(".gameTitle b")).toContainText("Cozy Cats copy");
   await saved();
   await press("Files");
-  expect(manifest(await read("Export project")).levels[0].paintSerial).toBeGreaterThanOrEqual(12);
+  expect(manifest(await read("Back up project")).levels[0].paintSerial).toBeGreaterThanOrEqual(12);
 });

@@ -13,7 +13,7 @@ test("Start assigns the shared player and a missing player is safe", async ({ pa
   await b("Game").click();
   await b("Edit Code").click();
   await pickSheet(page, "Mushroom");
-  await page.getByLabel("New behaviour").selectOption({ label: "Move towards player" });
+  await page.getByLabel("Add behaviour").selectOption({ label: "Move towards player" });
   await writeScript(
     page,
     `def on_update(self):
@@ -46,7 +46,7 @@ test("walls fire once per approach. Speed, bounds and flash work after conversio
   await pickSheet(page, "Cat");
   await expect(page.locator(".ruleStack")).toContainText("Player - Platform");
   await page.screenshot({ path: info.outputPath("platform-keys.png") });
-  await b("Convert to Python").click();
+  await b("Edit as Python").click();
   await addEvent(page, "touch_wall");
   await expect(page.locator(".cm-content")).toContainText("def on_touch_wall(self, side):");
   await page.keyboard.press("ControlOrMeta+End");
@@ -71,7 +71,7 @@ def on_start(self):
   await page.waitForTimeout(250);
   await page.keyboard.up("ArrowLeft");
   await expect(page.locator(".hud")).toContainText("★ 1");
-  await b("What happened?").click();
+  await b("Replay").click();
   await expect(page.locator(".historyPanel")).toContainText("called flash(0.5)");
 });
 
@@ -91,8 +91,8 @@ test("the cursor shows level coordinates and a converted flag brings the player 
   await b("Game properties").click();
   await b("Edit Code").click();
   await pickSheet(page, "Mushroom");
-  await page.getByLabel("New behaviour").selectOption("Checkpoint");
-  await b("Convert to Python").click();
+  await page.getByLabel("Add behaviour").selectOption("Checkpoint");
+  await b("Edit as Python").click();
   await expect(page.locator(".cm-content")).toContainText(
     "player.move_to(level.respawn_x, level.respawn_y)",
   );
@@ -120,9 +120,9 @@ test("drift wraps in Python with pixels per second and edge positions", async ({
   await page.goto("/");
   await b("Edit Code").click();
   await pickSheet(page, "Mushroom");
-  await page.getByLabel("New behaviour").selectOption("Drift - Wrap");
+  await page.getByLabel("Add behaviour").selectOption("Drift - Wrap");
   await expect(page.getByLabel("At the edge")).toHaveCount(0);
-  await b("Convert to Python").click();
+  await b("Edit as Python").click();
   await expect(page.locator(".cm-content")).toContainText("self.left = level.left");
   await pickSheet(page);
   await writeScript(
@@ -149,10 +149,12 @@ for (const movement of ["Player - Platform", "Player - Free Movement"]) {
     await b("Duplicate").click();
     await expect(b("Make this the player")).toHaveCount(0);
     await b("Edit Type Code").click();
-    if (movement === "Player - Free Movement")
-      await page.getByLabel("New behaviour").selectOption({ label: movement });
+    if (movement === "Player - Free Movement") {
+      await page.getByLabel("Add behaviour").selectOption({ label: movement });
+      await b("Replace with " + movement).click();
+    }
     await expect(page.locator(".ruleStack")).not.toContainText("self is not player");
-    await b("Convert to Python").click();
+    await b("Edit as Python").click();
     const script = page.locator(".cm-content");
     await expect(script).toContainText("level.player = self");
     await expect(script).toContainText("def on_key_pressed(self, key)");

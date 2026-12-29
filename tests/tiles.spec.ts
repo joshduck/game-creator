@@ -62,7 +62,7 @@ test("edit built-in tiles, copy art, paint a custom tile and reopen its project"
   await expect.poll(pixel).toEqual([238, 82, 95, 255]);
   await tap("Files");
   const pending = page.waitForEvent("download");
-  await tap("Export project");
+  await tap("Back up project");
   const file = await (await pending).path();
   const json = unzipSync(await readFile(file))["game.json"];
   if (!json) throw Error("Missing game");
@@ -70,7 +70,7 @@ test("edit built-in tiles, copy art, paint a custom tile and reopen its project"
   expect(Object.keys(game.tileTypes)).toHaveLength(1);
   const id = game.levels[0].ground[5 * 16 + 4];
   expect(game.tileTypes[id].pixels).toHaveLength(256);
-  await page.getByLabel("Import project").setInputFiles(file);
+  await page.getByLabel("Open project file").setInputFiles(file);
   await expect(page.locator(".projectName")).toContainText("Outpost Dash copy");
   await tap("Map");
   await tap("Copper");
@@ -136,16 +136,16 @@ test(
     }
     await paint("Diamond", "Slate", 34);
     await paint("Square", "Rock", 36);
-    await expect(page.locator(".gameTitle small")).toHaveText("Saved on device");
+    await expect(page.locator(".gameTitle small")).toHaveText("Saved in this browser");
     await page.reload();
     await tap("Select");
     await point(36, 40);
     const title = page.locator(".scopeHead");
-    await expect(title).toContainText("Tile Instance");
+    await expect(title).toContainText("Tile instance");
     await expect(title).toContainText("Rock");
     await page.screenshot({ path: info.outputPath("instance.png") });
     await tap("Edit Tile Type");
-    await expect(title).toContainText("Tile Type");
+    await expect(title).toContainText("Tile type");
     await page.screenshot({ path: info.outputPath("type.png") });
     await tap("Map");
     await tap("Diamond");
@@ -159,7 +159,7 @@ test(
     await paint("Square", "Rock", 22);
     await tap("Files");
     const wait = page.waitForEvent("download");
-    await tap("Export project");
+    await tap("Back up project");
     const files = unzipSync(await readFile(await (await wait).path()));
     const l = JSON.parse(strFromU8(files["game.json"]!)).levels[0];
     expect(Object.values(l.ground)).toHaveLength(102);

@@ -42,7 +42,7 @@ import {
 import { paintTile } from "../editor/paint";
 import { ordered } from "../editor/stack";
 import type { Bridge } from "../python/bridge";
-import { activeRules, extra, prepareRules, ruleName } from "../python/convert";
+import { activeRules, extra, prepareRules, type RuleRange, ruleName } from "../python/convert";
 import type { Soundtrack } from "./audio";
 import type { Replay } from "./replay";
 import { type Animation, imageTime } from "./replay";
@@ -119,7 +119,9 @@ export type Status = {
 };
 export const num = (v: Props[string] | undefined, d: number) =>
   typeof v === "number" && Number.isFinite(v) ? v : d;
+export type CodeLocation = { id: string; line: number; rule?: string };
 export type LogEntry = {
+  source?: CodeLocation;
   repeats?: number;
   tick: number;
   target?: string;
@@ -142,18 +144,23 @@ export class Session {
   private serial = 0;
   private cause = 0;
   private chain?: number;
+  readonly ruleRanges = new Map<string, RuleRange[]>();
+  private source?: CodeLocation;
   // Reuse the cause across synchronous behaviour effects and the async Python
   // reply. Two things happening during one frame need not be related.
   eventCause() {
     return this.chain ?? ++this.cause;
   }
-  inChain(fn: () => void, cause?: number) {
+  inChain(fn: () => void, cause?: number, source?: CodeLocation) {
+    const previousSource = this.source;
+    this.source = source;
     const previous = this.chain;
     this.chain = cause ?? this.eventCause();
     try {
       fn();
     } finally {
       this.chain = previous;
+      this.source = previousSource;
     }
   }
   game: Game;
@@ -199,6 +206,10 @@ export class Session {
       tick,
       target: target?.id,
       other: other?.id,
+      source:
+        startup !== undefined && action && target && "object" in target
+          ? { id: target.object, line: 0, rule: action }
+          : this.source,
       chain: startup ?? this.chain,
       startup: startup !== undefined,
       action,
@@ -498,7 +509,7 @@ export class Session {
     public replay?: Replay,
   ) {
     this.game = structuredClone(source);
-    this.playerOnly = prepareRules(this.game);
+    this.playerOnly = prepareRules(this.game, replay ? this.ruleRanges : undefined);
     applyPropertyConventions(this.game);
     this.initialProps = structuredClone(this.game.props);
     this.load(first);

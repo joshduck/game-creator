@@ -209,7 +209,7 @@ test("Drag a type from the tray and save a project backup", async ({ page }) => 
   await expect(page.locator(".projectTitle small")).toHaveText("Saved");
   await press(page, "Files");
   const download = page.waitForEvent("download");
-  await press(page, "Export project");
+  await press(page, "Back up project");
   expect((await download).suggestedFilename()).toMatch(/^Island[ _]Run\.gamestudio$/);
 });
 

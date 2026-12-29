@@ -13,7 +13,7 @@ test("show_message keeps controls active, finish takes no text and clears a stal
   await expect(page.locator(".reference")).toContainText("show_message(");
   const editor = page.locator(".cm-content");
   await page.keyboard.press("Escape");
-  await page.getByLabel("New Event", { exact: true }).selectOption("start");
+  await page.getByLabel("Add Python event", { exact: true }).selectOption("start");
   await editor.click();
   await page.keyboard.press("ControlOrMeta+a");
   await page.keyboard.insertText(
@@ -40,13 +40,13 @@ test("old projects with finish(text) keep playing without rewriting source", asy
   await page.goto("/");
   await b("Files").click();
   const pending = page.waitForEvent("download");
-  await b("Export project").click();
+  await b("Back up project").click();
   const files = unzipSync(await readFile(await (await pending).path()));
   const game = JSON.parse(strFromU8(files["game.json"]!));
   delete game.scriptVersion;
   files["game.json"] = strToU8(JSON.stringify(game));
   files["scripts/" + game.id + ".py"] = strToU8('def on_start():\n    game.finish("Old result")');
-  await page.getByLabel("Import project").setInputFiles({
+  await page.getByLabel("Open project file").setInputFiles({
     name: "old.gamestudio",
     mimeType: "application/zip",
     buffer: Buffer.from(zipSync(files, { level: 0 })),

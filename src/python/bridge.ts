@@ -16,8 +16,8 @@ import {
   type Level,
   type Props,
 } from "../editor/model";
-import { num, type Session } from "../runtime/session";
-import { registered } from "./inspect";
+import { type CodeLocation, num, type Session } from "../runtime/session";
+import { inspect, registered } from "./inspect";
 import { type assets, Sandbox } from "./sandbox";
 
 type Receiver = Game | Level | Item;
@@ -324,6 +324,7 @@ export class Bridge {
     this.sandbox.send(
       {
         init,
+        replay: init && !!this.run.replay,
         index: this.lookup,
         fields: init ? this.fields : undefined,
         templates: init ? this.templates() : undefined,
@@ -354,15 +355,20 @@ export class Bridge {
               this.run.inChain(
                 () => this.describeEvent(entry),
                 typeof entry[6] === "number" ? entry[6] : undefined,
+                this.location(entry[0], entry[5] ? "message" : entry[1], entry[7], entry[8]),
               );
           this.scheduled = Boolean(count);
           this.receiving = Boolean(updates);
           for (const command of commands) {
             if (!Array.isArray(command)) throw Error("Invalid action");
-            const [cause, commandParts] = command;
+            const [cause, commandParts, slot] = command;
             if (typeof cause !== "number" || !Array.isArray(commandParts))
               throw Error("Invalid action");
-            this.run.inChain(() => this.apply(commandParts), cause);
+            this.run.inChain(
+              () => this.apply(commandParts),
+              cause,
+              Array.isArray(slot) ? this.location(slot[0], slot[1], slot[2], slot[3]) : undefined,
+            );
             if (gen !== this.run.life) break;
           }
         } catch (e) {
@@ -374,6 +380,40 @@ export class Bridge {
         this.onReply?.();
       },
     );
+  }
+  private locations = new Map<string, Map<string, CodeLocation[]>>();
+  private location(key: unknown, event: unknown, local: unknown, slot: unknown) {
+    if (
+      !this.run.replay ||
+      typeof key !== "string" ||
+      typeof event !== "string" ||
+      typeof slot !== "number"
+    )
+      return;
+    const receiver = this.map.get(key);
+    if (!receiver) return;
+    const id = "object" in receiver && !local ? receiver.object : key;
+    let handlers = this.locations.get(id);
+    if (!handlers) {
+      handlers = new Map();
+      this.locations.set(id, handlers);
+      const code =
+        "object" in receiver
+          ? local
+            ? receiver.script
+            : this.run.game.objects[id]?.code
+          : receiver.code;
+      const ranges = this.run.ruleRanges.get(id);
+      const offset = (ranges?.at(-1)?.last ?? -1) + 1;
+      for (const h of inspect(code ?? "").handlers) {
+        const block = ranges?.find((r) => h.line >= r.first && h.line <= r.last);
+        const name = h.decorator?.startsWith("@timer(") ? "timer" : h.name;
+        const list = handlers.get(name) ?? [];
+        list.push({ id, line: block ? 0 : h.line - offset, rule: block?.part });
+        handlers.set(name, list);
+      }
+    }
+    return handlers.get(event)?.[slot];
   }
   private describeEvent([id, event, otherId, values, senderId, message, , local]: unknown[]) {
     const receiver = typeof id === "string" && this.map.get(id);

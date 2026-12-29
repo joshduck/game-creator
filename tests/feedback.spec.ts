@@ -38,12 +38,12 @@ test("screen code keeps the correct owner and events match the selected object",
   await b("Edit Code").click();
   await expect(page.locator(".sheetOwner")).toContainText("Square");
   await expect(page.getByLabel("Event", { exact: true }).last()).toHaveValue("tap");
-  await expect(page.getByLabel("New Event")).not.toContainText("Touches");
+  await expect(page.getByLabel("Add Python event")).not.toContainText("Touches");
   await b("Close editor").click();
   await b("Files").click();
   await b("Outpost Dash").click();
   await b("Edit Code").click();
-  await expect(page.getByLabel("New Event")).not.toContainText("Jumped");
+  await expect(page.getByLabel("Add Python event")).not.toContainText("Jumped");
   await b("Close editor").click();
   await b("Object").click();
   await b("Add Vanguard").click();

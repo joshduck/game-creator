@@ -11,10 +11,12 @@ import {
   CopyPlus,
   Gamepad2,
   Hand,
+  Layers2,
   Layers3,
   Move,
   Palette,
   Route,
+  Square,
   Trash2,
   X,
 } from "lucide-react";
@@ -47,7 +49,7 @@ import {
 import { OrientationTools } from "../editor/Orientation";
 import { renameChoice } from "../editor/propertyKinds";
 
-import { Field, Properties } from "../editor/ui";
+import { Field, PercentageField, Properties } from "../editor/ui";
 import { inspect } from "../python/inspect";
 import { Defaults, Icon, short } from "./fields";
 import { player, useStudio } from "./model";
@@ -285,7 +287,20 @@ function coordinate(limit: number) {
 
 function InstanceFields({ d, i, simple }: { d: Definition; i: Item; simple: boolean }) {
   const c = useStudio();
-  const shared = d.scriptedRole && d.behavior === "Button" ? [] : behaviorKeys(d);
+  const shared = [
+    ...(d.scriptedRole && d.behavior === "Button" ? [] : behaviorKeys(d)),
+    "rotation",
+    "visible",
+    "scale",
+  ];
+  // A type's artwork is the starting pose. Keep old quarter-turn overrides intact.
+  const offset =
+    ((i.orientation?.turns ?? d.orientation?.turns ?? 0) - (d.orientation?.turns ?? 0)) * 90;
+  const degrees = (v: number) => ((v % 360) + 360) % 360;
+  const angle = degrees(Number(i.props.rotation ?? 0) + offset);
+  function rotate(value: number) {
+    c.patch({ props: { ...i.props, rotation: degrees(value - offset) } });
+  }
   return (
     <>
       {simple && !import.meta.env.PANEL_LAB && (
@@ -403,15 +418,7 @@ function InstanceFields({ d, i, simple }: { d: Definition; i: Item; simple: bool
             c.patch({ y: Math.max(0, Math.min(Number(y), i.screen ? 216 : c.level.height)) })
           }
         />
-        <Field
-          label="Scale"
-          value={Number(i.props.scale ?? 1)}
-          validate={(text) =>
-            Number(text) < 0.1 || Number(text) > 8 ? "Use a scale from 0.1 to 8." : undefined
-          }
-          change={(scale) => c.patch({ props: { ...i.props, scale: Number(scale) } })}
-        />
-        <small className="depthHint">1 is normal size. 2 doubles the picture and hitbox.</small>
+        <small className="depthHint">X and Y mark the bottom centre in pixels.</small>
         <Field
           label="Depth"
           value={Number(i.props.z ?? 0)}
@@ -443,14 +450,20 @@ function InstanceFields({ d, i, simple }: { d: Definition; i: Item; simple: bool
             Add grass floor
           </button>
         )}
+      </Section>
+      <Section title="Appearance" icon={Palette} tone="teal">
+        <PercentageField
+          label="Scale"
+          value={Number(i.props.scale ?? 1)}
+          change={(scale) => c.patch({ props: { ...i.props, scale } })}
+        />
+        <Field
+          label="Visible"
+          value={i.props.visible !== false}
+          change={(visible) => c.patch({ props: { ...i.props, visible } })}
+        />
         <div className="rotationField">
-          <Field
-            label="Rotation"
-            value={Number(i.props.rotation ?? 0)}
-            change={(v) =>
-              c.patch({ props: { ...i.props, rotation: ((Number(v) % 360) + 360) % 360 } })
-            }
-          />
+          <Field label="Rotation" value={angle} unit="°" change={(v) => rotate(Number(v))} />
           <button
             type="button"
             className="angleDial"
@@ -463,14 +476,20 @@ function InstanceFields({ d, i, simple }: { d: Definition; i: Item; simple: bool
               const degrees =
                 e.detail && Math.hypot(x, y) > 5
                   ? Math.round((Math.atan2(x, -y) * 180) / Math.PI)
-                  : Number(i.props.rotation ?? 0) + 45;
-              c.patch({ props: { ...i.props, rotation: (degrees + 360) % 360 } });
+                  : angle + 45;
+              rotate(degrees);
             }}
           >
-            <span style={{ transform: "rotate(" + Number(i.props.rotation ?? 0) + "deg)" }}>↑</span>
+            <span style={{ transform: "rotate(" + angle + "deg)" }}>↑</span>
           </button>
         </div>
-        <OrientationTools def={d} item={i} change={(orientation) => c.patch({ orientation })} />
+        <OrientationTools
+          def={d}
+          item={i}
+          rotate={(delta) => rotate(angle + delta)}
+          reset={() => c.patch({ orientation: undefined, props: { ...i.props, rotation: 0 } })}
+          change={(orientation) => c.patch({ orientation })}
+        />
       </Section>
       {!simple && (
         <Section title="Make unique" icon={Box}>
@@ -591,7 +610,21 @@ export function Inspector({
         <div className="lineRow">
           {d ? <Icon def={d} i={i} /> : game ? <Gamepad2 /> : <Layers3 />}
           <span>
-            <small>{i ? "Instance" : d ? "Object type" : game ? "Game" : "Level"}</small>
+            <small>
+              {i ? (
+                <>
+                  <Square /> Instance
+                </>
+              ) : d ? (
+                <>
+                  <Layers2 /> Object type
+                </>
+              ) : game ? (
+                "Game"
+              ) : (
+                "Level"
+              )}
+            </small>
             <strong>{d ? (i ? copyName(i, d) : d.name) : c.owner.name}</strong>
           </span>
           {(!simple || import.meta.env.PANEL_LAB) && i && d && (
@@ -612,6 +645,9 @@ export function Inspector({
         </div>
       </div>
       {actions}
+      {d && !i && simple && !import.meta.env.PANEL_LAB && (
+        <small className="typeNotice">Changes apply to every {d.name}.</small>
+      )}
       <div className="objectScroll" key={i?.id ?? c.owner.id}>
         {before}
         {d ? (

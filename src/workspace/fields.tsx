@@ -4,7 +4,25 @@ import { type Definition, type Effect, edgeRules, type Item } from "../editor/mo
 import { Field, Thumb } from "../editor/ui";
 import { useStudio } from "./model";
 export function Icon({ def, i }: { def: Definition; i?: Item }) {
-  return <Thumb img={image(def, 0, i)} />;
+  const turns = Number(i?.props.rotation ?? 0) / 90;
+  if (!i || !Number.isInteger(turns) || !turns) return <Thumb img={image(def, 0, i)} />;
+  const {
+    flipX,
+    flipY,
+    turns: base,
+  } = i.orientation ?? def.orientation ?? { flipX: false, flipY: false, turns: 0 };
+  return (
+    <Thumb
+      img={image(def, 0, {
+        ...i,
+        orientation: {
+          turns: (base + (turns % 4) + 4) % 4,
+          flipX: turns % 2 ? flipY : flipX,
+          flipY: turns % 2 ? flipX : flipY,
+        },
+      })}
+    />
+  );
 }
 type Part = Role | Effect;
 export const short: Record<string, string> = {

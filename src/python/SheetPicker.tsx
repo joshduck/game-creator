@@ -33,7 +33,7 @@ function SheetLabel({ owner }: { owner: Owner }) {
           {b} {b === 1 ? "behaviour" : "behaviours"}
         </small>
         <small>
-          {n} {n === 1 ? "event" : "events"}
+          {n} {n === 1 ? "Python event" : "Python events"}
         </small>
       </div>
     </>

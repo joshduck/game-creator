@@ -8,6 +8,9 @@ export function useHitbox(
   height: number,
   quad: Quad | undefined,
   mask: string[] | undefined,
+  brush: { dy: number; reach: number }[],
+  preview: (e: PointerEvent<SVGSVGElement>) => void,
+  leave: () => void,
   change: (mask?: string[]) => void,
 ) {
   const [erase, setErase] = useState(false);
@@ -32,8 +35,15 @@ export function useHitbox(
     for (let n = 1; n <= steps; n++) {
       const col = Math.round(p.x + ((x - p.x) * n) / steps),
         row = Math.round(p.y + ((y - p.y) * n) / steps);
-      const old = p.rows[row]!;
-      p.rows[row] = old.slice(0, col) + (erase ? "0" : "1") + old.slice(col + 1);
+      for (const { dy, reach } of brush) {
+        const line = row + dy;
+        const old = p.rows[line];
+        if (!old) continue;
+        const start = Math.max(0, col - reach),
+          end = Math.min(width, col + reach + 1);
+        p.rows[line] =
+          old.slice(0, start) + (erase ? "0" : "1").repeat(end - start) + old.slice(end);
+      }
     }
     p.x = x;
     p.y = y;
@@ -53,14 +63,18 @@ export function useHitbox(
       viewBox={`0 0 ${width} ${height}`}
       preserveAspectRatio="none"
       onPointerDown={draw}
-      onPointerMove={draw}
+      onPointerMove={(e) => {
+        preview(e);
+        draw(e);
+      }}
+      onPointerLeave={leave}
       onPointerUp={finish}
       onPointerCancel={finish}
       onLostPointerCapture={finish}
     >
       <title>Paint the pixels that can touch other objects</title>
       <path
-        fill="#00ffbd88"
+        fill="#ff182b88"
         fillRule="evenodd"
         d={rows
           .flatMap((row, y) =>
@@ -87,7 +101,7 @@ export function useHitbox(
   const panel = (
     <div className="hitTools">
       <strong>Hitbox</strong>
-      <span>Only green pixels touch other objects. All frames share this shape.</span>
+      <span>Only red pixels touch other objects. All frames share this shape.</span>
       <div>
         <button
           type="button"

@@ -200,10 +200,12 @@ export function Pixel({
   history,
   clipboard: [copied, copyFrame],
   draftName,
+  live = false,
 }: {
   clipboard: ReturnType<typeof useFrameClipboard>;
   history?: (actions: PixelHistory) => void;
   draftName?: string;
+  live?: boolean;
   object: Drawing;
   save: (
     data: {
@@ -221,7 +223,7 @@ export function Pixel({
   mark: (dirty: boolean) => void;
 }) {
   const tile = "tile" in object;
-  const [current, set] = useState<Snapshot>(() => {
+  const initial = useMemo<Snapshot>(() => {
     const { width, height } = tile
       ? { width: object.pixels.length / 16, height: 16 }
       : rawImage(object);
@@ -240,7 +242,12 @@ export function Pixel({
             ),
       index: 0,
     };
-  });
+  }, [object, tile]);
+  const [local, set] = useState(initial);
+  // Live artwork follows project undo, including edits made in the inspector.
+  const current = live
+    ? { ...initial, index: Math.min(local.index, initial.frames.length - 1) }
+    : local;
   const [localName, rename] = useState(object.name);
   const name = history ? (draftName ?? object.name) : localName;
   const [color, select] = useState("#fc9448");
@@ -299,10 +306,29 @@ export function Pixel({
     height,
     current.hitbox,
     current.mask,
+    brush.rows,
+    previewBrush,
+    hideTip,
     (mask) => apply({ ...current, mask, hitbox: undefined }),
   );
   const page = frames[index] ?? blank(size);
   function apply(next: Snapshot) {
+    if (live) {
+      save(
+        {
+          name,
+          pixels: next.frames[0]!,
+          frames: next.frames.slice(1),
+          pixelWidth: next.width,
+          pixelHeight: next.height,
+          mask: next.mask,
+          hitbox: next.hitbox,
+        },
+        next.frames === current.frames,
+      );
+      set(next);
+      return;
+    }
     remember([...past.slice(-39), current]);
     ahead([]);
     set(next);
@@ -328,11 +354,12 @@ export function Pixel({
     };
   }, [current, past, future]);
   useLayoutEffect(() => {
+    if (live) return;
     if (active && history) history(actions);
     return () => {
       if (active && history) history({});
     };
-  }, [active, history, actions]);
+  }, [active, history, actions, live]);
   function pick(ink: string) {
     select(ink);
     if (tool !== "Fill") choose("Draw");
@@ -351,9 +378,10 @@ export function Pixel({
   }, [frames, active, editingHitbox, playing, tile]);
   const original = useRef(frames);
   const dirty =
-    frames !== original.current ||
-    name !== object.name ||
-    (!tile && (object.hitbox !== current.hitbox || object.mask !== current.mask));
+    !live &&
+    (frames !== original.current ||
+      name !== object.name ||
+      (!tile && (object.hitbox !== current.hitbox || object.mask !== current.mask)));
   useEffect(() => {
     mark(dirty);
     if (!dirty) return;
@@ -364,17 +392,23 @@ export function Pixel({
     window.addEventListener("beforeunload", protect);
     return () => window.removeEventListener("beforeunload", protect);
   }, [dirty, mark]);
-  function at(e: PointerEvent<HTMLCanvasElement>) {
+  function at(e: PointerEvent<HTMLCanvasElement | SVGSVGElement>) {
     const r = e.currentTarget.getBoundingClientRect();
     const x = Math.floor(((e.clientX - r.left) * width) / r.width),
       y = Math.floor(((e.clientY - r.top) * height) / r.height);
     return x < 0 || x >= width || y < 0 || y >= height ? -1 : x + width * y;
   }
-  function previewBrush(e: PointerEvent<HTMLCanvasElement>) {
+  function hideTip() {
+    if (tip.current) tip.current.hidden = true;
+  }
+  function previewBrush(e: PointerEvent<HTMLCanvasElement | SVGSVGElement>) {
     const box = tip.current;
     if (!box) return;
     const cell = at(e);
-    box.hidden = cell < 0 || tool === "Fill" || tool === "Eyedropper" || e.pointerType === "touch";
+    box.hidden =
+      cell < 0 ||
+      (!editingHitbox && (tool === "Fill" || tool === "Eyedropper")) ||
+      e.pointerType === "touch";
     if (box.hidden) return;
     box.style.left = ((cell % width) * 100) / width + "%";
     box.style.top = (Math.floor(cell / width) * 100) / height + "%";
@@ -430,6 +464,30 @@ export function Pixel({
       paint(e);
     }
   }
+  const brushSizes = (
+    <div className="brushSizes">
+      <span>Brush size</span>
+      {roundBrushes.map((option) => {
+        const side = option.diameter;
+        const label = side + (side === 1 ? " pixel" : " pixels");
+        return (
+          <button
+            key={side}
+            type="button"
+            className="soft"
+            title={label}
+            aria-label={"Brush size " + label}
+            aria-pressed={brush === option}
+            disabled={!editingHitbox && (tool === "Fill" || tool === "Eyedropper")}
+            onClick={() => setBrush(option)}
+          >
+            <span style={{ width: 3 * side, height: 3 * side }} />
+            {side}
+          </button>
+        );
+      })}
+    </div>
+  );
   const importImage = (
     <label className="soft file">
       <Upload size={16} />
@@ -552,7 +610,10 @@ export function Pixel({
           </div>
         )}
         {editingHitbox ? (
-          panel
+          <>
+            {panel}
+            {brushSizes}
+          </>
         ) : (
           <>
             <div className="row paintTools">
@@ -603,28 +664,7 @@ export function Pixel({
               )}
             </div>
             {history && <InkPicker color={color} pick={pick} />}
-            <div className="brushSizes">
-              <span>Brush size</span>
-              {roundBrushes.map((option) => {
-                const side = option.diameter;
-                const label = side + (side === 1 ? " pixel" : " pixels");
-                return (
-                  <button
-                    key={side}
-                    type="button"
-                    className="soft"
-                    title={label}
-                    aria-label={"Brush size " + label}
-                    aria-pressed={brush === option}
-                    disabled={tool === "Fill" || tool === "Eyedropper"}
-                    onClick={() => setBrush(option)}
-                  >
-                    <span style={{ width: 3 * side, height: 3 * side }} />
-                    {side}
-                  </button>
-                );
-              })}
-            </div>
+            {brushSizes}
             {!history && (
               <div className="swatches">
                 {colors.map((c) => (
@@ -758,29 +798,31 @@ export function Pixel({
             )}
           </>
         )}
-        <button
-          type="button"
-          data-save-art
-          onClick={() =>
-            save(
-              {
-                name: name.trim() || object.name,
-                pixels: frames[0] ?? blank(size),
-                pixelWidth: width,
-                pixelHeight: height,
-                hitbox: current.hitbox,
-                mask: current.mask,
-                frames: frames.slice(1),
-              },
-              !tile &&
-                frames === original.current &&
-                (current.hitbox !== object.hitbox || current.mask !== object.mask),
-            )
-          }
-        >
-          <Check />
-          {tile ? "Save tile" : "Save artwork"}
-        </button>
+        {!live && (
+          <button
+            type="button"
+            data-save-art
+            onClick={() =>
+              save(
+                {
+                  name: name.trim() || object.name,
+                  pixels: frames[0] ?? blank(size),
+                  pixelWidth: width,
+                  pixelHeight: height,
+                  hitbox: current.hitbox,
+                  mask: current.mask,
+                  frames: frames.slice(1),
+                },
+                !tile &&
+                  frames === original.current &&
+                  (current.hitbox !== object.hitbox || current.mask !== object.mask),
+              )
+            }
+          >
+            <Check />
+            {tile ? "Save tile" : "Save artwork"}
+          </button>
+        )}
       </div>
     </div>
   );

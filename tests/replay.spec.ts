@@ -198,7 +198,7 @@ test("Python paints grid and exact pixel tiles during play and folds repeated lo
     .poll(() => sample(".view canvas", 32, 16), { timeout: 8500 })
     .toEqual([201, 192, 193, 255]);
   await expect.poll(() => sample(".view canvas", 77, 33)).toEqual([255, 213, 132, 255]);
-  await tap("What happened?");
+  await tap("Replay");
   await expect(page.locator(".historyPanel ol")).toContainText("12 times");
   await tap("Stop");
   await tap("Replay");

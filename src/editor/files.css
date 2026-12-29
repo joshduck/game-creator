@@ -242,3 +242,10 @@
 .files .fileRow {
   overflow-wrap: anywhere;
 }
+.files .downloads {
+  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+}
+.files > .field input {
+  max-width: 65%;
+  min-height: 44px;
+}

@@ -9,7 +9,7 @@ import {
   Undo2,
   X,
 } from "lucide-react";
-import type { ReactNode } from "react";
+import { type ReactNode, useLayoutEffect } from "react";
 import { bound, Canvas } from "../editor/Canvas";
 import { copyName } from "../editor/model";
 import { Pixel, useFrameClipboard } from "../editor/Pixel";
@@ -34,8 +34,12 @@ export function GameActions() {
         className="plain"
         aria-label="Undo"
         title="Undo"
-        disabled={c.mode === "Pixels" ? !c.pixelHistory.undo : !p.history?.past.length}
-        onClick={c.mode === "Pixels" ? c.pixelHistory.undo : p.undo}
+        disabled={
+          import.meta.env.PANEL_LAB && c.mode === "Pixels"
+            ? !c.pixelHistory.undo
+            : !p.history?.past.length
+        }
+        onClick={import.meta.env.PANEL_LAB && c.mode === "Pixels" ? c.pixelHistory.undo : p.undo}
       >
         <Undo2 />
       </button>
@@ -44,8 +48,12 @@ export function GameActions() {
         className="plain"
         aria-label="Redo"
         title="Redo"
-        disabled={c.mode === "Pixels" ? !c.pixelHistory.redo : !p.history?.future.length}
-        onClick={c.mode === "Pixels" ? c.pixelHistory.redo : p.redo}
+        disabled={
+          import.meta.env.PANEL_LAB && c.mode === "Pixels"
+            ? !c.pixelHistory.redo
+            : !p.history?.future.length
+        }
+        onClick={import.meta.env.PANEL_LAB && c.mode === "Pixels" ? c.pixelHistory.redo : p.redo}
       >
         <Redo2 />
       </button>
@@ -54,16 +62,27 @@ export function GameActions() {
         type="button"
         className="plain"
         aria-label="Replay"
+        aria-hidden={!!c.playing}
         title="Replay the last run"
         disabled={!c.report}
         onClick={() => c.view("Log")}
       >
         <ScrollText />
       </button>
-      <button type="button" className="plain" onClick={() => c.playtest(c.game.levels[0]!.id)}>
+      <button
+        type="button"
+        className="plain"
+        title={"Start at " + c.game.levels[0]?.name}
+        onClick={() => c.playtest(c.game.levels[0]!.id)}
+      >
         Play game
       </button>
-      <button type="button" className="playNow" onClick={() => c.playtest(c.level.id)}>
+      <button
+        type="button"
+        className="playNow"
+        title={"Play " + c.level.name}
+        onClick={() => c.playtest(c.level.id)}
+      >
         <Play fill="currentColor" />
         Play level
       </button>
@@ -163,6 +182,16 @@ export function Editors({
       ? c.item
       : undefined;
   const isPixel = mode === "Pixels";
+  useLayoutEffect(() => {
+    if (mode !== "Python" || !c.replaySource?.rule || c.owner.id !== c.replaySource.id) return;
+    const block = Array.from(
+      document.querySelectorAll<HTMLElement>(".sheetScroll [data-rule]"),
+    ).find((node) => node.dataset.rule === c.replaySource?.rule);
+    if (!block) return;
+    block.scrollIntoView({ block: "start" });
+    block.classList.add("replayRule");
+    return () => block.classList.remove("replayRule");
+  }, [mode, c.replaySource, c.owner.id]);
   const frameClipboard = useFrameClipboard();
   const heading =
     mode === "Python"
@@ -170,7 +199,7 @@ export function Editors({
       : mode === "Log"
         ? "Replay"
         : art
-          ? "Pixels · " +
+          ? (c.returnCopy && c.def ? copyName(c.returnCopy, c.def) + " › " : "Pixels · ") +
             (c.draftName ||
               ("tile" in art ? c.game.tileTypes?.[art.id]?.name : c.game.objects[art.id]?.name) ||
               art.name)
@@ -216,7 +245,7 @@ export function Editors({
             </div>
           )}
           <strong>{heading}</strong>
-          {isPixel && (
+          {isPixel && import.meta.env.PANEL_LAB && (
             <>
               <small>
                 {c.dirty ? "Draft kept until you save or discard" : "Save to apply your changes"}
@@ -251,6 +280,7 @@ export function Editors({
       {mode === "Python" && (
         <div className="mode">
           <Code
+            breadcrumb={c.returnCopy && c.def ? copyName(c.returnCopy, c.def) : undefined}
             sheet={!import.meta.env.PANEL_LAB}
             feedback={feedback}
             close={close}
@@ -295,6 +325,7 @@ export function Editors({
       {art && (
         <div className="mode pixelMode" hidden={!isPixel}>
           <Pixel
+            live={!import.meta.env.PANEL_LAB}
             clipboard={frameClipboard}
             history={import.meta.env.PANEL_LAB ? undefined : c.setPixelHistory}
             draftName={c.draftName}
@@ -306,7 +337,9 @@ export function Editors({
           />
         </div>
       )}
-      {mode === "Log" && <RunLog run={c.report} game={c.game} code={c.code} />}
+      {(mode === "Log" || (mode === "Python" && c.replaySource)) && (
+        <RunLog hidden={mode !== "Log"} run={c.report} game={c.game} code={c.replayCode} />
+      )}
     </section>
   );
 }

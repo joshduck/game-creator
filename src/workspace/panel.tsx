@@ -1,4 +1,14 @@
-import { Boxes, CodeXml, CopyPlus, Layers3, Palette, Ruler, X } from "lucide-react";
+import {
+  Boxes,
+  CodeXml,
+  CopyPlus,
+  Grid2X2,
+  Layers3,
+  Palette,
+  Ruler,
+  Square,
+  X,
+} from "lucide-react";
 import { useState } from "react";
 import { tileImage } from "../editor/art";
 import { levelPlayer } from "../editor/behaviors";
@@ -137,7 +147,17 @@ export function Panel({ close, gameFirst = false }: { close: () => void; gameFir
           <div className="lineRow">
             <Thumb img={tileImage(c.game, c.tile)} />
             <span>
-              <small>{pos ? "Tile Instance" : "Tile Type"}</small>
+              <small>
+                {pos ? (
+                  <>
+                    <Square /> Tile instance
+                  </>
+                ) : (
+                  <>
+                    <Grid2X2 /> Tile type
+                  </>
+                )}
+              </small>
               <strong>{tileSettings(c.game, c.tile).name}</strong>
             </span>
             <button

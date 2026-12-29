@@ -127,7 +127,7 @@ test(
     await page.screenshot({ path: info.outputPath("level-properties.png") });
     await press("Inspect Hill Farmer 1 in Little Farm");
     await press("Edit Type Pixels");
-    await press("Animate");
+    await press("Play animation");
     await page.screenshot({ path: info.outputPath("pixel-tools.png") });
   },
 );
@@ -398,6 +398,7 @@ test("compact screens keep both toolbars short and touch targets usable", async 
     [1024, 768],
     [844, 390],
     [375, 670],
+    [320, 640],
   ] as const) {
     await page.setViewportSize({ width, height });
     const header = page.locator(".labTop");
@@ -405,7 +406,8 @@ test("compact screens keep both toolbars short and touch targets usable", async 
     expect((await header.boundingBox())?.height).toBeLessThanOrEqual(51);
     expect(await header.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
     const tools = page.getByRole("region", { name: "Map tools" });
-    expect((await tools.boundingBox())?.height).toBeLessThanOrEqual(55);
+    expect((await tools.boundingBox())?.height).toBeLessThanOrEqual(width < 375 ? 110 : 55);
+    expect(await tools.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
     expect(
       await page
         .locator(".labTop button, .quickTools button")

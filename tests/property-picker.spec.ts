@@ -47,7 +47,10 @@ test("plain button gains a destination only with Go to level", async ({ page }) 
   await b(page, "Edit Code").click();
   await page.getByLabel("Add behaviour").selectOption("Navigate");
   await expect(page.locator(".ruleStack")).toContainText("game.load_level(self.target)");
-  await expect(page.getByRole("combobox", { name: "Go to", exact: true })).toBeVisible();
-  await b(page, "Delete Go to level").click();
+  await expect(page.locator(".propertySchema").filter({ hasText: "Go to" })).toContainText(
+    "Level name",
+  );
   await expect(page.getByRole("combobox", { name: "Go to", exact: true })).toHaveCount(0);
+  await b(page, "Delete Go to level").click();
+  await expect(page.locator(".propertySchema").filter({ hasText: "Go to" })).toHaveCount(0);
 });

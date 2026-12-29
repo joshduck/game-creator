@@ -280,13 +280,15 @@
 }
 
 .mapLab[data-live] .quickTools.flowTools {
-  grid-template-columns: repeat(5, minmax(44px, 1fr)) minmax(84px, 1.4fr);
+  grid-template-columns: repeat(6, minmax(44px, 1fr)) minmax(84px, 1.4fr);
 }
 .mapLab[data-live] .quickTools.flowTools[data-busy="true"] {
-  grid-template-columns: repeat(5, minmax(44px, 1fr)) minmax(84px, 1.4fr) minmax(44px, 1fr);
+  grid-template-columns: repeat(6, minmax(44px, 1fr)) minmax(84px, 1.4fr) minmax(44px, 1fr);
 }
 .mapLab[data-live] .quickTools.flowTools > button.toolKey {
   grid-column: auto;
+  gap: 1px;
+  line-height: 1.05;
 }
 .mapLab[data-live] .toolFly .pickActions button {
   min-height: 44px;
@@ -304,7 +306,7 @@
   .mapLab[data-live] .labTop .gameTitle {
     min-width: 52px;
   }
-  .mapLab[data-live] .labTop .playNow svg {
+  .mapLab[data-live] .labTop :is(.playNow, .replayButton) svg {
     display: none;
   }
 }
@@ -421,12 +423,28 @@
   background: #f1effc;
 }
 
-@container stage (max-width: 371px) {
+@container stage (max-width: 414px) {
   .mapLab[data-live] .quickTools.flowTools[data-busy="true"] {
     grid-template-columns: repeat(4, minmax(44px, 1fr));
   }
-  .mapLab[data-live] .quickTools.flowTools[data-busy="true"] [data-menu="Background"] {
+}
+
+@container stage (max-width: 365px) {
+  .mapLab[data-live] .quickTools.flowTools {
+    grid-template-columns: repeat(4, minmax(44px, 1fr));
+  }
+  .mapLab[data-live] .quickTools.flowTools[data-busy="false"] [data-menu="Background"] {
     grid-column: span 2;
+  }
+}
+@container lab (max-width: 360px) {
+  .mapLab[data-live] .labTop .gameTitle {
+    min-width: 44px;
+  }
+  .mapLab[data-live] .labTop .playDestination {
+    width: 38px;
+    white-space: normal;
+    line-height: 1.05;
   }
 }
 
@@ -895,9 +913,9 @@
 @media (min-width: 800px) {
   .mapLab[data-live] .playDestination {
     display: grid;
-    line-height: 1.15;
+    line-height: 1.05;
     text-align: left;
-    gap: 2px;
+    gap: 0;
   }
   .mapLab[data-live] .labTop .playDestination small {
     color: inherit;
@@ -909,4 +927,26 @@
     text-overflow: ellipsis;
     overflow: hidden;
   }
+}
+
+.mapLab[data-live] .labTop .gameTitle span {
+  line-height: 1.05;
+}
+.mapLab[data-live] .labTop :is(.gameTitle, .playDestination) small {
+  margin-block: 1px 0;
+  line-height: 1.05;
+}
+.mapLab[data-live] .propertySchema {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+}
+.mapLab[data-live] .propertySchema small {
+  color: #575372;
+  font-size: 13px;
+  text-align: right;
 }

@@ -35,9 +35,8 @@ test("shared and instance events run in order after reload and show their source
   await page.keyboard.press("z");
   await expect(page.locator(".hud")).toContainText("⚡ 30");
   await tap("Replay");
-  await page.getByText("See values and full log", { exact: true }).click();
-  await expect(page.locator(".historyPanel pre")).toContainText("Instance · on_start");
-  await expect(page.locator(".historyPanel pre")).toContainText("Type · on_start");
+  await expect(page.locator(".replayEvents ol")).toContainText("Instance · on_start");
+  await expect(page.locator(".replayEvents ol")).toContainText("Type · on_start");
 });
 
 test("stacking changes selection without renumbering or moving objects", async ({

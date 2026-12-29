@@ -199,6 +199,7 @@
   position: relative;
 }
 .pixelStudio .actualAnimation {
+  image-rendering: pixelated;
   position: absolute;
   left: 14px;
   bottom: 14px;

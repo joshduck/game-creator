@@ -101,7 +101,7 @@ test("rewind a pickup, inspect the game and see the copy before it disappeared",
   await page.getByLabel("Name", { exact: true }).press("Enter");
   await button("Replay").click();
   await event("set cells = 1").click();
-  await expect(props.locator("h3")).toHaveText("Outpost Dash");
+  await expect(props.locator("h3")).toHaveText("Game");
 });
 
 test("one timeline can rewind across level changes without running the game again", async ({
@@ -163,7 +163,7 @@ test("two pickups in the same tick each keep their own touch, Collect and score"
     await expect(group.locator(".eventRow")).toContainText([
       "Cat 1 touched Star " + n,
       "Star " + n + " used behaviour Collect",
-      "Cozy Cats set stars = " + n,
+      "Game set stars = " + n,
     ]);
     await expect(group.locator(".eventRow")).toHaveCount(3);
     await expect(group.locator("time")).toHaveText("0.0s");
@@ -198,9 +198,6 @@ test("Python paints grid and exact pixel tiles during play and folds repeated lo
     .poll(() => sample(".view canvas", 32, 16), { timeout: 8500 })
     .toEqual([201, 192, 193, 255]);
   await expect.poll(() => sample(".view canvas", 77, 33)).toEqual([255, 213, 132, 255]);
-  await tap("Replay");
-  await expect(page.locator(".historyPanel ol")).toContainText("12 times");
-  await tap("Stop");
   await tap("Replay");
   await expect(page.locator(".replayEvents")).toContainText("12 times");
   await expect.poll(() => sample(".replayStage canvas", 77, 33)).toEqual([255, 213, 132, 255]);

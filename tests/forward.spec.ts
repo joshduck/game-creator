@@ -36,8 +36,8 @@ def on_timer(self, timer):
   );
   await b("Play level").click();
   await expect(page.locator(".gameMessage")).toHaveText("Ready to go", { timeout: 9000 });
-  await b("Pause").click();
-  await expect(page.locator(".historyPanel ol")).not.toContainText("Star 1 ran its timer");
+  await b("Replay").click();
+  await expect(page.locator(".replayEvents ol")).not.toContainText("Star 1 ran its timer");
 });
 
 test("a walker lands, detects the ledge, turns and takes one safe step", async ({ page }, info) => {
@@ -75,8 +75,8 @@ def on_update(self):
   await expect(page.locator(".gameMessage")).toHaveText("Turned on the platform", {
     timeout: 10000,
   });
-  await b("Pause").click();
-  await expect(page.locator(".historyPanel ol")).toContainText("set step = -2");
+  await b("Replay").click();
+  await expect(page.locator(".replayEvents ol")).toContainText("set step = -2");
 });
 test("object targets, exact contact and visual transforms work together", async ({ page }) => {
   const b = (name: string) => page.getByRole("button", { name, exact: true });

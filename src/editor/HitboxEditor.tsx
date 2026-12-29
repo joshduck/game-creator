@@ -1,6 +1,6 @@
 import { type PointerEvent, useRef, useState } from "react";
 import { raster } from "./mask";
-import { diamond, type Quad } from "./quad";
+import type { Quad } from "./quad";
 
 // Outline just the border of the painted area, including holes. Internal
 // edges would obscure the artwork when the whole picture is solid.
@@ -136,18 +136,6 @@ export function useHitbox(
         </button>
         <button type="button" className="soft" aria-pressed={erase} onClick={() => setErase(true)}>
           Erase
-        </button>
-      </div>
-      <div>
-        <button type="button" className="soft" onClick={() => change()}>
-          Box
-        </button>
-        <button
-          type="button"
-          className="soft"
-          onClick={() => change(raster(width, height, diamond(width, height)))}
-        >
-          Diamond
         </button>
         <button
           type="button"

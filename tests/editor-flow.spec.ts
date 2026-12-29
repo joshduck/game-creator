@@ -17,7 +17,13 @@ test("one angle, percent scale and a safe movement change", async ({ page }, inf
   await angle.fill("45");
   await angle.press("Enter");
   await b("Rotate counterclockwise 90 degrees").click();
-  await expect(angle).toHaveValue("315");
+  await expect(angle).toHaveValue("0");
+  await b("Rotate counterclockwise 90 degrees").click();
+  await expect(angle).toHaveValue("270");
+  await angle.fill("315");
+  await angle.press("Enter");
+  await b("Rotate clockwise 90 degrees").click();
+  await expect(angle).toHaveValue("0");
   await scale.fill("200");
   await scale.press("Enter");
   await page.screenshot({ path: info.outputPath("appearance.png") });
@@ -177,4 +183,98 @@ test("backup time survives reopening Files and is separate from sharing", async 
   await expect(page.getByText(/Last backup requested/)).toBeVisible();
   await b("Share").click();
   await expect(b("Export website")).toBeInViewport();
+});
+
+test("Replay in a playtest stops immediately and opens the full timeline", async ({
+  page,
+  isMobile,
+}, info) => {
+  const b = (name: string) => button(page, name);
+  const tap = (name: string) => (isMobile ? b(name).tap() : b(name).click());
+  await page.goto("/?starter=outpost");
+  const header = page.locator(".labTop .replayButton");
+  await expect(header).toHaveText("Replay");
+  await expect(header).toBeDisabled();
+  await tap("Play level");
+  await expect(page.locator(".hud")).toContainText("HP 4");
+  const dialog = page.locator("dialog.player");
+  await expect(dialog.getByRole("button", { name: /Pause|Restart/ })).toHaveCount(0);
+  await expect(b("Stop")).toBeVisible();
+  await page.screenshot({ path: info.outputPath("play-controls.png") });
+  await tap("Replay");
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByLabel("Replay screen")).toBeVisible();
+  await expect(page.locator(".replayEvents")).toBeVisible();
+  const time = page.getByLabel("Replay time");
+  const tick = await time.getAttribute("max");
+  await expect(time).toHaveValue(tick!);
+  await tap("Close editor");
+  await expect(header).toBeEnabled();
+  await tap("Replay");
+  await expect(time).toHaveAttribute("max", tick!);
+});
+
+test("Files keeps its controls separated on phones and tablets", async ({ page }, info) => {
+  await page.goto("/");
+  await button(page, "Add property").click();
+  await expect(page.getByRole("dialog")).not.toContainText(
+    /count points from Collect|Both appear during play/,
+  );
+  await page.keyboard.press("Escape");
+  await button(page, "Files").click();
+  const dialog = page.getByRole("dialog");
+  for (const width of [1024, 375]) {
+    await page.setViewportSize({ width, height: 720 });
+    await expect(dialog.getByLabel("Game name", { exact: true })).toBeInViewport();
+    expect(await dialog.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+    const areas = await dialog
+      .locator(".field, .fileJump, .projectTools, .files > h3")
+      .evaluateAll((elements) => elements.slice(0, 4).map((el) => el.getBoundingClientRect()));
+    for (let i = 1; i < 4; i++)
+      expect(areas[i]!.top - areas[i - 1]!.bottom).toBeGreaterThanOrEqual(8);
+    await page.screenshot({ path: info.outputPath("files-" + width + ".png") });
+  }
+});
+
+test("Level opens the active inspector and button values belong to instances", async ({
+  page,
+  isMobile,
+}, info) => {
+  const b = (name: string) => button(page, name);
+  const tap = (name: string) => (isMobile ? b(name).tap() : b(name).click());
+  await page.goto("/");
+  const tools = page.getByRole("region", { name: "Map tools" }).getByRole("button");
+  await expect(tools.nth(1)).toHaveAccessibleName("Level");
+  await tap("Level");
+  await expect(page.locator(".scopeHead strong")).toHaveText("Sunny Meadow");
+  await tap("Game");
+  await tap("Open level Title screen");
+  await tap("Inspect Level Button 2 in Title screen");
+  const inspector = page.locator(".itemProperties");
+  await expect(inspector.getByRole("button", { name: /^Reset / })).toHaveCount(0);
+  const text = page.getByLabel("Text", { exact: true });
+  await text.fill("Play again");
+  await text.press("Enter");
+  const destination = page.getByRole("combobox", { name: "Go to", exact: true });
+  await destination.selectOption({ label: "Moonlit Pass" });
+  await expect(inspector.getByRole("button", { name: /^Reset / })).toHaveCount(0);
+  await page.screenshot({ path: info.outputPath("button-instance.png") });
+  await tap("Type: Level Button");
+  await expect(page.locator(".propertySchema").filter({ hasText: "Width" })).toContainText(
+    "Number",
+  );
+  await expect(page.locator(".propertySchema").filter({ hasText: "Go to" })).toContainText(
+    "Level name",
+  );
+  await expect(inspector.locator(".property input, .property select")).toHaveCount(0);
+  await page.screenshot({ path: info.outputPath("button-type.png") });
+  await tap("Level");
+  await expect(page.locator(".scopeHead strong")).toHaveText("Title screen");
+  await tap("Inspect Level Button 2 in Title screen");
+  await expect(text).toHaveValue("Play again");
+  await expect(destination.locator("option:checked")).toHaveText("Moonlit Pass");
+  await tap("Type: Level Button");
+  await tap("Inspect Level Button 1 in Title screen");
+  await expect(text).toHaveValue("Go to Level 1");
+  await expect(destination.locator("option:checked")).toHaveText("Sunny Meadow");
 });

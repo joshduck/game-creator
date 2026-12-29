@@ -8,7 +8,9 @@ import {
   PaintBucket,
   Pencil,
   Pipette,
+  Play,
   Redo2,
+  Square,
   Trash2,
   Undo2,
   Upload,
@@ -567,12 +569,12 @@ export function Pixel({
       </div>
       {playing && !editingHitbox && !tile && (
         <canvas
-          aria-label="Animation at actual size"
+          aria-label="Animation at double size"
           className="actualAnimation"
           ref={preview}
           width={width}
           height={height}
-          style={{ width, height }}
+          style={{ width: width * 2, height: height * 2 }}
         />
       )}
       <div className="palette">
@@ -709,12 +711,17 @@ export function Pixel({
               <>
                 <div className="frameHeader">
                   <button
-                    className="soft"
+                    className="soft square"
                     type="button"
-                    aria-pressed={playing}
+                    aria-label={playing ? "Stop animation" : "Play animation"}
+                    title={playing ? "Stop animation" : "Play animation"}
                     onClick={() => setPlaying(!playing)}
                   >
-                    {playing ? "Stop" : "Animate"}
+                    {playing ? (
+                      <Square size={16} fill="currentColor" />
+                    ) : (
+                      <Play size={18} fill="currentColor" />
+                    )}
                   </button>
                   <span aria-live="polite">
                     Frame {index + 1} / {frames.length}

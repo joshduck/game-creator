@@ -53,22 +53,6 @@ export function ObjectLibrary({
     .sort((a, b) => Number(featured(b)) - Number(featured(a)));
   return (
     <Modal title="Add from library" close={close}>
-      <div className="perspectives libraryViews">
-        {views.map((v) => (
-          <button
-            key={v}
-            type="button"
-            aria-pressed={view === v}
-            className="soft"
-            onClick={() => {
-              show(v);
-              setFilter("");
-            }}
-          >
-            {v}
-          </button>
-        ))}
-      </div>
       <div className="pickerTools">
         <label className="search">
           <Search size={18} />
@@ -80,6 +64,18 @@ export function ObjectLibrary({
             onChange={(e) => search(e.target.value)}
           />
         </label>
+        <select
+          aria-label="Game style"
+          value={view}
+          onChange={(event) => {
+            show(event.target.value as View);
+            setFilter("");
+          }}
+        >
+          {views.map((v) => (
+            <option key={v}>{v}</option>
+          ))}
+        </select>
         <select aria-label="Category" value={filter} onChange={(e) => setFilter(e.target.value)}>
           <option value="">All categories</option>
           {Array.from(new Set(objects.filter((d) => fits(d, view)).map(category)))

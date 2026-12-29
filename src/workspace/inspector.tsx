@@ -163,11 +163,8 @@ export function Events({ d }: { d: Definition }) {
 function TypeFields({ d, simple }: { d: Definition; simple: boolean }) {
   const c = useStudio();
   const common = simple && !import.meta.env.PANEL_LAB;
-  const solid = (
-    <Field label="Solid" value={!!d.solid} change={(v) => c.redefine({ solid: Boolean(v) })} />
-  );
-  const overrides = behaviorKeys(d).filter((key) =>
-    c.groups.some((group) => group.items.some((i) => Object.hasOwn(i.props, key))),
+  const overrides = (d.scriptedRole && d.behavior === "Button" ? [] : behaviorKeys(d)).filter(
+    (key) => c.groups.some((group) => group.items.some((i) => Object.hasOwn(i.props, key))),
   );
   return (
     <>
@@ -202,6 +199,16 @@ function TypeFields({ d, simple }: { d: Definition; simple: boolean }) {
           value={d.name}
           change={(v) => c.redefine({ name: String(v).trim() || d.name })}
         />
+        {["Player", "Explorer"].includes(d.behavior) && !d.pixels && (
+          <label className="field">
+            Player look
+            <select value={d.art} onChange={(e) => c.redefine({ art: e.target.value as Art })}>
+              {artNames.map((a) => (
+                <option key={a}>{a}</option>
+              ))}
+            </select>
+          </label>
+        )}
         {common && (
           <Field
             label="Instances can have code"
@@ -236,25 +243,8 @@ function TypeFields({ d, simple }: { d: Definition; simple: boolean }) {
           change={(props) => c.redefine({ props })}
         />
       </Section>
-      {simple && (
-        <Section title="Collisions and layers" icon={Layers3} tone="blue">
-          {solid}
-          <label className="field">
-            Draw layer
-            <select
-              value={d.layer ?? "World"}
-              onChange={(e) => c.redefine({ layer: e.target.value as Definition["layer"] })}
-            >
-              {["Ground", "World", "Foreground"].map((v) => (
-                <option key={v}>{v}</option>
-              ))}
-            </select>
-          </label>
-          <small>Change the hitbox in Edit Pixels. Turn on Solid to block the player.</small>
-        </Section>
-      )}
-      <Section title="Direction" icon={Move} tone="blue">
-        {!simple && solid}
+      <Section title="Physics" icon={Layers3} tone="blue">
+        <Field label="Solid" value={!!d.solid} change={(v) => c.redefine({ solid: Boolean(v) })} />
         {common && (
           <Field
             label="Gravity"
@@ -262,17 +252,7 @@ function TypeFields({ d, simple }: { d: Definition; simple: boolean }) {
             change={(gravity) => c.redefine({ gravity: Boolean(gravity) })}
           />
         )}
-        {["Player", "Explorer"].includes(d.behavior) && !d.pixels && (
-          <label className="field">
-            Player look
-            <select value={d.art} onChange={(e) => c.redefine({ art: e.target.value as Art })}>
-              {artNames.map((a) => (
-                <option key={a}>{a}</option>
-              ))}
-            </select>
-          </label>
-        )}
-        <OrientationTools def={d} change={(orientation) => c.redefine({ orientation })} />
+        <small>Solid blocks the player. Gravity pulls objects down.</small>
       </Section>
     </>
   );
@@ -424,9 +404,18 @@ function InstanceFields({ d, i, simple }: { d: Definition; i: Item; simple: bool
           value={Number(i.props.z ?? 0)}
           change={(z) => c.patch({ props: { ...i.props, z: Math.trunc(Number(z)) } })}
         />
-        <small className="depthHint">Higher depth draws in front. In Python, use self.z.</small>
+        <small className="depthHint">
+          {i.screen
+            ? "Depth orders pinned objects."
+            : d.layer === "Ground"
+              ? "This type draws behind regular objects."
+              : d.layer === "Foreground"
+                ? "This type draws in front of regular objects."
+                : "Higher depth draws in front."}{" "}
+          In Python, use self.z.
+        </small>
         <Field
-          label="Screen layer"
+          label="Pin to screen"
           value={i.screen}
           change={(v) =>
             c.patch({
@@ -436,6 +425,9 @@ function InstanceFields({ d, i, simple }: { d: Definition; i: Item; simple: bool
             })
           }
         />
+        <small className="depthHint">
+          Keep this object in the same spot as the map scrolls. Useful for buttons and labels.
+        </small>
         {d.behavior === "Player" && !i.screen && !Object.keys(c.level.ground).length && (
           <button
             type="button"
@@ -486,7 +478,10 @@ function InstanceFields({ d, i, simple }: { d: Definition; i: Item; simple: bool
         <OrientationTools
           def={d}
           item={i}
-          rotate={(delta) => rotate(angle + delta)}
+          rotate={(delta) => {
+            const quarter = angle / 90;
+            rotate(90 * (delta > 0 ? Math.floor(quarter) + 1 : Math.ceil(quarter) - 1));
+          }}
           reset={() => c.patch({ orientation: undefined, props: { ...i.props, rotation: 0 } })}
           change={(orientation) => c.patch({ orientation })}
         />

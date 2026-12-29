@@ -2,6 +2,7 @@ import wasm from "../../target/wasm32-unknown-unknown/release/studio_engine.wasm
 import {
   frameCount,
   frameDuration,
+  hitsPicture,
   paintItem,
   scaledDimensions,
   scaleOf,
@@ -189,6 +190,7 @@ export class Session {
   private taps: [number, number][] = [];
   private keys: [string, boolean][] = [];
   name(target: Game | Level | Item) {
+    if ("levels" in target) return "Game";
     if (!("object" in target)) return target.name;
     const def = this.definition(target);
     return def ? copyName(target, def) : "Object";
@@ -874,12 +876,7 @@ export class Session {
       const y = screenY + (item.screen ? 0 : this.top);
       const def = this.definition(item);
       if (!def || item.props.visible === false || this.hidden.has(item.id)) continue;
-      const { w, h } = scaledDimensions(def, item);
-      if (
-        Math.abs(item.x - x - (item.screen ? 0 : this.cam)) <= w / 2 + (item.screen ? 0 : 3) &&
-        y <= item.y + (item.screen ? 0 : 3) &&
-        y >= item.y - h - (item.screen ? 0 : 3)
-      ) {
+      if (hitsPicture(def, item, x + (item.screen ? 0 : this.cam), y)) {
         this.log("Tapped " + this.name(item), item, undefined, "Tapped", undefined, {
           rule: def.behavior === "Button" && !def.scriptedRole ? "Button" : undefined,
         });

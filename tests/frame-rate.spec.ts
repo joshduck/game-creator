@@ -41,8 +41,14 @@ test("a Python player covers 60 pixels in half a second on a 30 Hz display", {
     await wait();
   });
   await press("Replay");
-  await page.getByText("See values and full log", { exact: true }).click();
-  const log = await page.locator(".historyPanel pre").innerText();
-  const distance = Number(/"position":\s*\{\s*"x":\s*([\d.]+)/.exec(log)?.[1]) - 48;
+  await page.locator(".eventRow").filter({ hasText: "Cat released right" }).first().click();
+  await page.getByLabel("Replay time").press("End");
+  const position = page
+    .getByLabel("Recorded properties")
+    .locator("dl > div")
+    .filter({
+      has: page.locator("dt", { hasText: /^x$/ }),
+    });
+  const distance = Number(await position.locator("dd").innerText()) - 48;
   expect(Math.abs(distance - 60)).toBeLessThanOrEqual(4);
 });

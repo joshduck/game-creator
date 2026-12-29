@@ -523,20 +523,15 @@
   }
 }
 
-.perspectives {
-  display: flex;
-  gap: 4px;
-}
-.perspectives button {
-  flex: 1;
+.pickerTools select {
+  min-width: 0;
   min-height: 44px;
-  padding: 4px 2px;
-  font-size: 14px;
 }
-body .perspectives button.soft[aria-pressed="true"] {
-  color: white;
-  background: #006e64;
-}
-.libraryViews {
-  margin: 5px 0 10px;
+@media (max-width: 650px) {
+  .pickerTools .search {
+    flex-basis: 100%;
+  }
+  .pickerTools select {
+    flex-basis: 0;
+  }
 }

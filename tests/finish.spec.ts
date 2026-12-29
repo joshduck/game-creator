@@ -24,9 +24,9 @@ test("show_message keeps controls active, finish takes no text and clears a stal
   await expect(page.locator(".overlay")).toHaveCount(0);
   await b("A").click();
   await expect(page.locator(".hud")).toContainText("⚡ 1");
-  await expect(page.locator(".overlay").getByRole("button", { name: "Restart" })).toBeVisible();
+  await expect(page.locator(".overlay")).toHaveText("Finished");
+  await expect(page.getByRole("button", { name: /Restart/ })).toHaveCount(0);
   await expect(page.locator(".gameMessage, .overlay h2")).toHaveCount(0);
-  await expect(page.locator(".historyPanel")).toContainText("ended the game");
   await b("Stop").click();
   await editor.click();
   await page.keyboard.press("ControlOrMeta+a");

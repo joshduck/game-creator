@@ -68,9 +68,9 @@ export function OrientationTools({
           Turn right
         </button>
       </div>
-      {(own || (rotate && !!item?.props.rotation)) && (
+      {def.behavior !== "Button" && (own || (rotate && !!item?.props.rotation)) && (
         <button className="plain" type="button" onClick={reset ?? (() => change(undefined))}>
-          {item ? "Use type’s direction" : "Reset direction"}
+          Reset direction
         </button>
       )}
     </fieldset>

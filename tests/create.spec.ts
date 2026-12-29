@@ -32,13 +32,10 @@ test("create returns independent live instances before their start callbacks", a
   await page.screenshot({ path: info.outputPath("create-code.png") });
   await b("Play level").click();
   await expect(page.locator(".gameMessage")).toHaveText("90 degrees, 7 points", { timeout: 9000 });
-  await b("Pause").click();
-  const log = page.locator(".historyPanel ol");
+  await b("Replay").click();
+  const log = page.locator(".replayEvents ol");
   await expect(log).toContainText("other rotation -45");
   await expect(log).toContainText("rotated to 90°");
-  await b("Stop").click();
-  await b("Replay").click();
-  await expect(page.locator(".replayEvents")).toContainText("rotated to 90°");
 });
 
 test("object choices and completion follow the assigned type", async ({ page }) => {

@@ -182,7 +182,22 @@ export function Properties({
                   (owner.behavior === "Button" && !owner.scriptedRole))));
           return (
             <div className="property" key={name}>
-              {kind && context ? (
+              {context && scope && "behavior" in scope ? (
+                <div className="propertySchema">
+                  <span>{navigation ? "Go to" : label}</span>
+                  <small>
+                    {navigation
+                      ? "Level name"
+                      : kind
+                        ? kinds[kind]
+                        : typeof value === "number"
+                          ? "Number"
+                          : typeof value === "boolean"
+                            ? "Yes or no"
+                            : "Text"}
+                  </small>
+                </div>
+              ) : kind && context ? (
                 <label className="field" htmlFor={propertyId + name}>
                   {label}
                   <TypedValue
@@ -225,7 +240,7 @@ export function Properties({
                   <Pencil size={17} /> <span>Edit</span>
                 </button>
               )}
-              {values && name in values && (
+              {values && name in values && definition?.behavior !== "Button" && (
                 <button
                   type="button"
                   className="soft"
@@ -313,7 +328,6 @@ function PropertyDialog({
   const [error, explain] = useState("");
   const root = "levels" in scope ? "game" : "items" in scope ? "level" : "self";
   const reward = linkedProperty(scope, "reward") ?? "stars";
-  const health = linkedProperty(scope, "damage") ?? "shields";
   const demo =
     type === "number"
       ? root === "game"
@@ -353,7 +367,9 @@ function PropertyDialog({
         ].includes(name)
       )
         return explain(
-          "Every object already has this property. Find it in Direction or Edit Code.",
+          name === "gravity"
+            ? "Use Gravity in Physics."
+            : "Every object already has this property. Use it in Edit Code.",
         );
       if (
         "items" in scope &&
@@ -526,12 +542,6 @@ function PropertyDialog({
         {type === "reference" && (
           <small>
             Use this object directly. If it leaves the level, the value becomes <code>None</code>.
-          </small>
-        )}
-        {root === "game" && type === "number" && (
-          <small>
-            Use <code>{reward}</code> to count points from Collect, or <code>{health}</code> for
-            protection. Both appear during play. Other names are yours to use in Python.
           </small>
         )}
         {error && <p role="alert">{error}</p>}

@@ -65,9 +65,9 @@ test("convert movement and contact rules once and run both", async ({ page }, in
 
   await expect(page.locator(".hud")).toContainText("HP 3", { timeout: 10000 });
 
-  await b("Pause").click();
-  await expect(page.locator(".historyPanel ol")).toContainText("set energy =");
-  await expect(page.locator(".historyPanel ol")).toContainText("ran its touch code");
+  await b("Replay").click();
+  await expect(page.locator(".replayEvents ol")).toContainText("set energy =");
+  await expect(page.locator(".replayEvents ol")).toContainText("ran its touch code");
 });
 
 test("named home buttons share a script and open different levels", async ({ page }, info) => {
@@ -121,9 +121,9 @@ test("converted player moves and a pickup runs readable scoring code once", asyn
   await page.keyboard.down("ArrowRight");
   await expect(page.locator(".hud")).toContainText(/★ (1|6)/, { timeout: 10000 });
   await page.keyboard.up("ArrowRight");
-  await b("Pause").click();
-  await expect(page.locator(".historyPanel ol")).toContainText("Star 7 disappeared");
-  await expect(page.locator(".historyPanel ol")).not.toContainText("Star 7 used behaviour Collect");
+  await b("Replay").click();
+  await expect(page.locator(".replayEvents ol")).toContainText("Star 7 disappeared");
+  await expect(page.locator(".replayEvents ol")).not.toContainText("Star 7 used behaviour Collect");
 });
 
 test("switch between game and level with arrow keys and dismiss without changing sheets", async ({

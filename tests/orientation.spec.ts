@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-test("turn and mirror the type or just one copy without changing its source pixels", async ({
+test("flip and turn just one instance without changing the shared artwork", async ({
   page,
   isMobile,
 }) => {
@@ -20,11 +20,16 @@ test("turn and mirror the type or just one copy without changing its source pixe
   await tap("Open level Launch district");
   await tap("Inspect Security Bot 1 in Launch district");
   await tap("Type: Security Bot");
+  await expect(b("Flip left to right")).toHaveCount(0);
+  await expect(page.getByLabel("Draw layer")).toHaveCount(0);
+  await expect(page.getByLabel("Solid", { exact: true })).toBeVisible();
+  await expect(page.getByLabel("Gravity", { exact: true })).toBeVisible();
   const original = await pixels();
+  await tap("Inspect Security Bot 1 in Launch district");
+  await expect(page.getByLabel("Pin to screen")).not.toBeChecked();
+  await expect(page.getByText(/same spot as the map scrolls/)).toBeVisible();
   const flipped = original.map((row) => [...row].reverse());
   await tap("Flip left to right");
-  await expect.poll(pixels).toEqual(flipped);
-  await tap("Inspect Security Bot 1 in Launch district");
   await expect.poll(pixels).toEqual(flipped);
   await tap("Rotate clockwise 90 degrees");
   const rotated = flipped[0]?.map((_, i) => flipped.map((row) => row[i]).reverse());
@@ -38,12 +43,9 @@ test("turn and mirror the type or just one copy without changing its source pixe
   await tap("Open level Launch district");
   await tap("Inspect Security Bot 1 in Launch district");
   await tap("Type: Security Bot");
-  await expect.poll(pixels).toEqual(flipped);
+  await expect.poll(pixels).toEqual(original);
   await tap("Inspect Security Bot 1 in Launch district");
   await expect.poll(pixels).toEqual(rotated);
-  await tap("Use type’s direction");
-  await expect.poll(pixels).toEqual(flipped);
-  await tap("Type: Security Bot");
   await tap("Reset direction");
   await expect.poll(pixels).toEqual(original);
 });
@@ -52,10 +54,9 @@ test("turned buttons use the taller hit area in play", async ({ page, isMobile }
   const b = (name: string) => page.getByRole("button", { name, exact: true });
   await page.goto("/");
   await b("Open level Title screen").click();
-  await b("Object").click();
-  await b("Add Level Button").click();
-  await b("Done").click();
+  await b("Inspect Level Button 1 in Title screen").click();
   await b("Rotate clockwise 90 degrees").click();
+  await expect(page.getByRole("button", { name: /^Reset / })).toHaveCount(0);
   await b("Play game").click();
   const c = page.locator(".view canvas");
   const box = await c.boundingBox();

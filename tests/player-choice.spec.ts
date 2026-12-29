@@ -72,7 +72,7 @@ def on_start(self):
   await page.keyboard.up("ArrowLeft");
   await expect(page.locator(".hud")).toContainText("★ 1");
   await b("Replay").click();
-  await expect(page.locator(".historyPanel")).toContainText("called flash(0.5)");
+  await expect(page.locator(".replayEvents")).toContainText("called flash(0.5)");
 });
 
 test("the cursor shows level coordinates and a converted flag brings the player back", async ({

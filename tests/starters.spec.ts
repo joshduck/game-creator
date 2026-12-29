@@ -16,10 +16,10 @@ function pilot(page: Page, isMobile: boolean) {
     if (isMobile) await canvas.tap({ position });
     else await canvas.click({ position });
   };
-  const history = async (text: string) => {
+  const history = async (...messages: string[]) => {
     await b("Replay").click();
-    await expect(page.locator(".historyPanel ol")).toContainText(text);
-    await b("Continue").click();
+    await page.getByLabel("Replay time").press("Home");
+    for (const text of messages) await expect(page.locator(".replayEvents")).toContainText(text);
   };
   return { b, play, tap, history };
 }
@@ -33,13 +33,10 @@ test("solve the puzzle by touch after checking a locked square, duplicate and cl
   await expect(page.locator(".hud span")).toHaveCount(0);
   await tap(40, 48);
   await page.waitForTimeout(1000);
-  await history("A locked clue");
   await tap(78, 48);
   await page.waitForTimeout(350);
-  await history("Check row 1");
   for (let i = 0; i < 4; i++) await tap(78, 48);
   await page.waitForTimeout(350);
-  await history("Looking good!");
   for (const [index, n] of [
     [1, 2],
     [3, 4],
@@ -56,6 +53,7 @@ test("solve the puzzle by touch after checking a locked square, duplicate and cl
       await tap(40 + col * 38 + (col > 1 ? 5 : 0), 48 + row * 38 + (row > 1 ? 5 : 0));
   }
   await expect(page.locator(".overlay h2")).toHaveText("Puzzle solved!");
+  await history("A locked clue", "Check row 1", "Looking good!");
 });
 
 test("a player-free screen accepts taps and keyboard events and resets mistakes", {
@@ -65,13 +63,13 @@ test("a player-free screen accepts taps and keyboard events and resets mistakes"
   await play("signals");
   await tap(244, 138);
   await page.waitForTimeout(1000);
-  await history("Try again from A");
   await b("A").click();
   await tap(244, 138);
   await page.keyboard.press("x");
   await tap(140, 138);
   await b("B").click();
   await expect(page.locator(".overlay h2")).toHaveText("Signal sent!");
+  await history("Try again from A");
 });
 
 test("top-down crystal changes position and resets the clock", async ({ page, isMobile }) => {
@@ -86,10 +84,8 @@ test("top-down crystal changes position and resets the clock", async ({ page, is
   await page.keyboard.up("ArrowRight");
   await page.waitForTimeout(250);
   await b("Replay").click();
-  await page.getByText("See values and full log", { exact: true }).click();
-  await expect(page.locator(".historyPanel pre")).toContainText(
-    /set found = 1[\s\S]*on_message\("clock", 20\)/,
-  );
+  await expect(page.locator(".replayEvents")).toContainText("set found = 1");
+  await expect(page.locator(".replayEvents")).toContainText('on_message("clock", 20)');
 });
 
 test("outpost uses project counters, a configured bounce and a flying shot", async ({
@@ -105,6 +101,6 @@ test("outpost uses project counters, a configured bounce and a flying shot", asy
   await expect(page.locator(".hud")).toContainText("⚡ 1", { timeout: 10000 });
   await expect(page.locator(".overlay h2")).toHaveText(/Dock reached/, { timeout: 25000 });
   await page.keyboard.up("ArrowRight");
-  await page.getByText("See values and full log", { exact: true }).click();
-  await expect(page.locator(".overlay pre")).toContainText("Bouncing Pad 1 used behaviour Bounce");
+  await b("Replay").click();
+  await expect(page.locator(".replayEvents")).toContainText("Bouncing Pad 1 used behaviour Bounce");
 });

@@ -55,7 +55,7 @@ test("a custom level uses edited player properties", async ({ page }) => {
   await b("Play level").click();
   await expect(page.locator(".gameMessage")).toHaveText("8");
   await expect(page.locator(".hud")).toBeEmpty();
-  await b("Pause").click();
-  await expect(b("Continue")).toBeVisible();
-  await b("Stop").click();
+  await b("Replay").click();
+  await expect(page.locator(".player")).toHaveCount(0);
+  await expect(page.getByLabel("Replay screen")).toBeVisible();
 });

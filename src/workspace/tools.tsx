@@ -85,15 +85,26 @@ export function MapTools({ menu, choose }: ToolState) {
             <ChevronDown />
           </button>
         ) : (
-          <button
-            type="button"
-            className="plain toolKey gameKey"
-            title="Game properties"
-            onClick={() => c.section("Game")}
-          >
-            <Gamepad2 />
-            <span>Game</span>
-          </button>
+          <>
+            <button
+              type="button"
+              className="plain toolKey gameKey"
+              title="Game properties"
+              onClick={() => c.section("Game")}
+            >
+              <Gamepad2 />
+              <span>Game</span>
+            </button>
+            <button
+              type="button"
+              className="plain toolKey gameKey"
+              title={"Level properties · " + c.level.name}
+              onClick={() => c.section("Levels")}
+            >
+              <Layers3 />
+              <span>Level</span>
+            </button>
+          </>
         )}
         <button
           type="button"

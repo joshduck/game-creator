@@ -39,12 +39,12 @@ test("game and level sheets generate signatures and run timers and keys", async 
   await page.waitForTimeout(1600);
   await b("A").click();
   await page.waitForTimeout(550);
-  await b("Pause").click();
-  const history = page.locator(".historyPanel ol");
-  await expect(history).toContainText("Outpost Dash logged “Tick”");
+  await b("Replay").click();
+  const history = page.locator(".replayEvents ol");
+  await expect(history).toContainText("Game logged “Tick”");
   await expect(history).toContainText("Launch district ran its timer");
   await expect(history).toContainText("Launch district logged “a”");
-  await expect(history).toContainText("Outpost Dash logged “a”");
+  await expect(history).toContainText("Game logged “a”");
 });
 
 test("touch targets survive switching editors and dispatch independently", async ({ page }) => {
@@ -73,8 +73,8 @@ test("touch targets survive switching editors and dispatch independently", async
   await page.keyboard.down("ArrowRight");
   await expect(page.locator(".hud")).toContainText("★ 6", { timeout: 10000 });
   await page.keyboard.up("ArrowRight");
-  await b("Pause").click();
-  const history = page.locator(".historyPanel ol");
+  await b("Replay").click();
+  const history = page.locator(".replayEvents ol");
   await expect(history).toContainText("Cat 1 logged “Touched Star”");
   await expect(history).toContainText("Cat 1 logged “Touched Bunny”");
   await expect(history.getByText(/Cat 1 logged .*Touched Star/)).toHaveCount(1);

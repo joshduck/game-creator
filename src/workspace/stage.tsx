@@ -1,11 +1,11 @@
 import {
   CodeXml,
   FolderOpen,
+  History,
   Map as MapIcon,
   Palette,
   Play,
   Redo2,
-  ScrollText,
   Undo2,
   X,
 } from "lucide-react";
@@ -60,14 +60,15 @@ export function GameActions() {
       <div className="spacer" />
       <button
         type="button"
-        className="plain"
+        className="plain replayButton"
         aria-label="Replay"
         aria-hidden={!!c.playing}
         title="Replay the last run"
         disabled={!c.report}
         onClick={() => c.view("Log")}
       >
-        <ScrollText />
+        <History />
+        <span>Replay</span>
       </button>
       <button
         type="button"

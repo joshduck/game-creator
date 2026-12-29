@@ -629,6 +629,7 @@ export function Editor() {
       </div>
       {playing && (
         <Player
+          classic
           start={playing}
           game={game}
           close={(result, showLog) => {
@@ -1237,7 +1238,7 @@ export function Editor() {
                     />
                   </div>
                   <Field
-                    label="Screen layer"
+                    label="Pin to screen"
                     value={item.screen}
                     change={(v) =>
                       patch({
@@ -1315,7 +1316,6 @@ export function Editor() {
                     value={def.name}
                     change={(v) => redefine({ name: String(v) || def.art })}
                   />
-                  <OrientationTools def={def} change={(orientation) => redefine({ orientation })} />
                 </div>
                 <Behaviors
                   hasPlayer={!!driving}

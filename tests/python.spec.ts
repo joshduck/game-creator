@@ -9,9 +9,8 @@ test("message delivery, real Python and project persistence", async ({ page }) =
   await expect(page.locator(".cm-content")).toContainText("on_message(self, message, value)");
   await b("Play level").click();
   await expect(page.locator(".hud")).toContainText("★ 4", { timeout: 10000 });
-  await b("Pause").click();
-  await expect(page.locator(".overlay pre")).toContainText('on_message("points", 4)');
-  await b("Stop").click();
+  await b("Replay").click();
+  await expect(page.locator(".replayEvents ol")).toContainText('on_message("points", 4)');
   await b("Close editor").click();
   await expect(page.locator(".gameTitle small")).toHaveText("Saved in this browser");
   await page.reload();
@@ -113,13 +112,9 @@ def on_message(self, message, value):
   );
   await b("Play level").click();
   await expect(page.locator(".hud")).toContainText("★ 9", { timeout: 10000 });
-  await b("Pause").click();
-  await expect(page.locator(".overlay pre")).toContainText(
-    "Cozy Cats sent “party” to Cat 1 with 8",
-  );
-  await expect(page.locator(".overlay pre")).toContainText(
-    "Cat 1 sent “bonus” to Cozy Cats with 9",
-  );
+  await b("Replay").click();
+  await expect(page.locator(".replayEvents ol")).toContainText("Game sent “party” to Cat 1 with 8");
+  await expect(page.locator(".replayEvents ol")).toContainText("Cat 1 sent “bonus” to Game with 9");
 });
 
 test("one on_message handles broadcasts, replies and optional payloads once", async ({ page }) => {
@@ -160,5 +155,5 @@ def on_message(self, message, value):
   await b("Play level").click();
   await expect(page.locator(".hud")).toContainText("★ 14", { timeout: 10000 });
   await b("Replay").click();
-  await expect(page.locator(".historyPanel ol")).toContainText('on_message("party", 8)');
+  await expect(page.locator(".replayEvents ol")).toContainText('on_message("party", 8)');
 });

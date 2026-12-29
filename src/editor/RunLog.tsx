@@ -150,7 +150,8 @@ function SourceLink({
     ? undefined
     : game.levels.find((l) => l.id === level)?.items.find((i) => i.id === id);
   const type = instance && game.objects[instance.object];
-  const name = owner?.name ?? (instance && type && copyName(instance, type));
+  const name =
+    id === game.id ? "Game" : (owner?.name ?? (instance && type && copyName(instance, type)));
   const preset =
     rule && game.objects[id]
       ? activeRules(game.objects[id]).find((part) => part === rule)
@@ -468,8 +469,7 @@ export function RunLog({
         <ScrollText size={44} />
         <h2>Replay your game</h2>
         <p>
-          Choose <b>Play</b>, try your game, then tap <b>Stop</b>. Come back to watch what happened
-          and inspect each object.
+          Try your game, then tap <b>Replay</b> to watch what happened and inspect each object.
         </p>
         <p>Only the last playtest is kept. It clears when you reload or switch projects.</p>
       </main>

@@ -148,7 +148,7 @@ export class Replay {
     for (const owner of [this.game, level])
       this.visit.tracks.set(owner.id, {
         id: owner.id,
-        name: owner.name,
+        name: owner === this.game ? "Game" : owner.name,
         from: this.tick,
         props: { ...(owner === level ? level.props : gameProps) },
       });

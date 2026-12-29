@@ -237,6 +237,25 @@ export function scaledDimensions(def: Definition, item: Item) {
     scale = scaleOf(item);
   return { w: w * scale, h: h * scale };
 }
+// Taps target the picture, including objects with an empty collision mask.
+// Undo the canvas rotation around the scaled centre before testing its edges.
+export function hitsPicture(def: Definition, item: Item, x: number, y: number, editing = false) {
+  const { w, h } = scaledDimensions(def, item);
+  const angle = (Number(item.props.rotation ?? 0) * Math.PI) / 180;
+  const dx = x - item.x;
+  const dy = y - (item.y - h / 2);
+  const u = angle ? dx * Math.cos(angle) + dy * Math.sin(angle) : dx;
+  const v = angle ? dy * Math.cos(angle) - dx * Math.sin(angle) : dy;
+  const pad = item.screen ? 0 : 3;
+  if (editing) {
+    return (
+      Math.abs(u) < Math.max(10, w / 2 + (item.screen ? 0 : 2)) &&
+      v >= -h / 2 - pad &&
+      v <= h / 2 + (item.screen ? 0 : 4)
+    );
+  }
+  return Math.abs(u) <= w / 2 + pad && Math.abs(v) <= h / 2 + pad;
+}
 export function paintItem(
   g: G,
   item: Item,

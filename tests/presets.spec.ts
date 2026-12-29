@@ -63,8 +63,8 @@ test("Shoot supplies controls, a projectile and an independent reload timer", as
   await page.waitForTimeout(1400);
   await b("B").click();
   await page.waitForTimeout(350);
-  await b("Pause").click();
-  const history = page.locator(".historyPanel ol");
+  await b("Replay").click();
+  const history = page.locator(".replayEvents ol");
   await expect(history).toContainText("Mushroom 2 appeared");
   await expect(history).toContainText("Mushroom 3 appeared");
   await expect(history).not.toContainText("Mushroom 4 appeared");

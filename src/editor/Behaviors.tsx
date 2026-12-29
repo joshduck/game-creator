@@ -90,7 +90,7 @@ export function Behaviors({
             <p>Place a Player or Explorer in this level for {def.name} to follow.</p>
           )}
           {screen && (followsPlayer(role) || role === "Drift") && (
-            <p>Turn off Screen layer on this copy to let it move.</p>
+            <p>Turn off Pin to screen on this copy to let it move.</p>
           )}
           {def.contact && (
             <p>

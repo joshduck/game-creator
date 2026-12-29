@@ -34,7 +34,9 @@ export function Player({
   close,
   source,
   fix,
+  classic = false,
 }: {
+  classic?: boolean;
   game: Game;
   start: string;
   close?: (report: Report, log: boolean) => void;
@@ -44,6 +46,9 @@ export function Player({
   const canvas = useRef<HTMLCanvasElement>(null);
   const sim = useRef<Session | null>(null);
   const record = !!fix;
+  // Standalone games have no editor to return to. The classic editor still
+  // uses its original pause panel for inspection.
+  const directReplay = record && !classic;
   const [paused, pause] = useState(false);
   const [big, expand] = useState(false);
   const [muted, mute] = useState(false);
@@ -307,9 +312,11 @@ export function Player({
     >
       <div className="playerBar">
         <strong>{status?.name ?? "Starting…"}</strong>
-        <button type="button" aria-label="Restart level" onClick={reset}>
-          <RotateCcw />
-        </button>
+        {!directReplay && (
+          <button type="button" aria-label="Restart level" onClick={reset}>
+            <RotateCcw />
+          </button>
+        )}
         <button
           type="button"
           aria-label={muted ? "Turn on sound" : "Mute"}
@@ -327,16 +334,24 @@ export function Player({
         >
           {big ? <Minimize2 /> : <Maximize2 />}
         </button>
-        <button
-          type="button"
-          disabled={!!error || !!status?.end}
-          aria-label={paused ? "Resume" : "Pause"}
-          onClick={() => pause(!paused)}
-        >
-          {paused ? <Play /> : <Pause />}
-        </button>
+        {!directReplay && (
+          <button
+            type="button"
+            disabled={!!error || !!status?.end}
+            aria-label={paused ? "Resume" : "Pause"}
+            onClick={() => pause(!paused)}
+          >
+            {paused ? <Play /> : <Pause />}
+          </button>
+        )}
         {record && (
-          <button type="button" className="historyButton" onClick={() => pause(true)}>
+          <button
+            type="button"
+            className="historyButton"
+            data-exit={directReplay ? "" : undefined}
+            disabled={directReplay && !status && !error}
+            onClick={() => (directReplay ? stop(true) : pause(true))}
+          >
             Replay
           </button>
         )}
@@ -381,6 +396,7 @@ export function Player({
           <div className="overlay">
             <div>
               {overlayTitle && <h2>{overlayTitle}</h2>}
+              {directReplay && !overlayTitle && <strong>Finished</strong>}
               {fault && error && fix && (
                 <button
                   type="button"
@@ -393,7 +409,7 @@ export function Player({
                   Fix line {fault.line}
                 </button>
               )}
-              {record && sim.current && (
+              {classic && record && sim.current && (
                 <div className="historyPanel">
                   <ol>
                     {groupsOf(sim.current.trace)
@@ -446,7 +462,7 @@ export function Player({
                   )}
                 </div>
               )}
-              {!error && (
+              {!directReplay && !error && (
                 <button type="button" onClick={() => (status?.end ? reset() : pause(false))}>
                   {status?.end ? "Restart" : "Continue"}
                 </button>

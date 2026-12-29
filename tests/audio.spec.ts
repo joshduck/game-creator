@@ -34,10 +34,9 @@ test("Stop never starts audio, denied playback can retry, and replay stays usabl
   await press("Stop");
   expect(await attempts()).toBe(0);
   await play();
-  await press("Pause");
-  await press("Resume");
+  await press("Full screen");
+  await press("Window");
   expect(await attempts()).toBe(2);
-  await press("Stop");
   await press("Replay");
   await expect(page.locator(".replayStage")).toBeVisible();
   await press("Close editor");

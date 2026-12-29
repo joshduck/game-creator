@@ -14,13 +14,11 @@ test("Star Sweep fires on A, drops rocks, wraps the satellite and catches a star
   await tap("A");
   await expect(page.locator(".hud")).toContainText("★ 1", { timeout: 10000 });
   await tap("Replay");
-  const history = page.locator(".historyPanel ol");
+  const history = page.locator(".replayEvents ol");
   await expect(history).toContainText("Satellite 1 wrapped around");
   await expect(history).toContainText("Spark 1 appeared");
   await expect(history).toContainText("Asteroid 2 appeared");
   await expect(history).toContainText("Star ran its touch code with Shuttle 1");
-  await tap("Stop");
-  await tap("Replay");
   await expect(page.locator(".replayEvents")).toContainText("ran its timer");
 });
 
@@ -154,5 +152,5 @@ def on_message(self, message, value):
   await b("Play level").click();
   await expect(page.locator(".gameMessage")).toHaveText("Moving left", { timeout: 10000 });
   await b("Replay").click();
-  await expect(page.locator(".historyPanel ol")).not.toContainText("disappeared at the right edge");
+  await expect(page.locator(".replayEvents ol")).not.toContainText("disappeared at the right edge");
 });

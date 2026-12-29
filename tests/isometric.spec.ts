@@ -37,9 +37,8 @@ test("plant, harvest, sell and buy more seeds on a diamond map", async ({
   await expect(hud).toContainText("Seeds 5");
   await page.screenshot({ path: info.outputPath("farm.png") });
   await press("Replay");
-  await expect(page.locator(".historyPanel ol")).toContainText("Shipping Box ran its tap code");
-  await page.getByText("See values and full log", { exact: true }).click();
-  await expect(page.locator(".historyPanel pre")).toContainText("Carrot Bed");
+  await expect(page.locator(".replayEvents ol")).toContainText("Shipping Box ran its tap code");
+  await expect(page.locator(".replayEvents ol")).toContainText("Carrot Bed");
 });
 test("filter the library by perspective, place an object, paint and save", async ({
   page,
@@ -50,14 +49,13 @@ test("filter the library by perspective, place an object, paint and save", async
   await press("Object");
   await press("Library");
   const library = page.getByRole("dialog");
-  await expect(
-    library.getByRole("button", { name: "Isometric", exact: true }).first(),
-  ).toHaveAttribute("aria-pressed", "true");
-  await press("Platform");
+  const style = library.getByLabel("Game style");
+  await expect(style).toHaveValue("Isometric");
+  await style.selectOption("Platform");
   await expect(b("Stone Well")).toHaveCount(0);
-  await press("Top down");
+  await style.selectOption("Top down");
   await expect(b("Stone Well")).toHaveCount(0);
-  await library.getByRole("button", { name: "Isometric", exact: true }).first().click();
+  await style.selectOption("Isometric");
   await page.screenshot({ path: info.outputPath("library.png") });
   await press("Stone Well");
   await point(80, 104, "[data-stage]");
@@ -127,7 +125,7 @@ test("the well blocks the player at the same base that Python reports", async ({
   await page.screenshot({ path: info.outputPath("well.png") });
   await press("Type: Stone Well");
   await expect(page.getByLabel("Solid", { exact: true })).toBeChecked();
-  await page.getByRole("heading", { name: "Collisions and layers" }).scrollIntoViewIfNeeded();
+  await page.getByRole("heading", { name: "Physics" }).scrollIntoViewIfNeeded();
   await page.screenshot({ path: info.outputPath("size.png") });
   await press("Edit Code");
   await writeScript(
@@ -164,8 +162,8 @@ test(
     await z.press("Enter");
     await press("Edit Type Pixels");
     await press("Hitbox");
-    await press("Box");
-    await press("Diamond");
+    await expect(b("Box")).toHaveCount(0);
+    await expect(b("Diamond")).toHaveCount(0);
     const area = page.locator(".hitArea");
     const path = area.locator("path").first();
     const preset = await path.getAttribute("d");
@@ -188,7 +186,6 @@ test(
     await press("Erase");
     await dot(21, 6);
     await expect(path).toHaveAttribute("d", "M23,6h1v1h-1Z");
-    await press("Diamond");
     await press("Paint");
     await dot(1, 2);
     const savedMask = await path.getAttribute("d");

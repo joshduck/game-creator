@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { addEvent } from "./code";
 
-test("a remixed signal game updates instructions and ignores paused input", async ({ page }) => {
+test("a remixed signal game updates instructions and records each hint", async ({ page }) => {
   const b = (name: string) => page.getByRole("button", { name, exact: true });
   await page.goto("/?starter=signals");
   await b("Edit Code").click();
@@ -11,20 +11,15 @@ test("a remixed signal game updates instructions and ignores paused input", asyn
   await page.keyboard.press("Shift+End");
   await page.keyboard.insertText('sequence = ["B", "A"]');
   await b("Play level").click();
-  await page.waitForTimeout(1200);
-  await b("Pause").click();
-  await expect(page.locator(".historyPanel ol")).toContainText("Tap B to start");
-  await expect(b("B")).toBeDisabled();
-  await page.keyboard.press("x");
-  await b("Continue").click();
+  await expect(b("A")).toBeVisible();
   await b("A").click();
   await page.waitForTimeout(400);
-  await b("Pause").click();
-  await expect(page.locator(".historyPanel ol")).toContainText("Try again from B");
-  await b("Continue").click();
   await b("B").click();
   await b("A").click();
   await expect(page.locator(".overlay h2")).toHaveText("Signal sent!");
+  await b("Replay").click();
+  await expect(page.locator(".replayEvents")).toContainText("Tap B to start");
+  await expect(page.locator(".replayEvents")).toContainText("Try again from B");
 });
 
 test("screen code keeps the correct owner and events match the selected object", async ({

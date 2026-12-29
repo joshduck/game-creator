@@ -8,7 +8,7 @@
   z-index: 1;
   top: 0;
   background: white;
-  margin-bottom: 14px;
+  margin-bottom: 16px;
   padding: 12px 0;
   border-bottom: 1px solid var(--line);
 }
@@ -22,16 +22,21 @@
   font-size: 14px;
   line-height: 1.4;
 }
+.editor .files > h3:not(.activeFile),
+.editor .files .newGameRow {
+  margin: 20px 0 10px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
 .files h3 {
   font-size: 17px;
-  margin: 20px 0 10px;
 }
 .newGameRow {
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 8px;
-  margin: 20px 0 10px;
+  flex-wrap: wrap;
 }
 .files .newGameRow h3 {
   margin: 0;
@@ -96,13 +101,14 @@
   font-weight: 500;
   margin-top: 3px;
 }
-.projectTools {
-  display: flex;
+.files .projectTools,
+.files .fileJump {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
-  flex-wrap: wrap;
 }
 .editor .projectTools > * {
-  flex: 1 0 auto;
+  text-align: center;
   font-size: 14px;
   font-weight: 700;
   padding: 0 12px;
@@ -221,14 +227,21 @@
 }
 
 .files .fileJump {
-  display: flex;
-  gap: 6px;
-  flex-wrap: wrap;
-  margin-bottom: 8px;
+  margin: 12px 0 16px;
 }
-.files .fileJump button {
-  flex: 1 1 auto;
-  min-height: 44px;
+@media (min-width: 601px) {
+  .files .fileJump {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@media (max-width: 480px) {
+  .editor .files :is(.projectTools > *, .fileJump button) {
+    padding: 6px;
+    font-size: 14px;
+  }
+  .files .projectTools {
+    grid-template-columns: 1fr;
+  }
 }
 .files :is(h3, .fileFeedback) {
   scroll-margin-block: 80px 12px;
@@ -245,7 +258,13 @@
 .files .downloads {
   grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
 }
+.files > .field {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 16px;
+}
 .files > .field input {
-  max-width: 65%;
+  width: 100%;
+  max-width: none;
   min-height: 44px;
 }

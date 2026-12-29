@@ -48,10 +48,19 @@ test("convert movement and contact rules once and run both", async ({ page }, in
   await expect(page.locator(".cm-content")).toContainText("self.move_by(self.step, 0)");
   await expect(page.locator(".cm-content")).toContainText("self.step = -self.step");
   await expect(page.locator(".cm-content")).not.toContainText("gravity=");
+  const preview = page.locator(".presetPython").last();
+  await expect(preview).toHaveCSS("background-color", "rgb(239, 249, 246)");
+  await expect(page.locator(".cm-editor")).toHaveCSS("background-color", "rgb(255, 255, 255)");
+  await page
+    .locator(".presetHeader")
+    .last()
+    .evaluate((el) => el.scrollIntoView());
+  await page.screenshot({ path: info.outputPath("behaviour-and-python.png") });
   await b("Edit as Python").first().click();
   await b("Edit as Python").click();
   await expect(page.locator(".cm-content")).toContainText("player.energy -= 1");
   await expect(b("Edit as Python")).toHaveCount(0);
+  await expect(preview).toHaveCount(0);
   await b("Undo").click();
   await expect(b("Edit as Python")).toHaveCount(1);
   await b("Redo").click();

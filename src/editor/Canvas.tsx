@@ -61,6 +61,7 @@ export function Canvas({
 }: Props) {
   const ref = useRef<HTMLCanvasElement>(null);
   const touches = useRef(new Map<number, { x: number; y: number }>());
+  const ghostLayer = useRef<CanvasRenderingContext2D | null>(null);
   const pan = useRef<{
     x: number;
     y: number;
@@ -149,12 +150,38 @@ export function Canvas({
       : level.items;
     for (const item of ordered(items, levelPlayer(game, level)?.id, level, game)) {
       const def = game.objects[item.object];
-      if (def) paintItem(g, item, def, cam, item.id === selected, 0, false, top);
+      if (!def) continue;
+      if (item.props.visible !== false && item.props.opacity !== 0) {
+        paintItem(g, item, def, cam, item.id === selected, 0, false, top);
+        continue;
+      }
+      const ghost = { ...item, props: { ...item.props, visible: true, opacity: 100 } };
+      if (def.behavior !== "Button" && def.behavior !== "Label") {
+        ghost.props.opacity = 25;
+        paintItem(g, ghost, def, cam, item.id === selected, 0, false, top);
+        continue;
+      }
+      // Composite a hidden item once so overlapping parts (text over a
+      // button, for example) stay at 25%. Never change the saved item.
+      if (!ghostLayer.current) {
+        const canvas = document.createElement("canvas");
+        canvas.width = g.canvas.width;
+        canvas.height = g.canvas.height;
+        ghostLayer.current = canvas.getContext("2d");
+      }
+      const layer = ghostLayer.current;
+      if (!layer) continue;
+      layer.imageSmoothingEnabled = false;
+      layer.clearRect(0, 0, layer.canvas.width, layer.canvas.height);
+      paintItem(layer, ghost, def, cam, item.id === selected, 0, false, top);
+      g.save();
+      g.globalAlpha = 0.25;
+      g.drawImage(layer.canvas, 0, 0);
+      g.restore();
     }
   }, [level, move, game, selected, grid, cam, top, stroke, tileKey]);
   function hit(x: number, y: number) {
     return ordered(level.items, levelPlayer(game, level)?.id, level, game).findLast((item) => {
-      if (item.props.visible === false) return false;
       const def = game.objects[item.object];
       if (!def) return false;
       return hitsPicture(def, item, x + (item.screen ? 0 : cam), y + (item.screen ? 0 : top), true);
@@ -204,7 +231,7 @@ export function Canvas({
       return;
     }
     const item = !eraseObjects && tool === "Erase" ? undefined : hit(x, y);
-    // Tapping a visible copy of the chosen type selects it without placing a duplicate.
+    // Tapping a copy of the chosen type selects it without placing a duplicate.
     if (brush && item?.object !== brush) return;
     if (tool === "Select") {
       if (!item) select("");

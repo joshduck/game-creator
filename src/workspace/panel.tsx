@@ -3,7 +3,7 @@ import { tileImage } from "../editor/art";
 import { levelPlayer } from "../editor/behaviors";
 import { nextTileKey, tilePosition } from "../editor/grid";
 import { Section } from "../editor/Inspector";
-import { copyName, tileSettings } from "../editor/model";
+import { copyName } from "../editor/model";
 import { eraseTile, paintTile } from "../editor/paint";
 import { TileSettings } from "../editor/Tiles";
 import { Field, Thumb } from "../editor/ui";
@@ -128,7 +128,7 @@ export function Panel({ close, gameFirst = false }: { close: () => void; gameFir
     c.inspectTile(c.tile, nextTileKey(c.level));
   }
   if (tile) {
-    const name = tileSettings(c.game, c.tile).name;
+    const name = c.selectionName;
     const picture = <Thumb img={tileImage(c.game, c.tile)} />;
     if (pos && key !== undefined) {
       return (
@@ -216,7 +216,7 @@ export function Panel({ close, gameFirst = false }: { close: () => void; gameFir
       simple={gameFirst}
       close={close}
       actions={gameFirst && c.item ? null : actions}
-      before={
+      navigation={
         gameFirst &&
         !c.item &&
         (c.panel === "Game" ? (

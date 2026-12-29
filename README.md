@@ -38,7 +38,7 @@ Read [Your first script](docs/python.md) for examples, supported events and runt
 
 ## Flip or turn an object
 
-Choose a placed object on the map. Use **Flip** to mirror it left to right or top to bottom. Type an exact angle in **Rotation**, or open its dial and tap or drag to the nearest quarter turn. Up is 0°. X and Y stay at the bottom centre. Choose **Reset direction** to restore the starting pose. These controls affect only the selected instance. Edit Pixels opens the original pixels. Play, replay and exported games use the same orientation. Both player movement presets keep their standard movement hitbox.
+Choose a placed object on the map. Use **Flip** to mirror it left to right or top to bottom. Type an exact angle in **Rotation**, or open its dial and tap or drag to any whole degree. Up is 0°. The dial snaps within 5° of a quarter turn. Tap a labelled angle for an exact quarter turn. X and Y stay at the bottom centre. Choose **Reset direction** to restore the starting pose. These controls affect only the selected instance. Turn **Visible** off to hide it in play. The editing map shows it at 25% opacity so you can still select and move it. Edit Pixels opens the original pixels. Play, replay and exported games use the same orientation. Both player movement presets keep their standard movement hitbox.
 
 ## Make your own art
 
@@ -78,7 +78,7 @@ In **Object → Library**, use **Game style** to narrow the collection, then cho
 
 Choose **Map** and switch between **Square** and **Diamond** tiles. Each one shows how it works. Make a maze with Hedge and Path, a town with Brick and Crossing, or a space station with Steel and Girder. Tap a tile to change how it works or use **Edit Pixels** to change its art.
 
-Choose **Map → Draw New**. Name the tile and draw on the 16 × 16 square or 32 × 16 diamond grid. Close Pixels, then tap or drag across the canvas to paint. Choose a tile in Map to open its settings. Each tile has its own settings. **Solid** blocks every side, **Platform** on square tiles lets you jump through from below, and **Scenery** lets you walk through it. In a top-down level, platforms are solid.
+Choose **Map → Draw New**. Name the tile and draw on the 16 × 16 square or 32 × 16 diamond grid. Close Pixels, then tap or drag across the canvas to paint. Choose a tile in Map to open its settings. Each tile has its own settings. **Solid** blocks every side, **Platform** on square tiles lets you jump through from below, and **Scenery** lets you walk through it. With **Player - Free Movement**, platforms block movement from every side.
 
 **Edit Pixels** changes every use of that tile across levels. **Duplicate tile** starts a separate design with the same pixels and settings. You can reset a built-in tile or delete a custom one. Undo restores erased tiles and their artwork.
 

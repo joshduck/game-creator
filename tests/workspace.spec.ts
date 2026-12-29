@@ -71,7 +71,11 @@ test(
     await press("Inspect Security Bot 1 in Launch district");
     await page.screenshot({ path: info.outputPath("live-instance.png") });
     await expect(b("Edit Instance Code")).toHaveCount(0);
-    await press("Edit Type Code");
+    await press("Edit Type Pixels");
+    await expect(scope).toHaveText("Security Bot");
+    await expect(page.locator(".overlayTitle strong")).toHaveText("Pixels · Security Bot");
+    await press("Edit Code");
+    await expect(page.locator(".sheetOwner .ownerName strong")).toHaveText("Security Bot");
     await expect(scope).toHaveText("Security Bot");
     await expect(page.locator(".ruleStack")).toContainText("Patrol");
     await expect(page.locator(".ruleStack")).toContainText("Hazard");

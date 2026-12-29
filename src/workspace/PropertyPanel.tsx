@@ -1,4 +1,4 @@
-import { ChevronRight, X } from "lucide-react";
+import { ChevronRight, Layers, X } from "lucide-react";
 import type { ReactNode } from "react";
 
 // One scroll owner and one ordering for every selection. See docs/properties.md.
@@ -61,8 +61,13 @@ export function PropertyPanel({
           )}
         </div>
       </div>
+      {notice && (
+        <small className="typeNotice">
+          <Layers size={16} aria-hidden="true" />
+          {notice}
+        </small>
+      )}
       {editors}
-      {notice && <small className="typeNotice">{notice}</small>}
       <div className="objectScroll">
         {children}
         {actions && <footer className="fixedActions">{actions}</footer>}
@@ -84,7 +89,7 @@ export function TypeLink({
 }) {
   return (
     <div className="typeLinks">
-      <button type="button" className="plain" onClick={open}>
+      <button type="button" className="typeButton" onClick={open}>
         {picture}
         <span>Type: {name}</span>
         <ChevronRight size={18} />

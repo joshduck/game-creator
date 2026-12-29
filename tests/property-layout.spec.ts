@@ -137,3 +137,65 @@ test("frame navigation scrolls without moving the tools or the end buttons", asy
   await b("Remove frame").click();
   await expect(strip.locator("button")).toHaveCount(7);
 });
+
+test("Bunny links to the shared type with the notice and physics above custom properties", async ({
+  page,
+}, info) => {
+  await page.goto("/");
+  const b = (name: string) => page.getByRole("button", { name, exact: true });
+  await b("Open level Sunny Meadow").click();
+  await b("Inspect Bunny 1 in Sunny Meadow").click();
+  await page.screenshot({ path: info.outputPath("bunny-instance.png") });
+  const link = b("Type: Bunny");
+  await expect(link).toHaveCSS("border-top-style", "solid");
+  await link.click();
+  const panel = page.locator(".itemProperties");
+  await expect(panel.locator(".typeNotice")).toHaveText("Changes apply to every Bunny.");
+  const sections = [
+    panel.locator(".scopeHead"),
+    panel.locator(".typeNotice"),
+    b("Edit Code"),
+    panel.getByLabel("Type name"),
+    panel.getByText("Physics", { exact: true }),
+    panel.getByText("Type properties", { exact: true }),
+    panel.locator(".instanceList"),
+  ];
+  let bottom = 0;
+  for (const section of sections) {
+    const box = await rect(section);
+    expect(box.y).toBeGreaterThanOrEqual(bottom - 1);
+    bottom = box.y + box.height;
+  }
+  await page.screenshot({ path: info.outputPath("bunny-type.png") });
+  await b("Inspect Bunny 1 in Sunny Meadow").click();
+  const visible = panel.getByLabel("Visible", { exact: true });
+  await visible.uncheck();
+  await b("Select").click();
+  const map = page.locator("[data-stage]");
+  const box = await rect(map);
+  await map.click({ position: { x: (148 * box.width) / 384, y: (168 * box.height) / 216 } });
+  await expect(panel.locator(".scopeHead strong")).toHaveText("Bunny 1");
+  await expect(visible).not.toBeChecked();
+});
+
+test("instance code and the property panel follow the same selection", async ({ page }) => {
+  const b = (name: string) => page.getByRole("button", { name, exact: true });
+  await page.goto("/");
+  await b("Open level Title screen").click();
+  await b("Inspect Level Button 1 in Title screen").click();
+  await b("Edit Instance Code").click();
+  async function matches(name: string) {
+    await expect(page.locator(".scopeHead strong")).toHaveText(name);
+    await expect(page.locator(".sheetOwner .ownerName strong")).toHaveText(name);
+  }
+  await matches("Level Button 1");
+  const instance = page.getByLabel("Instance name", { exact: true });
+  await instance.fill("Next");
+  await instance.press("Enter");
+  await matches("Next");
+  await b("Edit Type Code").click();
+  await matches("Level Button");
+  await page.locator(".sheetOwner").click();
+  await page.locator(".ownerMenu").getByText("Title screen", { exact: true }).click();
+  await matches("Title screen");
+});

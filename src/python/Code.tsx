@@ -1076,7 +1076,6 @@ function fieldTypes(game: Game, level: Level, scope: Scope) {
   return types;
 }
 export function Code({
-  breadcrumb,
   feedback,
   close,
   behaviours,
@@ -1092,7 +1091,6 @@ export function Code({
 }: {
   feedback?: HTMLElement | null;
   close?: () => void;
-  breadcrumb?: string;
   behaviours?: { blocks: ReactNode; picker: ReactNode };
   sheet?: boolean;
   navigate: (to: Destination) => void;
@@ -1158,14 +1156,11 @@ export function Code({
         close={close}
         picker={
           sheet && (
-            <>
-              {breadcrumb && <span className="sheetCrumb">{breadcrumb} ›</span>}
-              <SheetPicker
-                current={owners.find((o) => o.id === target) ?? scope}
-                owners={owners}
-                choose={(id) => navigate({ id })}
-              />
-            </>
+            <SheetPicker
+              current={owners.find((o) => o.id === target) ?? scope}
+              owners={owners}
+              choose={(id) => navigate({ id })}
+            />
           )
         }
         behaviours={behaviours}

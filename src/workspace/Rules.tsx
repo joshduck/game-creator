@@ -1,4 +1,4 @@
-import { ArrowRight, Zap } from "lucide-react";
+import { ArrowRight, LockKeyhole, Zap } from "lucide-react";
 import { Fragment, useState } from "react";
 import { acceptsTouch, type Role, roleOf, roles, togglePart } from "../editor/behaviors";
 import { type Definition, edgeRules, effects, extras } from "../editor/model";
@@ -196,6 +196,7 @@ export function Rules({ d }: { d: Definition }) {
         return (
           <Fragment key={part}>
             <div className="eventHeader presetHeader" data-rule={part}>
+              <LockKeyhole className="presetLock" size={16} aria-label="Read-only behaviour" />
               <span>{trigger}</span>
               {contact && <span>Player</span>}
               <ArrowRight size={15} />

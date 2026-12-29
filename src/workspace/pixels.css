@@ -1,0 +1,198 @@
+/* Only the drawing surface shrinks. Tools and transport stay in reach. */
+.mapLab .pixelMode .pixelStudio[data-workspace] {
+  height: 100%;
+  max-width: none;
+  gap: 0;
+  padding: 0;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  align-items: stretch;
+}
+.pixelStudio[data-workspace] .palette {
+  display: contents;
+}
+.pixelStudio[data-workspace] .drawingSurface {
+  display: grid;
+  position: relative;
+  grid-row: 2;
+  place-items: center;
+  container: drawing / size;
+  background: #f5f5fb;
+}
+.mapLab .pixelStudio[data-workspace] .paintGrid {
+  width: min(100cqw - 20px, (100cqh - 20px) * var(--pixel-ratio));
+  margin: auto;
+}
+.pixelStudio[data-workspace] :is(.drawingTools, .frameHeader, .tileTools) {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 6px 8px;
+  background: white;
+  margin: 0;
+}
+.pixelStudio[data-workspace] .drawingTools {
+  grid-row: 1;
+  border-bottom: 1px solid var(--line);
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+.pixelStudio[data-workspace] .drawingTools > * {
+  flex: none;
+}
+.pixelStudio[data-workspace] .drawingTools button {
+  font-size: 13px;
+  padding: 5px 8px;
+  min-height: 44px;
+  gap: 4px;
+}
+.pixelStudio[data-workspace] .drawingTools .shapeSwitch {
+  border-right: 1px solid var(--line);
+  padding-right: 6px;
+}
+.pixelStudio[data-workspace] .shapeSwitch button {
+  flex: auto;
+}
+.pixelStudio[data-workspace] .paintTools {
+  flex: 1;
+  max-width: 360px;
+  min-width: 188px;
+}
+.mapLab .pixelStudio[data-workspace] .paintTools button {
+  background: transparent;
+  color: #564878;
+  min-height: 46px;
+  line-height: 1.1;
+}
+.mapLab .pixelStudio[data-workspace] .drawingTools button[aria-pressed="true"],
+.mapLab .pixelStudio[data-workspace] .frameStrip button[aria-pressed="true"] {
+  background: #5941c6;
+  color: white;
+}
+.pixelStudio[data-workspace] .drawingTools .inkButton,
+.pixelStudio[data-workspace] .drawingTools .brushButton {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-rows: 20px auto;
+  align-items: center;
+  justify-items: center;
+  gap: 1px 3px;
+  border: 1px solid var(--line);
+  padding: 3px 7px;
+  line-height: 1.15;
+}
+.drawingTools :is(.inkButton, .brushButton) svg {
+  grid-area: 1 / 2 / 3 / 3;
+}
+.drawingTools .inkButton code,
+.drawingTools .brushSizes > span {
+  display: none;
+}
+.drawingTools .inkButton span {
+  width: 20px;
+  height: 20px;
+}
+.drawingTools .brushButton span {
+  border-radius: 50%;
+  background: currentColor;
+}
+.pixelStudio[data-workspace] .brushSizes {
+  grid-template-columns: repeat(4, 1fr);
+}
+.pixelStudio[data-workspace] .hitTools {
+  display: contents;
+}
+.pixelStudio[data-workspace] .hitTools strong {
+  display: none;
+}
+.pixelStudio[data-workspace] .hitTools span {
+  order: 1;
+  flex: 1;
+  min-width: 136px;
+  font-size: 13px;
+}
+.pixelStudio[data-workspace] .hitTools button {
+  flex: auto;
+}
+.pixelStudio[data-workspace] :is(.frameHeader, .tileTools) {
+  grid-row: 3;
+  border-top: 1px solid var(--line);
+  justify-content: space-between;
+}
+.pixelStudio[data-workspace] .tilePreview canvas {
+  width: auto;
+  height: 44px;
+}
+.pixelStudio[data-workspace] .tileTools {
+  font-size: 13px;
+}
+.pixelStudio[data-workspace] .tileTools label {
+  min-height: 44px;
+}
+.pixelStudio[data-workspace] .frameStrip {
+  flex: 1;
+  align-items: center;
+}
+.pixelStudio[data-workspace] .frameHeader > :not(.frameStrip) {
+  flex: none;
+}
+.pixelStudio[data-workspace] .frameHeader button {
+  height: 44px;
+  min-width: 44px;
+}
+.pixelStudio[data-workspace] .frameStrip button {
+  background: #f1effc;
+  color: #51409a;
+}
+.pixelStudio[data-workspace] .frameActions {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.pixelStudio[data-workspace] .frameActions button {
+  height: auto;
+}
+@container pixels (max-width: 600px) {
+  .pixelStudio[data-workspace] .drawingTools {
+    gap: 4px;
+    padding: 4px;
+  }
+  .pixelStudio[data-workspace] .drawingTools button {
+    padding-inline: 5px;
+  }
+  .pixelStudio[data-workspace] .drawingTools .shapeSwitch {
+    padding-right: 4px;
+  }
+}
+@container pixels (max-width: 500px) {
+  .pixelStudio[data-workspace] .drawingTools {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .pixelStudio[data-workspace] .drawingTools .shapeSwitch {
+    width: 100%;
+    border: 0;
+    padding: 0;
+  }
+  .pixelStudio[data-workspace] .hitTools span {
+    min-width: 100%;
+    text-align: center;
+  }
+  .pixelStudio[data-workspace] .frameHeader > span {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+}
+@container pixels (max-height: 340px) {
+  .pixelStudio[data-workspace] .drawingTools {
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+  }
+  .pixelStudio[data-workspace] .drawingTools .shapeSwitch {
+    width: auto;
+  }
+}

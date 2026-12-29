@@ -36,7 +36,7 @@ test("edit built-in tiles, copy art, paint a custom tile and reopen its project"
   await tap("Copy tile");
   await expect(page.getByLabel("Draw pixels")).toHaveAttribute("width", "16");
   await expect(b("Copy frame")).toHaveCount(0);
-  await tap("Clear");
+  await expect(b("Clear")).toHaveCount(0);
   await page.getByLabel("Tile name").fill("Copper");
   await tap("Fill");
   await page.getByLabel("Draw pixels").click();
@@ -144,13 +144,14 @@ test(
     await expect(title).toContainText("Tile instance");
     await expect(title).toContainText("Rock");
     await page.screenshot({ path: info.outputPath("instance.png") });
-    await tap("Edit Type Pixels");
+    await expect(b("Edit Type Pixels")).toHaveCount(0);
+    await tap("Type: Rock");
     await expect(title).toContainText("Tile type");
     await expect(page.getByText("Changes apply to all Rock tiles.")).toBeVisible();
+    await tap("Edit Pixels");
+    await expect(b("Clear")).toHaveCount(0);
+    await expect(page.getByLabel("Import tile")).toHaveCount(1);
     await tap("Close editor");
-    await expect(title).toContainText("Tile instance");
-    await expect(b("Select")).toHaveAttribute("aria-pressed", "true");
-    await tap("Edit Tile Type");
     await expect(title).toContainText("Tile type");
     await page.screenshot({ path: info.outputPath("type.png") });
     await tap("Map");
@@ -179,6 +180,6 @@ test(
     await tap("Delete tile instance");
     await point(36, 40);
     await expect(title).toContainText("Rock");
-    await expect(b("Edit Tile Type")).toBeVisible();
+    await expect(b("Type: Rock")).toBeVisible();
   },
 );

@@ -1,4 +1,5 @@
-import { Copy, Footprints, Pencil, Plus, RotateCcw, Trash2 } from "lucide-react";
+import { Braces, Copy, Footprints, Pencil, Plus, RotateCcw, Trash2 } from "lucide-react";
+import type { ReactNode } from "react";
 import { lawn } from "../pack/isotiles";
 import { tileImage } from "./art";
 import { Inspector, Section } from "./Inspector";
@@ -15,7 +16,7 @@ import {
 } from "./model";
 import { readPixels } from "./Pixel";
 import { eraseTile } from "./paint";
-import { Field, Thumb } from "./ui";
+import { ButtonField, Field, Thumb } from "./ui";
 import type { Edit } from "./useProject";
 
 export function tileDrawing(game: Game, source?: Tile, copy = false, iso = false) {
@@ -76,7 +77,13 @@ export function TileSettings({
   id,
   edit,
   chooseTiles,
-}: Props & { id: Tile; edit: Edit; chooseTiles?: (diamond: boolean) => void }) {
+  renderPanel,
+}: Props & {
+  renderPanel?: (body: ReactNode, footer: ReactNode) => ReactNode;
+  id: Tile;
+  edit: Edit;
+  chooseTiles?: (diamond: boolean) => void;
+}) {
   const settings = tileSettings(game, id);
   const wide = settings.pixels?.length === 512;
   function variant(diamond: boolean) {
@@ -133,6 +140,87 @@ export function TileSettings({
     });
     if (!original) select(settings.pixels?.length === 512 ? lawn : "Grass");
   }
+  const actions = (
+    <>
+      <button type="button" className="soft" onClick={() => draw(id, true)}>
+        <Copy size={16} />
+        {renderPanel ? "Duplicate tile" : "Copy tile"}
+      </button>
+      <button
+        type="button"
+        className={original ? "soft" : "danger soft"}
+        disabled={!!unchanged}
+        onClick={remove}
+      >
+        {original ? <RotateCcw size={16} /> : <Trash2 size={16} />}
+        {original ? "Reset tile" : "Delete tile"}
+      </button>
+    </>
+  );
+  const identity = (
+    <>
+      <Field
+        label="Name"
+        value={settings.name}
+        change={(v) => update({ name: String(v).trim().slice(0, 64) || settings.name })}
+      />
+      {chooseTiles && (
+        <>
+          <ButtonField label="Shape">
+            {["Square", "Diamond"].map((label) => (
+              <button
+                type="button"
+                className="soft"
+                key={label}
+                aria-pressed={wide === (label === "Diamond")}
+                onClick={() => variant(label === "Diamond")}
+              >
+                {label}
+              </button>
+            ))}
+          </ButtonField>
+          <small className="fieldHint">{wide ? 32 : 16} × 16 pixels</small>
+          <p>
+            {wide ? "Square copies the middle 16 pixels." : "Diamond makes a wider copy."} Existing
+            tiles stay put.
+          </p>
+        </>
+      )}
+    </>
+  );
+  const collision = (
+    <Section title={renderPanel ? "Collision" : "How it works"} icon={Footprints} tone="teal">
+      <div className="tileOptions">
+        {options
+          .filter(([key]) => !wide || key !== "platform")
+          .map(([collision, label, tip]) => (
+            <button
+              type="button"
+              className="plain"
+              key={collision}
+              aria-pressed={settings.collision === collision}
+              onClick={() => update({ collision })}
+            >
+              <strong>{label}</strong>
+              <span>{tip}</span>
+            </button>
+          ))}
+      </div>
+      {settings.collision === "platform" && (
+        <p>In a top-down game, platforms act like solid walls.</p>
+      )}
+    </Section>
+  );
+  if (renderPanel)
+    return renderPanel(
+      <>
+        <Section title="Type properties" icon={Braces}>
+          {identity}
+        </Section>
+        {collision}
+      </>,
+      actions,
+    );
   return (
     <Inspector
       title={settings.name}
@@ -141,80 +229,20 @@ export function TileSettings({
       actions={
         <>
           <button type="button" className="soft full" onClick={() => draw(id)}>
-            <Pencil size={16} />
-            Edit artwork
+            <Pencil size={16} /> Edit artwork
           </button>
-          <button type="button" className="soft" onClick={() => draw(id, true)}>
-            <Copy size={16} />
-            Copy tile
-          </button>
-          <button
-            type="button"
-            className={original ? "soft" : "danger soft"}
-            disabled={!!unchanged}
-            onClick={remove}
-          >
-            {original ? <RotateCcw size={16} /> : <Trash2 size={16} />}
-            {original ? "Reset tile" : "Delete tile"}
-          </button>
+          {actions}
         </>
       }
     >
       <div className="settingGroup identityFields">
-        <Field
-          label="Name"
-          value={settings.name}
-          change={(v) => update({ name: String(v).trim().slice(0, 64) || settings.name })}
-        />
+        {identity}
         <p>
-          {settings.pixels?.length === 512 ? 32 : 16} × 16 pixels. Changes apply everywhere this
-          tile appears. Use Copy tile to make a new version.
+          {wide ? 32 : 16} × 16 pixels. Changes apply everywhere this tile appears. Use Copy tile to
+          make a new version.
         </p>
       </div>
-      {chooseTiles && (
-        <Section title="Tile shape" icon={Copy} tone="blue">
-          <div className="tileShapes">
-            {["Square", "Diamond"].map((label, n) => (
-              <button
-                type="button"
-                className="soft"
-                key={label}
-                aria-pressed={wide === !!n}
-                onClick={() => variant(!!n)}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-          <small>
-            {wide
-              ? "Square makes a copy using the middle 16 pixels."
-              : "Diamond makes a wider copy with the same pixels."}{" "}
-            Existing tiles stay put.
-          </small>
-        </Section>
-      )}
-      <Section title="How it works" icon={Footprints} tone="teal">
-        <div className="tileOptions">
-          {options
-            .filter(([key]) => !wide || key !== "platform")
-            .map(([collision, label, tip]) => (
-              <button
-                type="button"
-                className="plain"
-                key={collision}
-                aria-pressed={settings.collision === collision}
-                onClick={() => update({ collision })}
-              >
-                <strong>{label}</strong>
-                <span>{tip}</span>
-              </button>
-            ))}
-        </div>
-        {settings.collision === "platform" && (
-          <p>In a top-down game, platforms act like solid walls.</p>
-        )}
-      </Section>
+      {collision}
     </Inspector>
   );
 }

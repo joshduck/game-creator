@@ -18,6 +18,8 @@ import "./map.css";
 import "./add.css";
 import "./shelf.css";
 import "./flow.css";
+import "./properties.css";
+import "./pixels.css";
 
 export default function Workspace() {
   const project = useProject();

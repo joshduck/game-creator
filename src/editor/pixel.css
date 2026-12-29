@@ -7,6 +7,10 @@
   align-items: center;
   gap: 22px;
 }
+.drawingSurface,
+.drawingTools {
+  display: contents;
+}
 .paintGrid {
   position: relative;
   overflow: hidden;

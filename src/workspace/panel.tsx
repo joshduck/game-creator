@@ -1,15 +1,4 @@
-import {
-  Boxes,
-  CodeXml,
-  CopyPlus,
-  Grid2X2,
-  Layers3,
-  Palette,
-  Ruler,
-  Square,
-  X,
-} from "lucide-react";
-import { useState } from "react";
+import { Boxes, CodeXml, CopyPlus, Grid2X2, Layers3, Palette, Ruler, Trash2 } from "lucide-react";
 import { tileImage } from "../editor/art";
 import { levelPlayer } from "../editor/behaviors";
 import { nextTileKey, tilePosition } from "../editor/grid";
@@ -23,18 +12,19 @@ import { Inspector } from "./inspector";
 import { ManageLevels } from "./levels";
 import { LevelActions, Size } from "./menus";
 import { useStudio } from "./model";
+import { PropertyPanel, TypeLink } from "./PropertyPanel";
 
 function Instances() {
   const c = useStudio();
   const player = levelPlayer(c.game, c.level);
   const all = c.def ? c.instances : c.level.items;
   const items = player && all.includes(player) ? [player, ...all.filter((i) => i !== player)] : all;
-  const [limit, show] = useState(8);
+
   return (
     <Section title={c.def ? "Instances in " + c.level.name : "Instances"} icon={Boxes} tone="blue">
       {!items.length && <small>No instances in this level.</small>}
       <div className="instanceList">
-        {items.slice(0, limit).map((i) => {
+        {items.map((i) => {
           const d = c.game.objects[i.object];
           if (!d) return null;
           const name = copyName(i, d);
@@ -59,11 +49,6 @@ function Instances() {
           );
         })}
       </div>
-      {items.length > limit && (
-        <button className="plain wide" type="button" onClick={() => show(limit + 32)}>
-          Show more ({items.length - limit} left)
-        </button>
-      )}
     </Section>
   );
 }
@@ -74,19 +59,22 @@ export function Panel({ close, gameFirst = false }: { close: () => void; gameFir
   if (gameFirst && c.mode === "Pixels" && c.art && c.draftName !== undefined) {
     const tile = "tile" in c.art;
     return (
-      <section className="propertiesPanel itemProperties">
-        <div className="scopeHead">
-          <strong>{tile ? "New tile" : "New object type"}</strong>
-        </div>
-        <label className="artName">
-          {tile ? "Tile name" : "Type name"}
-          <input
-            maxLength={64}
-            value={c.draftName}
-            onChange={(e) => c.setDraftName(e.target.value)}
-          />
-        </label>
-      </section>
+      <PropertyPanel
+        kind={tile ? "New tile" : "New object type"}
+        title=""
+        picture={tile ? <Grid2X2 /> : <Boxes />}
+      >
+        <Section title="Properties" icon={tile ? Grid2X2 : Boxes}>
+          <label className="field">
+            {tile ? "Tile name" : "Type name"}
+            <input
+              maxLength={64}
+              value={c.draftName}
+              onChange={(e) => c.setDraftName(e.target.value)}
+            />
+          </label>
+        </Section>
+      </PropertyPanel>
     );
   }
   const tile = c.panel === "Map";
@@ -139,64 +127,18 @@ export function Panel({ close, gameFirst = false }: { close: () => void; gameFir
     });
     c.inspectTile(c.tile, nextTileKey(c.level));
   }
-  if (tile)
-    return (
-      <section
-        className="propertiesPanel itemProperties shelfTile"
-        aria-label="Selected tile properties"
-      >
-        <div className="scopeHead">
-          <div className="lineRow">
-            <Thumb img={tileImage(c.game, c.tile)} />
-            <span>
-              <small>
-                {pos ? (
-                  <>
-                    <Square /> Tile instance
-                  </>
-                ) : (
-                  <>
-                    <Grid2X2 /> Tile type
-                  </>
-                )}
-              </small>
-              <strong>{tileSettings(c.game, c.tile).name}</strong>
-            </span>
-            <button
-              type="button"
-              aria-label="Close properties"
-              className="plain square"
-              onClick={close}
-            >
-              <X />
-            </button>
-          </div>
-        </div>
-        {pos && key !== undefined ? (
-          <div className="objectScroll tileInstance">
-            <button className="soft" type="button" onClick={() => c.inspectTile(c.tile)}>
-              Edit Tile Type
-            </button>
-            <button className="soft" type="button" onClick={() => c.drawTile(c.tile)}>
-              Edit Type Pixels
-            </button>
-            <Section title="Position" icon={Ruler}>
-              <Field
-                label="X"
-                value={pos.x}
-                change={(v) =>
-                  reposition(Math.max(1 - pos.width, Math.min(Number(v), c.level.width - 1)), pos.y)
-                }
-              />
-              <Field
-                label="Y"
-                value={pos.y}
-                change={(v) =>
-                  reposition(pos.x, Math.max(-15, Math.min(Number(v), c.level.height - 1)))
-                }
-              />
-              <small>Top-left corner in pixels. Moving this tile brings it to the front.</small>
-            </Section>
+  if (tile) {
+    const name = tileSettings(c.game, c.tile).name;
+    const picture = <Thumb img={tileImage(c.game, c.tile)} />;
+    if (pos && key !== undefined) {
+      return (
+        <PropertyPanel
+          key={key}
+          kind="Tile instance"
+          title={name}
+          picture={picture}
+          close={close}
+          actions={
             <button
               type="button"
               className="soft danger"
@@ -205,31 +147,72 @@ export function Panel({ close, gameFirst = false }: { close: () => void; gameFir
                 close();
               }}
             >
-              Delete tile instance
+              <Trash2 /> Delete tile instance
             </button>
-          </div>
-        ) : (
-          <>
-            {actions}
-            <div className="objectScroll" key={c.tile}>
-              <small className="editScope">
-                Changes apply to all {tileSettings(c.game, c.tile).name} tiles.
-              </small>
-              <TileSettings
-                game={c.game}
-                id={c.tile}
-                edit={c.edit}
-                select={c.pickTile}
-                chooseTiles={c.chooseTiles}
-                draw={c.drawTile}
-              />
-            </div>
-          </>
+          }
+        >
+          <TypeLink name={name} picture={picture} open={() => c.inspectTile(c.tile)} />
+          <Section title="Position" icon={Ruler}>
+            <Field
+              label="X"
+              value={pos.x}
+              change={(v) =>
+                reposition(Math.max(1 - pos.width, Math.min(Number(v), c.level.width - 1)), pos.y)
+              }
+            />
+            <Field
+              label="Y"
+              value={pos.y}
+              change={(v) =>
+                reposition(pos.x, Math.max(-15, Math.min(Number(v), c.level.height - 1)))
+              }
+            />
+            <small className="fieldHint">
+              Top-left corner in pixels. Moving this tile brings it to the front.
+            </small>
+          </Section>
+        </PropertyPanel>
+      );
+    }
+    return (
+      <TileSettings
+        game={c.game}
+        id={c.tile}
+        edit={c.edit}
+        select={c.pickTile}
+        chooseTiles={c.chooseTiles}
+        draw={c.drawTile}
+        renderPanel={(body, footer) => (
+          <PropertyPanel
+            kind="Tile type"
+            title={name}
+            picture={picture}
+            close={close}
+            editors={actions}
+            notice={<>Changes apply to all {name} tiles.</>}
+            actions={footer}
+          >
+            {body}
+          </PropertyPanel>
         )}
-      </section>
+      />
     );
+  }
   return (
     <Inspector
+      footer={
+        c.panel === "Levels" ? (
+          <LevelActions />
+        ) : gameFirst && !import.meta.env.PANEL_LAB && d && !c.item ? (
+          c.dirty && c.art?.id === d.id ? (
+            <small>Save your drawing before duplicating this type.</small>
+          ) : (
+            <button type="button" className="soft" onClick={c.duplicateType}>
+              <CopyPlus size={18} /> Duplicate type
+            </button>
+          )
+        ) : undefined
+      }
       simple={gameFirst}
       close={close}
       actions={gameFirst && c.item ? null : actions}
@@ -247,26 +230,10 @@ export function Panel({ close, gameFirst = false }: { close: () => void; gameFir
         ))
       }
     >
-      {gameFirst && !import.meta.env.PANEL_LAB && d && !c.item && (
-        <div className="fixedActions">
-          {c.dirty && c.art?.id === d.id ? (
-            <small>Save your drawing before duplicating this type.</small>
-          ) : (
-            <button type="button" className="soft" onClick={c.duplicateType}>
-              <CopyPlus size={18} /> Duplicate type
-            </button>
-          )}
-        </div>
-      )}
       {c.panel === "Levels" && (
-        <>
-          <Section title="Level size" icon={Ruler} tone="teal">
-            <Size />
-          </Section>
-          <div className="levelActions">
-            <LevelActions />
-          </div>
-        </>
+        <Section title="Level size" icon={Ruler} tone="teal">
+          <Size />
+        </Section>
       )}
     </Inspector>
   );

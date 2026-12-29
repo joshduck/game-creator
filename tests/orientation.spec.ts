@@ -31,7 +31,8 @@ test("flip and turn just one instance without changing the shared artwork", asyn
   const flipped = original.map((row) => [...row].reverse());
   await tap("Flip left to right");
   await expect.poll(pixels).toEqual(flipped);
-  await tap("Rotate clockwise 90 degrees");
+  await tap("Rotation dial");
+  await tap("90°");
   const rotated = flipped[0]?.map((_, i) => flipped.map((row) => row[i]).reverse());
   await expect.poll(pixels).toEqual(rotated);
   await tap("Flip up and down");
@@ -55,7 +56,8 @@ test("turned buttons use the taller hit area in play", async ({ page, isMobile }
   await page.goto("/");
   await b("Open level Title screen").click();
   await b("Inspect Level Button 1 in Title screen").click();
-  await b("Rotate clockwise 90 degrees").click();
+  await b("Rotation dial").click();
+  await b("90°").click();
   await expect(page.getByRole("button", { name: /^Reset / })).toHaveCount(0);
   await b("Play game").click();
   const c = page.locator(".view canvas");

@@ -31,7 +31,8 @@ test("typed choices reload, update on rename and retain the rotation dial", asyn
   await name.press("Enter");
   await b(page, "Inspect Cat 1 in The big garden").click();
   await b(page, "Rotation dial").click();
-  await expect(page.getByLabel("Rotation", { exact: true })).toHaveValue("45");
+  await b(page, "90°").click();
+  await expect(page.getByLabel("Rotation", { exact: true })).toHaveValue("90");
   await page.screenshot({ path: info.outputPath("rotation.png") });
   await b(page, "Game").click();
   await expect(page.getByRole("combobox", { name: "Destination", exact: true })).toHaveValue(

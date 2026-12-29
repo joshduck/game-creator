@@ -131,7 +131,7 @@
 .mapLab[data-trial="AddFlow"] .pixelMode {
   container: pixels / size;
 }
-.mapLab[data-trial="AddFlow"] .overMap .pixelStudio {
+.mapLab[data-trial="AddFlow"] .overMap .pixelStudio:not([data-workspace]) {
   height: 100%;
   min-height: 0;
   gap: 12px;
@@ -139,14 +139,14 @@
   grid-template-columns: minmax(0, 1fr) 318px;
   grid-template-rows: minmax(0, 1fr);
 }
-.mapLab[data-trial="AddFlow"] .pixelStudio .palette {
+.mapLab[data-trial="AddFlow"] .pixelStudio:not([data-workspace]) .palette {
   max-height: 100%;
   overflow: auto;
   overscroll-behavior: contain;
   border-radius: 12px;
   gap: 8px;
 }
-.mapLab[data-trial="AddFlow"] .pixelStudio .paintGrid {
+.mapLab[data-trial="AddFlow"] .pixelStudio:not([data-workspace]) .paintGrid {
   width: min(100%, (100cqh - 20px) * var(--pixel-ratio));
 }
 .mapLab[data-trial="AddFlow"] .pixelStudio [data-save-art] {
@@ -156,15 +156,15 @@
   box-shadow: 0 6px 0 6px white;
 }
 @container pixels (max-width: 565px) {
-  .mapLab[data-trial="AddFlow"] .overMap .pixelStudio {
+  .mapLab[data-trial="AddFlow"] .overMap .pixelStudio:not([data-workspace]) {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr) minmax(180px, 46%);
     gap: 8px;
   }
-  .mapLab[data-trial="AddFlow"] .pixelStudio .paintGrid {
+  .mapLab[data-trial="AddFlow"] .pixelStudio:not([data-workspace]) .paintGrid {
     width: min(100%, max(60px, min(46cqh, 100cqh - 208px)) * var(--pixel-ratio));
   }
-  .mapLab[data-trial="AddFlow"] .pixelStudio .palette {
+  .mapLab[data-trial="AddFlow"] .pixelStudio:not([data-workspace]) .palette {
     gap: 6px;
     padding: 7px;
   }
@@ -245,40 +245,6 @@
   line-height: 1.14;
 }
 
-/* Give a swipe anywhere in the inspector to the same scroll area.
-   The level list in the map's separate flyout still scrolls on its own. */
-.mapLab[data-live] .propertyColumn {
-  container: inspector / size;
-}
-.mapLab[data-live] .itemProperties {
-  display: block;
-  overflow-y: auto;
-  overscroll-behavior-y: contain;
-  scroll-padding-block: 8px;
-}
-.mapLab[data-live] .itemProperties .objectScroll,
-.mapLab[data-live] .gameLevels .flyList {
-  max-height: none;
-  overflow: visible;
-  overscroll-behavior: auto;
-}
-@container inspector (min-height: 250px) {
-  .mapLab[data-live] .itemProperties {
-    scroll-padding-top: 80px;
-  }
-  .mapLab[data-live] .itemProperties .scopeHead {
-    position: sticky;
-    top: 0;
-    background: white;
-    z-index: 2;
-  }
-}
-@container inspector (max-height: 420px) {
-  .mapLab[data-live] .objectScroll .fixedActions {
-    position: static;
-  }
-}
-
 .mapLab[data-live] .quickTools.flowTools {
   grid-template-columns: repeat(6, minmax(44px, 1fr)) minmax(84px, 1.4fr);
 }
@@ -310,114 +276,6 @@
     display: none;
   }
 }
-.playerBadge {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  color: #006456;
-  font-weight: 700;
-  padding: 8px 0;
-}
-.instanceIdentity {
-  display: grid;
-  gap: 8px;
-  padding: 0 var(--pad) var(--pad);
-}
-.typeLinks,
-.instanceList {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px;
-}
-.typeLinks {
-  margin: var(--pad);
-  background: #f3f2fc;
-  border-radius: 12px;
-  padding: 4px 8px 8px;
-}
-.mapLab .typeLinks button,
-.mapLab .instanceList button {
-  min-width: 0;
-  min-height: 44px;
-  height: auto;
-  padding: 6px;
-  gap: 5px;
-  font-size: 13px;
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
-.typeLinks button:first-child,
-.typeLinks button:nth-child(2):last-child {
-  grid-column: 1 / -1;
-}
-.typeLinks button:first-child,
-.instanceList button {
-  justify-content: flex-start;
-  text-align: left;
-}
-.mapLab .typeLinks button:first-child {
-  font-size: 15px;
-  padding: 0 4px;
-}
-.typeLinks button:first-child span {
-  flex: 1;
-}
-.typeLinks button:not(:first-child) {
-  color: #493ba0;
-  background: white;
-  border: 1px solid #dedaf5;
-}
-.typeLinks canvas,
-.instanceList canvas {
-  max-width: 30px;
-  max-height: 30px;
-  object-fit: contain;
-  image-rendering: pixelated;
-  flex: none;
-}
-.mapLab[data-live] .itemProperties:has(.instanceIdentity) {
-  scroll-padding-bottom: 70px;
-}
-.mapLab[data-live] .instanceIdentity .field,
-.mapLab[data-live] .objectScroll:has(.instanceIdentity) .field {
-  min-height: 44px;
-  margin-block: 2px;
-}
-.mapLab[data-live] .orientation {
-  padding: 0;
-  margin: 12px 0 0;
-  border: 0;
-  min-width: 0;
-}
-.mapLab[data-live] .orientation legend {
-  font-weight: 600;
-  font-size: 14px;
-  padding: 0 0 8px;
-}
-.mapLab[data-live] .orientation > div {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 6px;
-}
-.mapLab[data-live] .orientation button {
-  min-width: 0;
-  min-height: 44px;
-  padding: 8px 2px;
-  height: auto;
-  font-size: 13px;
-  flex-direction: column;
-  gap: 4px;
-}
-.mapLab[data-live] .orientation button[aria-pressed="true"] {
-  color: var(--accent);
-  background: var(--tint);
-  box-shadow: inset 0 0 0 1px var(--accent);
-}
-.mapLab[data-live] .orientation > button {
-  width: 100%;
-  margin-top: 4px;
-}
-
 .mapLab[data-live] .flowTools .toolKey.gameKey {
   color: #493ba0;
   background: #f1effc;
@@ -503,17 +361,6 @@
   }
 }
 
-.mapLab[data-live] .pixelStudio .palette {
-  padding: 9px;
-  gap: 7px;
-  grid-template-columns: minmax(0, 1fr);
-}
-.mapLab[data-live] .artName {
-  display: grid;
-  gap: 6px;
-  padding: 14px;
-}
-.mapLab[data-live] .palette .inkButton,
 .fullInk {
   display: flex;
   justify-content: flex-start;
@@ -534,20 +381,6 @@
   height: 30px;
   border: 1px solid #20194442;
   border-radius: 7px;
-}
-.inkMenu {
-  margin: 0;
-  min-width: 0;
-  position: fixed;
-  z-index: 20;
-  background: white;
-  padding: 12px;
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  box-shadow: 0 6px 24px #24154c36;
-  width: min(296px, 96vw);
-  max-height: 95dvh;
-  overflow: auto;
 }
 .mapLab[data-live] .pixelStudio .inkMenu .swatches {
   grid-template-columns: repeat(4, minmax(44px, 1fr));
@@ -571,14 +404,6 @@
 .fullInk:focus-within {
   outline: 2px solid var(--purple);
 }
-@container pixels (min-width: 566px) {
-  .mapLab[data-live] .overMap .pixelStudio {
-    grid-template-columns: minmax(0, 1fr) 286px;
-    gap: 8px;
-    padding: 6px;
-  }
-}
-
 /* Give small screens back the margins while keeping every tool tappable. */
 .mapLab[data-live] .labTop {
   height: auto;
@@ -640,28 +465,6 @@
     font-size: 12px;
   }
 }
-.rotationField {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 52px;
-  align-items: end;
-  gap: 12px;
-}
-.rotationField .angleDial {
-  background: #f0edff;
-  color: #5843bd;
-  border: 2px solid #d5cff8;
-  border-radius: 50%;
-  width: 52px;
-  height: 52px;
-  padding: 0;
-  touch-action: manipulation;
-}
-.angleDial span {
-  display: block;
-  font-size: 30px;
-  line-height: 42px;
-}
-
 .choiceField {
   display: flex;
   align-items: center;
@@ -707,17 +510,6 @@
   color: #982445;
 }
 
-/* Keep 44px corner targets inside the editing surface on a small iPad. */
-.mapLab[data-trial="AddFlow"] .overMap .pixelStudio[data-hitbox="true"] .paintGrid {
-  width: min(100% - 48px, (100cqh - 68px) * var(--pixel-ratio));
-  margin: auto;
-}
-@container pixels (max-width: 565px) {
-  .mapLab[data-trial="AddFlow"] .overMap .pixelStudio[data-hitbox="true"] .paintGrid {
-    width: min(100% - 48px, max(60px, min(46cqh - 48px, 100cqh - 256px)) * var(--pixel-ratio));
-  }
-}
-
 /* Short landscape displays need enough height for both the canvas and fields. */
 @container lab (min-width: 630px) and (max-width: 735px) and (max-height: 500px) {
   .mapLab[data-live] .labLayout.mapWork[data-side="true"]:has([data-editor="Canvas"]) {
@@ -748,106 +540,6 @@
   margin: 3px 0 8px;
 }
 
-/* A shared value column. Reserve the rightmost tap target only where needed. */
-.mapLab[data-live] .itemProperties {
-  --pad: 12px;
-  --value-width: clamp(104px, 44cqw, 178px);
-  --action-width: 52px;
-}
-.mapLab[data-live] .scopeHead small svg {
-  width: 14px;
-  height: 14px;
-  vertical-align: -2px;
-}
-.mapLab[data-live] .typeNotice {
-  display: block;
-  padding: 4px 12px;
-  overflow-wrap: anywhere;
-}
-.mapLab[data-live] .itemProperties .field {
-  position: relative;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) var(--value-width);
-  align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  font-size: 14px;
-  margin: 4px 0;
-  overflow-wrap: anywhere;
-}
-.mapLab[data-live] .itemProperties .field :is(input:not([type="checkbox"]), select) {
-  min-width: 0;
-  width: 100%;
-  height: 44px;
-  padding: 0 9px;
-  border: 1px solid #d6d4e5;
-  border-radius: 9px;
-  background-color: #fbfbfe;
-  font: inherit;
-  font-size: 16px;
-}
-.mapLab[data-live] .itemProperties .field input[type="checkbox"] {
-  justify-self: end;
-  margin: 0;
-}
-.mapLab[data-live] .itemProperties .field[data-unit] input {
-  padding-right: 26px;
-  appearance: textfield;
-}
-.mapLab[data-live] .field[data-unit]::after {
-  content: attr(data-unit);
-  position: absolute;
-  right: 10px;
-  pointer-events: none;
-  color: #625985;
-  font-size: 16px;
-}
-.mapLab[data-live] .itemProperties :is(.property, .rotationField) {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 0 8px;
-  margin: 0;
-}
-.mapLab[data-live] .itemProperties :is(.property, .rotationField):has(> button) .field {
-  grid-template-columns: minmax(0, 1fr) max(74px, calc(var(--value-width) - var(--action-width)));
-}
-.mapLab[data-live] .itemProperties :is(.property, .rotationField) > button {
-  min-width: 44px;
-  width: 44px;
-  height: 44px;
-  padding: 0;
-  grid-column: 2;
-  grid-row: 1;
-  font-size: 12px;
-}
-.mapLab[data-live] .property .propertyEdit span {
-  display: none;
-}
-.mapLab[data-live] .itemProperties .fieldError {
-  grid-column: 1 / -1;
-}
-.mapLab[data-live] .itemProperties .orientation > div {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-}
-.mapLab[data-live] .itemProperties .orientation button {
-  flex-direction: row;
-  gap: 4px;
-}
-.mapLab[data-live] .orientation button svg {
-  flex: none;
-}
-.mapLab[data-live] .orientation button[aria-pressed="true"] {
-  background: #e5e0ff;
-}
-.mapLab[data-live] .pixelStudio .paintTools button {
-  min-height: 44px;
-}
-.mapLab[data-live] .frameHeader {
-  border-top: 1px solid var(--border);
-  padding-top: 10px;
-}
 .mapLab[data-live][data-keyboard] {
   position: fixed;
   inset-inline: 0;
@@ -875,10 +567,6 @@
   scroll-margin-block: 48px 10px;
 }
 
-.mapLab[data-live] .depthHint {
-  margin-left: auto;
-  width: var(--value-width);
-}
 .mapLab[data-live] .launchEditors button {
   background: #f1effb;
   color: #4f3cac;
@@ -935,18 +623,4 @@
 .mapLab[data-live] .labTop :is(.gameTitle, .playDestination) small {
   margin-block: 1px 0;
   line-height: 1.05;
-}
-.mapLab[data-live] .propertySchema {
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  justify-content: space-between;
-  min-height: 44px;
-  overflow-wrap: anywhere;
-  font-size: 14px;
-}
-.mapLab[data-live] .propertySchema small {
-  color: #575372;
-  font-size: 13px;
-  text-align: right;
 }

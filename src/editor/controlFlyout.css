@@ -1,0 +1,25 @@
+dialog.controlFlyout {
+  position: fixed;
+  inset: auto;
+  width: min(296px, 100vw - 16px);
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  color: inherit;
+  background: white;
+  box-shadow: 0 10px 40px #24174332;
+  overscroll-behavior: contain;
+}
+.controlFlyout::backdrop {
+  background: #22154218;
+}
+.controlFlyout > div {
+  padding: 4px 12px 12px;
+}
+.controlFlyout .lineRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 4px;
+}

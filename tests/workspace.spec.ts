@@ -99,9 +99,11 @@ test(
         page.locator(action === "Edit Code" ? ".newEventBlock" : "[aria-label='Draw pixels']"),
       ).toBeVisible();
       if (action === "Edit Pixels") {
+        await press("Options…");
         await press("Copy frame");
         await expect(b("Paste as new frame")).toContainText("Security Bot · frame 1");
         await page.screenshot({ path: info.outputPath("copy-frame.png") });
+        await press("Close");
         await press("Hitbox");
         await page.screenshot({ path: info.outputPath("hitbox.png") });
         await press("Pixels");
@@ -345,6 +347,7 @@ test("Duplicate type makes an independent type without moving any instances", as
   await press("Add Security Bot");
   await press("Done");
   await press("Edit Pixels");
+  await press("Options…");
   await press("Duplicate frame");
   await press("Close editor");
   await press("Edit Code");

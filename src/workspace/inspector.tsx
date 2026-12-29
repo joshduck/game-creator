@@ -11,14 +11,11 @@ import {
   CopyPlus,
   Gamepad2,
   Hand,
-  Layers2,
   Layers3,
   Move,
   Palette,
   Route,
-  Square,
   Trash2,
-  X,
 } from "lucide-react";
 import { type ReactNode, useLayoutEffect, useMemo, useRef, useState } from "react";
 
@@ -53,6 +50,8 @@ import { Field, PercentageField, Properties } from "../editor/ui";
 import { inspect } from "../python/inspect";
 import { Defaults, Icon, short } from "./fields";
 import { player, useStudio } from "./model";
+import { PropertyPanel, TypeLink } from "./PropertyPanel";
+import { RotationField } from "./RotationField";
 
 export function Events({ d }: { d: Definition }) {
   const c = useStudio(),
@@ -284,12 +283,7 @@ function InstanceFields({ d, i, simple }: { d: Definition; i: Item; simple: bool
   return (
     <>
       {simple && !import.meta.env.PANEL_LAB && (
-        <div className="typeLinks">
-          <button type="button" className="plain" onClick={() => c.chooseType(d.id, true)}>
-            <Icon def={d} />
-            <span>Type: {d.name}</span>
-            <ChevronRight size={18} />
-          </button>
+        <TypeLink name={d.name} picture={<Icon def={d} />} open={() => c.chooseType(d.id, true)}>
           <button type="button" onClick={() => c.code(d.id)}>
             <CodeXml size={18} /> Edit Type Code
           </button>
@@ -304,7 +298,7 @@ function InstanceFields({ d, i, simple }: { d: Definition; i: Item; simple: bool
               <Palette size={18} /> Edit Type Pixels
             </button>
           )}
-        </div>
+        </TypeLink>
       )}
       {simple && (
         <div className="instanceIdentity">
@@ -398,13 +392,13 @@ function InstanceFields({ d, i, simple }: { d: Definition; i: Item; simple: bool
             c.patch({ y: Math.max(0, Math.min(Number(y), i.screen ? 216 : c.level.height)) })
           }
         />
-        <small className="depthHint">X and Y mark the bottom centre in pixels.</small>
+        <small className="fieldHint">X and Y mark the bottom centre in pixels.</small>
         <Field
           label="Depth"
           value={Number(i.props.z ?? 0)}
           change={(z) => c.patch({ props: { ...i.props, z: Math.trunc(Number(z)) } })}
         />
-        <small className="depthHint">
+        <small className="fieldHint">
           {i.screen
             ? "Depth orders pinned objects."
             : d.layer === "Ground"
@@ -425,7 +419,7 @@ function InstanceFields({ d, i, simple }: { d: Definition; i: Item; simple: bool
             })
           }
         />
-        <small className="depthHint">
+        <small className="fieldHint">
           Keep this object in the same spot as the map scrolls. Useful for buttons and labels.
         </small>
         {d.behavior === "Player" && !i.screen && !Object.keys(c.level.ground).length && (
@@ -454,34 +448,10 @@ function InstanceFields({ d, i, simple }: { d: Definition; i: Item; simple: bool
           value={i.props.visible !== false}
           change={(visible) => c.patch({ props: { ...i.props, visible } })}
         />
-        <div className="rotationField">
-          <Field label="Rotation" value={angle} unit="°" change={(v) => rotate(Number(v))} />
-          <button
-            type="button"
-            className="angleDial"
-            aria-label="Rotation dial"
-            title="Tap a direction, or press to turn 45 degrees"
-            onClick={(e) => {
-              const rect = e.currentTarget.getBoundingClientRect();
-              const x = e.clientX - rect.left - rect.width / 2,
-                y = e.clientY - rect.top - rect.height / 2;
-              const degrees =
-                e.detail && Math.hypot(x, y) > 5
-                  ? Math.round((Math.atan2(x, -y) * 180) / Math.PI)
-                  : angle + 45;
-              rotate(degrees);
-            }}
-          >
-            <span style={{ transform: "rotate(" + angle + "deg)" }}>↑</span>
-          </button>
-        </div>
+        <RotationField value={angle} change={rotate} />
         <OrientationTools
           def={d}
           item={i}
-          rotate={(delta) => {
-            const quarter = angle / 90;
-            rotate(90 * (delta > 0 ? Math.floor(quarter) + 1 : Math.ceil(quarter) - 1));
-          }}
           reset={() => c.patch({ orientation: undefined, props: { ...i.props, rotation: 0 } })}
           change={(orientation) => c.patch({ orientation })}
         />
@@ -494,22 +464,6 @@ function InstanceFields({ d, i, simple }: { d: Definition; i: Item; simple: bool
           </button>
         </Section>
       )}
-      <div className="fixedActions">
-        <button type="button" onClick={() => c.paste(i, true)}>
-          <CopyPlus />
-          Duplicate
-        </button>
-        {!simple && (
-          <button type="button" className="soft" onClick={() => c.copy(i)}>
-            <Copy />
-            {c.clipboard?.id === i.id ? "Copied" : "Copy"}
-          </button>
-        )}
-        <button type="button" className="soft danger" onClick={c.remove}>
-          <Trash2 />
-          Delete
-        </button>
-      </div>
     </>
   );
 }
@@ -584,12 +538,14 @@ function ProjectFields() {
 export function Inspector({
   close,
   actions,
+  footer,
   before,
   simple = false,
   children,
 }: {
   close: () => void;
   actions?: ReactNode;
+  footer?: ReactNode;
   before?: ReactNode;
   simple?: boolean;
   children?: ReactNode;
@@ -600,66 +556,61 @@ export function Inspector({
   const source = simple && !i ? c.owner.code : "";
   const scan = useMemo(() => (source ? inspect(source) : null), [source]);
   return (
-    <section className="propertiesPanel itemProperties" aria-label="Selected item properties">
-      <div className="scopeHead" data-scope={i ? "instance" : "type"}>
-        <div className="lineRow">
-          {d ? <Icon def={d} i={i} /> : game ? <Gamepad2 /> : <Layers3 />}
-          <span>
-            <small>
-              {i ? (
-                <>
-                  <Square /> Instance
-                </>
-              ) : d ? (
-                <>
-                  <Layers2 /> Object type
-                </>
-              ) : game ? (
-                "Game"
-              ) : (
-                "Level"
-              )}
-            </small>
-            <strong>{d ? (i ? copyName(i, d) : d.name) : c.owner.name}</strong>
-          </span>
-          {(!simple || import.meta.env.PANEL_LAB) && i && d && (
-            <button type="button" className="switchScope" onClick={() => c.chooseType(d.id, true)}>
-              Edit type
+    <PropertyPanel
+      key={i?.id ?? c.owner.id}
+      kind={i ? "Instance" : d ? "Object type" : game ? "Game" : "Level"}
+      title={d ? (i ? copyName(i, d) : d.name) : c.owner.name}
+      picture={d ? <Icon def={d} i={i} /> : game ? <Gamepad2 /> : <Layers3 />}
+      headerAction={
+        (!simple || import.meta.env.PANEL_LAB) &&
+        i &&
+        d && (
+          <button type="button" className="switchScope" onClick={() => c.chooseType(d.id, true)}>
+            Edit type
+          </button>
+        )
+      }
+      close={!game || !simple || import.meta.env.PANEL_LAB ? close : undefined}
+      editors={actions}
+      notice={
+        d && !i && simple && !import.meta.env.PANEL_LAB && <>Changes apply to every {d.name}.</>
+      }
+      actions={
+        i && d ? (
+          <>
+            <button type="button" onClick={() => c.paste(i, true)}>
+              <CopyPlus />
+              Duplicate
             </button>
-          )}
-          {(!game || !simple || import.meta.env.PANEL_LAB) && (
-            <button
-              type="button"
-              className="plain square"
-              aria-label="Close properties"
-              onClick={close}
-            >
-              <X />
+            {!simple && (
+              <button type="button" className="soft" onClick={() => c.copy(i)}>
+                <Copy />
+                {c.clipboard?.id === i.id ? "Copied" : "Copy"}
+              </button>
+            )}
+            <button type="button" className="soft danger" onClick={c.remove}>
+              <Trash2 />
+              Delete
             </button>
-          )}
-        </div>
-      </div>
-      {actions}
-      {d && !i && simple && !import.meta.env.PANEL_LAB && (
-        <small className="typeNotice">Changes apply to every {d.name}.</small>
-      )}
-      <div className="objectScroll" key={i?.id ?? c.owner.id}>
-        {before}
-        {d ? (
-          i ? (
-            <>
-              <InstanceFields d={d} i={i} simple={simple} />
-            </>
-          ) : (
-            <TypeFields d={d} simple={simple} />
-          )
+          </>
         ) : (
-          <ProjectFields />
-        )}
-        {scan && <CodeSection scan={scan} open={(line) => c.code(c.owner.id, line)} />}
-        {children}
-      </div>
-    </section>
+          footer
+        )
+      }
+    >
+      {before}
+      {d ? (
+        i ? (
+          <InstanceFields d={d} i={i} simple={simple} />
+        ) : (
+          <TypeFields d={d} simple={simple} />
+        )
+      ) : (
+        <ProjectFields />
+      )}
+      {scan && <CodeSection scan={scan} open={(line) => c.code(c.owner.id, line)} />}
+      {children}
+    </PropertyPanel>
   );
 }
 

@@ -100,19 +100,23 @@ for (const tile of [true, false])
       await page.goto("/");
       await tap(tile ? "Map" : "Object");
       await tap("Draw New");
-      await expect(button("Brush size 1 pixel")).toHaveAttribute("aria-pressed", "true");
+      await expect(button("Brush 1")).toBeVisible();
       for (const [width, pixels] of [
         [1, 1],
         [3, 5],
         [5, 21],
         [7, 37],
       ]) {
-        if (width !== 1) await tap("Brush size " + width + " pixels");
+        if (width !== 1) {
+          await tap("Brush " + (Number(width) - 2));
+          await tap("Brush size " + width + " pixels");
+        }
         await point(art, 8, 8);
         await expect.poll(count).toBe(pixels);
       }
       await page.screenshot({ path: info.outputPath("brush.png") });
       await tap("Erase");
+      await tap("Brush 7");
       await tap("Brush size 3 pixels");
       await point(art, 8, 8);
       await expect.poll(count).toBe(32);
@@ -120,13 +124,24 @@ for (const tile of [true, false])
       await expect.poll(count).toBe(37);
       await tap("Redo");
       await expect.poll(count).toBe(32);
-      await tap("Clear");
-      await tap("Draw");
+      if (tile) {
+        await expect(button("Clear")).toHaveCount(0);
+        await tap("Brush 3");
+        await tap("Brush size 7 pixels");
+        await point(art, 8, 8);
+        await expect.poll(count).toBe(0);
+        await tap("Brush 7");
+      } else {
+        await tap("Options…");
+        await tap("Clear");
+        await tap("Brush 3");
+      }
       await tap("Brush size 5 pixels");
+      await tap("Draw");
       await point(art, 0, 0);
       await expect.poll(count).toBe(8);
       await tap("Fill");
-      await expect(button("Brush size 5 pixels")).toBeDisabled();
+      await expect(button("Brush 5")).toBeDisabled();
       await point(art, 8, 8);
       await expect.poll(count).toBe(tile ? 256 : 576);
       await tap("Close editor");
@@ -186,13 +201,14 @@ test(
     await tap("#ff91af");
     await expect(button("#ff91af")).toBeHidden();
     await point(art, 1, 1);
+    await tap("Options…");
     await tap("Duplicate frame");
     await colour.click();
     await page.getByLabel("Custom ink").fill("#226633");
     await expect(colour).toContainText("#226633");
     await page.keyboard.press("Escape");
     await point(art, 2, 2);
-    await tap("Eyedropper");
+    await tap("Pick");
     await point(art, 1, 1);
     await expect(colour).toContainText("#ff91af");
     await expect(button("Draw")).toHaveAttribute("aria-pressed", "true");
@@ -222,6 +238,7 @@ test("Python holds and resumes different frames per instance, including replay",
   await page.getByLabel("Type name").fill("Lamp");
   await tap("Fill");
   await point(art, 0, 0);
+  await tap("Options…");
   await tap("Duplicate frame");
   await page.getByRole("button", { name: /^Colour/ }).click();
   await tap("#ff91af");
@@ -315,8 +332,11 @@ test("copy a selected frame to another object without changing the source", asyn
   await tap("Object");
   await tap("Draw New");
   await page.getByLabel("Type name").fill("Plum");
+  await tap("Options…");
   await expect(button("Paste as new frame")).toBeDisabled();
+  await tap("Close");
   await point(art, 0, 0);
+  await tap("Options…");
   await tap("Duplicate frame");
   await page.getByRole("button", { name: /^Colour/ }).click();
   await tap("#ff91af");
@@ -332,9 +352,11 @@ test("copy a selected frame to another object without changing the source", asyn
   await expect(preview).toHaveCount(0);
   const source = await art.evaluate(pixels);
   expect(source).toHaveLength(2);
+  await tap("Options…");
   await tap("Copy frame");
   await expect(page.locator(".frameHeader")).toHaveText(/Frame 2 \/ 2/);
   await expect(button("Paste as new frame")).toContainText("Plum · frame 2");
+  await tap("Close");
   await point(art, 4, 4);
   await tap("Close editor");
   await tap("Done");
@@ -344,6 +366,7 @@ test("copy a selected frame to another object without changing the source", asyn
   await tap("Edit Pixels");
   const original = await art.evaluate(pixels);
   const count = await page.locator(".frameStrip button").count();
+  await tap("Options…");
   await page.screenshot({ path: info.outputPath("copy.png") });
   await tap("Paste as new frame");
   await expect(page.locator(".frameStrip button")).toHaveCount(count + 1);
@@ -359,7 +382,9 @@ test("copy a selected frame to another object without changing the source", asyn
   await tap("Add Pine");
   await tap("Done");
   await tap("Edit Pixels");
+  await tap("Options…");
   await expect(button("Paste as new frame")).toBeDisabled();
+  await tap("Close");
   await expect.poll(() => art.evaluate(pixels)).toEqual(original);
   await tap(String(count + 1));
   await expect.poll(() => art.evaluate(pixels)).toEqual(source);
@@ -379,7 +404,9 @@ test("paste larger artwork at full resolution and undo the canvas growth", async
   const size = () => art.evaluate((c: HTMLCanvasElement) => [c.width, c.height]);
   const native = await size();
   expect(native[1]).toBeGreaterThan(24);
+  await tap("Options…");
   await tap("Copy frame");
+  await tap("Close");
   await expect(button("Undo")).toBeDisabled();
   await tap("Close editor");
   await tap("Object");
@@ -387,6 +414,7 @@ test("paste larger artwork at full resolution and undo the canvas growth", async
   await page.getByLabel("Type name").fill("Sprout");
   await point(art, 3, 5);
   const first = await art.evaluate(pixels);
+  await tap("Options…");
   await expect(button("Paste as new frame")).toContainText("Grows canvas");
   await tap("Paste as new frame");
   expect(await size()).toEqual(native);
@@ -399,6 +427,7 @@ test("paste larger artwork at full resolution and undo the canvas growth", async
   await tap("1");
   await expect.poll(() => art.evaluate(pixels)).toEqual(first);
   await page.setViewportSize({ width: 844, height: 390 });
+  await tap("Options…");
   await tap("Paste as new frame");
   await expect(page.locator(".frameStrip button")).toHaveCount(3);
   await expect.poll(() => art.evaluate(pixels)).toEqual(source);

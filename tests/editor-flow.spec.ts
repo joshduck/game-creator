@@ -1,4 +1,6 @@
+import { readFile } from "node:fs/promises";
 import { expect, type Page, test } from "@playwright/test";
+import { strFromU8, unzipSync } from "fflate";
 import { writeScript } from "./code";
 
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
@@ -176,7 +178,11 @@ test("backup time survives reopening Files and is separate from sharing", async 
   await b("Keep a copy").click();
   const download = page.waitForEvent("download");
   await b("Back up project").click();
-  expect((await download).suggestedFilename()).toContain("Daring Cats");
+  const backup = await download;
+  // WebKit can substitute underscores for spaces in the suggested filename.
+  expect(backup.suggestedFilename()).toMatch(/^Daring[ _]Cats\.gamestudio$/);
+  const files = unzipSync(await readFile(await backup.path()));
+  expect(JSON.parse(strFromU8(files["game.json"]!)).name).toBe("Daring Cats");
   await page.keyboard.press("Escape");
   await expect(page.locator(".gameTitle b")).toHaveText("Daring Cats");
   await b("Files").click();

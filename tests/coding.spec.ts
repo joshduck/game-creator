@@ -121,13 +121,20 @@ test("landscape keyboard leaves room to scroll through code with errors and sugg
   await page.getByRole("button", { name: "Edit Code", exact: true }).click();
   await page.setViewportSize({ width: 1024, height: 340 });
   const sheet = page.locator(".sheetScroll");
-  const space = await sheet.boundingBox();
-  expect(space?.height).toBeGreaterThan(250);
+  const initial = await sheet.boundingBox();
+  expect(initial?.height).toBeGreaterThan(250);
   const owner = page.locator(".sheetOwner");
   expect((await owner.boundingBox())?.height).toBeLessThanOrEqual(46);
   await expect(page.locator(".codeKeys")).toBeHidden();
   await page.getByLabel("Extra keys", { exact: true }).click();
   await page.getByLabel("Hide extra keys").click();
+  // Focusing Python makes room for the keyboard by hiding the game toolbar.
+  // Compare the same focused layout before and after diagnostics appear.
+  await writeScript(page, "def on_start(self):\n    game.cells = 0");
+  await expect(page.locator(".labTop")).toBeHidden();
+  await expect(page.locator(".sheetFeedback .note")).toBeHidden();
+  const space = await sheet.boundingBox();
+  expect(space!.height).toBeGreaterThan(initial!.height);
   await writeScript(
     page,
     'def on_start(self):\n    game.cells = 0\n    log("Hi")\n    play_sound("bad")',
@@ -144,6 +151,7 @@ test("landscape keyboard leaves room to scroll through code with errors and sugg
   await sheet.evaluate((el) => {
     el.scrollTop = el.scrollHeight;
   });
-  await expect(owner).not.toBeInViewport();
+  expect(await sheet.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+  await expect(owner).toBeInViewport();
   await expect(page.getByLabel("Add Python event", { exact: true })).toBeInViewport();
 });

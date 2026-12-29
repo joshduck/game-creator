@@ -58,18 +58,39 @@ function install(folder, files) {
 
 // The production site always contains every numbered edition. Cross-check
 // against the live inventory before replacing anything, including on retry.
-export function assemble(folder, wanted, archives, previous = []) {
+export function archiveTag(version, sha256, tags) {
+  if (editionPrefix(version) === "rc" && /^[a-f0-9]{64}$/.test(sha256)) {
+    const revision = `studio-${version}-${sha256}`;
+    if (tags.has(revision)) return revision;
+  }
+  return "studio-" + version;
+}
+
+export function assemble(folder, wanted, archives, previous = [], replace = "") {
   const prefix = editionPrefix(wanted);
   const number = editionNumber(wanted);
   if (!Array.isArray(previous) || previous.length > number || archives.length !== number)
     throw Error("Refusing to remove an edition");
+  if (
+    replace &&
+    (prefix !== "rc" ||
+      previous.length !== number ||
+      !/^[a-f0-9]{64}$/.test(replace) ||
+      previous.at(-1)?.version !== wanted ||
+      previous.at(-1)?.sha256 !== replace)
+  )
+    throw Error("Only the current candidate with the matching live digest can be refreshed");
   const editions = [];
   let count = 2;
   for (let i = 0; i < number; i++) {
     const { version, bytes } = archives[i];
     const sha256 = digest(bytes);
     if (version !== `${prefix}${i + 1}`) throw Error("Missing or out-of-order edition");
-    if (i < previous.length && (previous[i].version !== version || previous[i].sha256 !== sha256))
+    if (
+      !(replace && version === wanted) &&
+      i < previous.length &&
+      (previous[i].version !== version || previous[i].sha256 !== sha256)
+    )
       throw Error(`Cannot replace published edition ${version}`);
     const files = unpack(bytes);
     count += Object.keys(files).length * (i === 0 ? 2 : 1);

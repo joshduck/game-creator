@@ -11,7 +11,6 @@ import {
 } from "lucide-react";
 import { type ReactNode, useLayoutEffect } from "react";
 import { bound, Canvas } from "../editor/Canvas";
-import { copyName } from "../editor/model";
 import { Pixel, useFrameClipboard } from "../editor/Pixel";
 
 import { RunLog } from "../editor/RunLog";
@@ -180,13 +179,7 @@ export function Editors({
 }) {
   const c = useStudio(),
     { mode, art } = c;
-  const instance =
-    !import.meta.env.PANEL_LAB &&
-    c.item &&
-    c.def &&
-    (c.def.instanceCode ?? c.def.behavior === "Button")
-      ? c.item
-      : undefined;
+  const instance = c.codeInstance;
   const isPixel = mode === "Pixels";
   useLayoutEffect(() => {
     if (mode !== "Python" || !c.replaySource?.rule || c.owner.id !== c.replaySource.id) return;
@@ -201,14 +194,11 @@ export function Editors({
   const frameClipboard = useFrameClipboard();
   const heading =
     mode === "Python"
-      ? "Python · " + c.owner.name
+      ? "Python · " + c.selectionName
       : mode === "Log"
         ? "Replay"
         : art
-          ? (c.returnCopy && c.def ? copyName(c.returnCopy, c.def) + " › " : "Pixels · ") +
-            (c.draftName ||
-              ("tile" in art ? c.game.tileTypes?.[art.id]?.name : c.game.objects[art.id]?.name) ||
-              art.name)
+          ? "Pixels · " + (c.draftName || (import.meta.env.PANEL_LAB ? art.name : c.selectionName))
           : "";
   return (
     <section
@@ -286,7 +276,6 @@ export function Editors({
       {mode === "Python" && (
         <div className="mode">
           <Code
-            breadcrumb={c.returnCopy && c.def ? copyName(c.returnCopy, c.def) : undefined}
             sheet={!import.meta.env.PANEL_LAB}
             feedback={feedback}
             close={close}
@@ -323,7 +312,7 @@ export function Editors({
             level={c.level}
             game={c.game}
             active={!c.playing}
-            instance={instance && c.def ? copyName(instance, c.def) : undefined}
+            instance={instance ? c.selectionName : undefined}
             navigate={c.navigate}
           />
         </div>

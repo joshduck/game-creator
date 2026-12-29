@@ -561,7 +561,7 @@ export function Inspector({
     <PropertyPanel
       key={i?.id ?? c.owner.id}
       kind={i ? "Instance" : d ? "Object type" : game ? "Game" : "Level"}
-      title={d ? (i ? copyName(i, d) : d.name) : c.owner.name}
+      title={c.selectionName}
       picture={d ? <Icon def={d} i={i} /> : game ? <Gamepad2 /> : <Layers3 />}
       headerAction={
         (!simple || import.meta.env.PANEL_LAB) &&

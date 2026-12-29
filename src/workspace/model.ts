@@ -85,16 +85,6 @@ export function useWorkspace(
   const [pixelHistory, setPixelHistory] = useState<PixelHistory>({});
   const [draftName, setDraftName] = useState<string>();
   const [drawingTarget, drawing] = useState<Drawing>();
-  const art = useMemo(() => {
-    if (!drawingTarget || import.meta.env.PANEL_LAB) return drawingTarget;
-    const { id } = drawingTarget;
-    if ("tile" in drawingTarget) {
-      if (!game.tileTypes?.[drawingTarget.id] && !builtinTile(drawingTarget.id)) return;
-      return tileDrawing(game, drawingTarget.id);
-    }
-    return game.objects[id];
-  }, [drawingTarget, game]);
-  if (mode === "Pixels" && !art) view("Canvas");
   const [origin, rememberOrigin] = useState<{ id: string; scroll: number }>();
   function rememberCopy(id: string) {
     if (import.meta.env.PANEL_LAB) return;
@@ -148,6 +138,29 @@ export function useWorkspace(
   const item = def && scope === "instance" ? selected : undefined;
   const returnCopy = origin && !item && def && selected?.id === origin.id ? selected : undefined;
   const owner = def ?? (panel === "Levels" ? level : game);
+  // The inspector and the two editors share this selection. The instance we
+  // came from is only used when closing the editor.
+  const selectionName =
+    panel === "Map"
+      ? tileSettings(game, tile).name
+      : item && def
+        ? displayName(item, def)
+        : owner.name;
+  const codeInstance =
+    !import.meta.env.PANEL_LAB && item && def && (def.instanceCode ?? def.behavior === "Button")
+      ? item
+      : undefined;
+  if (!import.meta.env.PANEL_LAB && mode === "Python" && item && !codeInstance) scopeTo("type");
+  const art = useMemo(() => {
+    if (import.meta.env.PANEL_LAB) return drawingTarget;
+    if (mode !== "Pixels" || !drawingTarget) return;
+    if ("tile" in drawingTarget) {
+      if (panel !== "Map" || drawingTarget.id !== tile) return;
+      return tileDrawing(game, tile);
+    }
+    return !item && def?.id === drawingTarget.id ? def : undefined;
+  }, [drawingTarget, game, mode, panel, tile, def, item]);
+  if (mode === "Pixels" && !art) view("Canvas");
   const used = new Set(game.levels.flatMap((l) => l.items.map((i) => i.object)));
   const inGame = (d: Definition) => !!(used.has(d.id) || d.pixels || d.code || d.inGame);
   const types = Object.values(game.objects).filter(inGame);
@@ -604,10 +617,15 @@ export function useWorkspace(
     const l = game.levels.find((l) => l.id === lid);
     const parent = game.levels.find((level) => level.items.some((i) => i.id === id));
     const local = parent?.items.find((i) => i.id === id);
-    if (local && parent) chooseInstance(local, parent, false);
-    else if (game.objects[id]) {
-      if (instance && l) chooseInstance(instance, l);
-      else chooseType(id, true);
+    if (local && parent) {
+      chooseInstance(local, parent, false);
+    } else if (game.objects[id]) {
+      if (instance && l) {
+        chooseInstance(instance, l);
+        // A search hit on a copy points to shared code, even for a button
+        // that also has an instance script.
+        if (!import.meta.env.PANEL_LAB) scopeTo("type");
+      } else chooseType(id, true);
     } else if (id === game.id) goTo("Game");
     else go(id);
     jump(n ?? 0);
@@ -737,7 +755,8 @@ export function useWorkspace(
     draw,
     drawTile,
     saveArt,
-    returnCopy,
+    selectionName,
+    codeInstance,
     replayCode,
     replaySource,
     closeEditor() {

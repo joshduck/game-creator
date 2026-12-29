@@ -54,7 +54,9 @@ test("one angle, percent scale and a safe movement change", async ({ page }, inf
   await scale.press("Enter");
   await page.screenshot({ path: info.outputPath("appearance.png") });
   await b("Edit Type Code").click();
-  await expect(page.locator(".sheetCrumb")).toContainText("Security Bot 1");
+  await expect(page.locator(".codeBar")).not.toContainText("Security Bot 1");
+  await expect(page.locator(".sheetOwner .ownerName strong")).toHaveText("Security Bot");
+  await expect(page.locator(".scopeHead strong")).toHaveText("Security Bot");
   const speed = page.getByLabel("Speed", { exact: true }).first();
   const previous = await speed.inputValue();
   await speed.fill("-5");

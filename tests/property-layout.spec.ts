@@ -177,3 +177,25 @@ test("Bunny links to the shared type with the notice and physics above custom pr
   await expect(panel.locator(".scopeHead strong")).toHaveText("Bunny 1");
   await expect(visible).not.toBeChecked();
 });
+
+test("instance code and the property panel follow the same selection", async ({ page }) => {
+  const b = (name: string) => page.getByRole("button", { name, exact: true });
+  await page.goto("/");
+  await b("Open level Title screen").click();
+  await b("Inspect Level Button 1 in Title screen").click();
+  await b("Edit Instance Code").click();
+  async function matches(name: string) {
+    await expect(page.locator(".scopeHead strong")).toHaveText(name);
+    await expect(page.locator(".sheetOwner .ownerName strong")).toHaveText(name);
+  }
+  await matches("Level Button 1");
+  const instance = page.getByLabel("Instance name", { exact: true });
+  await instance.fill("Next");
+  await instance.press("Enter");
+  await matches("Next");
+  await b("Edit Type Code").click();
+  await matches("Level Button");
+  await page.locator(".sheetOwner").click();
+  await page.locator(".ownerMenu").getByText("Title screen", { exact: true }).click();
+  await matches("Title screen");
+});

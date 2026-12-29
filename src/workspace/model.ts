@@ -98,7 +98,8 @@ export function useWorkspace(
   const [origin, rememberOrigin] = useState<{ id: string; scroll: number }>();
   function rememberCopy(id: string) {
     if (import.meta.env.PANEL_LAB) return;
-    if (item && item.object === id)
+    if (mode === "Log") rememberOrigin(undefined);
+    else if (item && item.object === id)
       rememberOrigin({
         id: item.id,
         scroll: document.querySelector(".propertyColumn .itemProperties")?.scrollTop ?? 0,
@@ -499,21 +500,33 @@ export function useWorkspace(
   function draw(d: Drawing, placement?: Batch) {
     if (!import.meta.env.PANEL_LAB) {
       rememberCopy(d.id);
+      let name = d.name;
       setPlacement(placement);
+      const fresh =
+        "tile" in d ? !game.tileTypes?.[d.id] && !builtinTile(d.id) : !game.objects[d.id];
+      if (fresh) {
+        const names = new Set(
+          ("tile" in d ? Object.values(game.tileTypes ?? {}) : Object.values(game.objects)).map(
+            (t) => t?.name,
+          ),
+        );
+        const base = d.name.slice(0, 56);
+        for (let n = 2; names.has(name); n++) name = base + " " + n;
+      }
       drawing(d);
       if ("tile" in d) {
-        if (!game.tileTypes?.[d.id] && !builtinTile(d.id)) {
+        if (fresh) {
           edit((g) => {
             g.tileTypes ??= {};
-            g.tileTypes[d.id] = { name: d.name, pixels: d.pixels, collision: d.collision };
+            g.tileTypes[d.id] = { name, pixels: d.pixels, collision: d.collision };
           });
         }
         pickTile(d.id);
         chooseTiles(d.pixels.length === 512);
       } else {
-        if (!game.objects[d.id])
+        if (fresh)
           edit((g) => {
-            g.objects[d.id] = { ...d, inGame: true };
+            g.objects[d.id] = { ...d, name, inGame: true };
           });
         chooseType(d.id, true);
       }
@@ -531,14 +544,6 @@ export function useWorkspace(
       setPlacement(placement);
     }
     stop();
-    if (!import.meta.env.PANEL_LAB) {
-      if ("tile" in d) {
-        if (game.tileTypes?.[d.id] || builtinTile(d.id)) {
-          setPanel("Map");
-          tileTo(d.id);
-        }
-      } else if (game.objects[d.id]) chooseType(d.id);
-    }
     open(undefined);
     view("Pixels");
   }
@@ -593,6 +598,7 @@ export function useWorkspace(
   }
   function navigate({ id, copy: instance, level: lid, line: n }: Destination) {
     rememberCopy(id);
+    if (mode !== "Log" && replaySource && id !== replaySource.id) showSource(undefined);
     const l = game.levels.find((l) => l.id === lid);
     const parent = game.levels.find((level) => level.items.some((i) => i.id === id));
     const local = parent?.items.find((i) => i.id === id);
@@ -752,6 +758,7 @@ export function useWorkspace(
         });
       }
       rememberOrigin(undefined);
+      showSource(undefined);
       view("Canvas");
     },
     navigate,

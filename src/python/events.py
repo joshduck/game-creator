@@ -772,7 +772,7 @@ def deliver(space, obj, event, args, sender, hops, origin):
         if index < offset or index >= offset + len(space.get("_timers", ())):
             return
         fn = space["_timers"][index-offset]
-        invoke(obj, "timer", (), sender, hops, origin, False, fn, True, local, index-offset)
+        invoke(obj, "@sheet_timer", (), sender, hops, origin, False, fn, True, local, index-offset)
         return
     if sender is None and event == "collision" and "on_touch" in space:
         other = args[0]
@@ -791,8 +791,11 @@ def deliver(space, obj, event, args, sender, hops, origin):
     handler = space.get("on_message" if message else "on_" + event)
     if handler:
         explicit = version >= 5 or ("on_message" if message else "on_" + event) in space.get("_explicit", ())
-        for slot, callback in enumerate(space.get("__events",{}).get("on_message" if message else "on_"+event,(handler,))):
+        # A plain index avoids allocating a tuple per listener on every frame.
+        slot = 0
+        for callback in space.get("__events",{}).get("on_message" if message else "on_"+event,(handler,)):
             invoke(obj, event, args, sender, hops, origin, message, callback, explicit, local, slot)
+            slot += 1
 
 
 def invoke(obj, event, args, sender, hops, origin, message, handler, explicit, local, slot):

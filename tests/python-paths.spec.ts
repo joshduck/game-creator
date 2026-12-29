@@ -28,7 +28,7 @@ test("conversion keeps the configured values and stays in Python through reset a
   await click(page, "Increase Damage per hit");
   await click(page, "Try Slime");
   await expect(page.getByLabel("Health")).toHaveText("Health 1");
-  await click(page, "Edit as Python");
+  await click(page, "Convert to Python");
   await expect(page.getByRole("switch")).toHaveCount(0);
   await expect(page.locator(".cm-content")).toContainText("self.damage = 2");
   await writeScript(page, 'def on_collision(self, other):\n    show_message("Safe!")');

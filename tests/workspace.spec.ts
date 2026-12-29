@@ -31,7 +31,7 @@ test(
     await expect(b("Edit Code")).toBeVisible();
     await expect(b("Open level Launch district")).toBeVisible();
     await page.screenshot({ path: info.outputPath("live-game.png") });
-    for (const name of ["Move", "Select"]) {
+    for (const name of ["Pan", "Select"]) {
       await press(name);
       await expect(page.getByRole("dialog")).toHaveCount(0);
       await expect(b(name)).toHaveAttribute("aria-pressed", "true");

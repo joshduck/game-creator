@@ -9,6 +9,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { activeRules, ruleName } from "../python/convert";
 import type { Report } from "../runtime/Player";
 import {
   changedAt,
@@ -22,9 +23,8 @@ import {
   visitAt,
 } from "../runtime/replay";
 import type { CodeLocation, LogEntry } from "../runtime/session";
-
 import { image } from "./art";
-import type { Game } from "./model";
+import { copyName, type Game } from "./model";
 import { ReplayScreen } from "./ReplayScreen";
 import { Thumb } from "./ui";
 import "./replay.css";
@@ -128,6 +128,7 @@ function Inspector({
   );
 }
 
+type ChooseEntry = (event: LogEntry, target?: string, preserveSelection?: boolean) => void;
 type OpenSheet = (id: string, line: number, rule?: string) => void;
 const SourceContext = createContext<{ game: Game; code: OpenSheet } | null>(null);
 function SourceLink({
@@ -137,7 +138,7 @@ function SourceLink({
 }: {
   entry: LogEntry;
   tape: Replay;
-  choose: (entry: LogEntry) => void;
+  choose: ChooseEntry;
 }) {
   const context = useContext(SourceContext);
   if (!entry.source || !context) return null;
@@ -148,18 +149,30 @@ function SourceLink({
   const instance = owner
     ? undefined
     : game.levels.find((l) => l.id === level)?.items.find((i) => i.id === id);
-  const name = owner?.name ?? (instance && tape.game.objects[instance.object]?.name);
+  const type = instance && game.objects[instance.object];
+  const name = owner?.name ?? (instance && type && copyName(instance, type));
+  const preset =
+    rule && game.objects[id]
+      ? activeRules(game.objects[id]).find((part) => part === rule)
+      : undefined;
+  const recordedLevel = tape.game.levels.find((l) => l.id === level);
+  const recorded = tape.game.objects[id] ?? (id === game.id ? tape.game : recordedLevel);
+  const oldCode = instance ? recordedLevel?.items.find((i) => i.id === id)?.script : recorded?.code;
+  if (instance && type && !(type.instanceCode ?? type.behavior === "Button"))
+    return <small>Instance code is turned off.</small>;
   if (!name) return <small>This sheet was removed.</small>;
+  if (rule ? !preset : (owner?.code ?? instance?.script) !== oldCode)
+    return <small>{name} changed. Play again to refresh this link.</small>;
   return (
     <button
       type="button"
       className="soft sourceLink"
       onClick={() => {
-        choose(entry);
+        choose(entry, undefined, true);
         code(id, line, rule);
       }}
     >
-      Show code · {name} · {rule ?? "line " + line}
+      Show code · {name} · {preset ? ruleName(preset, game.objects[id]) : "line " + line}
     </button>
   );
 }
@@ -184,7 +197,7 @@ const EventGroup = memo(function EventGroup({
   tape: Replay;
   entries: LogEntry[];
   activeId?: number;
-  choose: (entry: LogEntry, target?: string) => void;
+  choose: ChooseEntry;
 }) {
   const first = entries[0];
   if (!first) return null;
@@ -263,7 +276,7 @@ function Events({
   tape: Replay;
   tick: number;
   eventId?: number;
-  choose: (entry: LogEntry, target?: string) => void;
+  choose: ChooseEntry;
 }) {
   const list = useRef<HTMLOListElement>(null);
   const groups = useMemo(() => groupsOf(tape.events), [tape]);
@@ -324,7 +337,11 @@ function Playback({ tape, run }: { tape: Replay; run: Report }) {
     [tape],
   );
   const choose = useCallback(
-    (event: LogEntry, target?: string) => {
+    (event: LogEntry, target?: string, preserveSelection = false) => {
+      if (preserveSelection && event.tick === frame.current) {
+        play(false);
+        return;
+      }
       seek(event.tick);
       select(
         target

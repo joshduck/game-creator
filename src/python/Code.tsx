@@ -135,7 +135,6 @@ function Writer({
 }: {
   feedback?: HTMLElement | null;
   close?: () => void;
-  breadcrumb?: string;
   behaviours?: { blocks: ReactNode; picker: ReactNode };
   sheet: boolean;
   picker?: ReactNode;

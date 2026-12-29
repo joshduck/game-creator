@@ -365,6 +365,7 @@ export function Pixel({
     if (tool !== "Fill") choose("Draw");
   }
   function replace(pixels: string[]) {
+    if (live && pixels.every((value, i) => value === page[i])) return;
     apply({ ...current, frames: frames.map((p, i) => (i === index ? pixels : p)) });
   }
   useEffect(() => draw(canvas.current, page), [page]);

@@ -110,7 +110,9 @@ export function Panel({ close, gameFirst = false }: { close: () => void; gameFir
         {pixels && (
           <button
             type="button"
+            aria-pressed={c.mode === "Pixels"}
             onClick={() => {
+              if (c.mode === "Pixels") return;
               if (tile) c.drawTile(c.tile);
               else if (d) c.draw(d);
             }}

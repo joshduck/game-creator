@@ -407,7 +407,10 @@ export class Bridge {
       const offset = (ranges?.at(-1)?.last ?? -1) + 1;
       for (const h of inspect(code ?? "").handlers) {
         const block = ranges?.find((r) => h.line >= r.first && h.line <= r.last);
-        const name = h.decorator?.startsWith("@timer(") ? "timer" : h.name;
+        const name =
+          h.decorator?.startsWith("@timer(") || (h.name === "timer" && h.params === "(self)")
+            ? "@sheet_timer"
+            : h.name;
         const list = handlers.get(name) ?? [];
         list.push({ id, line: block ? 0 : h.line - offset, rule: block?.part });
         handlers.set(name, list);
@@ -415,7 +418,8 @@ export class Bridge {
     }
     return handlers.get(event)?.[slot];
   }
-  private describeEvent([id, event, otherId, values, senderId, message, , local]: unknown[]) {
+  private describeEvent([id, sourceEvent, otherId, values, senderId, message, , local]: unknown[]) {
+    const event = sourceEvent === "@sheet_timer" ? "timer" : sourceEvent;
     const receiver = typeof id === "string" && this.map.get(id);
     if (!receiver || typeof event !== "string" || typeof values !== "string") return;
     const name =

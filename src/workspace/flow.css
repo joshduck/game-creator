@@ -856,3 +856,56 @@
 .mapLab[data-live][data-keyboard] .cm-line {
   scroll-margin-block: 48px 10px;
 }
+
+.mapLab[data-live] .depthHint {
+  margin-left: auto;
+  width: var(--value-width);
+}
+.mapLab[data-live] .launchEditors button {
+  background: #f1effb;
+  color: #4f3cac;
+}
+.mapLab[data-live] .launchEditors button[aria-pressed="true"] {
+  background: #5941c6;
+  color: white;
+  box-shadow: none;
+}
+.mapLab[data-live] .sheetScroll .cm-content,
+.mapLab[data-live] .presetPython {
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+}
+.mapLab[data-live][data-keyboard] .sheetScroll {
+  padding-bottom: 4px;
+}
+.mapLab[data-live] .itemProperties .field[data-unit] input::-webkit-inner-spin-button {
+  appearance: none;
+}
+.mapLab[data-live] .sheetScroll .sheetOwner .ownerName strong {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mapLab[data-live] .propertyColumn .field input[type="checkbox"] {
+  accent-color: #5941c6;
+}
+
+.playDestination small {
+  display: none;
+}
+@media (min-width: 800px) {
+  .mapLab[data-live] .playDestination {
+    display: grid;
+    line-height: 1.15;
+    text-align: left;
+    gap: 2px;
+  }
+  .mapLab[data-live] .playDestination small {
+    display: block;
+    font-size: 12px;
+    font-weight: 500;
+    max-width: clamp(94px, 12vw, 160px);
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    overflow: hidden;
+  }
+}

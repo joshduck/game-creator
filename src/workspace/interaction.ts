@@ -43,7 +43,7 @@ export function useInteraction(
       const sheet = container.querySelector(".sheetScroll");
       const compact =
         height < window.innerHeight - 100 ||
-        (height <= 450 && !!sheet?.querySelector(".cm-focused"));
+        (height <= 450 && !!sheet?.querySelector(".cm-content:focus"));
       container.style.height = height + "px";
       container.style.top = viewport && viewport.scale === 1 ? viewport.offsetTop + "px" : "";
       container.toggleAttribute("data-keyboard", compact);
@@ -53,7 +53,11 @@ export function useInteraction(
         before ??= sheet.scrollTop;
         frame = requestAnimationFrame(() => {
           const cursor = sheet.querySelector(".cm-cursor") ?? sheet.querySelector(".cm-activeLine");
-          cursor?.scrollIntoView({ block: "center", inline: "nearest" });
+          if (!cursor) return;
+          const bounds = sheet.getBoundingClientRect();
+          const caret = cursor.getBoundingClientRect();
+          if (caret.top < bounds.top + 48 || caret.bottom > bounds.bottom - 18)
+            sheet.scrollTop += caret.bottom - bounds.top - bounds.height * 0.74;
         });
       } else if (before !== undefined) {
         sheet.scrollTop = before;

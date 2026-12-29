@@ -20,7 +20,7 @@ Game, level and object properties keep their starting values in `props`. A Game 
 
 ## File sync and standalone games
 
-Use Files → Back up & share → Export project for a portable backup, including on iPad. Import always creates a copy. On browsers with the File System Access API, Link new file saves subsequent edits to a chosen file as well. Open & sync reads a local file as a new working copy and links edits back to it. Handles stay in IndexedDB. The last working project reopens automatically. Devices may require renewed permission.
+Use Files → Keep a copy → Back up project for a portable backup, including on iPad. Import always creates a copy. On browsers with the File System Access API, Link new file saves subsequent edits to a chosen file as well. Open & sync reads a local file as a new working copy and links edits back to it. Handles stay in IndexedDB. The last working project reopens automatically. Devices may require renewed permission.
 
 Use a folder synced by the operating system if you want an off-device copy. Before writing, Studio compares the modification time and size, plus a SHA-256 digest for files linked or written by this version. It verifies the written content before updating the link. Renew access with Resume sync. A mismatch pauses file writes and preserves local edits. To reconcile, export a local backup, unlink and open the external version separately. Another program could still write between the check and the save. Keep independent backups.
 
@@ -28,15 +28,15 @@ Export website downloads a file named after your game ending in -website.zip. It
 
 Keep a separate editable backup. Website ZIPs and HTML files are for playing. Only the .gamestudio and .gamestudio.zip formats can be imported. All exports include the current project data, including code and unused objects. Check it before sharing publicly. Saved versions, file links and playtest recordings stay on your device.
 
-Export game creates a playable HTML file with the project, Rust engine, interpreter and artwork embedded. It starts only after Play game. Only open shared HTML files from trusted sources. Some mobile file viewers block scripts. Use Safari and the web editor with project import on those devices.
+Save playable game creates a playable HTML file with the project, Rust engine, interpreter and artwork embedded. It starts only after Play game. Only open shared HTML files from trusted sources. Some mobile file viewers block scripts. Use Safari and the web editor with project import on those devices.
 
 Install the site from the browser or choose Share → Add to Home Screen in Safari. Open it online first and check Files for offline readiness. Only app files are precached. The browser checks each file against the build before installing an update. A partial deployment leaves the previous app available. Reopen online to retry. Close other Studio tabs and reopen to pick up a waiting update. Projects stay in IndexedDB, separate from the app cache. Each PR, device and browser has its own local projects.
 
 ## Back up to iCloud Drive
 
 1. In Safari, visit [Game Studio](https://studio.game-creator-4gb.pages.dev/). If you want an icon, choose Share → Add to Home Screen before creating games. Keep using the same icon. A Home Screen app and a Safari tab can have separate local saves.
-2. In Studio, choose Files → Back up & share → Back up all games. For just the current game, use Save to Files. In the share sheet choose Save to Files → iCloud Drive and save the ZIP. If sharing is unavailable, move the downloaded ZIP or the single-game Export project file from Downloads in the Files app.
-3. Before switching to a different address, browser or device, make a fresh backup on the original site. Verify the file is in Files. At the new address choose Files → Import project and select the unopened backup. Confirm to restore all games as editable copies. Check that your latest work is there before removing anything. On older builds without Back up all games, export each game separately.
+2. In Studio, choose Files → Keep a copy → Back up all games. For just the current game, use Save to Files. In the share sheet choose Save to Files → iCloud Drive and save the ZIP. If sharing is unavailable, move the downloaded ZIP or the single-game Back up project file from Downloads in the Files app.
+3. Before switching to a different address, browser or device, make a fresh backup on the original site. Verify the file is in Files. At the new address choose Files → Open project file and select the unopened backup. Confirm to restore all games as editable copies. Check that your latest work is there before removing anything. On older builds without Back up all games, export each game separately.
 
 Backups on iPad are manual. Save a new one after editing. Where supported, Ask browser to keep saves requests persistent local storage. It cannot protect against device loss or manually clearing browser data. Projects stay in this browser unless you explicitly export or link a file. If saving fails, cancel the warning before switching projects and export the current design first.
 
@@ -50,4 +50,4 @@ A library backup is a stored .gamestudio.zip containing one games.json with form
 
 A newer or unreadable project stays on disk. The temporary game shown in its place stays unsaved, even after editing, undo or redo. Use **Files → Save a copy** to keep that work separately. A temporary connection failure can clear when you reopen Files. Avoid clearing browser data to troubleshoot.
 
-If two tabs have the same project open, a stale tab cannot replace the newer revision. Save a copy before closing that tab. Reopen Files to refresh the list of saved versions.
+If two tabs have the same project open, a stale tab cannot replace the newer revision. Choose Duplicate game before closing that tab. Reopen Files to refresh the list of saved versions.

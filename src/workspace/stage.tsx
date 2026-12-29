@@ -75,7 +75,10 @@ export function GameActions() {
         title={"Start at " + c.game.levels[0]?.name}
         onClick={() => c.playtest(c.game.levels[0]!.id)}
       >
-        Play game
+        <span className="playDestination">
+          Play game
+          {!import.meta.env.PANEL_LAB && <small aria-hidden="true">{c.game.levels[0]?.name}</small>}
+        </span>
       </button>
       <button
         type="button"
@@ -84,7 +87,9 @@ export function GameActions() {
         onClick={() => c.playtest(c.level.id)}
       >
         <Play fill="currentColor" />
-        Play level
+        <span className="playDestination">
+          Play level{!import.meta.env.PANEL_LAB && <small aria-hidden="true">{c.level.name}</small>}
+        </span>
       </button>
     </>
   );

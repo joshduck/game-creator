@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { strToU8, zipSync } from "fflate";
-import { assemble, editionNumber, packEditor } from "./editions.mjs";
+import { archiveTag, assemble, editionNumber, packEditor } from "./editions.mjs";
 
 test("publishing a newer edition retains the old files, links and offline workers", (t) => {
   const root = mkdtempSync(join(tmpdir(), "editions-"));
@@ -64,6 +64,42 @@ test("candidates stay pinned separately from the final editions", (t) => {
   assemble(site, "rc2", [first, second], old);
   assert.equal(readFileSync(join(site, "rc1/sw.js"), "utf8"), "rc1");
   assert.equal(readFileSync(join(site, "rc2/sw.js"), "utf8"), "rc2");
+  const live = JSON.parse(readFileSync(join(site, "editions.json"), "utf8"));
+  const updated = { version: "rc2", bytes: pack("updated").bytes };
+  const builds = [first, updated];
+  const refresh = (digest) => assemble(join(root, "refresh" + digest), "rc2", builds, live, digest);
+  assert.throws(() => refresh(""), /replace/);
+  assert.throws(() => refresh(live[0].sha256), /matching/);
+  assert.throws(
+    () =>
+      assemble(
+        join(root, "bad"),
+        "rc2",
+        [{ ...updated, version: "rc1" }, updated],
+        live,
+        live[1].sha256,
+      ),
+    /replace/,
+  );
+  assert.throws(
+    () =>
+      assemble(
+        join(root, "final"),
+        "v1",
+        [pack("v1")],
+        [{ ...live[0], version: "v1" }],
+        live[0].sha256,
+      ),
+    /matching/,
+  );
+  const revised = refresh(live[1].sha256);
+  assert.deepEqual(revised[0], live[0]);
+  assert.notEqual(revised[1].sha256, live[1].sha256);
+  const tag = "studio-rc2-" + revised[1].sha256;
+  assert.equal(archiveTag("rc2", revised[1].sha256, new Set([tag])), tag);
+  assert.equal(archiveTag("rc2", live[1].sha256, new Set([tag])), "studio-rc2");
+  const future = assemble(join(root, "future"), "rc3", [...builds, pack("rc3")], revised);
+  assert.deepEqual(future.slice(0, 2), revised);
   assert.throws(() => assemble(join(root, "mixed"), "rc2", [pack("v1"), second]), /out-of-order/);
   assert.throws(() => assemble(join(root, "final"), "v1", [first]), /out-of-order/);
   assert.throws(

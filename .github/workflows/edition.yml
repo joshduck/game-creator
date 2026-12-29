@@ -3,9 +3,13 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: Next candidate (rc1, rc2…) or final edition (v1, v2…)
+        description: Candidate (rc1, rc2…) or final edition (v1, v2…)
         required: true
         type: string
+      replace_candidate_sha256:
+        description: Only for an explicitly requested refresh of the latest RC. Enter its current editions.json SHA-256.
+        type: string
+        required: false
 
 permissions:
   actions: read
@@ -66,6 +70,7 @@ jobs:
           fi
       - name: Archive the tested build and assemble every saved edition
         env:
+          REPLACE_CANDIDATE: ${{ inputs.replace_candidate_sha256 }}
           GH_TOKEN: ${{ github.token }}
         run: node scripts/publish-edition.mjs
       - name: Publish and verify the numbered addresses

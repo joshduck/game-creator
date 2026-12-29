@@ -129,7 +129,7 @@ export function Panel({ close, gameFirst = false }: { close: () => void; gameFir
       )}
     </>
   );
-  const key = c.tileKey;
+  const key = c.mode === "Pixels" ? undefined : c.tileKey;
   const pos = key !== undefined ? tilePosition(key, c.level) : undefined;
   function reposition(x: number, y: number) {
     if (key === undefined || !pos) return;
@@ -212,6 +212,9 @@ export function Panel({ close, gameFirst = false }: { close: () => void; gameFir
           <>
             {actions}
             <div className="objectScroll" key={c.tile}>
+              <small className="editScope">
+                Changes apply to all {tileSettings(c.game, c.tile).name} tiles.
+              </small>
               <TileSettings
                 game={c.game}
                 id={c.tile}

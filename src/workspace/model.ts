@@ -521,7 +521,9 @@ export function useWorkspace(
             g.tileTypes[d.id] = { name, pixels: d.pixels, collision: d.collision };
           });
         }
-        pickTile(d.id);
+        // Keep the selected cell and Select tool while editing its shared art.
+        if (panel !== "Map" || selectedTile === undefined || level.ground[selectedTile] !== d.id)
+          pickTile(d.id);
         chooseTiles(d.pixels.length === 512);
       } else {
         if (fresh)
@@ -745,8 +747,9 @@ export function useWorkspace(
         return;
       }
       if (mode === "Pixels") {
-        if (art && "tile" in art) pickTile(art.id);
-        else if (art && placeAfterDrawing) stamp(art.id, placeAfterDrawing);
+        if (art && "tile" in art) {
+          if (selectedTile === undefined || level.ground[selectedTile] !== art.id) pickTile(art.id);
+        } else if (art && placeAfterDrawing) stamp(art.id, placeAfterDrawing);
         drawing(undefined);
         setPlacement(undefined);
       }

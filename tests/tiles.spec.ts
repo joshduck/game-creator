@@ -144,6 +144,12 @@ test(
     await expect(title).toContainText("Tile instance");
     await expect(title).toContainText("Rock");
     await page.screenshot({ path: info.outputPath("instance.png") });
+    await tap("Edit Type Pixels");
+    await expect(title).toContainText("Tile type");
+    await expect(page.getByText("Changes apply to all Rock tiles.")).toBeVisible();
+    await tap("Close editor");
+    await expect(title).toContainText("Tile instance");
+    await expect(b("Select")).toHaveAttribute("aria-pressed", "true");
     await tap("Edit Tile Type");
     await expect(title).toContainText("Tile type");
     await page.screenshot({ path: info.outputPath("type.png") });

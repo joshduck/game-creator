@@ -2,7 +2,7 @@
 
 Open **Cozy Cats**, choose **Edit Code**, then pick **Star** from the menu at the top. You can see the game, the current level, and object types in that level. Each row counts behaviours and events separately.
 
-On **Touches → Player → Collect**, try changing the green number from 1 to 7. Press **Play level** and walk right. The first star should give you seven points. Stop, then choose **Convert to Python**. The number is now part of your script. Change it to 10 or add a sound. **Undo** takes you back to the preset.
+On **Touches → Player → Collect**, try changing the green number from 1 to 7. Press **Play level** and walk right. The first star should give you seven points. Stop, then choose **Edit as Python**. The number is now part of your script. Change it to 10 or add a sound. **Undo** takes you back to the preset.
 
 The event header picks the object that triggers this code. The editor creates the function line underneath and protects the number of parameters.
 
@@ -30,9 +30,9 @@ The editor underlines calls that need a fix before you press Play. For example, 
 - `game`, `level`, `controls` and `player` are available throughout. Player behaviours assign `level.player = self` in Start. Assign a different instance to change who the camera follows, or set `level.player = None` to clear it. Without a player, `if player:` skips its code and objects aiming at `player.x, player.y` wait where they are.
 - On a Button or Exit, `self.target` is text. **Go to** saves a level ID so renaming that level is safe. The text `"Next"` means the following level in the list. You can also write `game.load_level("Sunny Meadow")`.
 
-Choose **New behaviour…** for a preset or **New Event…** to write your own Python. Several blocks can listen for the same event. The editor runs them from top to bottom, even when two functions have the same name. This is a feature of the studio. In an ordinary Python file, a second definition would replace the first.
+Choose **Add behaviour** for a preset or **Add Python event** to write your own Python. Several blocks can listen for the same event. The editor runs them from top to bottom, even when two functions have the same name. This is a feature of the studio. In an ordinary Python file, a second definition would replace the first.
 
-Set new properties in Start, or use **Add property** to give them values in the editor. You can use numbers, text and True or False. Type `self.` for suggestions. If two Start blocks set the same property, check which one runs last.
+Set new properties in Start, or use **Add property** to give them values in the editor. You can use numbers, text and True or False. Complete `self` at the start of a statement to see suggestions after the dot. Comparisons such as `other == player` keep the name on its own. If two Start blocks set the same property, check which one runs last.
 
 ## Walking and falling
 
@@ -89,7 +89,7 @@ Physics applies speed and gravity between updates. A call to `move_by` adds a se
 
 ## Buttons and landing
 
-If you place two cats with **Player - Platform** or **Player - Free Movement**, only the one chosen in **Level → Player** gets key events. This still works after **Convert to Python**. Other object types can listen for keys too.
+If you place two cats with **Player - Platform** or **Player - Free Movement**, the first one to set `level.player` gets the key events. This still works after **Edit as Python**. Other object types can listen for keys too.
 
 Use **Key down** for a single press, **Key pressed** to repeat while a key is held, and **Key up** for the release. The names are `left`, `right`, `up`, `down`, `a` and `b`. Try `controls.is_key_down("left")` in Update.
 

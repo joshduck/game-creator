@@ -97,7 +97,7 @@ test("older projects keep saved rules, implicit self, named timers and receiver 
   await page.goto("/?classic=1");
   await b("Files").click();
   const pending = page.waitForEvent("download");
-  await b("Export project").click();
+  await b("Back up project").click();
   const files = unzipSync(await readFile(await (await pending).path()));
   const game = JSON.parse(strFromU8(files["game.json"]!));
   game.scriptVersion = 4;
@@ -110,7 +110,7 @@ test("older projects keep saved rules, implicit self, named timers and receiver 
 def on_drop():
     self.play_sound("win")
     game.show_message(str(self.coins))`);
-  await page.getByLabel("Import project").setInputFiles({
+  await page.getByLabel("Open project file").setInputFiles({
     name: "old.gamestudio",
     mimeType: "application/zip",
     buffer: Buffer.from(zipSync(files, { level: 0 })),

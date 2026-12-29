@@ -31,8 +31,8 @@ test("four workspaces preserve the object, drawing and script across switches", 
   await page.keyboard.down("ArrowRight");
   await expect(page.locator(".hud")).toContainText("⚡ 10");
   await page.keyboard.up("ArrowRight");
-  await choose("What happened?");
-  await choose("Stop & open log");
+  await choose("Replay");
+  await choose("Stop & open replay");
   await expect(page.locator(".runLog")).toContainText("set cells = 10");
   const group = page.locator(".eventGroup").filter({ hasText: "set cells = 10" });
   await expect(group).toContainText("Power Cell 1");

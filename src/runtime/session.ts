@@ -42,7 +42,7 @@ import {
 import { paintTile } from "../editor/paint";
 import { ordered } from "../editor/stack";
 import type { Bridge } from "../python/bridge";
-import { activeRules, extra, prepareRules, ruleName } from "../python/convert";
+import { activeRules, extra, prepareRules, type RuleRange, ruleName } from "../python/convert";
 import type { Soundtrack } from "./audio";
 import type { Replay } from "./replay";
 import { type Animation, imageTime } from "./replay";
@@ -119,7 +119,9 @@ export type Status = {
 };
 export const num = (v: Props[string] | undefined, d: number) =>
   typeof v === "number" && Number.isFinite(v) ? v : d;
+export type CodeLocation = { id: string; line: number; rule?: string };
 export type LogEntry = {
+  source?: CodeLocation;
   repeats?: number;
   tick: number;
   target?: string;
@@ -142,18 +144,23 @@ export class Session {
   private serial = 0;
   private cause = 0;
   private chain?: number;
+  readonly ruleRanges = new Map<string, RuleRange[]>();
+  private source?: CodeLocation;
   // Reuse the cause across synchronous behaviour effects and the async Python
   // reply. Two things happening during one frame need not be related.
   eventCause() {
     return this.chain ?? ++this.cause;
   }
-  inChain(fn: () => void, cause?: number) {
+  inChain(fn: () => void, cause?: number, source?: CodeLocation) {
+    const previousSource = this.source;
+    this.source = source;
     const previous = this.chain;
     this.chain = cause ?? this.eventCause();
     try {
       fn();
     } finally {
       this.chain = previous;
+      this.source = previousSource;
     }
   }
   game: Game;
@@ -192,13 +199,16 @@ export class Session {
     detail?: string,
     action?: string,
     other?: Game | Level | Item,
-    startup?: number,
+    { startup, rule }: { startup?: number; rule?: string } = {},
   ) {
     const tick = this.replay?.tick ?? this.time;
     const entry = {
       tick,
       target: target?.id,
       other: other?.id,
+      source:
+        this.source ??
+        (rule && target && "object" in target ? { id: target.object, line: 0, rule } : undefined),
       chain: startup ?? this.chain,
       startup: startup !== undefined,
       action,
@@ -498,7 +508,7 @@ export class Session {
     public replay?: Replay,
   ) {
     this.game = structuredClone(source);
-    this.playerOnly = prepareRules(this.game);
+    this.playerOnly = prepareRules(this.game, replay ? this.ruleRanges : undefined);
     applyPropertyConventions(this.game);
     this.initialProps = structuredClone(this.game.props);
     this.load(first);
@@ -613,7 +623,7 @@ export class Session {
             [extra(part) ? undefined : info[part], values.join(", ")].filter(Boolean).join(" · "),
             part,
             undefined,
-            startup,
+            { startup, rule: part },
           );
           if (++setupEntries === setupLogLimit) break;
         }
@@ -870,7 +880,9 @@ export class Session {
         y <= item.y + (item.screen ? 0 : 3) &&
         y >= item.y - h - (item.screen ? 0 : 3)
       ) {
-        this.log("Tapped " + this.name(item), item, undefined, "Tapped");
+        this.log("Tapped " + this.name(item), item, undefined, "Tapped", undefined, {
+          rule: def.behavior === "Button" && !def.scriptedRole ? "Button" : undefined,
+        });
         this.scripts?.event(item, "tap");
         if (def.behavior === "Button" && !def.scriptedRole) this.reach(item);
         this.transition();
@@ -1025,7 +1037,9 @@ export class Session {
       if (wasFalling && this.body.grounded()) this.scripts?.event(p, "land");
       if (state[4]) {
         this.inChain(() => {
-          this.log(this.name(p) + " jumped", p, undefined, "Jump");
+          this.log(this.name(p) + " jumped", p, undefined, "Jump", undefined, {
+            rule: this.definition(p)?.scriptedRole ? undefined : "Player",
+          });
           this.sound.play("jump");
           this.scripts?.event(p, "jump");
         });
@@ -1294,6 +1308,8 @@ export class Session {
             item,
             "Drift",
             edgeRules[rule],
+            undefined,
+            { rule: "Drift" },
           );
         for (const side of sides) this.scripts?.event(item, "edge", undefined, side);
         if (edgeRules[rule] === "Disappear") this.hide(item.id);
@@ -1325,6 +1341,8 @@ export class Session {
           item,
           "Walk towards player stays on the ground. Try Move towards player to go across.",
           obstacle === 1 ? "Wall" : "Edge",
+          undefined,
+          { rule: "Walk towards player" },
         );
       } else this.blockedBy.delete(item.id);
     }
@@ -1362,21 +1380,21 @@ export class Session {
     const p = this.player,
       def = this.definition(item);
     if (!p || !def || item === p) return;
-    if (parts.length)
-      this.log(
-        this.name(item) + " used behaviour " + parts.join(" + "),
-        item,
-        undefined,
-        parts.join(" + "),
-      );
+    const report = (part: Effect) =>
+      this.log(this.name(item) + " used behaviour " + part, item, undefined, part, undefined, {
+        rule: part,
+      });
     const { h } = this.boundsOf(def, item);
-    if (parts.some((part) => part === "Stomp") && this.vy > 0 && p.y <= item.y - h + 10) {
+    if (parts.includes("Stomp") && this.vy > 0 && p.y <= item.y - h + 10) {
+      report("Stomp");
       this.hide(item.id);
       this.body.move_to(p.x, p.y, -240);
       this.sound.play("jump");
       return;
     }
-    for (const part of parts)
+    for (const part of parts) {
+      if (part === "Stomp") continue;
+      report(part);
       switch (part) {
         case "Collect":
           this.hide(item.id);
@@ -1405,6 +1423,7 @@ export class Session {
           this.reach(item);
           break;
       }
+    }
   }
   // Only scripted non-player objects need additional actor-pair tests.
   private objectContacts(hits: Set<string>) {

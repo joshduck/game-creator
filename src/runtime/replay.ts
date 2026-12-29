@@ -102,6 +102,9 @@ export function groupsOf(events: readonly LogEntry[]) {
     // Fold only the displayed rows. The recording still has every timestamp.
     if (
       previous &&
+      previous.source?.id === source.source?.id &&
+      previous.source?.line === source.source?.line &&
+      previous.source?.rule === source.source?.rule &&
       previous.text === source.text &&
       previous.detail === source.detail &&
       previous.target === source.target &&

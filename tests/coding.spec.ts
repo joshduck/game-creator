@@ -103,7 +103,7 @@ test("properties, method search and event choices work together inside Python", 
   await b("Create property").click();
   await addEvent(page, "touch");
   await expect(page.locator(".cm-content")).toContainText("on_touch(self, other)");
-  await expect(page.getByLabel("New Event")).toBeVisible();
+  await expect(page.getByLabel("Add Python event")).toBeVisible();
   await page.keyboard.press("ControlOrMeta+Shift+f");
   const search = page.getByLabel("Search methods");
   await expect(search).toBeFocused();
@@ -145,5 +145,5 @@ test("landscape keyboard leaves room to scroll through code with errors and sugg
     el.scrollTop = el.scrollHeight;
   });
   await expect(owner).not.toBeInViewport();
-  await expect(page.getByLabel("New Event", { exact: true })).toBeInViewport();
+  await expect(page.getByLabel("Add Python event", { exact: true })).toBeInViewport();
 });

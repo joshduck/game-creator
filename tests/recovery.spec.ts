@@ -5,7 +5,7 @@ test("older fractional positions reopen on the pixel grid without replacing the 
 }) => {
   await page.goto("/?starter=outpost");
   const saved = page.locator(".gameTitle small");
-  await expect(saved).toHaveText("Saved on device");
+  await expect(saved).toHaveText("Saved in this browser");
   const coordinate = (write?: number) =>
     page.evaluate(async (value) => {
       const db = await new Promise<IDBDatabase>((resolve, reject) => {
@@ -37,7 +37,7 @@ test("older fractional positions reopen on the pixel grid without replacing the 
     }, write);
   await coordinate(284.75);
   await page.reload();
-  await expect(saved).toHaveText("Saved on device");
+  await expect(saved).toHaveText("Saved in this browser");
   expect(await coordinate()).toEqual(284.75);
   const button = (name: string) => page.getByRole("button", { name, exact: true });
   await button("Open level Launch district").click();

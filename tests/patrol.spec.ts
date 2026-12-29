@@ -7,7 +7,7 @@ test("the Patrol card and converted Python turn at the same ledge and wall", asy
   await page.goto("/");
   await b("Edit Code").click();
   await pickSheet(page, "Mushroom");
-  await page.getByLabel("New behaviour").selectOption("Patrol");
+  await page.getByLabel("Add behaviour").selectOption("Patrol");
   const speed = page.getByLabel("Speed", { exact: true });
   expect((await speed.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   await speed.fill("60");
@@ -44,6 +44,6 @@ def on_update(self):
   const before = await turn();
   if (!(await page.locator(".sheetOwner").isVisible())) await b("Edit Code").click();
   await pickSheet(page, "Mushroom");
-  await b("Convert to Python").click();
+  await b("Edit as Python").click();
   expect(await turn()).toEqual(before);
 });

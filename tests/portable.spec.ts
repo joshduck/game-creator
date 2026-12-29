@@ -14,7 +14,7 @@ test("exported game starts offline with its own script and no editor", async ({
   await b("Close editor").click();
   await b("Files").click();
   const pending = page.waitForEvent("download");
-  await b("Export game").click();
+  await b("Save playable game").click();
   const download = await pending;
   expect(download.suggestedFilename()).toMatch(/\.html$/);
   const standalone = await context.newPage();
@@ -56,7 +56,7 @@ test("installed app reloads and runs Python offline", { tag: ["@smoke"] }, async
   await expect(page.locator(".gameTitle b")).toHaveText("Mini Sudoku");
   await page.goto("/?starter=outpost");
   await expect(page.locator(".gameTitle b")).toHaveText("Outpost Dash");
-  await expect(page.locator(".gameTitle small")).toHaveText("Saved on device");
+  await expect(page.locator(".gameTitle small")).toHaveText("Saved in this browser");
   await page.reload();
   await expect(page.locator(".gameTitle b")).toHaveText("Outpost Dash");
 });
@@ -123,7 +123,7 @@ test("Files shares an editable ZIP on request and imports its Python into a new 
   await expect(page.locator(".backupHelp")).toContainText("iCloud Drive");
   expect(await page.evaluate(() => "sharedBackup" in window)).toBe(false);
   await b("Save to Files").click();
-  const name = await page.getByLabel("Import project").evaluate((input: HTMLInputElement) => {
+  const name = await page.getByLabel("Open project file").evaluate((input: HTMLInputElement) => {
     const data = new DataTransfer();
     const file = (window as Window & { sharedBackup?: File }).sharedBackup;
     if (!file) throw Error("No backup");
@@ -167,7 +167,7 @@ test("a failed local save can be backed up before switching projects", { tag: ["
   await switching;
   await expect(page.getByRole("dialog")).toBeVisible();
   const pending = page.waitForEvent("download");
-  await b("Export project").click();
+  await b("Back up project").click();
   const download = await pending;
   // WebKit changes spaces to underscores when suggesting a filename.
   expect(download.suggestedFilename()).toMatch(/^My[ _]game\.gamestudio$/);
@@ -184,7 +184,7 @@ test("legacy level music is ignored and omitted on the next export", async ({ pa
   const backup = async () => {
     await b("Files").click();
     const pending = page.waitForEvent("download");
-    await b("Export project").click();
+    await b("Back up project").click();
     const files = unzipSync(await readFile(await (await pending).path()));
     if (!files["game.json"]) throw Error("Missing game.json");
     return { files, game: JSON.parse(strFromU8(files["game.json"])) };
@@ -194,7 +194,7 @@ test("legacy level music is ignored and omitted on the next export", async ({ pa
   game.levels[0].music = true;
   game.levels[0].props.magic = 7;
   files["game.json"] = strToU8(JSON.stringify(game));
-  await page.getByLabel("Import project").setInputFiles({
+  await page.getByLabel("Open project file").setInputFiles({
     name: "legacy.gamestudio",
     mimeType: "application/zip",
     buffer: Buffer.from(zipSync(files, { level: 0 })),

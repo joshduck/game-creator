@@ -19,7 +19,7 @@ test("shared and instance events run in order after reload and show their source
   await tap("Inspect Vanguard 1 in Launch district");
   await tap("Edit Instance Code");
   await expect(page.locator(".cm-content")).toBeHidden();
-  await expect(page.getByLabel("New behaviour", { exact: true })).toHaveCount(0);
+  await expect(page.getByLabel("Add behaviour", { exact: true })).toHaveCount(0);
   await writeScript(
     page,
     "def on_start(self):\n    game.cells += 3\n\ndef on_key_down(self, key):\n    if key == 'a':\n        game.cells += 20",
@@ -28,13 +28,13 @@ test("shared and instance events run in order after reload and show their source
   await expect(page.locator(".sharedCode pre")).toContainText("game.cells = 7");
   await page.screenshot({ path: info.outputPath("instance.png") });
   await tap("Close editor");
-  await expect(page.locator(".gameTitle small")).toHaveText("Saved on device");
+  await expect(page.locator(".gameTitle small")).toHaveText("Saved in this browser");
   await page.reload();
   await tap("Play level");
   await expect(page.locator(".hud")).toContainText("⚡ 10", { timeout: 12000 });
   await page.keyboard.press("z");
   await expect(page.locator(".hud")).toContainText("⚡ 30");
-  await tap("What happened?");
+  await tap("Replay");
   await page.getByText("See values and full log", { exact: true }).click();
   await expect(page.locator(".historyPanel pre")).toContainText("Instance · on_start");
   await expect(page.locator(".historyPanel pre")).toContainText("Type · on_start");
@@ -61,7 +61,7 @@ test("stacking changes selection without renumbering or moving objects", async (
   await expect(page.getByLabel("X", { exact: true })).toHaveValue("70");
   await tap("Type: Power Cell");
   await page.getByLabel("Solid", { exact: true }).check();
-  await expect(page.locator(".gameTitle small")).toHaveText("Saved on device");
+  await expect(page.locator(".gameTitle small")).toHaveText("Saved in this browser");
   await page.reload();
   await tap("Open level Launch district");
   await tap("Inspect Power Cell 1 in Launch district");

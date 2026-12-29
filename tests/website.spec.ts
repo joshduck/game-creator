@@ -51,13 +51,13 @@ test("website ZIP plays from the root or a nested folder with no editor or exter
     await game.keyboard.down("ArrowRight");
     await expect(game.locator(".hud")).toContainText("⚡ 43");
     await game.keyboard.up("ArrowRight");
-    await expect(game.getByText("What happened?")).toHaveCount(0);
+    await expect(game.getByText("Replay")).toHaveCount(0);
     await game.getByRole("button", { name: "Pause" }).click();
     await expect(game.locator(".historyPanel")).toHaveCount(0);
     await game.getByRole("button", { name: "Resume", exact: true }).first().click();
   }
   expect(requests).toEqual(urls);
-  await page.getByLabel("Import project").setInputFiles({
+  await page.getByLabel("Open project file").setInputFiles({
     name: "game-website.zip",
     mimeType: "application/zip",
     buffer: await readFile(path),
@@ -79,10 +79,10 @@ test("a missing player gives a retry and leaves editable backups available", asy
   });
   await b("Files").click();
   await b("Export website").click();
-  await expect(page.getByRole("alert")).toContainText("Export project");
+  await expect(page.getByRole("alert")).toContainText("Back up project");
   await expect(b("Export website")).toBeEnabled();
   const pending = page.waitForEvent("download");
-  await b("Export project").click();
+  await b("Back up project").click();
   expect((await pending).suggestedFilename()).toMatch(/\.gamestudio$/);
   await expect(page.getByRole("alert")).toHaveCount(0);
 });

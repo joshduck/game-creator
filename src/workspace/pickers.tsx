@@ -48,7 +48,7 @@ export function GameTools({ bar, swap }: { bar?: boolean; swap?: () => void }) {
                 ? "Art draft"
                 : import.meta.env.PANEL_LAB
                   ? "Saved"
-                  : "Saved on device"}
+                  : "Saved in this browser"}
           </small>
         </span>
       </button>

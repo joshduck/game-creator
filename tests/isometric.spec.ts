@@ -36,7 +36,7 @@ test("plant, harvest, sell and buy more seeds on a diamond map", async ({
   await point(224, 75);
   await expect(hud).toContainText("Seeds 5");
   await page.screenshot({ path: info.outputPath("farm.png") });
-  await press("What happened?");
+  await press("Replay");
   await expect(page.locator(".historyPanel ol")).toContainText("Shipping Box ran its tap code");
   await page.getByText("See values and full log", { exact: true }).click();
   await expect(page.locator(".historyPanel pre")).toContainText("Carrot Bed");
@@ -66,11 +66,11 @@ test("filter the library by perspective, place an object, paint and save", async
   await press("Rock");
   await point(240, 152, "[data-stage]");
   await press("Done");
-  await expect(page.locator(".gameTitle small")).toHaveText("Saved on device");
+  await expect(page.locator(".gameTitle small")).toHaveText("Saved in this browser");
   await page.reload();
   await press("Files");
   const download = page.waitForEvent("download");
-  await press("Export project");
+  await press("Back up project");
   const zip = unzipSync(await readFile(await (await download).path()));
   const saved = JSON.parse(strFromU8(zip["game.json"]!));
   expect(saved.levels[0].grid).toBe("Diamond");
@@ -158,7 +158,7 @@ test(
     await press("Inspect Stone Well 1 in Little Farm");
     const z = page.getByLabel("Depth", { exact: true });
     const scale = page.getByLabel("Scale", { exact: true });
-    await scale.fill("1.5");
+    await scale.fill("150");
     await scale.press("Enter");
     await z.fill("9");
     await z.press("Enter");
@@ -193,8 +193,8 @@ test(
     await dot(1, 2);
     const savedMask = await path.getAttribute("d");
     await page.screenshot({ path: info.outputPath("painted-hitbox.png") });
-    await press("Save artwork");
-    await expect(page.locator(".gameTitle small")).toHaveText("Saved on device");
+    await press("Close editor");
+    await expect(page.locator(".gameTitle small")).toHaveText("Saved in this browser");
     await page.reload();
     await press("Open level Little Farm");
     await press("Map");
@@ -205,7 +205,7 @@ test(
     await press("Game");
     await press("Open level Little Farm");
     await press("Inspect Stone Well 1 in Little Farm");
-    await expect(scale).toHaveValue("1.5");
+    await expect(scale).toHaveValue("150");
     await expect(page.getByLabel("Depth", { exact: true })).toHaveValue("9");
     await press("Edit Type Pixels");
     await press("Hitbox");
@@ -232,7 +232,7 @@ test("the numbered frames in the sample are selected by editable Python", async 
   await expect(page.locator(".frameStrip button")).toHaveText(["1", "2", "3", "4"]);
   await page.screenshot({ path: info.outputPath("numbered.png") });
   await press("Close editor");
-  await press("Edit Code");
+  await press("Edit Type Code");
   await expect(
     page.locator(".cm-content").filter({ hasText: "go_to_frame(4)" }).first(),
   ).toBeVisible();
@@ -260,7 +260,7 @@ test("object placement stays free on both maps", async ({ page, isMobile }, info
   await press("Done");
   await press("Files");
   const download = page.waitForEvent("download");
-  await press("Export project");
+  await press("Back up project");
   const files = unzipSync(await readFile(await (await download).path()));
   const l = JSON.parse(strFromU8(files["game.json"]!)).levels[0];
   expect(Math.abs(l.items.at(-2).x - 54)).toBeLessThanOrEqual(1);
@@ -309,7 +309,7 @@ test("mix both palettes and keep a solid diamond after reload", async ({
   await page.getByRole("button", { name: /^Solid Block/ }).click();
   await page.screenshot({ path: info.outputPath("solid.png") });
   await press("Done");
-  await expect(page.locator(".gameTitle small")).toHaveText("Saved on device");
+  await expect(page.locator(".gameTitle small")).toHaveText("Saved in this browser");
   await page.reload();
   await press("Edit Code");
   await writeScript(

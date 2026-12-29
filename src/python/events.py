@@ -16,6 +16,8 @@ commands = []
 cause = 0
 local_cause = 0
 trace = []
+source_slot = None
+recording = False
 compiled = {}
 held = ()
 behavior_defaults = {}
@@ -34,7 +36,11 @@ headings = {"right": (1, 0, "left"), "left": (-1, 0, "right"),
 def emit(*parts):
     if len(commands) >= 1024:
         raise ValueError("Too many actions in one frame")
-    commands.append((cause, parts))
+    # Keep the calling sheet even when this command changes a different object.
+    if source_slot and parts[0] not in ("move", "wall"):
+        commands.append((cause, parts, source_slot))
+    else:
+        commands.append((cause, parts))
 
 
 # Dictionaries preserve level order and give new lookups the same handles
@@ -718,10 +724,10 @@ def enqueue(receivers, event, values):
 
 
 def describe(entry):
-    receiver, event, args, sender, message, origin, local = entry
+    receiver, event, args, sender, message, origin, local, slot = entry
     other = args[0]._id if args and isinstance(args[0], Receiver) else None
     values = "" if other else ", ".join(str(v)[:30] for v in args)
-    return [receiver, event, other, values, sender, message, origin, local]
+    return [receiver, event, other, values, sender, message, origin, local, slot]
 
 
 # Decorators capture each handler before Python rebinds the next function
@@ -766,15 +772,15 @@ def deliver(space, obj, event, args, sender, hops, origin):
         if index < offset or index >= offset + len(space.get("_timers", ())):
             return
         fn = space["_timers"][index-offset]
-        invoke(obj, "timer", (), sender, hops, origin, False, fn, True, local)
+        invoke(obj, "@sheet_timer", (), sender, hops, origin, False, fn, True, local, index-offset)
         return
     if sender is None and event == "collision" and "on_touch" in space:
         other = args[0]
-        for target, fn in space.get("_contacts", (("*", space["on_touch"]),)):
+        for slot, (target, fn) in enumerate(space.get("_contacts", (("*", space["on_touch"]),))):
             if obj._destroyed:
                 break
             if target == "*" or target == other._type_id or (target=="@player" and other is controlled):
-                invoke(obj, "touch", args, sender, hops, origin, False, fn, True, local)
+                invoke(obj, "touch", args, sender, hops, origin, False, fn, True, local, slot)
     timer = sender is None and event == "@timer"
     if timer:
         event, args = args[0], ()
@@ -785,12 +791,15 @@ def deliver(space, obj, event, args, sender, hops, origin):
     handler = space.get("on_message" if message else "on_" + event)
     if handler:
         explicit = version >= 5 or ("on_message" if message else "on_" + event) in space.get("_explicit", ())
+        # A plain index avoids allocating a tuple per listener on every frame.
+        slot = 0
         for callback in space.get("__events",{}).get("on_message" if message else "on_"+event,(handler,)):
-            invoke(obj, event, args, sender, hops, origin, message, callback, explicit, local)
+            invoke(obj, event, args, sender, hops, origin, message, callback, explicit, local, slot)
+            slot += 1
 
 
-def invoke(obj, event, args, sender, hops, origin, message, handler, explicit, local):
-    global current, depth, cause, local_cause, starting
+def invoke(obj, event, args, sender, hops, origin, message, handler, explicit, local, slot):
+    global source_slot, current, depth, cause, local_cause, starting
     # Host events have positive identifiers. Messages and updates begin
     # independent chains on the Python side, even on a shared tick.
     if origin is None:
@@ -800,7 +809,9 @@ def invoke(obj, event, args, sender, hops, origin, message, handler, explicit, l
     current, depth = obj, hops
     starting = event == "start" and not message
     if message or sender is not None or event not in ("update", "key_pressed"):
-        trace.append((obj._id, event, args, sender, message, cause, local))
+        trace.append((obj._id, event, args, sender, message, cause, local, slot))
+    if recording:
+        source_slot = (obj._id, "message" if message else event, local, slot)
     if message:
         value = args if len(args) > 1 else (args[0] if args else None)
         args = (event, value)
@@ -811,11 +822,12 @@ def invoke(obj, event, args, sender, hops, origin, message, handler, explicit, l
     if dirty:
         save_collections()
     starting = False
+    source_slot = None
     current, depth, cause = None, 0, 0
 
 
 def advance(raw):
-    global top_down, controlled, terrain, scene
+    global top_down, controlled, terrain, scene, recording
     global obstacles
     global pending, queued, commands, trace, spaces, nodes, updates, compiled, version, templates, serial
     global subscriptions, current, depth, held, behavior_defaults, local_cause, cause
@@ -829,6 +841,7 @@ def advance(raw):
     if "terrain" in packet:
         terrain = packet["terrain"]
     if packet.get("init"):
+        recording = packet.get("replay", False)
         terrain = packet.get("terrain", {})
         templates, serial = packet.get("templates", {}), 0
         behavior_defaults = packet.get("behaviorDefaults", {})

@@ -102,7 +102,7 @@ export function MapTools({ menu, choose }: ToolState) {
           onClick={() => c.setTool("Hand")}
         >
           <Hand />
-          <span>Move</span>
+          <span>{import.meta.env.PANEL_LAB ? "Move" : "Pan"}</span>
         </button>
         <button
           type="button"

@@ -1,5 +1,15 @@
 import { CornerDownRight, Gamepad2, Layers3, Pause, Play, ScrollText } from "lucide-react";
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  createContext,
+  memo,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import { activeRules, ruleName } from "../python/convert";
 import type { Report } from "../runtime/Player";
 import {
   changedAt,
@@ -12,10 +22,9 @@ import {
   visible,
   visitAt,
 } from "../runtime/replay";
-import type { LogEntry } from "../runtime/session";
-
+import type { CodeLocation, LogEntry } from "../runtime/session";
 import { image } from "./art";
-import type { Game } from "./model";
+import { copyName, type Game } from "./model";
 import { ReplayScreen } from "./ReplayScreen";
 import { Thumb } from "./ui";
 import "./replay.css";
@@ -119,6 +128,66 @@ function Inspector({
   );
 }
 
+type ChooseEntry = (event: LogEntry, target?: string, preserveSelection?: boolean) => void;
+type OpenSheet = (id: string, line: number, rule?: string) => void;
+const SourceContext = createContext<{ game: Game; code: OpenSheet } | null>(null);
+function SourceLink({
+  entry,
+  tape,
+  choose,
+}: {
+  entry: LogEntry;
+  tape: Replay;
+  choose: ChooseEntry;
+}) {
+  const context = useContext(SourceContext);
+  if (!entry.source || !context) return null;
+  const { id, line, rule } = entry.source;
+  const { game, code } = context;
+  const owner = game.objects[id] ?? (id === game.id ? game : game.levels.find((l) => l.id === id));
+  const level = visitAt(tape, entry.tick)?.level.id;
+  const instance = owner
+    ? undefined
+    : game.levels.find((l) => l.id === level)?.items.find((i) => i.id === id);
+  const type = instance && game.objects[instance.object];
+  const name = owner?.name ?? (instance && type && copyName(instance, type));
+  const preset =
+    rule && game.objects[id]
+      ? activeRules(game.objects[id]).find((part) => part === rule)
+      : undefined;
+  const recordedLevel = tape.game.levels.find((l) => l.id === level);
+  const recorded = tape.game.objects[id] ?? (id === game.id ? tape.game : recordedLevel);
+  const oldCode = instance ? recordedLevel?.items.find((i) => i.id === id)?.script : recorded?.code;
+  if (instance && type && !(type.instanceCode ?? type.behavior === "Button"))
+    return <small>Instance code is turned off.</small>;
+  if (!name) return <small>This sheet was removed.</small>;
+  if (rule ? !preset : (owner?.code ?? instance?.script) !== oldCode)
+    return <small>{name} changed. Play again to refresh this link.</small>;
+  return (
+    <button
+      type="button"
+      className="soft sourceLink"
+      onClick={() => {
+        choose(entry, undefined, true);
+        code(id, line, rule);
+      }}
+    >
+      Show code · {name} · {preset ? ruleName(preset, game.objects[id]) : "line " + line}
+    </button>
+  );
+}
+function uniqueSources(entries: LogEntry[]) {
+  const seen = new Set<string>();
+  return entries.filter((e) => {
+    if (!e.source) return false;
+    const { id, line, rule }: CodeLocation = e.source;
+    const key = JSON.stringify([id, line, rule]);
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
 const EventGroup = memo(function EventGroup({
   tape,
   entries,
@@ -128,7 +197,7 @@ const EventGroup = memo(function EventGroup({
   tape: Replay;
   entries: LogEntry[];
   activeId?: number;
-  choose: (entry: LogEntry, target?: string) => void;
+  choose: ChooseEntry;
 }) {
   const first = entries[0];
   if (!first) return null;
@@ -168,6 +237,9 @@ const EventGroup = memo(function EventGroup({
       </button>
     );
   });
+  const links = uniqueSources(entries).map((entry) => (
+    <SourceLink key={entry.id} tape={tape} entry={entry} choose={choose} />
+  ));
   return (
     <li className="eventGroup" data-active={activeId !== undefined}>
       {a && b && (
@@ -183,9 +255,13 @@ const EventGroup = memo(function EventGroup({
             {first.time} · Behaviours at start ({entries.length})
           </summary>
           {rows}
+          {links}
         </details>
       ) : (
-        rows
+        <>
+          {rows}
+          {links}
+        </>
       )}
     </li>
   );
@@ -200,7 +276,7 @@ function Events({
   tape: Replay;
   tick: number;
   eventId?: number;
-  choose: (entry: LogEntry, target?: string) => void;
+  choose: ChooseEntry;
 }) {
   const list = useRef<HTMLOListElement>(null);
   const groups = useMemo(() => groupsOf(tape.events), [tape]);
@@ -221,7 +297,7 @@ function Events({
   }, [current]);
   return (
     <section className="replayEvents">
-      <h3>What happened?</h3>
+      <h3>Replay events</h3>
       <p>Tap an event to pause. Tap the game to clear the selection.</p>
       <ol
         ref={list}
@@ -261,7 +337,11 @@ function Playback({ tape, run }: { tape: Replay; run: Report }) {
     [tape],
   );
   const choose = useCallback(
-    (event: LogEntry, target?: string) => {
+    (event: LogEntry, target?: string, preserveSelection = false) => {
+      if (preserveSelection && event.tick === frame.current) {
+        play(false);
+        return;
+      }
       seek(event.tick);
       select(
         target
@@ -373,11 +453,13 @@ function Playback({ tape, run }: { tape: Replay; run: Report }) {
 
 export function RunLog({
   run,
+  hidden,
   code,
   game,
 }: {
   run?: Report;
-  code: (id: string, line: number) => void;
+  code: OpenSheet;
+  hidden?: boolean;
   game: Game;
 }) {
   if (!run || (!run.replay && !run.error))
@@ -399,7 +481,7 @@ export function RunLog({
       game.levels.find((l) => l.id === fault.id) ??
       (game.id === fault.id ? game : undefined));
   return (
-    <main className="runLog">
+    <main className="runLog" hidden={hidden}>
       {run.error && (
         <div className="logFault" role="alert">
           <b>{run.error}</b>
@@ -410,7 +492,11 @@ export function RunLog({
           )}
         </div>
       )}
-      {run.replay && <Playback tape={run.replay} run={run} />}
+      {run.replay && (
+        <SourceContext.Provider value={{ game, code }}>
+          <Playback tape={run.replay} run={run} />
+        </SourceContext.Provider>
+      )}
     </main>
   );
 }

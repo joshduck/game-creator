@@ -26,6 +26,11 @@ export function ProjectDialogs() {
   if (modal === "files")
     return (
       <Files
+        rename={(name) =>
+          c.edit((g) => {
+            g.name = name;
+          })
+        }
         clearSyncWarning={c.project.clearSyncWarning}
         game={c.game}
         unsaved={c.dirty || c.project.status === "Unsaved"}

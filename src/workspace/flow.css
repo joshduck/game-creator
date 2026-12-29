@@ -729,3 +729,184 @@
   line-height: 1.4;
   margin: 3px 0 8px;
 }
+
+/* A shared value column. Reserve the rightmost tap target only where needed. */
+.mapLab[data-live] .itemProperties {
+  --pad: 12px;
+  --value-width: clamp(104px, 44cqw, 178px);
+  --action-width: 52px;
+}
+.mapLab[data-live] .scopeHead small svg {
+  width: 14px;
+  height: 14px;
+  vertical-align: -2px;
+}
+.mapLab[data-live] .typeNotice {
+  display: block;
+  padding: 4px 12px;
+  overflow-wrap: anywhere;
+}
+.mapLab[data-live] .itemProperties .field {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--value-width);
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  font-size: 14px;
+  margin: 4px 0;
+  overflow-wrap: anywhere;
+}
+.mapLab[data-live] .itemProperties .field :is(input:not([type="checkbox"]), select) {
+  min-width: 0;
+  width: 100%;
+  height: 44px;
+  padding: 0 9px;
+  border: 1px solid #d6d4e5;
+  border-radius: 9px;
+  background-color: #fbfbfe;
+  font: inherit;
+  font-size: 16px;
+}
+.mapLab[data-live] .itemProperties .field input[type="checkbox"] {
+  justify-self: end;
+  margin: 0;
+}
+.mapLab[data-live] .itemProperties .field[data-unit] input {
+  padding-right: 26px;
+  appearance: textfield;
+}
+.mapLab[data-live] .field[data-unit]::after {
+  content: attr(data-unit);
+  position: absolute;
+  right: 10px;
+  pointer-events: none;
+  color: #625985;
+  font-size: 16px;
+}
+.mapLab[data-live] .itemProperties :is(.property, .rotationField) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0 8px;
+  margin: 0;
+}
+.mapLab[data-live] .itemProperties :is(.property, .rotationField):has(> button) .field {
+  grid-template-columns: minmax(0, 1fr) max(74px, calc(var(--value-width) - var(--action-width)));
+}
+.mapLab[data-live] .itemProperties :is(.property, .rotationField) > button {
+  min-width: 44px;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  grid-column: 2;
+  grid-row: 1;
+  font-size: 12px;
+}
+.mapLab[data-live] .property .propertyEdit span {
+  display: none;
+}
+.mapLab[data-live] .itemProperties .fieldError {
+  grid-column: 1 / -1;
+}
+.mapLab[data-live] .itemProperties .orientation > div {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.mapLab[data-live] .itemProperties .orientation button {
+  flex-direction: row;
+  gap: 4px;
+}
+.mapLab[data-live] .orientation button svg {
+  flex: none;
+}
+.mapLab[data-live] .orientation button[aria-pressed="true"] {
+  background: #e5e0ff;
+}
+.mapLab[data-live] .pixelStudio .paintTools button {
+  min-height: 44px;
+}
+.mapLab[data-live] .frameHeader {
+  border-top: 1px solid var(--border);
+  padding-top: 10px;
+}
+.mapLab[data-live][data-keyboard] {
+  position: fixed;
+  inset-inline: 0;
+}
+.mapLab[data-live][data-keyboard] .labTop {
+  display: none;
+}
+.mapLab[data-live][data-keyboard] .mapWork {
+  margin: 2px 4px;
+  gap: 4px;
+}
+.mapLab[data-live][data-keyboard] .sheetScroll .codeBar {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  padding: 0 4px;
+}
+.mapLab[data-live][data-keyboard] .sheetScroll {
+  scroll-padding-block: 48px 10px;
+}
+.mapLab[data-live][data-keyboard] .cm-tooltip-autocomplete ul {
+  max-height: min(29cqh, 140px);
+}
+.mapLab[data-live][data-keyboard] .cm-line {
+  scroll-margin-block: 48px 10px;
+}
+
+.mapLab[data-live] .depthHint {
+  margin-left: auto;
+  width: var(--value-width);
+}
+.mapLab[data-live] .launchEditors button {
+  background: #f1effb;
+  color: #4f3cac;
+}
+.mapLab[data-live] .launchEditors button[aria-pressed="true"] {
+  background: #5941c6;
+  color: white;
+  box-shadow: none;
+}
+.mapLab[data-live] .sheetScroll .cm-content,
+.mapLab[data-live] .presetPython {
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+}
+.mapLab[data-live][data-keyboard] .sheetScroll {
+  padding-bottom: 4px;
+}
+.mapLab[data-live] .itemProperties .field[data-unit] input::-webkit-inner-spin-button {
+  appearance: none;
+}
+.mapLab[data-live] .sheetScroll .sheetOwner .ownerName strong {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mapLab[data-live] .propertyColumn .field input[type="checkbox"] {
+  accent-color: #5941c6;
+}
+
+.playDestination small {
+  display: none;
+}
+@media (min-width: 800px) {
+  .mapLab[data-live] .playDestination {
+    display: grid;
+    line-height: 1.15;
+    text-align: left;
+    gap: 2px;
+  }
+  .mapLab[data-live] .labTop .playDestination small {
+    color: inherit;
+    display: block;
+    font-size: 12px;
+    font-weight: 500;
+    max-width: clamp(94px, 12vw, 160px);
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    overflow: hidden;
+  }
+}

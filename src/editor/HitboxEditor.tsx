@@ -2,12 +2,33 @@ import { type PointerEvent, useRef, useState } from "react";
 import { raster } from "./mask";
 import { diamond, type Quad } from "./quad";
 
+// Outline just the border of the painted area, including holes. Internal
+// edges would obscure the artwork when the whole picture is solid.
+function outline(rows: string[]) {
+  let path = "";
+  for (const [y, row] of rows.entries()) {
+    for (const run of row.matchAll(/1+/g)) {
+      const left = run.index;
+      const right = left + run[0].length;
+      path += `M${left},${y}v1M${right},${y}v1`;
+      for (let x = left; x < right; x++) {
+        if (rows[y - 1]?.[x] !== "1") path += `M${x},${y}h1`;
+        if (rows[y + 1]?.[x] !== "1") path += `M${x},${y + 1}h1`;
+      }
+    }
+  }
+  return path;
+}
+
 export function useHitbox(
   active: boolean,
   width: number,
   height: number,
   quad: Quad | undefined,
   mask: string[] | undefined,
+  brush: { dy: number; reach: number }[],
+  preview: (e: PointerEvent<SVGSVGElement>) => void,
+  leave: () => void,
   change: (mask?: string[]) => void,
 ) {
   const [erase, setErase] = useState(false);
@@ -32,8 +53,15 @@ export function useHitbox(
     for (let n = 1; n <= steps; n++) {
       const col = Math.round(p.x + ((x - p.x) * n) / steps),
         row = Math.round(p.y + ((y - p.y) * n) / steps);
-      const old = p.rows[row]!;
-      p.rows[row] = old.slice(0, col) + (erase ? "0" : "1") + old.slice(col + 1);
+      for (const { dy, reach } of brush) {
+        const line = row + dy;
+        const old = p.rows[line];
+        if (!old) continue;
+        const start = Math.max(0, col - reach),
+          end = Math.min(width, col + reach + 1);
+        p.rows[line] =
+          old.slice(0, start) + (erase ? "0" : "1").repeat(end - start) + old.slice(end);
+      }
     }
     p.x = x;
     p.y = y;
@@ -46,6 +74,7 @@ export function useHitbox(
     show(undefined);
     if (e.type !== "pointercancel" && p.rows.some((row, y) => row !== original[y])) change(p.rows);
   }
+  const edge = outline(rows);
   const overlay = (
     <svg
       className="hitArea"
@@ -53,14 +82,18 @@ export function useHitbox(
       viewBox={`0 0 ${width} ${height}`}
       preserveAspectRatio="none"
       onPointerDown={draw}
-      onPointerMove={draw}
+      onPointerMove={(e) => {
+        preview(e);
+        draw(e);
+      }}
+      onPointerLeave={leave}
       onPointerUp={finish}
       onPointerCancel={finish}
       onLostPointerCapture={finish}
     >
       <title>Paint the pixels that can touch other objects</title>
       <path
-        fill="#00ffbd88"
+        fill="#ff182b88"
         fillRule="evenodd"
         d={rows
           .flatMap((row, y) =>
@@ -82,12 +115,16 @@ export function useHitbox(
           Array.from({ length: height + 1 }, (_, y) => `M0,${y}h${width}`).join("")
         }
       />
+      <g fill="none" pointerEvents="none">
+        <path d={edge} stroke="#481125" strokeWidth="2.5" vectorEffect="non-scaling-stroke" />
+        <path d={edge} stroke="white" strokeWidth="1.25" vectorEffect="non-scaling-stroke" />
+      </g>
     </svg>
   );
   const panel = (
     <div className="hitTools">
       <strong>Hitbox</strong>
-      <span>Only green pixels touch other objects. All frames share this shape.</span>
+      <span>Only red pixels touch other objects. All frames share this shape.</span>
       <div>
         <button
           type="button"

@@ -1,10 +1,11 @@
-import { Plus, X } from "lucide-react";
+import { Pencil, Plus, X } from "lucide-react";
 import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import {
   applyPropertyConventions,
   type Definition,
   type Game,
   type Level,
+  linkedProperty,
   type Props,
 } from "./model";
 import { kinds, type PropertyContext, TypedValue } from "./propertyKinds";
@@ -40,7 +41,9 @@ export function Field({
   value,
   change,
   validate,
+  unit,
 }: {
+  unit?: string;
   validate?: (value: string) => string | undefined;
   label: string;
   value: number | string | boolean;
@@ -50,8 +53,8 @@ export function Field({
   const [error, explain] = useState("");
   return (
     <>
-      <label htmlFor={id} className="field">
-        {label}
+      <label htmlFor={id} className="field" data-unit={unit}>
+        <span>{label}</span>
         {typeof value === "boolean" ? (
           <input
             id={id}
@@ -64,6 +67,7 @@ export function Field({
             id={id}
             key={String(value)}
             type={typeof value === "number" ? "number" : "text"}
+            step={typeof value === "number" ? "any" : undefined}
             maxLength={80}
             aria-describedby={error ? id + "-error" : undefined}
             onInput={() => explain("")}
@@ -105,6 +109,28 @@ export function Field({
         </small>
       )}
     </>
+  );
+}
+
+export function PercentageField({
+  label,
+  value,
+  change,
+}: {
+  label: string;
+  value: number;
+  change: (factor: number) => void;
+}) {
+  return (
+    <Field
+      label={label}
+      unit="%"
+      value={Number((value * 100).toFixed(6))}
+      validate={(text) =>
+        Number(text) < 10 || Number(text) > 800 ? "Choose a size from 10% to 800%." : undefined
+      }
+      change={(v) => change(Number(v) / 100)}
+    />
   );
 }
 
@@ -196,7 +222,7 @@ export function Properties({
                   aria-label={"Edit property " + name}
                   onClick={() => open(name)}
                 >
-                  Edit
+                  <Pencil size={17} /> <span>Edit</span>
                 </button>
               )}
               {values && name in values && (
@@ -286,10 +312,12 @@ function PropertyDialog({
   );
   const [error, explain] = useState("");
   const root = "levels" in scope ? "game" : "items" in scope ? "level" : "self";
+  const reward = linkedProperty(scope, "reward") ?? "stars";
+  const health = linkedProperty(scope, "damage") ?? "shields";
   const demo =
     type === "number"
       ? root === "game"
-        ? "stars"
+        ? reward
         : "speed_boost"
       : type === "string"
         ? "pet_name"
@@ -502,7 +530,7 @@ function PropertyDialog({
         )}
         {root === "game" && type === "number" && (
           <small>
-            Use <code>stars</code> to count points from Collect, or <code>shields</code> for
+            Use <code>{reward}</code> to count points from Collect, or <code>{health}</code> for
             protection. Both appear during play. Other names are yours to use in Python.
           </small>
         )}

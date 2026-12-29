@@ -337,7 +337,7 @@ export function Player({
         </button>
         {record && (
           <button type="button" className="historyButton" onClick={() => pause(true)}>
-            What happened?
+            Replay
           </button>
         )}
         {close && (
@@ -441,7 +441,7 @@ export function Player({
                   </details>
                   {close && (
                     <button type="button" data-exit onClick={() => stop(true)}>
-                      Stop &amp; open log
+                      Stop &amp; open replay
                     </button>
                   )}
                 </div>

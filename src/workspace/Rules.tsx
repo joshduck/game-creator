@@ -1,7 +1,8 @@
-import { ArrowRight } from "lucide-react";
-import { Fragment } from "react";
-import { acceptsTouch, effectsOf, type Role, roleOf, roles, togglePart } from "../editor/behaviors";
+import { ArrowRight, Zap } from "lucide-react";
+import { Fragment, useState } from "react";
+import { acceptsTouch, type Role, roleOf, roles, togglePart } from "../editor/behaviors";
 import { type Definition, edgeRules, effects, extras } from "../editor/model";
+import { Modal } from "../editor/ui";
 import {
   activeRules,
   convert,
@@ -37,6 +38,7 @@ const labels: Record<string, string> = {
 };
 function Slot({ d, part, name }: { d: Definition; part: Part; name: string }) {
   const c = useStudio();
+  const [error, explain] = useState("");
   const value = values(d, part, c.game)[name];
   const label = short[name] ?? labels[name] ?? name;
   const choices =
@@ -51,16 +53,30 @@ function Slot({ d, part, name }: { d: Definition; part: Part; name: string }) {
       c.redefine({ helpers: { ...d.helpers, [part]: { ...d.helpers?.[part], [name]: v } } });
     else c.redefine({ pythonRules: true, props: { ...d.props, [name]: v } });
   };
-  if (choices)
+  if (choices) {
+    const missing = !choices.includes(String(value));
     return (
-      <select aria-label={label} value={String(value)} onChange={(e) => set(e.target.value)}>
-        {choices.map((option) => (
-          <option key={option} value={option}>
-            {JSON.stringify(option)}
-          </option>
-        ))}
-      </select>
+      <>
+        <select aria-label={label} value={String(value)} onChange={(e) => set(e.target.value)}>
+          {missing && (
+            <option disabled value={String(value)}>
+              {String(value)} (missing)
+            </option>
+          )}
+          {choices.map((option) => (
+            <option key={option} value={option}>
+              {JSON.stringify(option)}
+            </option>
+          ))}
+        </select>
+        {missing && (
+          <small className="fieldError" role="alert">
+            Choose a new {label.toLowerCase()} from the list.
+          </small>
+        )}
+      </>
     );
+  }
   if (name === "angle")
     return (
       <select
@@ -77,34 +93,50 @@ function Slot({ d, part, name }: { d: Definition; part: Part; name: string }) {
     );
   const numeric = typeof value === "number";
   return (
-    <input
-      key={String(value)}
-      aria-label={label}
-      title={label}
-      type={numeric ? "number" : "text"}
-      step={numeric ? "any" : undefined}
-      defaultValue={String(value)}
-      onKeyDown={(e) => {
-        if (e.key === "Enter") e.currentTarget.blur();
-      }}
-      onBlur={(e) => {
-        const input = e.currentTarget;
-        if (!input.value || (numeric && !Number.isFinite(input.valueAsNumber)))
-          input.value = String(value);
-        else if (numeric)
-          set(
-            Math.max(
-              name === "delay"
-                ? 0.01
-                : ["speed", "range", "height", "power", "jump_strength", "pace"].includes(name)
-                  ? 0
-                  : -10000,
-              Math.min(10000, input.valueAsNumber),
-            ),
-          );
-        else set(input.value.slice(0, 80));
-      }}
-    />
+    <>
+      <input
+        key={String(value)}
+        onInput={() => explain("")}
+        aria-label={label}
+        title={label}
+        type={numeric ? "number" : "text"}
+        step={numeric ? "any" : undefined}
+        defaultValue={String(value)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") e.currentTarget.blur();
+        }}
+        onBlur={(e) => {
+          const input = e.currentTarget;
+          const min =
+            name === "delay"
+              ? 0.01
+              : ["speed", "range", "height", "power", "jump_strength", "pace"].includes(name)
+                ? 0
+                : -10000;
+          if (
+            !input.value.trim() ||
+            (numeric &&
+              (!Number.isFinite(input.valueAsNumber) ||
+                input.valueAsNumber < min ||
+                input.valueAsNumber > 10000))
+          ) {
+            input.value = String(value);
+            explain(
+              numeric
+                ? `Choose a number from ${min} to 10000. Kept ${value}.`
+                : "Enter a message. Kept the previous one.",
+            );
+            return;
+          }
+          set(numeric ? input.valueAsNumber : input.value.slice(0, 80));
+        }}
+      />
+      {error && (
+        <small className="fieldError" role="alert">
+          {error}
+        </small>
+      )}
+    </>
   );
 }
 function Preview({ d, part }: { d: Definition; part: Part }) {
@@ -163,7 +195,7 @@ export function Rules({ d }: { d: Definition }) {
                       : "Always";
         return (
           <Fragment key={part}>
-            <div className="eventHeader presetHeader">
+            <div className="eventHeader presetHeader" data-rule={part}>
               <span>{trigger}</span>
               {contact && <span>Player</span>}
               <ArrowRight size={15} />
@@ -187,7 +219,7 @@ export function Rules({ d }: { d: Definition }) {
                   });
                 }}
               >
-                Convert to Python
+                Edit as Python
               </button>
               <button
                 type="button"
@@ -229,7 +261,13 @@ export function BehaviourPicker({ d }: { d: Definition }) {
   const c = useStudio();
   const parts = activeRules(d),
     role = roleOf(d);
-  function add(value: string) {
+  const [pending, confirmChange] = useState<{
+    value: string;
+    next: string;
+    lost: string[];
+    kept: string[];
+  }>();
+  function add(value: string, confirmed = false) {
     const edge = edgeRules.find((r) => value === "Drift - " + r);
     const patrol =
       value === "PatrolVertical"
@@ -239,19 +277,22 @@ export function BehaviourPicker({ d }: { d: Definition }) {
           : "Side to side";
     const part = edge ? "Drift" : value.startsWith("Patrol") ? "Patrol" : (value as Part);
     if (!part) return;
-    if (
-      roles.some((r) => r === part) &&
-      !acceptsTouch(part as Role) &&
-      effectsOf(d).length &&
-      !confirm(
-        "Switching to " +
-          ruleName(part, d) +
-          " removes " +
-          effectsOf(d).join(" and ") +
-          ". Continue?",
-      )
-    )
-      return;
+    if (!confirmed && roles.some((r) => r === part)) {
+      const next = ruleName(part, { ...d, patrolMode: patrol, edgeRule: edge });
+      if (role === part && next === ruleName(role, d) && !d.scriptedRole) return;
+      const lost = parts.filter(
+        (p) => p === role || (!acceptsTouch(part as Role) && effects.some((e) => e === p)),
+      );
+      if (lost.length) {
+        confirmChange({
+          value,
+          next,
+          lost: lost.map((p) => ruleName(p, d)),
+          kept: parts.filter((p) => !lost.includes(p)).map((p) => ruleName(p, d)),
+        });
+        return;
+      }
+    }
     c.edit((g) => {
       const obj = g.objects[d.id]!;
       if (extra(part)) {
@@ -286,61 +327,94 @@ export function BehaviourPicker({ d }: { d: Definition }) {
   }
   return (
     <>
-      <select aria-label="New behaviour" value="" onChange={(e) => add(e.target.value)}>
-        <option value="" disabled>
-          New Behaviour…
-        </option>
-        <optgroup
-          label={
-            role === "Still" || d.scriptedRole ? "Movement or role" : "Replace " + ruleName(role, d)
-          }
+      {pending && (
+        <Modal
+          title={"Replace " + pending.lost.join(" and ") + "?"}
+          close={() => confirmChange(undefined)}
         >
-          {roles
-            .filter((p) => p !== "Still" && p !== "Drift" && p !== "Patrol" && !parts.includes(p))
-            .map((p) => (
-              <option key={p} value={p}>
-                {ruleName(p)}
-              </option>
-            ))}
-        </optgroup>
-        <optgroup label="Patrol">
-          <option value="Patrol">Patrol - Side to side</option>
-          <option value="PatrolVertical">Patrol - Up and down</option>
-          <option value="PatrolFour">Patrol - All directions</option>
-        </optgroup>
-        <optgroup label="Move through tiles">
-          {edgeRules
-            .filter((r) => !parts.includes("Drift") || r !== (d.edgeRule ?? "Bounce"))
-            .map((r) => (
-              <option key={r}>{"Drift - " + r}</option>
-            ))}
-        </optgroup>
-        {acceptsTouch(role) && (
-          <optgroup label="Touches player">
-            {effects
-              .filter((p) => !parts.includes(p))
+          <p>
+            {pending.next} will replace {pending.lost.join(" and ")} for every {d.name}.
+          </p>
+          {!!pending.kept.length && <p>Keep {pending.kept.join(" and ")}.</p>}
+          <div className="row">
+            <button type="button" className="soft" onClick={() => confirmChange(undefined)}>
+              Cancel
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                add(pending.value, true);
+                confirmChange(undefined);
+              }}
+            >
+              Replace with {pending.next}
+            </button>
+          </div>
+        </Modal>
+      )}
+      <label className="sheetAdd addPreset">
+        <Zap size={20} />
+        <span>
+          Add behaviour<small>Use ready-made code</small>
+        </span>
+        <select aria-label="Add behaviour" value="" onChange={(e) => add(e.target.value)}>
+          <option value="" disabled>
+            Add behaviour…
+          </option>
+          <optgroup
+            label={
+              role === "Still" || d.scriptedRole
+                ? "Movement or role"
+                : "Change movement · Replace " + ruleName(role, d)
+            }
+          >
+            {roles
+              .filter((p) => p !== "Still" && p !== "Drift" && p !== "Patrol" && !parts.includes(p))
               .map((p) => (
-                <option key={p}>{p}</option>
+                <option key={p} value={p}>
+                  {ruleName(p)}
+                </option>
               ))}
           </optgroup>
-        )}
-        <optgroup label="More behaviours">
-          {extras
-            .filter(
-              (p) =>
-                !parts.includes(p) &&
-                (p !== "Navigate" ||
-                  (d.behavior === "Button" &&
-                    d.scriptedRole &&
-                    !d.code.includes("game.load_level(self.target)"))),
-            )
-            .map((p) => (
-              <option key={p} value={p}>
-                {ruleName(p)}
-              </option>
-            ))}
-        </optgroup>
-      </select>
+          <optgroup label="Patrol">
+            <option value="Patrol">Patrol - Side to side</option>
+            <option value="PatrolVertical">Patrol - Up and down</option>
+            <option value="PatrolFour">Patrol - All directions</option>
+          </optgroup>
+          <optgroup label="Move through tiles">
+            {edgeRules
+              .filter((r) => !parts.includes("Drift") || r !== (d.edgeRule ?? "Bounce"))
+              .map((r) => (
+                <option key={r}>{"Drift - " + r}</option>
+              ))}
+          </optgroup>
+          {acceptsTouch(role) && (
+            <optgroup label="Touches player">
+              {effects
+                .filter((p) => !parts.includes(p))
+                .map((p) => (
+                  <option key={p}>{p}</option>
+                ))}
+            </optgroup>
+          )}
+          <optgroup label="More behaviours">
+            {extras
+              .filter(
+                (p) =>
+                  !parts.includes(p) &&
+                  (p !== "Navigate" ||
+                    (d.behavior === "Button" &&
+                      d.scriptedRole &&
+                      !d.code.includes("game.load_level(self.target)"))),
+              )
+              .map((p) => (
+                <option key={p} value={p}>
+                  {ruleName(p)}
+                </option>
+              ))}
+          </optgroup>
+        </select>
+      </label>
       {!player(c.game, c.level) &&
         parts.some(
           (p) =>

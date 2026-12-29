@@ -62,7 +62,7 @@ def on_timer(self, timer):
     if (converted) {
       if (!(await page.locator(".sheetOwner").isVisible())) await button(page, "Edit Code").click();
       await pickSheet(page, "Star");
-      await button(page, "Convert to Python").first().click();
+      await button(page, "Edit as Python").first().click();
     }
     await button(page, "Play level").click();
     await expect(page.locator(".gameMessage")).toHaveText("1 collected, 6 left", { timeout: 9000 });

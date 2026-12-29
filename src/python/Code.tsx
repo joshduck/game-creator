@@ -15,6 +15,7 @@ import {
   Check,
   ChevronDown,
   CircleAlert,
+  CodeXml,
   Keyboard,
   Lightbulb,
   Plus,
@@ -66,6 +67,26 @@ function choose(view: EditorView, target: Slot, value: string) {
 
 // Put the caret inside the example name so touch users can swap it immediately.
 function withPicker(option: Completion): Completion {
+  if (option.type === "variable")
+    return {
+      ...option,
+      apply(view, _option, from, to) {
+        const { doc } = view.state;
+        const before = doc.sliceString(doc.lineAt(from).from, from).trimEnd();
+        const after = doc.sliceString(to, doc.lineAt(to).to);
+        const standalone =
+          /(?:[=<>!,(:]|\b(?:is(?: not)?|return|in|as|not))$/.test(before) ||
+          /^\s*[,):=\]]/.test(after);
+        const dot = after.startsWith(".");
+        const insert = option.label + (standalone || dot ? "" : ".");
+        view.dispatch({
+          changes: { from, to, insert },
+          selection: { anchor: from + insert.length + Number(dot) },
+          scrollIntoView: true,
+        });
+        if (!standalone || dot) startCompletion(view);
+      },
+    };
   const insert = option.apply;
   if (
     typeof insert !== "string" ||
@@ -73,7 +94,18 @@ function withPicker(option: Completion): Completion {
       insert,
     )
   )
-    return option;
+    return option.type === "function" && typeof insert === "string" && insert.includes("(")
+      ? {
+          ...option,
+          apply(view, _option, from, to) {
+            view.dispatch({
+              changes: { from, to, insert },
+              selection: { anchor: from + insert.indexOf("(") + 1 },
+              scrollIntoView: true,
+            });
+          },
+        }
+      : option;
   return {
     ...option,
     apply(view, _option, from, to) {
@@ -956,22 +988,28 @@ function Writer({
         {sheet && (
           <div className="eventHeader newEventBlock">
             {behaviours?.picker}
-            <select
-              aria-label="New Event"
-              value=""
-              onChange={(e) => {
-                if (e.target.value) addEvent(e.target.value as Trigger);
-              }}
-            >
-              <option value="" disabled>
-                New Event…
-              </option>
-              {events.map((name) => (
-                <option key={name} value={name}>
-                  {titles[name]}
+            <label className="sheetAdd addPython">
+              <CodeXml size={21} />
+              <span>
+                Add Python event<small>Write your own code</small>
+              </span>
+              <select
+                aria-label="Add Python event"
+                value=""
+                onChange={(e) => {
+                  if (e.target.value) addEvent(e.target.value as Trigger);
+                }}
+              >
+                <option value="" disabled>
+                  Add Python event…
                 </option>
-              ))}
-            </select>
+                {events.map((name) => (
+                  <option key={name} value={name}>
+                    {titles[name]}
+                  </option>
+                ))}
+              </select>
+            </label>
           </div>
         )}
       </div>
@@ -1038,6 +1076,7 @@ function fieldTypes(game: Game, level: Level, scope: Scope) {
   return types;
 }
 export function Code({
+  breadcrumb,
   feedback,
   close,
   behaviours,
@@ -1053,6 +1092,7 @@ export function Code({
 }: {
   feedback?: HTMLElement | null;
   close?: () => void;
+  breadcrumb?: string;
   behaviours?: { blocks: ReactNode; picker: ReactNode };
   sheet?: boolean;
   navigate: (to: Destination) => void;
@@ -1118,11 +1158,14 @@ export function Code({
         close={close}
         picker={
           sheet && (
-            <SheetPicker
-              current={owners.find((o) => o.id === target) ?? scope}
-              owners={owners}
-              choose={(id) => navigate({ id })}
-            />
+            <>
+              {breadcrumb && <span className="sheetCrumb">{breadcrumb} ›</span>}
+              <SheetPicker
+                current={owners.find((o) => o.id === target) ?? scope}
+                owners={owners}
+                choose={(id) => navigate({ id })}
+              />
+            </>
           )
         }
         behaviours={behaviours}

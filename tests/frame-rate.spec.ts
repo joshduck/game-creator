@@ -19,7 +19,7 @@ test("a Python player covers 60 pixels in half a second on a 30 Hz display", {
   await press("Open level Sunny Meadow");
   await press("Inspect Cat 1 in Sunny Meadow");
   await press("Edit Type Code");
-  await press("Convert to Python");
+  await press("Edit as Python");
   await press("Play level");
   await expect(page.locator(".hud")).toContainText("Shields 3", { timeout: 10000 });
   await page.evaluate(async () => {
@@ -40,7 +40,7 @@ test("a Python player covers 60 pixels in half a second on a 30 Hz display", {
     frames.frames = "16";
     await wait();
   });
-  await press("What happened?");
+  await press("Replay");
   await page.getByText("See values and full log", { exact: true }).click();
   const log = await page.locator(".historyPanel pre").innerText();
   const distance = Number(/"position":\s*\{\s*"x":\s*([\d.]+)/.exec(log)?.[1]) - 48;

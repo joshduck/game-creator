@@ -1,0 +1,180 @@
+import { expect, type Page, test } from "@playwright/test";
+import { writeScript } from "./code";
+
+const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
+async function bot(page: Page) {
+  await page.goto("/?starter=outpost");
+  await button(page, "Open level Launch district").click();
+  await button(page, "Inspect Security Bot 1 in Launch district").click();
+}
+test("one angle, percent scale and a safe movement change", async ({ page }, info) => {
+  await bot(page);
+  const b = (name: string) => button(page, name);
+  const angle = page.getByLabel("Rotation", { exact: true });
+  const scale = page.getByLabel("Scale", { exact: true });
+  await b("Rotate clockwise 90 degrees").click();
+  await expect(angle).toHaveValue("90");
+  await angle.fill("45");
+  await angle.press("Enter");
+  await b("Rotate counterclockwise 90 degrees").click();
+  await expect(angle).toHaveValue("315");
+  await scale.fill("200");
+  await scale.press("Enter");
+  await page.screenshot({ path: info.outputPath("appearance.png") });
+  await b("Edit Type Code").click();
+  await expect(page.locator(".sheetCrumb")).toContainText("Security Bot 1");
+  const speed = page.getByLabel("Speed", { exact: true }).first();
+  const previous = await speed.inputValue();
+  await speed.fill("-5");
+  await speed.press("Enter");
+  await expect(speed).toHaveValue(previous);
+  await expect(page.getByRole("alert").filter({ hasText: "Choose a number" })).toBeVisible();
+  const picker = page.getByLabel("Add behaviour");
+  await picker.selectOption("Drift - Bounce");
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText("Patrol");
+  await expect(dialog).toContainText("Keep Stomp and Hazard");
+  await dialog.getByText("Cancel").click();
+  await expect(page.locator('[data-rule="Patrol"]')).toBeVisible();
+  await picker.selectOption("Drift - Bounce");
+  await b("Replace with Drift - Bounce").click();
+  await expect(page.locator('[data-rule="Drift"]')).toBeVisible();
+  await b("Undo").click();
+  await expect(page.locator('[data-rule="Patrol"]')).toBeVisible();
+  await b("Close editor").click();
+  await expect(page.locator(".scopeHead")).toContainText("Security Bot 1");
+  await expect(scale).toHaveValue("200");
+});
+test("the red hitbox uses the pixel brush and is saved before closing", async ({ page }, info) => {
+  await bot(page);
+  const b = (name: string) => button(page, name);
+  await b("Edit Type Pixels").click();
+  await b("Hitbox").click();
+  await b("Clear").click();
+  await b("Brush size 5 pixels").click();
+  const area = page.locator(".hitArea");
+  const path = area.locator("path").first();
+  await expect(path).toHaveAttribute("fill", "#ff182b88");
+  await area.click();
+  await expect(area.locator('path[stroke="white"]')).toHaveAttribute("d", /M/);
+  const painted = await path.getAttribute("d");
+  expect(painted?.match(/M/g)).toHaveLength(5);
+  await page.screenshot({ path: info.outputPath("hitbox.png") });
+  await b("Erase").click();
+  await area.click();
+  await expect(path).toHaveAttribute("d", "");
+  await b("Close editor").click();
+  await b("Undo").click();
+  await b("Edit Type Pixels").click();
+  await b("Hitbox").click();
+  await expect(path).toHaveAttribute("d", painted!);
+  await expect(page.locator(".gameTitle small")).toHaveText("Saved in this browser");
+  await page.reload();
+  await b("Open level Launch district").click();
+  await b("Inspect Security Bot 1 in Launch district").click();
+  await b("Edit Type Pixels").click();
+  await b("Hitbox").click();
+  await expect(path).toHaveAttribute("d", painted!);
+});
+test("replay jumps to the second start and back to the same tick", async ({ page }, info) => {
+  const b = (name: string) => button(page, name);
+  await page.goto("/?starter=outpost");
+  await b("Edit Code").click();
+  await writeScript(
+    page,
+    "def on_start(self):\n    game.cells = 7\n\ndef on_start(self):\n    game.cells = 13",
+  );
+  await b("Play level").click();
+  await expect(page.locator(".hud")).toContainText("13", { timeout: 12000 });
+  await b("Stop").click();
+  await b("Replay").click();
+  const group = page.locator(".eventGroup").filter({ hasText: "cells = 13" }).first();
+  await group.locator(".eventRow").filter({ hasText: "cells = 13" }).click();
+  const time = await page.getByLabel("Replay time").inputValue();
+  await page.screenshot({ path: info.outputPath("sources.png") });
+  await group.locator(".sourceLink").filter({ hasText: "line 4" }).click();
+  await expect(page.locator(".cm-activeLine")).toContainText("def on_start");
+  await expect(page.locator(".cm-lineNumbers .cm-activeLineGutter")).toHaveText("4");
+  await b("Close editor").click();
+  await expect(page.getByLabel("Replay time")).toHaveValue(time);
+  await expect(group).toBeInViewport();
+});
+test("object completion opens members and preserves a comparison", async ({ page }) => {
+  await page.goto("/");
+  await button(page, "Edit Code").click();
+  await writeScript(page, "def on_start(self):\n    pla");
+  const complete = async () => {
+    await button(page, "Suggest").click();
+    await page
+      .locator(".cm-tooltip-autocomplete li")
+      .filter({ hasText: /^player/ })
+      .first()
+      .click();
+  };
+  await complete();
+  const code = page.locator(".cm-content");
+  await expect(code).toContainText("player.");
+  await expect(page.locator(".cm-tooltip-autocomplete")).toContainText("move_by");
+  await page.keyboard.press("Escape");
+  await writeScript(page, "def on_start(self):\n    if self == pla");
+  await complete();
+  await expect(code).toContainText("if self == player");
+  await expect(code).not.toContainText("player.");
+});
+test("keyboard-sized viewport keeps the active line and properties visible", async ({
+  page,
+}, info) => {
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await page.goto("/");
+  await button(page, "Edit Code").click();
+  await writeScript(
+    page,
+    "def on_start(self):\n" + "    self.counter = 0\n".repeat(22) + "    log(1)",
+  );
+  await page.setViewportSize({ width: 1024, height: 340 });
+  await expect(page.locator(".labTop")).toBeHidden();
+  await expect(page.locator(".cm-activeLine")).toBeInViewport();
+  await expect(page.locator(".propertyColumn")).toBeInViewport();
+  await expect(button(page, "Close editor")).toBeInViewport();
+  await page.screenshot({ path: info.outputPath("keyboard.png") });
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await expect(page.locator(".labTop")).toBeVisible();
+});
+
+test("a touch links to the Hazard preset and keeps the selected player", async ({ page }) => {
+  const b = (name: string) => button(page, name);
+  await page.goto("/?starter=outpost");
+  await b("Edit Code").click();
+  await writeScript(page, "def on_start(self):\n    player.x = 284");
+  await b("Play level").click();
+  await expect(page.locator(".hud")).toContainText("HP 3", { timeout: 12000 });
+  await b("Stop").click();
+  await b("Replay").click();
+  const group = page.locator(".eventGroup").filter({ hasText: "set energy = 3" }).first();
+  await group.locator(".participant").filter({ hasText: "Vanguard" }).click();
+  const selected = page.locator(".trackHeading h3");
+  await expect(selected).toContainText("Vanguard");
+  await group.locator(".sourceLink").filter({ hasText: "Hazard" }).click();
+  await expect(page.locator(".replayRule")).toContainText("Hazard");
+  await expect(page.locator(".sheetOwner")).toContainText("Security Bot");
+  await b("Close editor").click();
+  await expect(selected).toContainText("Vanguard");
+});
+
+test("backup time survives reopening Files and is separate from sharing", async ({ page }) => {
+  const b = (name: string) => button(page, name);
+  await page.goto("/");
+  await b("Files").click();
+  await page.getByLabel("Game name", { exact: true }).fill("Daring Cats");
+  await page.getByLabel("Game name", { exact: true }).press("Enter");
+  await b("Keep a copy").click();
+  const download = page.waitForEvent("download");
+  await b("Back up project").click();
+  expect((await download).suggestedFilename()).toContain("Daring Cats");
+  await page.keyboard.press("Escape");
+  await expect(page.locator(".gameTitle b")).toHaveText("Daring Cats");
+  await b("Files").click();
+  await expect(page.getByText(/Last backup requested/)).toBeVisible();
+  await b("Share").click();
+  await expect(b("Export website")).toBeInViewport();
+});

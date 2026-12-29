@@ -12,7 +12,7 @@ function tools(page: Page, touch: boolean) {
   async function backup() {
     await press("Files");
     const pending = page.waitForEvent("download");
-    await press("Export project");
+    await press("Back up project");
     const files = unzipSync(await readFile(await (await pending).path()));
     const game: Game = JSON.parse(strFromU8(files["game.json"]!));
     return { files, game };
@@ -31,7 +31,7 @@ test(
     await expect(b("Edit Code")).toBeVisible();
     await expect(b("Open level Launch district")).toBeVisible();
     await page.screenshot({ path: info.outputPath("live-game.png") });
-    for (const name of ["Move", "Select"]) {
+    for (const name of ["Pan", "Select"]) {
       await press(name);
       await expect(page.getByRole("dialog")).toHaveCount(0);
       await expect(b(name)).toHaveAttribute("aria-pressed", "true");
@@ -80,6 +80,8 @@ test(
     await press("Delete Stomp");
     await expect(b("Delete Stomp")).toHaveCount(0);
     await press("Close editor");
+    await local(1);
+    await press("Type: Security Bot");
     await press("Inspect Security Bot 2 in Launch district");
     await local(2);
     await press("Edit Type Code");
@@ -87,6 +89,8 @@ test(
     await expect(b("Delete Stomp")).toHaveCount(0);
     await page.screenshot({ path: info.outputPath("live-type.png") });
     await press("Close editor");
+    await local(2);
+    await press("Type: Security Bot");
     for (const action of ["Edit Pixels", "Edit Code"]) {
       await press(action);
       await expect(canvas).toBeHidden();
@@ -105,7 +109,7 @@ test(
       await press("Close editor");
       await expect(canvas).toBeVisible();
     }
-    await expect(saved).toHaveText("Saved on device");
+    await expect(saved).toHaveText("Saved in this browser");
     await page.reload();
     await press("Open level Launch district");
     await press("Inspect Security Bot 1 in Launch district");
@@ -139,7 +143,7 @@ test("legacy instance settings survive opening and an undoable type edit replace
   bot.props = { speed: 8, range: 12, energy: 6 };
   game.objects.SecurityBot!.props.energy = 1;
   files["game.json"] = strToU8(JSON.stringify(game));
-  await page.getByLabel("Import project").setInputFiles({
+  await page.getByLabel("Open project file").setInputFiles({
     name: "previous.gamestudio",
     mimeType: "application/zip",
     buffer: Buffer.from(zipSync(files, { level: 0 })),
@@ -259,8 +263,8 @@ test("behaviours and events share a single row of add controls", async ({
   await page.screenshot({ path: info.outputPath("level-instances.png") });
   await press("Inspect Security Bot 1 in Launch district");
   await press("Edit Type Code");
-  const behaviour = page.getByLabel("New behaviour", { exact: true });
-  const event = page.getByLabel("New Event", { exact: true });
+  const behaviour = page.getByLabel("Add behaviour", { exact: true });
+  const event = page.getByLabel("Add Python event", { exact: true });
   await event.scrollIntoViewIfNeeded();
   await expect(behaviour).toBeInViewport();
   expect((await behaviour.boundingBox())?.y).toBe((await event.boundingBox())?.y);
@@ -324,7 +328,7 @@ test("deleting a property clears its instance values and Undo restores them", as
   await remove();
   await press("Game");
   await remove();
-  await expect(page.locator(".gameTitle small")).toHaveText("Saved on device");
+  await expect(page.locator(".gameTitle small")).toHaveText("Saved in this browser");
   await page.reload();
   await expect(b("Edit property gems")).toHaveCount(0);
   await press("Open level Launch district");
@@ -342,10 +346,10 @@ test("Duplicate type makes an independent type without moving any instances", as
   await press("Done");
   await press("Edit Pixels");
   await press("Duplicate frame");
-  await press("Save artwork");
+  await press("Close editor");
   await press("Edit Code");
   const script = page.locator(".cm-content");
-  await page.getByLabel("New Event", { exact: true }).selectOption("start");
+  await page.getByLabel("Add Python event", { exact: true }).selectOption("start");
   await script.click();
   await page.keyboard.press("ControlOrMeta+a");
   await page.keyboard.insertText('def on_start(self):\n    log("Ready")');
@@ -437,7 +441,7 @@ test("a legacy isometric project upgrades the artwork once and keeps custom code
   legacy.name = "Original pond";
   legacy.pixels = Array<string>(256).fill("#143fac");
   files["game.json"] = strToU8(JSON.stringify(game));
-  await page.getByLabel("Import project").setInputFiles({
+  await page.getByLabel("Open project file").setInputFiles({
     name: "farm.gamestudio",
     mimeType: "application/zip",
     buffer: Buffer.from(zipSync(files, { level: 0 })),
@@ -525,7 +529,7 @@ test("automatic order uses the bottom of the hitbox then responds to Python Z on
   );
   files["scripts/Red.py"] = strToU8("def on_tap(self):\n    game.coins = self.bottom");
   files["game.json"] = strToU8(JSON.stringify(game));
-  await page.getByLabel("Import project").setInputFiles({
+  await page.getByLabel("Open project file").setInputFiles({
     name: "order.gamestudio",
     mimeType: "application/zip",
     buffer: Buffer.from(zipSync(files, { level: 0 })),
@@ -589,7 +593,7 @@ test("both sloping walls hide a character behind the cottage but not in front", 
     );
   }
   files["game.json"] = strToU8(JSON.stringify(game));
-  await page.getByLabel("Import project").setInputFiles({
+  await page.getByLabel("Open project file").setInputFiles({
     name: "houses.gamestudio",
     mimeType: "application/zip",
     buffer: Buffer.from(zipSync(files, { level: 0 })),
@@ -619,14 +623,14 @@ test("Files shortcuts show saves, playable exports and storage on touch", async 
 }, info) => {
   const { press, saved, b } = tools(page, isMobile);
   await page.goto("/?starter=outpost");
-  await expect(saved).toHaveText("Saved on device");
+  await expect(saved).toHaveText("Saved in this browser");
   await press("Files");
   const dialog = page.getByRole("dialog");
   await expect(dialog.locator(".savedList")).toContainText("Outpost Dash");
   await page.screenshot({ path: info.outputPath("files-shortcuts.png") });
-  await press("Back up & share");
-  await expect(dialog.getByRole("heading", { name: "Back up & share" })).toBeInViewport();
-  await expect(b("Export project")).toBeInViewport();
+  await press("Keep a copy");
+  await expect(dialog.getByRole("heading", { name: "Keep a copy" })).toBeInViewport();
+  await expect(b("Back up project")).toBeInViewport();
   await b("Storage").scrollIntoViewIfNeeded();
   await press("Storage");
   await expect(dialog.getByRole("heading", { name: "Storage" })).toBeInViewport();
@@ -667,7 +671,7 @@ test(
     expect((await map.boundingBox())?.width).toBeGreaterThan(310);
     await page.screenshot({ path: info.outputPath("landscape-map.png") });
     await press("Edit Code");
-    await expect(page.getByLabel("New Event", { exact: true })).toBeVisible();
+    await expect(page.getByLabel("Add Python event", { exact: true })).toBeVisible();
     await expect(page.locator(".itemProperties")).toBeHidden();
     await press("Close editor");
     await expect(map).toBeVisible();
@@ -724,7 +728,7 @@ def on_touch(self, other):
         game.coins += 1
 `);
   files["game.json"] = strToU8(JSON.stringify(game));
-  await page.getByLabel("Import project").setInputFiles({
+  await page.getByLabel("Open project file").setInputFiles({
     name: "painted.gamestudio",
     mimeType: "application/zip",
     buffer: Buffer.from(zipSync(files, { level: 0 })),

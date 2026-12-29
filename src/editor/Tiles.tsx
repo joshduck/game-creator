@@ -67,7 +67,7 @@ export function TilePalette({ game, select, draw, selected }: Props & { selected
 
 const options = [
   ["wall", "Solid", "Block movement from every side."],
-  ["platform", "Platform", "Jump up through it and land on top."],
+  ["platform", "Platform", "Objects can jump up through it and land on top."],
   ["scenery", "Scenery", "Walk or fall right through it."],
 ] as const;
 export function TileSettings({
@@ -206,9 +206,6 @@ export function TileSettings({
             </button>
           ))}
       </div>
-      {settings.collision === "platform" && (
-        <p>In a top-down game, platforms act like solid walls.</p>
-      )}
     </Section>
   );
   if (renderPanel)

@@ -25,12 +25,26 @@ test("one angle, percent scale and a safe movement change", async ({ page }, inf
   if (!dial) throw Error("Missing rotation dial");
   await page.mouse.move(dial.x + dial.width * 0.5, dial.y + dial.height * 0.2);
   await page.mouse.down();
-  await page.mouse.move(dial.x + dial.width * 0.84, dial.y + dial.height * 0.4, { steps: 4 });
+  await page.mouse.move(dial.x + dial.width * 0.75, dial.y + dial.height * 0.25, { steps: 4 });
+  await expect(page.getByRole("dialog")).toContainText("45°");
+  await page.screenshot({ path: info.outputPath("free-rotation.png") });
   await expect(angle).toHaveValue("312");
   await page.mouse.up();
-  await expect(angle).toHaveValue("90");
+  await expect(angle).toHaveValue("45");
   await b("Undo").click();
   await expect(angle).toHaveValue("312");
+  for (const [x, y, expected] of [
+    [0.25, 0.75, 225],
+    [0.76, 0.49, 90],
+    [0.49, 0.24, 0],
+  ] as const) {
+    await b("Rotation dial").click();
+    const position = { x: dial.width * x, y: dial.height * y };
+    const circle = page.locator(".rotationDial");
+    if (info.project.use.hasTouch) await circle.tap({ position });
+    else await circle.click({ position });
+    await expect(angle).toHaveValue(String(expected));
+  }
   for (const turn of [90, 180, 270, 0]) {
     await b("Rotation dial").click();
     await b(turn + "°").click();

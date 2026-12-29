@@ -167,6 +167,22 @@ function TypeFields({ d, simple }: { d: Definition; simple: boolean }) {
   );
   return (
     <>
+      <section className="settingGroup typeIdentity" aria-label="Name">
+        <Field
+          label="Type name"
+          validate={(name) =>
+            !name
+              ? "Give this type a name."
+              : Object.values(c.game.objects).some(
+                    (other) => other.id !== d.id && other.name === name,
+                  )
+                ? "Another type already has this name. Choose a different one."
+                : undefined
+          }
+          value={d.name}
+          change={(v) => c.redefine({ name: String(v).trim() || d.name })}
+        />
+      </section>
       {simple && overrides.length > 0 && (
         <p className="instanceNote">
           Some instances have older values for {overrides.join(", ")}. Changing one of these
@@ -183,21 +199,18 @@ function TypeFields({ d, simple }: { d: Definition; simple: boolean }) {
         </div>
       )}
       {(!simple || import.meta.env.PANEL_LAB) && <Events d={d} />}
+      <Section title="Physics" icon={Layers3} tone="blue">
+        <Field label="Solid" value={!!d.solid} change={(v) => c.redefine({ solid: Boolean(v) })} />
+        {common && (
+          <Field
+            label="Gravity"
+            value={hasGravity(d)}
+            change={(gravity) => c.redefine({ gravity: Boolean(gravity) })}
+          />
+        )}
+        <small>Solid blocks the player. Gravity pulls objects down.</small>
+      </Section>
       <Section title="Type properties" icon={Braces}>
-        <Field
-          label="Type name"
-          validate={(name) =>
-            !name
-              ? "Give this type a name."
-              : Object.values(c.game.objects).some(
-                    (other) => other.id !== d.id && other.name === name,
-                  )
-                ? "Another type already has this name. Choose a different one."
-                : undefined
-          }
-          value={d.name}
-          change={(v) => c.redefine({ name: String(v).trim() || d.name })}
-        />
         {["Player", "Explorer"].includes(d.behavior) && !d.pixels && (
           <label className="field">
             Player look
@@ -241,17 +254,6 @@ function TypeFields({ d, simple }: { d: Definition; simple: boolean }) {
           ]}
           change={(props) => c.redefine({ props })}
         />
-      </Section>
-      <Section title="Physics" icon={Layers3} tone="blue">
-        <Field label="Solid" value={!!d.solid} change={(v) => c.redefine({ solid: Boolean(v) })} />
-        {common && (
-          <Field
-            label="Gravity"
-            value={hasGravity(d)}
-            change={(gravity) => c.redefine({ gravity: Boolean(gravity) })}
-          />
-        )}
-        <small>Solid blocks the player. Gravity pulls objects down.</small>
       </Section>
     </>
   );
@@ -539,14 +541,14 @@ export function Inspector({
   close,
   actions,
   footer,
-  before,
+  navigation,
   simple = false,
   children,
 }: {
   close: () => void;
   actions?: ReactNode;
   footer?: ReactNode;
-  before?: ReactNode;
+  navigation?: ReactNode;
   simple?: boolean;
   children?: ReactNode;
 }) {
@@ -598,7 +600,7 @@ export function Inspector({
         )
       }
     >
-      {before}
+      {!d && navigation}
       {d ? (
         i ? (
           <InstanceFields d={d} i={i} simple={simple} />
@@ -608,6 +610,7 @@ export function Inspector({
       ) : (
         <ProjectFields />
       )}
+      {d && navigation}
       {scan && <CodeSection scan={scan} open={(line) => c.code(c.owner.id, line)} />}
       {children}
     </PropertyPanel>

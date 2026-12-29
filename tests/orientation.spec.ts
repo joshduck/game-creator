@@ -68,3 +68,55 @@ test("turned buttons use the taller hit area in play", async ({ page, isMobile }
   else await c.click({ position });
   await expect(b("jump")).toBeVisible();
 });
+
+test("hidden instances stay selectable at quarter opacity only on the map", async ({
+  page,
+  isMobile,
+}, info) => {
+  const b = (name: string) => page.getByRole("button", { name, exact: true });
+  await page.goto("/");
+  const map = page.locator("[data-stage]");
+  const pixel = (selector: string, y: number) =>
+    page
+      .locator(selector)
+      .evaluate(
+        (c: HTMLCanvasElement, y) =>
+          Array.from(c.getContext("2d")!.getImageData(155, y, 1, 1).data),
+        y,
+      );
+  const sample = () => pixel("[data-stage]", 115);
+  await b("Open level Title screen").click();
+  await b("Inspect Level Button 1 in Title screen").click();
+  const full = await sample();
+  await b("Delete").click();
+  await expect.poll(sample).not.toEqual(full);
+  const background = await sample();
+  await b("Undo").click();
+  await b("Level").click();
+  await b("Inspect Level Button 1 in Title screen").click();
+  const visible = page.getByLabel("Visible", { exact: true });
+  await visible.uncheck();
+  await b("Game").click();
+  const faint = await sample();
+  for (let channel = 0; channel < 3; channel++) {
+    const expected = 0.25 * full[channel]! + 0.75 * background[channel]!;
+    expect(Math.abs(faint[channel]! - expected)).toBeLessThanOrEqual(2);
+  }
+  const box = await map.boundingBox();
+  if (!box) throw Error("No map");
+  const position = { x: box.width / 2, y: (125 * box.height) / 216 };
+  if (isMobile) await map.tap({ position });
+  else await map.click({ position });
+  await expect(visible).not.toBeChecked();
+  await expect(page.locator(".scopeHead strong")).toHaveText("Level Button 1");
+  await page.screenshot({ path: info.outputPath("hidden-instance.png") });
+  await b("Play game").click();
+  // The second button is still solid, so this compares a rendered frame.
+  await expect.poll(() => pixel(".view canvas", 153), { timeout: 12000 }).toEqual(full);
+  await expect.poll(() => pixel(".view canvas", 115)).toEqual(background);
+  await page.screenshot({ path: info.outputPath("hidden-play.png") });
+  await b("Stop").click();
+  await expect(visible).not.toBeChecked();
+  await visible.check();
+  await expect.poll(sample).toEqual(full);
+});

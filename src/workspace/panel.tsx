@@ -216,7 +216,7 @@ export function Panel({ close, gameFirst = false }: { close: () => void; gameFir
       simple={gameFirst}
       close={close}
       actions={gameFirst && c.item ? null : actions}
-      before={
+      navigation={
         gameFirst &&
         !c.item &&
         (c.panel === "Game" ? (

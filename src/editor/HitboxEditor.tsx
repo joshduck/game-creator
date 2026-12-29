@@ -2,6 +2,24 @@ import { type PointerEvent, useRef, useState } from "react";
 import { raster } from "./mask";
 import { diamond, type Quad } from "./quad";
 
+// Outline just the border of the painted area, including holes. Internal
+// edges would obscure the artwork when the whole picture is solid.
+function outline(rows: string[]) {
+  let path = "";
+  for (const [y, row] of rows.entries()) {
+    for (const run of row.matchAll(/1+/g)) {
+      const left = run.index;
+      const right = left + run[0].length;
+      path += `M${left},${y}v1M${right},${y}v1`;
+      for (let x = left; x < right; x++) {
+        if (rows[y - 1]?.[x] !== "1") path += `M${x},${y}h1`;
+        if (rows[y + 1]?.[x] !== "1") path += `M${x},${y + 1}h1`;
+      }
+    }
+  }
+  return path;
+}
+
 export function useHitbox(
   active: boolean,
   width: number,
@@ -56,6 +74,7 @@ export function useHitbox(
     show(undefined);
     if (e.type !== "pointercancel" && p.rows.some((row, y) => row !== original[y])) change(p.rows);
   }
+  const edge = outline(rows);
   const overlay = (
     <svg
       className="hitArea"
@@ -96,6 +115,10 @@ export function useHitbox(
           Array.from({ length: height + 1 }, (_, y) => `M0,${y}h${width}`).join("")
         }
       />
+      <g fill="none" pointerEvents="none">
+        <path d={edge} stroke="#481125" strokeWidth="2.5" vectorEffect="non-scaling-stroke" />
+        <path d={edge} stroke="white" strokeWidth="1.25" vectorEffect="non-scaling-stroke" />
+      </g>
     </svg>
   );
   const panel = (

@@ -38,6 +38,7 @@ const labels: Record<string, string> = {
 };
 function Slot({ d, part, name }: { d: Definition; part: Part; name: string }) {
   const c = useStudio();
+  const [error, explain] = useState("");
   const value = values(d, part, c.game)[name];
   const label = short[name] ?? labels[name] ?? name;
   const choices =
@@ -52,16 +53,30 @@ function Slot({ d, part, name }: { d: Definition; part: Part; name: string }) {
       c.redefine({ helpers: { ...d.helpers, [part]: { ...d.helpers?.[part], [name]: v } } });
     else c.redefine({ pythonRules: true, props: { ...d.props, [name]: v } });
   };
-  if (choices)
+  if (choices) {
+    const missing = !choices.includes(String(value));
     return (
-      <select aria-label={label} value={String(value)} onChange={(e) => set(e.target.value)}>
-        {choices.map((option) => (
-          <option key={option} value={option}>
-            {JSON.stringify(option)}
-          </option>
-        ))}
-      </select>
+      <>
+        <select aria-label={label} value={String(value)} onChange={(e) => set(e.target.value)}>
+          {missing && (
+            <option disabled value={String(value)}>
+              {String(value)} (missing)
+            </option>
+          )}
+          {choices.map((option) => (
+            <option key={option} value={option}>
+              {JSON.stringify(option)}
+            </option>
+          ))}
+        </select>
+        {missing && (
+          <small className="fieldError" role="alert">
+            Choose a new {label.toLowerCase()} from the list.
+          </small>
+        )}
+      </>
     );
+  }
   if (name === "angle")
     return (
       <select
@@ -78,34 +93,50 @@ function Slot({ d, part, name }: { d: Definition; part: Part; name: string }) {
     );
   const numeric = typeof value === "number";
   return (
-    <input
-      key={String(value)}
-      aria-label={label}
-      title={label}
-      type={numeric ? "number" : "text"}
-      step={numeric ? "any" : undefined}
-      defaultValue={String(value)}
-      onKeyDown={(e) => {
-        if (e.key === "Enter") e.currentTarget.blur();
-      }}
-      onBlur={(e) => {
-        const input = e.currentTarget;
-        if (!input.value || (numeric && !Number.isFinite(input.valueAsNumber)))
-          input.value = String(value);
-        else if (numeric)
-          set(
-            Math.max(
-              name === "delay"
-                ? 0.01
-                : ["speed", "range", "height", "power", "jump_strength", "pace"].includes(name)
-                  ? 0
-                  : -10000,
-              Math.min(10000, input.valueAsNumber),
-            ),
-          );
-        else set(input.value.slice(0, 80));
-      }}
-    />
+    <>
+      <input
+        key={String(value)}
+        onInput={() => explain("")}
+        aria-label={label}
+        title={label}
+        type={numeric ? "number" : "text"}
+        step={numeric ? "any" : undefined}
+        defaultValue={String(value)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") e.currentTarget.blur();
+        }}
+        onBlur={(e) => {
+          const input = e.currentTarget;
+          const min =
+            name === "delay"
+              ? 0.01
+              : ["speed", "range", "height", "power", "jump_strength", "pace"].includes(name)
+                ? 0
+                : -10000;
+          if (
+            !input.value.trim() ||
+            (numeric &&
+              (!Number.isFinite(input.valueAsNumber) ||
+                input.valueAsNumber < min ||
+                input.valueAsNumber > 10000))
+          ) {
+            input.value = String(value);
+            explain(
+              numeric
+                ? `Choose a number from ${min} to 10000. Kept ${value}.`
+                : "Enter a message. Kept the previous one.",
+            );
+            return;
+          }
+          set(numeric ? input.valueAsNumber : input.value.slice(0, 80));
+        }}
+      />
+      {error && (
+        <small className="fieldError" role="alert">
+          {error}
+        </small>
+      )}
+    </>
   );
 }
 function Preview({ d, part }: { d: Definition; part: Part }) {
@@ -334,7 +365,7 @@ export function BehaviourPicker({ d }: { d: Definition }) {
             label={
               role === "Still" || d.scriptedRole
                 ? "Movement or role"
-                : "Replace " + ruleName(role, d)
+                : "Change movement · Replace " + ruleName(role, d)
             }
           >
             {roles

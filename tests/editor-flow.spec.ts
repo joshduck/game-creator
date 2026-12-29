@@ -23,6 +23,12 @@ test("one angle, percent scale and a safe movement change", async ({ page }, inf
   await page.screenshot({ path: info.outputPath("appearance.png") });
   await b("Edit Type Code").click();
   await expect(page.locator(".sheetCrumb")).toContainText("Security Bot 1");
+  const speed = page.getByLabel("Speed", { exact: true }).first();
+  const previous = await speed.inputValue();
+  await speed.fill("-5");
+  await speed.press("Enter");
+  await expect(speed).toHaveValue(previous);
+  await expect(page.getByRole("alert").filter({ hasText: "Choose a number" })).toBeVisible();
   const picker = page.getByLabel("Add behaviour");
   await picker.selectOption("Drift - Bounce");
   const dialog = page.getByRole("dialog");
@@ -50,6 +56,7 @@ test("the red hitbox uses the pixel brush and is saved before closing", async ({
   const path = area.locator("path").first();
   await expect(path).toHaveAttribute("fill", "#ff182b88");
   await area.click();
+  await expect(area.locator('path[stroke="white"]')).toHaveAttribute("d", /M/);
   const painted = await path.getAttribute("d");
   expect(painted?.match(/M/g)).toHaveLength(5);
   await page.screenshot({ path: info.outputPath("hitbox.png") });

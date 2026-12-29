@@ -899,7 +899,8 @@
     text-align: left;
     gap: 2px;
   }
-  .mapLab[data-live] .playDestination small {
+  .mapLab[data-live] .labTop .playDestination small {
+    color: inherit;
     display: block;
     font-size: 12px;
     font-weight: 500;

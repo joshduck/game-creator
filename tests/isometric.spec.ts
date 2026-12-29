@@ -81,7 +81,7 @@ test("filter the library by perspective, place an object, paint and save", async
   expect(rock.pixels).toHaveLength(512);
   await press("Close");
   await press("Open level Dream Room");
-  await page.getByRole("button", { name: /Show more/ }).click();
+  await expect(page.getByRole("button", { name: /Show more/ })).toHaveCount(0);
   await press("Inspect Stone Well 1 in Dream Room");
   expect(
     Math.abs(Number(await page.getByLabel("X", { exact: true }).inputValue()) - 80),

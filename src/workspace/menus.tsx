@@ -122,7 +122,7 @@ export function Size({ choose }: { choose?: Pick }) {
   return (
     <>
       <p>One screen is 384 × 216 pixels. Increase either size to scroll further.</p>
-      <div className="fieldPair">
+      <div className={choose ? "fieldPair" : undefined}>
         {(["width", "height"] as const).map((k) => (
           <Field
             key={k}

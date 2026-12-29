@@ -242,8 +242,7 @@
   border-top: 1px solid var(--line);
   padding-top: 10px;
 }
-.toolFly .pickActions button,
-.levelActions button {
+.toolFly .pickActions button {
   flex: 1;
 }
 .toolFly[data-which="Pan"] .menuRow,
@@ -274,25 +273,6 @@
 .launchEditors button:last-child:not([aria-pressed]) {
   background: #ece8ff;
   color: #5438bd;
-}
-.levelActions {
-  padding: 14px 12px;
-  border-top: 1px solid var(--line);
-}
-.levelActions .menuRow {
-  gap: 10px;
-}
-.shelfTile .objectScroll .inspector {
-  display: block;
-  overflow: visible;
-  width: 100%;
-}
-.shelfTile .inspector .inspectTitle,
-.shelfTile .inspectorActions button.full {
-  display: none;
-}
-.shelfTile .inspector .inspectBody {
-  overflow: visible;
 }
 .mapCoordinates {
   position: absolute;
@@ -425,9 +405,6 @@
     grid-column: span 1;
   }
 }
-.mapLab .levelActions button {
-  flex: 1;
-}
 .itemProperties .editScope {
   text-align: center;
   padding: 0 8px 8px;
@@ -547,38 +524,4 @@
   .shelfGallery .menuCards {
     grid-template-columns: 1fr;
   }
-}
-.propertiesPanel .depthHint {
-  display: block;
-  margin: -2px 0 10px 44%;
-  line-height: 1.4;
-}
-.shelfTile .objectScroll .inspectBody {
-  display: grid;
-  gap: 14px;
-  padding: 8px 0 14px;
-}
-.shelfTile .objectScroll .settingGroup {
-  margin: 0;
-  display: grid;
-  gap: 9px;
-  padding: 12px;
-}
-.shelfTile .objectScroll .settingGroup :is(p, h3, small) {
-  margin: 0;
-  line-height: 1.4;
-}
-.shelfTile .objectScroll .inspectorActions {
-  gap: 8px;
-  padding: 12px;
-}
-.shelfTile .tileInstance {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 12px;
-}
-.shelfTile .tileInstance button {
-  min-height: 44px;
-  flex-shrink: 0;
 }

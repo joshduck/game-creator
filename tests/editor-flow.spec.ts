@@ -14,18 +14,28 @@ test("one angle, percent scale and a safe movement change", async ({ page }, inf
   const b = (name: string) => button(page, name);
   const angle = page.getByLabel("Rotation", { exact: true });
   const scale = page.getByLabel("Scale", { exact: true });
-  await b("Rotate clockwise 90 degrees").click();
+  await angle.fill("312");
+  await angle.press("Enter");
+  await b("Rotation dial").click();
+  await page.screenshot({ path: info.outputPath("rotation-dial.png") });
+  await page.keyboard.press("Escape");
+  await expect(angle).toHaveValue("312");
+  await b("Rotation dial").click();
+  const dial = await page.locator(".rotationDial").boundingBox();
+  if (!dial) throw Error("Missing rotation dial");
+  await page.mouse.move(dial.x + dial.width * 0.5, dial.y + dial.height * 0.2);
+  await page.mouse.down();
+  await page.mouse.move(dial.x + dial.width * 0.84, dial.y + dial.height * 0.4, { steps: 4 });
+  await expect(angle).toHaveValue("312");
+  await page.mouse.up();
   await expect(angle).toHaveValue("90");
-  await angle.fill("45");
-  await angle.press("Enter");
-  await b("Rotate counterclockwise 90 degrees").click();
-  await expect(angle).toHaveValue("0");
-  await b("Rotate counterclockwise 90 degrees").click();
-  await expect(angle).toHaveValue("270");
-  await angle.fill("315");
-  await angle.press("Enter");
-  await b("Rotate clockwise 90 degrees").click();
-  await expect(angle).toHaveValue("0");
+  await b("Undo").click();
+  await expect(angle).toHaveValue("312");
+  for (const turn of [90, 180, 270, 0]) {
+    await b("Rotation dial").click();
+    await b(turn + "°").click();
+    await expect(angle).toHaveValue(String(turn));
+  }
   await scale.fill("200");
   await scale.press("Enter");
   await page.screenshot({ path: info.outputPath("appearance.png") });
@@ -59,6 +69,7 @@ test("the red hitbox uses the pixel brush and is saved before closing", async ({
   await b("Edit Type Pixels").click();
   await b("Hitbox").click();
   await b("Clear").click();
+  await b("Brush 1").click();
   await b("Brush size 5 pixels").click();
   const area = page.locator(".hitArea");
   const path = area.locator("path").first();

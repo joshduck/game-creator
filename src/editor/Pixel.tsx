@@ -20,6 +20,7 @@ import { artwork, rawImage } from "./art";
 import type { Definition, Tile, TileType } from "./model";
 
 import "./pixel.css";
+import { ControlFlyout } from "./ControlFlyout";
 import { useHitbox } from "./HitboxEditor";
 import type { Quad } from "./quad";
 
@@ -77,88 +78,48 @@ function draw(c: HTMLCanvasElement | null, pixels: string[]) {
   });
 }
 function InkPicker({ color, pick }: { color: string; pick: (ink: string) => void }) {
-  const anchor = useRef<HTMLButtonElement>(null);
-  const menu = useRef<HTMLFieldSetElement>(null);
-  const [open, show] = useState(false);
-  useLayoutEffect(() => {
-    if (!open) return;
-    function place() {
-      const box = anchor.current?.getBoundingClientRect();
-      const panel = menu.current;
-      if (!box || !panel) return;
-      const below = box.bottom + 4;
-      const top =
-        below + panel.offsetHeight < innerHeight ? below : box.top - panel.offsetHeight - 4;
-      panel.style.left = Math.max(6, Math.min(box.left, innerWidth - panel.offsetWidth - 6)) + "px";
-      panel.style.top = Math.max(6, top) + "px";
-    }
-    function dismiss(e: Event) {
-      if (
-        e.target instanceof Node &&
-        !menu.current?.contains(e.target) &&
-        !anchor.current?.contains(e.target)
-      )
-        show(false);
-    }
-    function closeOnEscape(e: KeyboardEvent) {
-      if (e.key !== "Escape") return;
-      e.preventDefault();
-      show(false);
-      anchor.current?.focus();
-    }
-    place();
-    document.addEventListener("pointerdown", dismiss, true);
-    document.addEventListener("focusin", dismiss);
-    document.addEventListener("keydown", closeOnEscape, true);
-    document.addEventListener("scroll", place, true);
-    window.addEventListener("resize", place);
-    return () => {
-      document.removeEventListener("pointerdown", dismiss, true);
-      document.removeEventListener("focusin", dismiss);
-      document.removeEventListener("keydown", closeOnEscape, true);
-      document.removeEventListener("scroll", place, true);
-      window.removeEventListener("resize", place);
-    };
-  }, [open]);
+  const [anchor, open] = useState<HTMLButtonElement | null>(null);
   return (
     <>
       <button
-        ref={anchor}
         type="button"
         className="plain inkButton"
-        aria-expanded={open}
-        onClick={() => show(!open)}
+        aria-haspopup="dialog"
+        aria-expanded={!!anchor}
+        onClick={(e) => open(e.currentTarget)}
       >
-        <span style={{ background: color }} /> Colour <code>{color}</code> <ChevronDown size={18} />
+        <span style={{ background: color }} /> Colour <code>{color}</code>
+        <ChevronDown size={15} />
       </button>
-      {open && (
-        <fieldset className="inkMenu" ref={menu} aria-label="Choose colour">
-          <div className="swatches">
-            {colors.map((c) => (
-              <button
-                type="button"
-                key={c}
-                style={{ background: c }}
-                aria-label={c}
-                aria-pressed={c === color}
-                onClick={() => {
-                  pick(c);
-                  show(false);
-                  anchor.current?.focus();
-                }}
+      {anchor && (
+        <ControlFlyout anchor={anchor} title="Choose colour" close={() => open(null)}>
+          <div className="inkMenu">
+            <div className="swatches">
+              {colors.map((c) => (
+                <button
+                  type="button"
+                  key={c}
+                  style={{ background: c }}
+                  aria-label={c}
+                  aria-pressed={c === color}
+                  onClick={() => {
+                    pick(c);
+                    open(null);
+                  }}
+                />
+              ))}
+            </div>
+            <label className="fullInk">
+              <span style={{ background: color }} /> All colours
+              <input
+                type="color"
+                aria-label="Custom ink"
+                value={color}
+                onChange={(e) => pick(e.target.value)}
               />
-            ))}
+            </label>
           </div>
-          <label className="fullInk">
-            <span style={{ background: color }} /> All colours
-            <input
-              type="color"
-              aria-label="Custom ink"
-              value={color}
-              onChange={(e) => pick(e.target.value)}
-            />
-          </label>
-        </fieldset>
+        </ControlFlyout>
       )}
     </>
   );
@@ -264,15 +225,22 @@ export function Pixel({
   const { frames, index, width, height } = current;
   const size = width * height;
   const strip = useRef<HTMLDivElement>(null);
+  const [editingHitbox, toggleHitbox] = useState(false);
   useLayoutEffect(() => {
     const list = strip.current;
     const selected = list?.children.item(index);
-    if (!list || !selected || !active) return;
-    const item = selected.getBoundingClientRect(),
-      box = list.getBoundingClientRect();
-    if (item.right > box.right) list.scrollLeft += item.right - box.right;
-    else if (item.left < box.left) list.scrollLeft += item.left - box.left;
-  }, [index, active]);
+    if (!list || !selected || !active || editingHitbox) return;
+    const reveal = () => {
+      const item = selected.getBoundingClientRect();
+      const box = list.getBoundingClientRect();
+      if (item.right > box.right) list.scrollLeft += Math.ceil(item.right - box.right);
+      else if (item.left < box.left) list.scrollLeft += Math.floor(item.left - box.left);
+    };
+    reveal();
+    const observer = new ResizeObserver(reveal);
+    observer.observe(list);
+    return () => observer.disconnect();
+  }, [index, active, editingHitbox]);
   const grid = {
     width: Math.max(width, copied?.width ?? 0),
     height: Math.max(height, copied?.height ?? 0),
@@ -301,7 +269,6 @@ export function Pixel({
     });
   }
   const [playing, setPlaying] = useState(false);
-  const [editingHitbox, toggleHitbox] = useState(false);
   const { overlay, panel } = useHitbox(
     editingHitbox,
     width,
@@ -467,7 +434,9 @@ export function Pixel({
       paint(e);
     }
   }
-  const brushSizes = (
+  const [brushAnchor, openBrush] = useState<HTMLButtonElement | null>(null);
+  const [frameAnchor, openFrames] = useState<HTMLButtonElement | null>(null);
+  const brushChoices = (
     <div className="brushSizes">
       <span>Brush size</span>
       {roundBrushes.map((option) => {
@@ -482,7 +451,10 @@ export function Pixel({
             aria-label={"Brush size " + label}
             aria-pressed={brush === option}
             disabled={!editingHitbox && (tool === "Fill" || tool === "Eyedropper")}
-            onClick={() => setBrush(option)}
+            onClick={() => {
+              setBrush(option);
+              openBrush(null);
+            }}
           >
             <span style={{ width: 3 * side, height: 3 * side }} />
             {side}
@@ -490,6 +462,29 @@ export function Pixel({
         );
       })}
     </div>
+  );
+  const brushSizes = !history ? (
+    brushChoices
+  ) : (
+    <>
+      <button
+        type="button"
+        className="plain brushButton"
+        aria-haspopup="dialog"
+        aria-expanded={!!brushAnchor}
+        disabled={!editingHitbox && (tool === "Fill" || tool === "Eyedropper")}
+        onClick={(e) => openBrush(e.currentTarget)}
+      >
+        <span style={{ width: brush.diameter * 2 + 3, height: brush.diameter * 2 + 3 }} /> Brush{" "}
+        {brush.diameter}
+        <ChevronDown size={15} />
+      </button>
+      {brushAnchor && (
+        <ControlFlyout anchor={brushAnchor} title="Brush size" close={() => openBrush(null)}>
+          {brushChoices}
+        </ControlFlyout>
+      )}
+    </>
   );
   const importImage = (
     <label className="soft file">
@@ -502,6 +497,8 @@ export function Pixel({
         onChange={async (e) => {
           const file = e.target.files?.[0];
           if (!file) return;
+          e.target.value = "";
+          openFrames(null);
           try {
             if (
               file.size > 6000000 ||
@@ -518,196 +515,297 @@ export function Pixel({
       />
     </label>
   );
-  return (
-    <div className="pixelStudio" data-hitbox={editingHitbox}>
-      <div
-        className="paintGrid"
-        style={
-          {
-            aspectRatio: width + "/" + height,
-            maxWidth: "calc(65svh * " + width + " / " + height + ")",
-            backgroundSize: 200 / width + "% " + 200 / height + "%",
-            "--pixel-ratio": width / height,
-            "--cell-width": 100 / width + "%",
-            "--cell-height": 100 / height + "%",
-          } as React.CSSProperties
-        }
+  const frameActions = (
+    <div className="frameActions">
+      <button
+        type="button"
+        aria-label="Duplicate frame"
+        className="soft"
+        onClick={() => {
+          openFrames(null);
+          apply({ ...current, frames: [...frames, page], index: frames.length });
+        }}
       >
-        <canvas
-          aria-label="Draw pixels"
-          ref={canvas}
-          width={width}
-          height={height}
-          onPointerDown={start}
-          onPointerMove={(e) => {
-            if (e.isPrimary) {
-              previewBrush(e);
-              paint(e);
-            }
+        <CopyPlus size={16} />
+        Duplicate
+      </button>
+      <button
+        type="button"
+        className="soft"
+        onClick={() => copyFrame({ pixels: [...page], width, height, name, number: index + 1 })}
+      >
+        <Copy size={16} />
+        Copy frame
+      </button>
+      <button
+        type="button"
+        className="soft pasteFrame"
+        disabled={!copied}
+        onClick={() => {
+          openFrames(null);
+          paste();
+        }}
+        aria-label="Paste as new frame"
+      >
+        {copied ? <FramePreview frame={copied} /> : <ClipboardPaste size={18} />}
+        <span>
+          Paste as new frame
+          {copied && (
+            <small aria-live="polite">
+              Copied {copied.name} · frame {copied.number}
+            </small>
+          )}
+          {grow && (
+            <small>
+              Grows canvas to {grid.width} × {grid.height}
+            </small>
+          )}
+        </span>
+      </button>
+      {importImage}
+      {history && (
+        <button
+          className="soft"
+          type="button"
+          onClick={() => {
+            openFrames(null);
+            replace(blank(size));
           }}
-          onPointerLeave={() => {
-            if (tip.current) tip.current.hidden = true;
-          }}
-          onLostPointerCapture={() => {
-            if (stroke.current) replace(stroke.current.pixels);
-            stroke.current = null;
-          }}
-        />
-        {editingHitbox && overlay}
-        <div className="brushTip" ref={tip} hidden>
-          {brush.rows.map(({ dy, reach }) => (
-            <span
-              key={dy}
-              style={{
-                left: -100 * reach + "%",
-                top: dy * 100 + "%",
-                width: (2 * reach + 1) * 100 + "%",
-              }}
-            />
-          ))}
-        </div>
-      </div>
-      {playing && !editingHitbox && !tile && (
-        <canvas
-          aria-label="Animation at double size"
-          className="actualAnimation"
-          ref={preview}
-          width={width}
-          height={height}
-          style={{ width: width * 2, height: height * 2 }}
-        />
+        >
+          <Eraser size={16} />
+          Clear
+        </button>
       )}
-      <div className="palette">
-        {!history && (
-          <label className="artName">
-            {tile ? "Tile name" : "Artwork name"}
-            <input
-              aria-label={tile ? "Tile name" : "Artwork name"}
-              value={name}
-              maxLength={64}
-              onChange={(e) => rename(e.target.value)}
-            />
-          </label>
-        )}
-        {!tile && (
-          <div className="shapeSwitch">
-            <button
-              className="soft"
-              type="button"
-              aria-pressed={!editingHitbox}
-              onClick={() => toggleHitbox(false)}
-            >
-              Pixels
-            </button>
-            <button
-              className="soft"
-              type="button"
-              aria-pressed={editingHitbox}
-              onClick={() => {
-                setPlaying(false);
-                toggleHitbox(true);
-              }}
-            >
-              Hitbox
-            </button>
+      <button
+        type="button"
+        className="soft"
+        disabled={frames.length === 1}
+        aria-label="Remove frame"
+        onClick={() => {
+          openFrames(null);
+          apply({
+            ...current,
+            frames: frames.filter((_, i) => i !== index),
+            index: Math.max(0, index - 1),
+          });
+        }}
+      >
+        <Trash2 size={16} />
+        Remove
+      </button>
+    </div>
+  );
+  return (
+    <div
+      className="pixelStudio"
+      data-workspace={history ? "" : undefined}
+      data-hitbox={editingHitbox}
+    >
+      <div className="drawingSurface">
+        <div
+          className="paintGrid"
+          style={
+            {
+              aspectRatio: width + "/" + height,
+              maxWidth: history ? undefined : "calc(65svh * " + width + " / " + height + ")",
+              backgroundSize: 200 / width + "% " + 200 / height + "%",
+              "--pixel-ratio": width / height,
+              "--cell-width": 100 / width + "%",
+              "--cell-height": 100 / height + "%",
+            } as React.CSSProperties
+          }
+        >
+          <canvas
+            aria-label="Draw pixels"
+            ref={canvas}
+            width={width}
+            height={height}
+            onPointerDown={start}
+            onPointerMove={(e) => {
+              if (e.isPrimary) {
+                previewBrush(e);
+                paint(e);
+              }
+            }}
+            onPointerLeave={() => {
+              if (tip.current) tip.current.hidden = true;
+            }}
+            onLostPointerCapture={() => {
+              if (stroke.current) replace(stroke.current.pixels);
+              stroke.current = null;
+            }}
+          />
+          {editingHitbox && overlay}
+          <div className="brushTip" ref={tip} hidden>
+            {brush.rows.map(({ dy, reach }) => (
+              <span
+                key={dy}
+                style={{
+                  left: -100 * reach + "%",
+                  top: dy * 100 + "%",
+                  width: (2 * reach + 1) * 100 + "%",
+                }}
+              />
+            ))}
           </div>
+        </div>
+        {playing && !editingHitbox && !tile && (
+          <canvas
+            aria-label="Animation at double size"
+            className="actualAnimation"
+            ref={preview}
+            width={width}
+            height={height}
+            style={{ width: width * 2, height: height * 2 }}
+          />
         )}
-        {editingHitbox ? (
-          <>
-            {panel}
-            {brushSizes}
-          </>
-        ) : (
-          <>
-            <div className="row paintTools">
-              {(
-                [
-                  ["Draw", Pencil],
-                  ["Fill", PaintBucket],
-                  ["Erase", Eraser],
-                  ...(history ? [["Eyedropper", Pipette] as const] : []),
-                ] as const
-              ).map(([t, Icon]) => (
-                <button
-                  key={t}
-                  type="button"
-                  className="soft square"
-                  aria-pressed={tool === t}
-                  title={t}
-                  aria-label={t}
-                  onClick={() => choose(t)}
-                >
-                  <Icon size={18} />
-                  {t === "Eyedropper" ? "Pick" : t}
-                </button>
-              ))}
-              {!history && (
-                <>
-                  <button
-                    type="button"
-                    className="plain square"
-                    data-undo-art
-                    aria-label="Undo stroke"
-                    disabled={!actions.undo}
-                    onClick={actions.undo}
-                  >
-                    <Undo2 size={18} /> Undo
-                  </button>
-                  <button
-                    type="button"
-                    className="plain square"
-                    data-redo-art
-                    aria-label="Redo stroke"
-                    disabled={!actions.redo}
-                    onClick={actions.redo}
-                  >
-                    <Redo2 size={18} /> Redo
-                  </button>
-                </>
-              )}
+      </div>
+      <div className="palette">
+        <div className="drawingTools">
+          {!history && (
+            <label className="artName">
+              {tile ? "Tile name" : "Artwork name"}
+              <input
+                aria-label={tile ? "Tile name" : "Artwork name"}
+                value={name}
+                maxLength={64}
+                onChange={(e) => rename(e.target.value)}
+              />
+            </label>
+          )}
+          {!tile && (
+            <div className="shapeSwitch">
+              <button
+                className="soft"
+                type="button"
+                aria-pressed={!editingHitbox}
+                onClick={() => toggleHitbox(false)}
+              >
+                Pixels
+              </button>
+              <button
+                className="soft"
+                type="button"
+                aria-pressed={editingHitbox}
+                onClick={() => {
+                  setPlaying(false);
+                  toggleHitbox(true);
+                }}
+              >
+                Hitbox
+              </button>
             </div>
-            {history && <InkPicker color={color} pick={pick} />}
-            {brushSizes}
-            {!history && (
-              <div className="swatches">
-                {colors.map((c) => (
+          )}
+          {editingHitbox ? (
+            <>
+              {panel}
+              {brushSizes}
+            </>
+          ) : (
+            <>
+              <div className="row paintTools">
+                {(
+                  [
+                    ["Draw", Pencil],
+                    ["Fill", PaintBucket],
+                    ["Erase", Eraser],
+                    ...(history ? [["Eyedropper", Pipette] as const] : []),
+                  ] as const
+                ).map(([t, Icon]) => (
                   <button
+                    key={t}
                     type="button"
-                    key={c}
-                    style={{ background: c }}
-                    aria-label={c}
-                    aria-pressed={c === color}
-                    onClick={() => {
-                      select(c);
-                      if (tool === "Erase") choose("Draw");
+                    className="soft square"
+                    aria-pressed={tool === t}
+                    title={t}
+                    aria-label={t === "Eyedropper" ? "Pick" : t}
+                    onClick={() => choose(t)}
+                  >
+                    <Icon size={18} />
+                    {t === "Eyedropper" ? "Pick" : t}
+                  </button>
+                ))}
+                {!history && (
+                  <>
+                    <button
+                      type="button"
+                      className="plain square"
+                      data-undo-art
+                      aria-label="Undo stroke"
+                      disabled={!actions.undo}
+                      onClick={actions.undo}
+                    >
+                      <Undo2 size={18} /> Undo
+                    </button>
+                    <button
+                      type="button"
+                      className="plain square"
+                      data-redo-art
+                      aria-label="Redo stroke"
+                      disabled={!actions.redo}
+                      onClick={actions.redo}
+                    >
+                      <Redo2 size={18} /> Redo
+                    </button>
+                  </>
+                )}
+              </div>
+              {history && <InkPicker color={color} pick={pick} />}
+              {brushSizes}
+              {!history && (
+                <div className="swatches">
+                  {colors.map((c) => (
+                    <button
+                      type="button"
+                      key={c}
+                      style={{ background: c }}
+                      aria-label={c}
+                      aria-pressed={c === color}
+                      onClick={() => {
+                        select(c);
+                        if (tool === "Erase") choose("Draw");
+                      }}
+                    />
+                  ))}
+                </div>
+              )}
+            </>
+          )}
+        </div>
+        {!editingHitbox && (
+          <>
+            {(!history || tile) && (
+              <div className="row tileTools">
+                {!history && (
+                  <input
+                    type="color"
+                    aria-label="Custom ink"
+                    value={color}
+                    onChange={(e) => {
+                      select(e.target.value);
+                      choose("Draw");
                     }}
                   />
-                ))}
+                )}
+                {!tile && (
+                  <button className="plain" type="button" onClick={() => replace(blank(size))}>
+                    Clear
+                  </button>
+                )}
+                {tile && (
+                  <>
+                    <div className="tilePreview">
+                      <canvas ref={preview} width={width} height={height} className="flipbook" />
+                      <span>
+                        {width} × {height} pixels
+                      </span>
+                    </div>
+                    {importImage}
+                  </>
+                )}
               </div>
             )}
-            <div className="row">
-              {!history && (
-                <input
-                  type="color"
-                  aria-label="Custom ink"
-                  value={color}
-                  onChange={(e) => {
-                    select(e.target.value);
-                    choose("Draw");
-                  }}
-                />
-              )}
-              <button className="plain" type="button" onClick={() => replace(blank(size))}>
-                Clear
-              </button>
-              {tile && importImage}
-            </div>
-            {tile ? (
-              <div className="tilePreview">
-                <canvas ref={preview} width={width} height={height} className="flipbook" />
-                <span>{width} × 16 pixels</span>
-              </div>
-            ) : (
+            {!tile && (
               <>
                 <div className="frameHeader">
                   <button
@@ -739,69 +837,28 @@ export function Pixel({
                       </button>
                     ))}
                   </div>
+                  {history && (
+                    <button
+                      className="soft frameOptions"
+                      type="button"
+                      aria-haspopup="dialog"
+                      aria-expanded={!!frameAnchor}
+                      onClick={(e) => openFrames(e.currentTarget)}
+                    >
+                      Options…
+                    </button>
+                  )}
                 </div>
-                <div className="frameActions">
-                  <button
-                    type="button"
-                    aria-label="Duplicate frame"
-                    className="soft"
-                    onClick={() =>
-                      apply({ ...current, frames: [...frames, page], index: frames.length })
-                    }
+                {!history && frameActions}
+                {frameAnchor && (
+                  <ControlFlyout
+                    anchor={frameAnchor}
+                    title={"Frame " + (index + 1)}
+                    close={() => openFrames(null)}
                   >
-                    <CopyPlus size={16} />
-                    Duplicate
-                  </button>
-                  <button
-                    type="button"
-                    className="soft"
-                    onClick={() =>
-                      copyFrame({ pixels: [...page], width, height, name, number: index + 1 })
-                    }
-                  >
-                    <Copy size={16} />
-                    Copy frame
-                  </button>
-                  <button
-                    type="button"
-                    className="soft"
-                    disabled={frames.length === 1}
-                    aria-label="Remove frame"
-                    onClick={() =>
-                      apply({
-                        ...current,
-                        frames: frames.filter((_, i) => i !== index),
-                        index: Math.max(0, index - 1),
-                      })
-                    }
-                  >
-                    <Trash2 size={16} />
-                    Remove
-                  </button>
-                  {importImage}
-                  <button
-                    type="button"
-                    className="soft pasteFrame"
-                    disabled={!copied}
-                    onClick={paste}
-                    aria-label="Paste as new frame"
-                  >
-                    {copied ? <FramePreview frame={copied} /> : <ClipboardPaste size={18} />}
-                    <span>
-                      Paste as new frame
-                      {copied && (
-                        <small aria-live="polite">
-                          Copied {copied.name} · frame {copied.number}
-                        </small>
-                      )}
-                      {grow && (
-                        <small>
-                          Grows canvas to {grid.width} × {grid.height}
-                        </small>
-                      )}
-                    </span>
-                  </button>
-                </div>
+                    {frameActions}
+                  </ControlFlyout>
+                )}
               </>
             )}
           </>

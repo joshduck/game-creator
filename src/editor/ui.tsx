@@ -36,6 +36,17 @@ export function Modal({
     </dialog>
   );
 }
+export function ButtonField({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="field">
+      <span>{label}</span>
+      <fieldset className="fieldButtons" aria-label={label}>
+        {children}
+      </fieldset>
+    </div>
+  );
+}
+
 export function Field({
   label,
   value,

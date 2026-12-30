@@ -162,7 +162,7 @@ const fieldTips: Record<string, string> = {
   points: "How much to add to game.stars when picked up.",
   healing: "How much to add to game.shields when picked up.",
   persistent: "Keep my values when I enter another level.",
-  target: "Text on a button or exit. Next opens the next level. A chosen level uses its saved ID.",
+  target: "The level to open from a button or door. Next opens the next level.",
   width: "How many pixels wide.",
   height: "How many pixels tall.",
   size: "How big the letters are.",
@@ -187,7 +187,8 @@ function membersOf(d: Definition) {
             : [];
     for (const key of [...Object.keys(fields), ...extra]) {
       if (key === "points" && props.healing !== undefined) continue;
-      if (key in props || fields[key] !== undefined) origins.set(key, "From " + ruleName(part, d));
+      if (part !== "Label" && part !== "Button" && (key in props || fields[key] !== undefined))
+        origins.set(key, "From " + ruleName(part, d));
       const value = fields[key];
       if (value !== undefined) props[key] ??= value;
     }

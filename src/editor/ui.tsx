@@ -62,6 +62,7 @@ export function Field({
 }) {
   const id = useId();
   const [error, explain] = useState("");
+  const [draft, setDraft] = useState<string>();
   return (
     <>
       <label htmlFor={id} className="field" data-unit={unit}>
@@ -76,13 +77,15 @@ export function Field({
         ) : (
           <input
             id={id}
-            key={String(value)}
             type={typeof value === "number" ? "number" : "text"}
             step={typeof value === "number" ? "any" : undefined}
             maxLength={80}
             aria-describedby={error ? id + "-error" : undefined}
-            onInput={() => explain("")}
-            defaultValue={value}
+            value={draft ?? value}
+            onChange={(e) => {
+              explain("");
+              setDraft(e.currentTarget.value);
+            }}
             onKeyDown={(e) => {
               if (e.nativeEvent.isComposing) return;
               if (e.key === "Escape") {
@@ -96,19 +99,16 @@ export function Field({
             }}
             onBlur={(e) => {
               const v = e.currentTarget.value;
+              setDraft(undefined);
               if (v === String(value)) return;
               const message =
                 typeof value === "number" && (!v || !Number.isFinite(Number(v)))
                   ? "Enter a number. Kept the previous value."
                   : validate?.(v.trim());
               if (message) {
-                e.currentTarget.value = String(value);
                 explain(message);
                 return;
               }
-              // A clamp or a trimmed name can resolve to the previous value.
-              // In that case React keeps this input instead of remounting it.
-              e.currentTarget.value = String(value);
               change(typeof value === "number" ? Number(v) : v);
             }}
           />
@@ -557,11 +557,16 @@ function PropertyDialog({
         )}
         {error && <p role="alert">{error}</p>}
         <div className="formActions">
-          {current && (
-            <button className="soft danger" type="button" onClick={() => confirmDelete(true)}>
-              Delete
-            </button>
-          )}
+          {current &&
+            !(
+              current === "text" &&
+              "behavior" in scope &&
+              (scope.behavior === "Button" || scope.behavior === "Label")
+            ) && (
+              <button className="soft danger" type="button" onClick={() => confirmDelete(true)}>
+                Delete
+              </button>
+            )}
           <button className="soft" type="button" onClick={close}>
             Cancel
           </button>

@@ -1,21 +1,16 @@
 import { Check, ChevronDown, Gamepad2, Layers3 } from "lucide-react";
 import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from "react";
 import { image } from "../editor/art";
-import { effectsOf, roleOf } from "../editor/behaviors";
 import type { Definition, Game, Level } from "../editor/model";
 import { Thumb } from "../editor/ui";
+import { activeRules } from "./convert";
 import { inspect } from "./inspect";
 
 type Owner = Game | Level | Definition;
 function SheetLabel({ owner }: { owner: Owner }) {
   const object = "behavior" in owner ? owner : undefined;
   const n = useMemo(() => inspect(owner.code).handlers.length, [owner.code]);
-  const b =
-    object && !("local" in owner)
-      ? Object.keys(object.helpers ?? {}).length +
-        effectsOf(object).length +
-        Number(!object.scriptedRole && roleOf(object) !== "Still")
-      : 0;
+  const b = object && !("local" in owner) ? activeRules(object).length : 0;
   const game = "levels" in owner;
   return (
     <>

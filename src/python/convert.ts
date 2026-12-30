@@ -34,7 +34,7 @@ function drift(d: Definition) {
 }
 export function ruleName(part: Part, d?: Definition) {
   if (part === "Patrol") return "Patrol - " + (d?.patrolMode ?? "Side to side");
-  if (part === "Navigate") return "Go to level";
+  if (part === "Navigate" || part === "Button") return "Go to level";
   if (part === "Player") return "Player - Platform";
   if (part === "Explorer") return "Player - Free Movement";
   if (part === "Fly towards player") return "Move towards player";
@@ -50,7 +50,8 @@ export function activeRules(d: Definition): Part[] {
   const role = roleOf(d);
   const effects = [...effectsOf(d)].sort((a, b) => Number(b === "Stomp") - Number(a === "Stomp"));
   return [
-    ...(!d.scriptedRole && role !== "Still" ? [role] : []),
+    // Text renders from instance properties. Only legacy buttons have built-in navigation.
+    ...(!d.scriptedRole && role !== "Still" && role !== "Label" ? [role] : []),
     ...effects,
     ...extras.filter((e) => d.helpers?.[e]),
   ];
@@ -313,10 +314,9 @@ def on_key_down(self, key):
     case "Navigate":
     case "Button":
       return "def on_tap(self):\n    game.load_level(self.target)";
-    case "Label":
-      return "def on_start(self):\n    self.text = self.start_text";
     case "Drift":
       return drift(d);
+    case "Label":
     case "Still":
       return "";
   }
@@ -343,7 +343,8 @@ export function setup(game: Game, d: Definition, part: Part) {
     game.props.shields ??= 3;
 }
 export function remove(d: Definition, part: Part) {
-  if (extra(part)) delete d.helpers?.[part];
+  if (part === "Button") d.scriptedRole = true;
+  else if (extra(part)) delete d.helpers?.[part];
   else togglePart(d, part, false);
 }
 export function convert(game: Game, d: Definition, part: Part, python = source(d, part, game)) {
@@ -353,7 +354,6 @@ export function convert(game: Game, d: Definition, part: Part, python = source(d
     if (part === "Player" || part === "Explorer") d.assignsPlayer = true;
     if (part === "Drift") d.scriptedEdges = true;
     d.props = { ...behaviorDefaults[part], ...d.props };
-    if (part === "Label") d.props.start_text ??= d.props.text ?? "Hello!";
   } else remove(d, part);
   d.code = (part === "Drift" ? [python, d.code] : [d.code, python]).filter(Boolean).join("\n\n");
   delete d.contact;

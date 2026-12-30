@@ -80,7 +80,11 @@ test("typos, missing parentheses and assignments have safe fixes", async ({ page
     ["game.get_objects()", "level.get_objects", "level.get_objects()"],
   ] as const) {
     await writeScript(page, "def on_update(self):\n    " + code);
-    await button(page, "Use " + fix).click();
+    await page.locator(".sheetFeedback .note").click();
+    await page
+      .locator(".cm-tooltip-autocomplete")
+      .getByText("Use " + fix, { exact: true })
+      .click();
     await expect(page.locator(".cm-content")).toContainText(after);
     await expect(page.locator(".note")).toHaveCount(0);
   }

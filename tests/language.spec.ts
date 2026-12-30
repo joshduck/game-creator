@@ -48,7 +48,11 @@ test("old message timers still scaffold on_message and source scrolls horizontal
     page,
     'def on_start(self):\n    self.after(1, "rain")\n\ndef on_message(self, message, value):\n    if message == "',
   );
-  await page.getByLabel("Choose message").selectOption("rain");
+  await page
+    .locator(".cm-tooltip-autocomplete .cm-completionLabel")
+    .filter({ hasText: /^rain$/ })
+    .first()
+    .click();
   await expect(code).toContainText('message == "rain"');
   await writeScript(page, 'def on_start(self):\n    show_message("' + "abc".repeat(60) + '")');
   const scroller = page.locator(".cm-editor .cm-scroller");

@@ -18,21 +18,21 @@ export function choosePlayer(level: Level, id: string) {
 }
 
 export const info: Record<Behavior | Effect, string> = {
-  Player: "Run and jump with the controls",
-  Explorer: "Move freely in four directions",
-  Drift: "Move in any direction through tiles",
-  Patrol: "Walk back and forth",
-  "Walk towards player": "Follow the player on foot. Stop at walls and edges.",
-  "Fly towards player": "Head straight to the player, even through walls.",
-  Collect: "Pick me up to add points to game.stars or restore game.shields",
-  Hazard: "Knock the player back. With game.shields, each hit costs one shield",
-  Stomp: "Jump on top to defeat me",
-  Exit: "Travel to another level",
-  Checkpoint: "The player returns here after a fall",
-  Bounce: "Launch the player upwards",
-  Button: "Show a tappable button",
-  Label: "Show words on screen",
-  Still: "Stay in place",
+  Player: "Make a hero who runs and jumps between platforms.",
+  Explorer: "Explore a maze or a town in four directions.",
+  Drift: "Send a cloud or a rocket straight through the level.",
+  Patrol: "Guard a path by walking back and forth.",
+  "Walk towards player": "Make an enemy chase the player on foot and stop at gaps and walls.",
+  "Fly towards player": "Make a ghost chase the player, even through walls.",
+  Collect: "Turn this into treasure the player can pick up for points.",
+  Hazard: "Make spikes or enemies hurt the player on contact.",
+  Stomp: "Let the player defeat an enemy by landing on it.",
+  Exit: "Make a door that takes the player to another level.",
+  Checkpoint: "Give the player a safe place to return to after a fall.",
+  Bounce: "Make a spring that launches the player into the air.",
+  Button: "Let the player tap a choice on a menu.",
+  Label: "Show a title, a clue or a score.",
+  Still: "Keep scenery in place.",
 };
 export const roles = [
   "Still",
@@ -115,6 +115,8 @@ export function partsOf(d: Definition): (Role | Effect)[] {
 // can still use those names for custom properties.
 export function behaviorKeys(d: Definition) {
   const keys = partsOf(d).flatMap((part) => {
+    // The words on a sign or button can differ on each instance.
+    if (part === "Label" || part === "Button") return [];
     if (part === "Collect" && d.props.healing !== undefined) return ["healing"];
     return Object.keys(behaviorDefaults[part] ?? {});
   });

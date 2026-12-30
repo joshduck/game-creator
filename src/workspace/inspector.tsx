@@ -162,8 +162,8 @@ export function Events({ d }: { d: Definition }) {
 function TypeFields({ d, simple }: { d: Definition; simple: boolean }) {
   const c = useStudio();
   const common = simple && !import.meta.env.PANEL_LAB;
-  const overrides = (d.scriptedRole && d.behavior === "Button" ? [] : behaviorKeys(d)).filter(
-    (key) => c.groups.some((group) => group.items.some((i) => Object.hasOwn(i.props, key))),
+  const overrides = behaviorKeys(d).filter((key) =>
+    c.groups.some((group) => group.items.some((i) => Object.hasOwn(i.props, key))),
   );
   return (
     <>
@@ -259,12 +259,7 @@ function coordinate(limit: number) {
 
 function InstanceFields({ d, i, simple }: { d: Definition; i: Item; simple: boolean }) {
   const c = useStudio();
-  const shared = [
-    ...(d.scriptedRole && d.behavior === "Button" ? [] : behaviorKeys(d)),
-    "rotation",
-    "visible",
-    "scale",
-  ];
+  const shared = [...behaviorKeys(d), "rotation", "visible", "scale"];
   // A type's artwork is the starting pose. Keep old quarter-turn overrides intact.
   const offset =
     ((i.orientation?.turns ?? d.orientation?.turns ?? 0) - (d.orientation?.turns ?? 0)) * 90;

@@ -85,10 +85,13 @@ test("timer choices filter arguments, repeat once per name, cancel and explain m
         call +
         '"',
     );
-    const timer = page.getByLabel("Choose timer");
+    const timer = page.locator(".cm-tooltip-autocomplete");
     await expect(timer).toContainText("rain");
     await expect(timer).not.toContainText("color");
-    await timer.selectOption("rain");
+    await timer
+      .locator(".cm-completionLabel")
+      .filter({ hasText: /^rain$/ })
+      .click();
   }
   await writeScript(
     page,

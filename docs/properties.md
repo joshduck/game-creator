@@ -14,6 +14,8 @@ Use `PropertyPanel` in `src/workspace/PropertyPanel.tsx` for Game, Level, object
 
 ## One value column
 
+Keep inline edits local until blur or Enter, then commit each valid change in one undo step. Escape cancels the edit. Preserve the last valid value with a clear error if validation fails. Commit before a canvas selection replaces the panel.
+
 Use `Field` from `src/editor/ui.tsx` for ordinary inputs. Use `ButtonField` for paired buttons such as Flip or Shape. For other custom rows, use the same `.field` structure with a label on the left and a single control or named group on the right. Put one field per row, including Width, Height, X and Y. Give related buttons equal space within the group.
 
 `src/workspace/properties.css` owns widths, gaps and touch sizes. The value column follows the panel width. Start checkboxes and `.fieldHint` text on the same edge. Only reserve space for an edit or reset button when present. Keep buttons at least 44 CSS pixels across and tall. A checkbox has a full-row label. Give icons accessible names and expose selection via `aria-pressed`.
@@ -26,4 +28,6 @@ Run `npm run focus -- tests/property-layout.spec.ts` while designing. Run the sa
 
 ## Python sheets
 
-Use the same anchored flyout for Add behaviour and Add Python event. Keep touch and keyboard selection available, show only applicable choices and return focus on dismissal. A new hint appears inside the editor for five seconds and folds into a button. Keep it open when the learner is using a fix or reopens the hint. Feedback must not resize the sheet or push down properties.
+Keep the two add actions in equal columns, including when only Python is available. Each choice gives an example of what a player could do or see. Text and Button are objects with an editable `text` property. Show only real actions such as Go to level in the behaviour count.
+
+Use the same anchored flyout for Add behaviour and Add Python event. Keep touch and keyboard selection available, show only applicable choices and return focus on dismissal. A new hint appears inside the editor for five seconds and folds into a button. Keep it open when the learner reopens the hint. Hints explain. Offer names and suggested fixes inside the code editor. A hint must never edit the code. Feedback must not resize the sheet or push down properties.

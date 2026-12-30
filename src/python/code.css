@@ -12,7 +12,6 @@
 .codeBar,
 .codeTools,
 .codeKeys,
-.choiceBar label,
 .lesson small {
   display: flex;
   align-items: center;
@@ -211,19 +210,6 @@
   min-width: 44px;
   font: 600 15px monospace;
 }
-.choiceBar {
-  padding: 4px 12px;
-  background: #eeeafb;
-}
-.choiceBar label {
-  color: #40219a;
-  font-size: 14px;
-}
-.choiceBar select {
-  flex: 1;
-  background: white;
-  max-width: 370px;
-}
 .reference .provider,
 .cm-tooltip-autocomplete .provider {
   display: inline-block;
@@ -320,8 +306,7 @@
     max-height: calc(100% - 55px);
   }
   .codeTools,
-  .codeKeys,
-  .choiceBar {
+  .codeKeys {
     padding: 3px 6px;
   }
   .source .cm-content {
@@ -888,17 +873,21 @@
   display: none;
 }
 .sheetScroll .newEventBlock {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   flex-shrink: 0;
   background: white;
   border-top: 1px solid var(--line);
-  flex-wrap: wrap;
   align-items: stretch;
   padding: 12px;
   gap: 8px;
 }
+.newEventBlock > small {
+  grid-column: 1 / -1;
+  order: 1;
+}
 .sheetScroll .newEventBlock .sheetAdd {
-  flex: 1 1 170px;
+  min-width: 0;
   position: relative;
   display: flex;
   align-items: center;
@@ -932,6 +921,16 @@
 }
 .sheetScroll .newEventBlock .sheetAdd:hover {
   border-color: currentColor;
+}
+
+@container python (max-width: 430px) {
+  .sheetScroll .newEventBlock .sheetAdd {
+    padding: 8px 4px;
+    font-size: 14px;
+  }
+  .newEventBlock .sheetAdd svg {
+    display: none;
+  }
 }
 
 dialog.controlFlyout:has(.sheetChoices) {

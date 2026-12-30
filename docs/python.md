@@ -19,6 +19,8 @@ Type `self.can_move_by(` on an object's sheet. The highlighted **x** tells you t
 
 Type `randint` and choose **random.randint(a, b)**. The editor adds `import random` at the top of this sheet and fills in `random.randint(1, 6)`. Change the numbers to choose the smallest and biggest results. Try `math.sqrt(25)` to find the square root of 25. Accepting a suggestion adds the import. If you type a whole call yourself, write the import too.
 
+To change the object in `level.create("Star", 120, 80)`, tap **Star** in the code and pick a new type from the editor’s list. You can also type part of a name between the quotes or tap **Suggest**. Objects in this level appear first. For a **Touches** event, choose the other object in the event header.
+
 The editor underlines calls that need a fix before you press Play. For example, `self.can_move_by(2)` is missing **y**. Tap the warning to find the line. The editor checks the number of arguments, names like `x=`, and simple values like numbers and text. It leaves calculations and unknown values for the game to check during play.
 
 ## Whose code am I editing?
@@ -28,7 +30,7 @@ The editor underlines calls that need a fix before you press Play. For example, 
 - **Object type** has one sheet. Each placed instance runs it separately. When Star 7 touches the cat, `self` is Star 7 and `other` is the cat. Instance names can contain spaces.
 - Hazard calls `player.flash(1.25)` to blink for 1¼ seconds. The same rule sets `player.safe_until = level.time + 1.25`. All hazards check this deadline. Each level starts its clock at zero and pausing stops the clock.
 - `game`, `level`, `controls` and `player` are available throughout. Player behaviours assign `level.player = self` in Start. Assign a different instance to change who the camera follows, or set `level.player = None` to clear it. Without a player, `if player:` skips its code and objects aiming at `player.x, player.y` wait where they are.
-- On a Button or Exit, `self.target` is text. **Go to** saves a level ID so renaming that level is safe. The text `"Next"` means the following level in the list. You can also write `game.load_level("Sunny Meadow")`.
+- On a button with **Go to level**, or an object with **Exit**, `self.target` is text. **Go to** saves a level ID so renaming that level is safe. The text `"Next"` means the following level in the list. You can also write `game.load_level("Sunny Meadow")`.
 
 Choose **Add behaviour** for a preset or **Add Python event** to write your own Python. Several blocks can listen for the same event. The editor runs them from top to bottom, even when two functions have the same name. This is a feature of the studio. In an ordinary Python file, a second definition would replace the first.
 
@@ -91,7 +93,7 @@ Physics applies speed and gravity between updates. A call to `move_by` adds a se
 
 If you place two cats with **Player - Platform** or **Player - Free Movement**, the first one to set `level.player` gets the key events. This still works after **Edit as Python**. Other object types can listen for keys too.
 
-Use **Key down** for a single press, **Key pressed** to repeat while a key is held, and **Key up** for the release. The names are `left`, `right`, `up`, `down`, `a` and `b`. Try `controls.is_key_down("left")` in Update.
+Use **Key down** for a single press, **Key held** to keep moving while a key is down, and **Key up** for the release. The names are `left`, `right`, `up`, `down`, `a` and `b`. Try `controls.is_key_down("left")` in Update.
 
 ```python
 def on_key_down(self, key):
@@ -123,7 +125,7 @@ def on_timer(self, timer):
         self.ready = True
 ```
 
-A timer belongs to the instance that started it. Starting the same name again replaces that countdown. Use `self.stop_timer("reload")` to cancel it. For a regular beat choose **Every**, set the seconds in the header and write `def on_every(self):`. See the falling rocks in **Star Sweep**. Timers pause with play and reset on level changes.
+A timer belongs to the instance that started it. Starting the same name again replaces that countdown. Use `self.stop_timer("reload")` to cancel it. For a regular beat choose **Repeat every**, set the seconds in the header and write `def on_every(self):`. See the falling rocks in **Star Sweep**. Timers pause with play and reset on level changes.
 
 ## Send a message
 
@@ -180,6 +182,15 @@ Use `level.restart()` to retry this level, `game.restart()` to start over from t
 Choose Patrol - Side to side to turn at walls and drops, Patrol - Up and down to move vertically, or Patrol - All directions to try each direction in clockwise order. Each shows its own Python.
 
 Set `self.z = 12` to draw an object in front of lower numbers on the same layer. Its position and hitbox stay put. The editor calls this **Depth**. At equal depth, Automatic starts with the bottom of each hitbox and compares the local edges where sloping bases overlap. On both grids, `x` increases to the right and `y` increases down the screen.
+
+## Give a sign or button its own words
+
+Choose **Object** and place **Text** or **Button**. Select the instance on the map and edit **Text**. Tap outside the field to save it. Two signs of the same type can say different things. To change the words during play, add a Python event to the type. For example, this sign reveals a clue when tapped.
+
+```python
+def on_tap(self):
+    self.text = "Look under the bridge!"
+```
 
 ## Pick a destination
 

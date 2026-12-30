@@ -22,7 +22,7 @@ import {
   X,
 } from "lucide-react";
 import type { ReactNode } from "react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { frameCount } from "../editor/art";
 import type { Game, Level, Scope } from "../editor/model";
 import { copyName, placedTypes } from "../editor/model";
@@ -114,6 +114,7 @@ function withPicker(option: Completion): Completion {
         selection: { anchor: from + insert.indexOf('"') + 1 },
         scrollIntoView: true,
       });
+      startCompletion(view);
     },
   };
 }
@@ -258,7 +259,6 @@ function Writer({
     [scan, game, object, calls, sheet, level, scope],
   );
   const [keys, setKeys] = useState(false);
-  const [place, prompt] = useState<Slot>();
   const [menu, show] = useState<"events" | "methods">();
   const syntax = useSyntax(scope.code, active, scan.syntaxLine);
   const [cursor, point] = useState(0);
@@ -321,10 +321,21 @@ function Writer({
   const ref = useRef<EditorView | null>(null);
   const [hint, setHint] = useState<ArgumentHint>();
   const [tip, setTip] = useState("");
-  const initial = useRef({ scope, game, level, save });
+  const here = useMemo(() => placedTypes([level]), [level]);
+  const initial = useRef({ scope, game, level, save, here, used });
+  const currentProblem = useRef(problem);
   useEffect(() => {
-    initial.current = { scope, game, level, save };
-  }, [scope, game, level, save]);
+    currentProblem.current = problem;
+    initial.current = { scope, game, level, save, here, used };
+  }, [scope, game, level, save, here, used, problem]);
+  const suggestName = useCallback((view: EditorView) => {
+    const { game, level, scope } = initial.current;
+    const { state } = view;
+    const cursor = state.selection.main;
+    if (!cursor.empty || completionStatus(state)) return;
+    const target = slot(syntaxTree(state), state.doc.toString(), cursor.head, game, level, scope);
+    if (target && cursor.head >= target.from && cursor.head <= target.to) startCompletion(view);
+  }, []);
   useEffect(() => {
     const { scope } = initial.current;
     if (!el.current) return;
@@ -349,14 +360,51 @@ function Writer({
           const target = slot(tree, ctx.state.doc.toString(), ctx.pos, game, level, scope);
           if (target)
             return {
-              from: target.prefix,
-              options: target.menu.options.map(({ name, hint }) => ({
-                label: name,
-                type: "constant",
-                detail: hint,
-                apply: (view) => choose(view, target, name),
-              })),
+              // Tapping a name or asking for suggestions replaces the whole
+              // argument. Only filter by a prefix when typing a new name.
+              from: ctx.explicit ? ctx.pos : target.prefix,
+              options: target.menu.options.map(({ name, hint, id }) => {
+                // Show the learner’s own objects before the full library.
+                const type = target.menu.kind === "object" && id ? game.objects[id] : undefined;
+                const local = type && initial.current.here.has(type.id);
+                const inGame =
+                  type &&
+                  (type.inGame || type.code || type.pixels || initial.current.used.has(type.id));
+                return {
+                  label: name,
+                  type: "constant",
+                  boost: local ? 8 : inGame ? 4 : 0,
+                  detail: local
+                    ? "In this level"
+                    : inGame
+                      ? "In this game"
+                      : type
+                        ? "Library"
+                        : hint,
+                  apply: (view) => choose(view, target, name),
+                };
+              }),
             };
+          // Repairs, like name changes, are confirmed in the editor, never in the hint.
+          const repair = currentProblem.current;
+          if (
+            ctx.explicit &&
+            repair &&
+            "fix" in repair &&
+            typeof repair.fix === "string" &&
+            "to" in repair &&
+            typeof repair.to === "number" &&
+            ctx.pos === repair.from &&
+            ctx.state.doc.toString() === scope.code
+          ) {
+            const { from, to, fix } = repair;
+            return {
+              from,
+              to,
+              filter: false,
+              options: [{ label: "Use " + fix, apply: fix }],
+            };
+          }
           if (["String", "Comment"].includes(tree.resolveInner(ctx.pos, -1).name)) return null;
           const word = ctx.matchBefore(/[A-Za-z_0-9.]+/);
           if (!word && !ctx.explicit) return null;
@@ -405,6 +453,14 @@ function Writer({
         example ? placeholder(example) : [],
         python(),
         completion,
+        EditorView.domEventHandlers({
+          click(event, view) {
+            if (event.target instanceof Element && event.target.closest(".cm-line"))
+              requestAnimationFrame(() => {
+                if (ref.current === view && view.hasFocus) suggestName(view);
+              });
+          },
+        }),
         EditorView.contentAttributes.of({
           "aria-label": "Python script",
           autocorrect: "off",
@@ -416,6 +472,15 @@ function Writer({
             const source = update.state.doc.toString();
             const pos = update.state.selection.main.head;
             point(pos);
+            // Touch WebKit can deliver the caret change after the tap.
+            if (
+              update.selectionSet &&
+              update.transactions.some((t) => t.isUserEvent("select.pointer"))
+            ) {
+              queueMicrotask(() => {
+                if (ref.current === update.view && update.view.hasFocus) suggestName(update.view);
+              });
+            }
             if (sheet) {
               const { game, level, scope } = initial.current;
               setHint(
@@ -441,23 +506,13 @@ function Writer({
             if (update.docChanged) setTip("");
             if (update.docChanged && source !== initial.current.scope.code)
               initial.current.save(source);
-            prompt(
-              slot(
-                syntaxTree(update.state),
-                source,
-                update.state.selection.main.head,
-                initial.current.game,
-                initial.current.level,
-                initial.current.scope,
-              ),
-            );
           }
         }),
       ],
     });
     ref.current = view;
     return () => view.destroy();
-  }, [example, sheet, optionsKey]);
+  }, [example, sheet, optionsKey, suggestName]);
   useEffect(() => {
     const view = ref.current;
     if (view && view.state.doc.toString() !== scope.code) {
@@ -511,6 +566,16 @@ function Writer({
     });
     setTip(message);
     view.focus();
+    if (exact) {
+      // WebKit finishes moving focus and the caret at the end of the tap.
+      requestAnimationFrame(() => {
+        if (ref.current !== view || !view.hasFocus || view.state.selection.main.head !== from)
+          return;
+        if (currentProblem.current && "fix" in currentProblem.current && currentProblem.current.fix)
+          startCompletion(view);
+        else suggestName(view);
+      });
+    }
   }
   function insert(text: string) {
     const view = ref.current;
@@ -646,7 +711,7 @@ function Writer({
   });
   const messages = (
     <>
-      {hint && !place && (
+      {hint && (
         <div className="argumentHint" role="status">
           <code>
             {hint.name}(
@@ -671,6 +736,7 @@ function Writer({
           type="button"
           aria-live="polite"
           className="note"
+          onPointerDown={(e) => e.preventDefault()}
           onClick={() => reveal(problem.from, problem.message, true)}
         >
           <CircleAlert size={18} />
@@ -685,55 +751,6 @@ function Writer({
             {tip}
           </div>
         )
-      )}
-      {problem &&
-        "fix" in problem &&
-        typeof problem.fix === "string" &&
-        "to" in problem &&
-        typeof problem.to === "number" && (
-          <button
-            type="button"
-            className="soft quickFix"
-            onClick={() => {
-              const view = ref.current;
-              if (
-                !view ||
-                view.state.doc.toString() !== scope.code ||
-                typeof problem.fix !== "string" ||
-                typeof problem.to !== "number"
-              )
-                return;
-              view.dispatch({
-                changes: { from: problem.from, to: problem.to, insert: problem.fix },
-                selection: { anchor: problem.from + problem.fix.length },
-                scrollIntoView: true,
-              });
-              view.focus();
-            }}
-          >
-            Use {problem.fix}
-          </button>
-        )}
-      {place && (
-        <div className="choiceBar">
-          <label>
-            Choose {place.menu.kind}
-            <select
-              aria-label={"Choose " + place.menu.kind}
-              value=""
-              onChange={(e) => {
-                if (ref.current && e.target.value) choose(ref.current, place, e.target.value);
-              }}
-            >
-              <option value="">Pick a name…</option>
-              {place.menu.options.map(({ name, hint, id }) => (
-                <option key={id ?? name} value={name}>
-                  {name} · {hint}
-                </option>
-              ))}
-            </select>
-          </label>
-        </div>
       )}
     </>
   );
@@ -1001,17 +1018,10 @@ function Writer({
       </div>
       {!sheet
         ? messages
-        : (problem || hint || place || tip) && (
+        : (problem || hint || tip) && (
             <CodeHint
               warning={!!problem}
-              key={JSON.stringify([
-                problem?.line,
-                problem?.message,
-                place?.menu.kind,
-                hint?.name,
-                hint?.index,
-                tip,
-              ])}
+              key={JSON.stringify([problem?.line, problem?.message, hint?.name, hint?.index, tip])}
             >
               {messages}
             </CodeHint>

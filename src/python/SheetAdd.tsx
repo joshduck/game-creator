@@ -5,7 +5,7 @@ import { ControlFlyout } from "../editor/ControlFlyout";
 import { titles } from "./sheets";
 import { type Trigger, triggers } from "./triggers";
 
-type Choice<T> = { value: T; label: string; detail?: string };
+type Choice<T> = { value: T; label: string; detail: string };
 export type Group<T = string> = { title: string; choices: Choice<T>[] };
 
 export function SheetAdd<T extends string>({
@@ -33,7 +33,7 @@ export function SheetAdd<T extends string>({
         <Icon size={21} />
         <span>
           {title}
-          <small>{behaviour ? "Use ready-made code" : "Write your own code"}</small>
+          <small>{behaviour ? "Start with a ready-made rule" : "Decide what happens next"}</small>
         </span>
       </button>
       {anchor && (
@@ -76,7 +76,7 @@ export function SheetAdd<T extends string>({
                       >
                         <span>
                           <strong>{label}</strong>
-                          {detail && <small>{detail}</small>}
+                          <small>{detail}</small>
                         </span>
                         <Plus size={17} />
                       </button>

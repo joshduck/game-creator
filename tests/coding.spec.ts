@@ -143,7 +143,7 @@ test("landscape keyboard leaves room to scroll through code with errors and sugg
   await page.keyboard.press("ArrowLeft");
   const error = page.locator(".sheetFeedback .note");
   await expect(error).toContainText("Unknown sound");
-  await expect(page.locator(".sheetFeedback .choiceBar select")).toBeVisible();
+  await expect(page.locator(".sheetFeedback select")).toHaveCount(0);
   const note = (await error.boundingBox())!;
   expect(note.x).toBeGreaterThanOrEqual(space!.x);
   expect(note.x + note.width).toBeLessThanOrEqual(space!.x + space!.width);

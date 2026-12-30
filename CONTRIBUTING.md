@@ -33,6 +33,8 @@ The workflow also accepts the standard secret name `CLOUDFLARE_API_TOKEN`. A glo
 
 ## Numbered iPad releases
 
+For gamecreator.joshduck.com, [promote a tested candidate to production](production/README.md). The Pages instructions below cover candidate creation and legacy Pages editions. Publishing a candidate alone never moves the production homepage.
+
 Only run the edition workflow on an explicit release request. Routine PR and main previews do not publish numbered editions. Once an edition exists, use the versioned production link for new installations. The [original iPad address](https://studio.game-creator-4gb.pages.dev/) stays on v1, including the scrolling fix. Keep the same icon for access to its existing local saves.
 
 For a requested **release candidate**, follow the same checks below with `gh workflow run edition.yml --ref main -f version=rc1`, then rc2 and so on. Candidates use GitHub prereleases and a separate Pages project, `game-studio-rc-4gb`. The numbered links stay pinned by default. Only when the owner explicitly requests replacement of the latest candidate, run the full check on main, verify the current candidate archive against the live editions.json digest and pass that digest as `-f replace_candidate_sha256=<digest>` alongside the same candidate number. The URL stays the same. The new ZIP has its own digest-suffixed prerelease tag and the original archive remains available. Future builds select the archive matching the live inventory. Final editions cannot be replaced. Candidates leave the original iPad link and final editions untouched. Transfer projects using Files because each site has separate browser storage.

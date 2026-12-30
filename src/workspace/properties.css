@@ -118,7 +118,7 @@
 /* A shared value column. Reserve the rightmost tap target only where needed. */
 .mapLab[data-live] .itemProperties {
   --pad: clamp(9px, 3cqw, 12px);
-  --value-width: clamp(132px, 48cqw, 190px);
+  --value-width: clamp(140px, 48cqw, 190px);
   --action-width: 52px;
 }
 .mapLab[data-live] .scopeHead small svg {

@@ -67,3 +67,29 @@ test("stacking changes selection without renumbering or moving objects", async (
   await tap("Type: Power Cell");
   await expect(page.getByLabel("Solid", { exact: true })).toBeChecked();
 });
+
+test("disabling instance code keeps it saved without adding game controls", async ({ page }) => {
+  const b = (name: string) => page.getByRole("button", { name, exact: true });
+  await page.goto("/?starter=sudoku");
+  await b("Level").click();
+  await page.getByRole("button", { name: /^Inspect Square 1 in / }).click();
+  await b("Type: Square").click();
+  const permission = page.getByLabel("Instances can have code");
+  await permission.check();
+  await page.getByRole("button", { name: /^Inspect Square 1 in / }).click();
+  await b("Edit Instance Code").click();
+  await writeScript(
+    page,
+    'def on_key_down(self, key):\n    if key == "a":\n        log("Pressed A")',
+  );
+  await b("Close editor").click();
+  await b("Type: Square").click();
+  await permission.uncheck();
+  await b("Play level").click();
+  await expect(page.locator(".playerBar strong")).toContainText("Sudoku");
+  await expect(b("A")).toHaveCount(0);
+  await b("Stop").click();
+  await permission.check();
+  await b("Play level").click();
+  await expect(b("A")).toBeEnabled();
+});

@@ -19,6 +19,7 @@ export function coords(canvas: HTMLCanvasElement, clientX: number, clientY: numb
   };
 }
 type Props = {
+  covered?: boolean;
   game: Game;
   level: Level;
   tool: Tool;
@@ -40,6 +41,7 @@ type Props = {
 };
 type Move = { id: string; x: number; y: number; dx: number; dy: number };
 export function Canvas({
+  covered = false,
   game,
   level,
   tool,
@@ -98,6 +100,8 @@ export function Canvas({
     y: bound(y, item.screen ? 216 : level.height),
   });
   useEffect(() => {
+    // Preserve pan and zoom, but don't repaint a covered map for each keystroke.
+    if (covered) return;
     const g = ref.current?.getContext("2d");
     if (!g) return;
     g.imageSmoothingEnabled = false;
@@ -179,7 +183,7 @@ export function Canvas({
       g.drawImage(layer.canvas, 0, 0);
       g.restore();
     }
-  }, [level, move, game, selected, grid, cam, top, stroke, tileKey]);
+  }, [covered, level, move, game, selected, grid, cam, top, stroke, tileKey]);
   function hit(x: number, y: number) {
     return ordered(level.items, levelPlayer(game, level)?.id, level, game).findLast((item) => {
       const def = game.objects[item.object];
@@ -327,7 +331,7 @@ export function Canvas({
           onPointerCancel={end}
         />
       </div>
-      {(bounds.width > 384 || bounds.height > 216 || zoom > 100) && (
+      {!covered && (bounds.width > 384 || bounds.height > 216 || zoom > 100) && (
         <MiniMap
           game={game}
           level={level}

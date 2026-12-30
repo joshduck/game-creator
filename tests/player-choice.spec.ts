@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { addEvent, pickSheet, writeScript } from "./code";
+import { addBehaviour, addEvent, pickSheet, writeScript } from "./code";
 
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 
@@ -13,7 +13,7 @@ test("Start assigns the shared player and a missing player is safe", async ({ pa
   await b("Game").click();
   await b("Edit Code").click();
   await pickSheet(page, "Mushroom");
-  await page.getByLabel("Add behaviour").selectOption({ label: "Move towards player" });
+  await addBehaviour(page, "Move towards player");
   await writeScript(
     page,
     `def on_update(self):
@@ -91,7 +91,7 @@ test("the cursor shows level coordinates and a converted flag brings the player 
   await b("Game properties").click();
   await b("Edit Code").click();
   await pickSheet(page, "Mushroom");
-  await page.getByLabel("Add behaviour").selectOption("Checkpoint");
+  await addBehaviour(page, "Checkpoint");
   await b("Edit as Python").click();
   await expect(page.locator(".cm-content")).toContainText(
     "player.move_to(level.respawn_x, level.respawn_y)",
@@ -120,7 +120,7 @@ test("drift wraps in Python with pixels per second and edge positions", async ({
   await page.goto("/");
   await b("Edit Code").click();
   await pickSheet(page, "Mushroom");
-  await page.getByLabel("Add behaviour").selectOption("Drift - Wrap");
+  await addBehaviour(page, "Drift - Wrap");
   await expect(page.getByLabel("At the edge")).toHaveCount(0);
   await b("Edit as Python").click();
   await expect(page.locator(".cm-content")).toContainText("self.left = level.left");
@@ -150,7 +150,7 @@ for (const movement of ["Player - Platform", "Player - Free Movement"]) {
     await expect(b("Make this the player")).toHaveCount(0);
     await b("Edit Type Code").click();
     if (movement === "Player - Free Movement") {
-      await page.getByLabel("Add behaviour").selectOption({ label: movement });
+      await addBehaviour(page, movement);
       await b("Replace with " + movement).click();
     }
     await expect(page.locator(".ruleStack")).not.toContainText("self is not player");

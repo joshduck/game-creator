@@ -15,7 +15,6 @@ import {
   Check,
   ChevronDown,
   CircleAlert,
-  CodeXml,
   Keyboard,
   Lightbulb,
   Plus,
@@ -24,11 +23,11 @@ import {
 } from "lucide-react";
 import type { ReactNode } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { createPortal } from "react-dom";
 import { frameCount } from "../editor/art";
 import type { Game, Level, Scope } from "../editor/model";
-import { copyName } from "../editor/model";
+import { copyName, placedTypes } from "../editor/model";
 import type { Edit } from "../editor/useProject";
+import { CodeHint } from "./CodeHint";
 import { CodeSearch, type Destination } from "./CodeSearch";
 import { checkCalls } from "./callCheck";
 import { feedback as scriptAdvice } from "./feedback";
@@ -44,6 +43,7 @@ import {
 import { check, inspect } from "./inspect";
 import { libraryOptions } from "./modules";
 import { type ArgumentHint, argumentHint } from "./parameters";
+import { EventPicker } from "./SheetAdd";
 import { SheetPicker } from "./SheetPicker";
 import { eventSheet, setting, titles } from "./sheets";
 import { quoted, type Slot, slot } from "./strings";
@@ -120,7 +120,6 @@ function withPicker(option: Completion): Completion {
 
 function Writer({
   picker,
-  feedback,
   close,
   behaviours,
   sheet,
@@ -133,7 +132,6 @@ function Writer({
   open,
   match,
 }: {
-  feedback?: HTMLElement | null;
   close?: () => void;
   behaviours?: { blocks: ReactNode; picker: ReactNode };
   sheet: boolean;
@@ -148,25 +146,36 @@ function Writer({
   line: number;
 }) {
   const object = game.objects[scope.id];
-  const screenOnly =
-    object &&
-    !level.items.some((i) => i.object === object.id && !i.screen) &&
-    (level.items.some((i) => i.object === object.id && i.screen) ||
-      ["Label", "Button"].includes(object.behavior));
-  const events = available(object).filter(
-    (name) =>
-      !(screenOnly && (name === "collision" || name === "touch" || name === "touch_wall")) &&
-      (sheet
-        ? !["collision", "second", "key_press", "key_release", "edge"].includes(name)
-        : name !== "touch" && name !== "timer"),
+  const screenOnly = useMemo(
+    () =>
+      object &&
+      !level.items.some((i) => i.object === object.id && !i.screen) &&
+      (level.items.some((i) => i.object === object.id && i.screen) ||
+        ["Label", "Button"].includes(object.behavior)),
+    [object, level.items],
   );
-  const used = new Set(game.levels.flatMap((l) => l.items.map((i) => i.object)));
-  const optionsKey = JSON.stringify({
-    events,
-    objects: Object.values(game.objects)
-      .filter((d) => d.id === scope.id || used.has(d.id) || d.pixels || d.code || d.inGame)
-      .map((d) => [d.id, d.name]),
-  });
+  const events = useMemo(
+    () =>
+      available(object).filter(
+        (name) =>
+          !(screenOnly && (name === "collision" || name === "touch" || name === "touch_wall")) &&
+          (sheet
+            ? !["collision", "second", "key_press", "key_release", "edge"].includes(name)
+            : name !== "touch" && name !== "timer"),
+      ),
+    [object, screenOnly, sheet],
+  );
+  const used = useMemo(() => placedTypes(game.levels), [game.levels]);
+  const optionsKey = useMemo(
+    () =>
+      JSON.stringify({
+        events,
+        objects: Object.values(game.objects)
+          .filter((d) => d.id === scope.id || used.has(d.id) || d.pixels || d.code || d.inGame)
+          .map((d) => [d.id, d.name]),
+      }),
+    [events, game.objects, scope.id, used],
+  );
   const example = sheet
     ? ""
     : events.includes("collision")
@@ -184,9 +193,7 @@ function Writer({
     const targets: Scope[] = [
       game,
       ...game.levels,
-      ...Object.values(game.objects).filter(
-        (d) => d.inGame || game.levels.some((l) => l.items.some((i) => i.object === d.id)),
-      ),
+      ...Object.values(game.objects).filter((d) => d.inGame || used.has(d.id)),
     ];
     const receives = scan.handlers.some((h) => h.name === "message");
     return targets.flatMap((target) => {
@@ -226,7 +233,7 @@ function Writer({
         }
       return links;
     });
-  }, [sheet, game, scope, scan, open]);
+  }, [sheet, game, scope, scan, open, used]);
   const frames = object && frameCount(object);
   const calls = useMemo(
     () =>
@@ -986,34 +993,29 @@ function Writer({
         />
         {destinations}
         {sheet && (
-          <div className="eventHeader newEventBlock">
+          <div className="newEventBlock">
             {behaviours?.picker}
-            <label className="sheetAdd addPython">
-              <CodeXml size={21} />
-              <span>
-                Add Python event<small>Write your own code</small>
-              </span>
-              <select
-                aria-label="Add Python event"
-                value=""
-                onChange={(e) => {
-                  if (e.target.value) addEvent(e.target.value as Trigger);
-                }}
-              >
-                <option value="" disabled>
-                  Add Python event…
-                </option>
-                {events.map((name) => (
-                  <option key={name} value={name}>
-                    {titles[name]}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <EventPicker events={events} choose={addEvent} />
           </div>
         )}
       </div>
-      {sheet && feedback ? createPortal(messages, feedback) : messages}
+      {!sheet
+        ? messages
+        : (problem || hint || place || tip) && (
+            <CodeHint
+              warning={!!problem}
+              key={JSON.stringify([
+                problem?.line,
+                problem?.message,
+                place?.menu.kind,
+                hint?.name,
+                hint?.index,
+                tip,
+              ])}
+            >
+              {messages}
+            </CodeHint>
+          )}
       {(!sheet || keys) && (
         <div className="codeKeys">
           {sheet ? (
@@ -1076,7 +1078,6 @@ function fieldTypes(game: Game, level: Level, scope: Scope) {
   return types;
 }
 export function Code({
-  feedback,
   close,
   behaviours,
   sheet = false,
@@ -1089,7 +1090,6 @@ export function Code({
   instance,
   navigate,
 }: {
-  feedback?: HTMLElement | null;
   close?: () => void;
   behaviours?: { blocks: ReactNode; picker: ReactNode };
   sheet?: boolean;
@@ -1130,10 +1130,9 @@ export function Code({
       }),
     ];
   }, [sheet, game, level, scope.id, target]);
-  const count = game.levels.reduce(
-    (n, l) => n + l.items.filter((i) => i.object === scope.id).length,
-    0,
-  );
+  const count = sheet
+    ? 0
+    : game.levels.reduce((n, l) => n + l.items.filter((i) => i.object === scope.id).length, 0);
   return (
     <section className="codeSheet" aria-label="Python">
       {!sheet && (
@@ -1152,7 +1151,6 @@ export function Code({
         </div>
       )}
       <Writer
-        feedback={feedback}
         close={close}
         picker={
           sheet && (

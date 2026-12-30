@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { pickSheet, writeScript } from "./code";
+import { addBehaviour, pickSheet, writeScript } from "./code";
 
 function button(page: Page, name: string) {
   return page.getByRole("button", { name, exact: true });
@@ -21,7 +21,7 @@ test("editable literals play as shown, survive reload and become separate Python
   const points = page.getByLabel("Points", { exact: true });
   await points.fill("7");
   await points.press("Enter");
-  await page.getByLabel("Add behaviour").selectOption("Face");
+  await addBehaviour(page, "Face");
   await page.getByLabel("Direction", { exact: true }).selectOption("90");
   await expect(page.locator(".gameTitle small")).toHaveText("Saved in this browser");
   await page.reload();
@@ -50,7 +50,7 @@ test("Shoot supplies controls, a projectile and an independent reload timer", as
   await page.goto("/");
   await b("Edit Code").click();
   await pickSheet(page, "Cat");
-  await page.getByLabel("Add behaviour").selectOption("Shoot");
+  await addBehaviour(page, "Shoot");
   await page.getByLabel("Projectile", { exact: true }).selectOption("Mushroom");
   await page.getByLabel("Reload seconds").fill("0.6");
   await page.getByLabel("Reload seconds").press("Enter");

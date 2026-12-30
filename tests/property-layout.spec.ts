@@ -158,6 +158,8 @@ test("Bunny links to the shared type with the notice and physics above custom pr
     panel.getByLabel("Type name"),
     panel.getByText("Physics", { exact: true }),
     panel.getByText("Type properties", { exact: true }),
+    panel.getByText("Code", { exact: true }),
+    panel.getByLabel("Instances can have code"),
     panel.locator(".instanceList"),
   ];
   let bottom = 0;

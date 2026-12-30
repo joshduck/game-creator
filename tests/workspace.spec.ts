@@ -3,6 +3,7 @@ import { expect, type Page, test } from "@playwright/test";
 import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
 import { brushCell, stamp } from "../src/editor/grid";
 import type { Game } from "../src/editor/model";
+import { addEvent } from "./code";
 
 function tools(page: Page, touch: boolean) {
   const b = (name: string) => page.getByRole("button", { name, exact: true });
@@ -92,6 +93,9 @@ test(
     await expect(speed).toHaveValue("42");
     await expect(b("Delete Stomp")).toHaveCount(0);
     await page.screenshot({ path: info.outputPath("live-type.png") });
+    await press("Add Python event");
+    await page.screenshot({ path: info.outputPath("live-events.png") });
+    await page.keyboard.press("Escape");
     await press("Close editor");
     await local(2);
     await press("Type: Security Bot");
@@ -277,7 +281,20 @@ test("behaviours and events share a single row of add controls", async ({
   await expect(page.locator(".source .cm-lineNumbers")).toBeHidden();
   await expect(page.locator(".ruleStack")).toContainText("Flash and ignore hits");
   await page.screenshot({ path: info.outputPath("sheet-footer.png") });
-  await event.selectOption("start");
+  await press("Add behaviour");
+  const choices = page.getByRole("dialog", { name: "Add behaviour" });
+  const first = choices.locator("[data-choice]").first();
+  await expect(first).toBeVisible();
+  expect((await first.boundingBox())!.width).toBeGreaterThan(
+    (await choices.boundingBox())!.width * 0.8,
+  );
+  await page.screenshot({ path: info.outputPath("behaviour-flyout.png") });
+  await page.keyboard.press("Escape");
+  await expect(choices).toBeHidden();
+  await expect(behaviour).toBeFocused();
+  await press("Add Python event");
+  await page.screenshot({ path: info.outputPath("python-flyout.png") });
+  await page.getByRole("dialog").getByText("Start", { exact: true }).click();
   await expect(page.locator(".cm-content")).toContainText("def on_start(self)");
   await event.scrollIntoViewIfNeeded();
   await page.screenshot({ path: info.outputPath("mixed-sheet.png") });
@@ -356,7 +373,7 @@ test("Duplicate type makes an independent type without moving any instances", as
   await press("Close editor");
   await press("Edit Code");
   const script = page.locator(".cm-content");
-  await page.getByLabel("Add Python event", { exact: true }).selectOption("start");
+  await addEvent(page, "start");
   await script.click();
   await page.keyboard.press("ControlOrMeta+a");
   await page.keyboard.insertText('def on_start(self):\n    log("Ready")');
@@ -745,4 +762,42 @@ def on_touch(self, other):
   await expect(scope).toContainText("Little Farm copy");
   await press("Play level");
   await expect(page.locator(".hud")).toContainText("Coins 11");
+});
+
+test("compact phone layouts keep menus, drawing, play and replay within reach", async ({
+  page,
+  isMobile,
+}, info) => {
+  const { press } = tools(page, isMobile);
+  await page.goto("/?starter=outpost");
+  await press("Background");
+  const menu = page.getByRole("dialog", { name: "Background" });
+  for (const [width, height] of [
+    [667, 375],
+    [390, 844],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await expect(menu).toBeInViewport({ ratio: 0.99 });
+  }
+  await press("Close menu");
+  await press("Open level Launch district");
+  await press("Inspect Security Bot 1 in Launch district");
+  await press("Edit Type Pixels");
+  await page.setViewportSize({ width: 667, height: 375 });
+  const draw = page.getByLabel("Draw pixels");
+  await expect(draw).toBeVisible();
+  expect((await draw.boundingBox())!.height).toBeGreaterThan(100);
+  await page.screenshot({ path: info.outputPath("compact-pixels.png") });
+  await page.setViewportSize({ width: 320, height: 568 });
+  await expect(draw).toBeInViewport({ ratio: 0.99 });
+  await press("Close editor");
+  await press("Play level");
+  await expect(page.locator(".hud")).toBeVisible();
+  const keys = page.locator(".keys .key");
+  await expect(keys).toHaveCount(6);
+  for (const key of await keys.all()) await expect(key).toBeInViewport({ ratio: 0.99 });
+  await page.setViewportSize({ width: 667, height: 375 });
+  await press("Replay");
+  await expect(page.locator(".replayTransport input")).toBeInViewport({ ratio: 0.95 });
+  await page.screenshot({ path: info.outputPath("compact-replay.png") });
 });

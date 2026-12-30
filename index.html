@@ -8,7 +8,25 @@
   <link rel="manifest" href="/manifest.webmanifest" /><link rel="icon" href="/studio.svg" /><link rel="apple-touch-icon" href="/studio-192.png"/>
 </head>
 <body style="margin:0">
-  <div id="root"></div>
+  <div id="root">
+    <div style="padding:15vh 20px;text-align:center;color:#302b49;font:16px system-ui,sans-serif">
+      <strong>Opening Game Studio…</strong>
+      <div id="slow-start" hidden>
+        <p>Taking too long? Check your connection and try again.</p>
+        <button type="button" style="min-height:44px;padding:0 22px;background:#5941c6;color:white;border:0;border-radius:10px;font:inherit">Try again</button>
+      </div>
+    </div>
+  </div>
+  <script>
+    // This must also work if Pages returns HTML for the first JavaScript file.
+    setTimeout(() => {
+      const help = document.getElementById("slow-start");
+      if (help) {
+        help.hidden = false;
+        help.querySelector("button").onclick = () => location.reload();
+      }
+    }, 5000);
+  </script>
   <script type="module" src="/src/main.tsx"></script>
 </body>
 </html>

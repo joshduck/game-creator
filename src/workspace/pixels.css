@@ -196,3 +196,41 @@
     width: auto;
   }
 }
+
+/* Give the drawing grid the same space as code on short landscape phones.
+   Keep the naming panel available while creating art. */
+@container lab (max-width: 735px) and (max-height: 500px) {
+  .mapLab[data-live]
+    .labLayout.mapWork[data-side="true"]:has([data-editor="Pixels"]):not(
+      :has([data-kind^="New "])
+    ) {
+    grid-template-rows: minmax(0, 1fr);
+  }
+  .mapLab[data-live]
+    .mapWork:has([data-editor="Pixels"])
+    .propertyColumn:not(:has([data-kind^="New "])) {
+    display: none;
+  }
+}
+@container pixels (max-width: 365px) {
+  .pixelStudio[data-workspace] .drawingTools {
+    flex-wrap: wrap;
+    gap: 3px;
+    justify-content: center;
+  }
+  .pixelStudio[data-workspace] .paintTools {
+    flex-basis: 100%;
+    order: 1;
+    gap: 3px;
+  }
+  .pixelStudio[data-workspace] .drawingTools .shapeSwitch {
+    flex: 1;
+    width: auto;
+    border: none;
+    padding: 0;
+  }
+  .pixelStudio[data-workspace] .drawingTools :is(.inkButton, .brushButton) {
+    font-size: 12px;
+    padding-inline: 3px;
+  }
+}

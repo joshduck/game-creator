@@ -2,7 +2,7 @@ import "@fontsource-variable/dm-sans";
 import "@fontsource-variable/nunito";
 import "./studio.css";
 import { CheckCircle2, CircleAlert, Gamepad2, MonitorCheck, RefreshCw, X } from "lucide-react";
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { checks } from "./device";
 import { Playtest } from "./Playtest";
@@ -90,21 +90,20 @@ function Studio() {
 
 const root = document.getElementById("root");
 const query = new URLSearchParams(location.search);
-const Editor = lazy(() =>
-  query.get("classic") === "1"
-    ? import("./editor/Editor").then(({ Editor }) => ({ default: Editor }))
-    : import("./workspace/Workspace"),
-);
-if (root)
-  createRoot(root).render(
-    query.has("lab") ? (
-      <Studio />
-    ) : (
-      <Suspense fallback={<div className="loading">Opening your project…</div>}>
-        <Editor />
-      </Suspense>
-    ),
-  );
+// Keep the HTML retry control until both the entry script and editor have loaded.
+// Never refresh automatically. An open editor may have unsaved work.
+async function start(container: HTMLElement) {
+  if (query.has("lab")) {
+    createRoot(container).render(<Studio />);
+    return;
+  }
+  const Editor =
+    query.get("classic") === "1"
+      ? (await import("./editor/Editor")).Editor
+      : (await import("./workspace/Workspace")).default;
+  createRoot(container).render(<Editor />);
+}
+if (root) start(root).catch((error) => console.error("Could not load Game Studio", error));
 
 if (import.meta.env.PROD && "serviceWorker" in navigator) {
   navigator.serviceWorker.register("./sw.js").catch(() => console.warn("Offline mode unavailable"));

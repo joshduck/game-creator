@@ -325,6 +325,14 @@ export function emptyLevel(name: string): Level {
   };
 }
 // Display numbers are local to a level. Script names and permanent IDs never change.
+// Callers can reuse this set until a level changes. In particular, moving the
+// Python cursor or editing a type should never walk every instance again.
+export function placedTypes(levels: Level[]) {
+  const ids = new Set<string>();
+  for (const level of levels) for (const item of level.items) ids.add(item.object);
+  return ids;
+}
+
 export function copyName(item: Item, def: Definition) {
   return item.name ?? def.name + " " + (item.number ?? 1);
 }

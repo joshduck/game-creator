@@ -67,7 +67,9 @@ export function GameActions() {
         onClick={() => c.view("Log")}
       >
         <History />
-        <span>Replay</span>
+        <span className="playDestination">
+          Replay<small aria-hidden="true">Watch playthrough</small>
+        </span>
       </button>
       <button
         type="button"
@@ -115,6 +117,7 @@ export function MapBoard({
         <fieldset className="board" aria-label="Map and objects">
           <Canvas
             key={level.id}
+            covered={!import.meta.env.PANEL_LAB && c.mode !== "Canvas"}
             game={game}
             level={c.brushLevel}
             tool={c.rectangle ? "Select" : c.tool}
@@ -168,15 +171,7 @@ export function MapBoard({
     </div>
   );
 }
-export function Editors({
-  close,
-  tabs,
-  feedback,
-}: {
-  close: () => void;
-  tabs: boolean;
-  feedback?: HTMLElement | null;
-}) {
+export function Editors({ close, tabs }: { close: () => void; tabs: boolean }) {
   const c = useStudio(),
     { mode, art } = c;
   const instance = c.codeInstance;
@@ -277,7 +272,6 @@ export function Editors({
         <div className="mode">
           <Code
             sheet={!import.meta.env.PANEL_LAB}
-            feedback={feedback}
             close={close}
             behaviours={
               instance && c.def

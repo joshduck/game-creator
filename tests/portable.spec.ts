@@ -206,3 +206,17 @@ test("legacy level music is ignored and omitted on the next export", async ({ pa
   expect(saved.props.magic).toBe(7);
   expect(saved).not.toHaveProperty("music");
 });
+
+test("a missing entry script offers a safe retry on the same project URL", async ({ page }) => {
+  await page.route(
+    /\/(?:assets\/index-[\w-]+\.js|src\/main\.tsx)$/,
+    (route) => route.fulfill({ status: 200, contentType: "text/html", body: "<html></html>" }),
+    { times: 1 },
+  );
+  await page.goto("/?starter=outpost");
+  const retry = page.getByRole("button", { name: "Try again", exact: true });
+  await expect(retry).toBeVisible({ timeout: 9000 });
+  await retry.click();
+  await expect(page.locator(".scopeHead strong")).toHaveText("Outpost Dash");
+  await expect(retry).toHaveCount(0);
+});

@@ -13,6 +13,7 @@ import {
   includeTile,
   type Level,
   nextNumber,
+  placedTypes,
   type Tile,
   tileSettings,
   uid,
@@ -161,13 +162,17 @@ export function useWorkspace(
     return !item && def?.id === drawingTarget.id ? def : undefined;
   }, [drawingTarget, game, mode, panel, tile, def, item]);
   if (mode === "Pixels" && !art) view("Canvas");
-  const used = new Set(game.levels.flatMap((l) => l.items.map((i) => i.object)));
+  const used = useMemo(() => placedTypes(game.levels), [game.levels]);
   const inGame = (d: Definition) => !!(used.has(d.id) || d.pixels || d.code || d.inGame);
   const types = Object.values(game.objects).filter(inGame);
-  const instances = level.items.filter((i) => i.object === type);
-  const groups = game.levels
-    .map((l) => ({ level: l, items: l.items.filter((i) => i.object === type) }))
-    .filter((g) => g.items.length);
+  const groups = useMemo(
+    () =>
+      game.levels
+        .map((l) => ({ level: l, items: l.items.filter((i) => i.object === type) }))
+        .filter((g) => g.items.length),
+    [game.levels, type],
+  );
+  const instances = groups.find((group) => group.level === level)?.items ?? [];
   const total = groups.reduce((n, g) => n + g.items.length, 0);
   const batch = def && (!item || placing === "move") ? placing : undefined;
   const rectangle =

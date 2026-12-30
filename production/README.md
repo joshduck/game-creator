@@ -37,3 +37,7 @@ If a run stops, dispatch again with the same version and unchanged candidate. Id
 ## Local checks
 
 Run `python3 -B -m unittest discover -s production`, `node --test scripts/production.test.mjs`, `actionlint` and `cfn-lint -r us-east-1 -t production/site.yml`. AWS authorization and DNS routing require a connected account for end-to-end verification.
+
+## Check the live site
+
+After publishing, run `gh workflow run production-smoke.yml --ref main` or use `node production/smoke.mjs` with the repository dependencies and Playwright WebKit installed. This read-only check prints the latest receipt, checks redirects and v1 availability, then plays and stops a level online and after an offline reload in a fresh touch browser. It uses no AWS credentials. Physical iPad installation and backup checks remain separate.

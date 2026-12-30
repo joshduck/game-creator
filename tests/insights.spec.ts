@@ -11,7 +11,10 @@ function useStudio(page: Page, isMobile: boolean) {
     await page.keyboard.insertText(text);
   };
   const choose = async (name: string) => {
-    const option = page.locator(".cm-tooltip-autocomplete li").filter({ hasText: name }).first();
+    const option = page
+      .locator(".cm-tooltip-autocomplete .cm-completionLabel")
+      .filter({ hasText: new RegExp("^" + name + "(?:\\(|$)") })
+      .first();
     if (isMobile) await option.tap();
     else await option.click();
   };
@@ -34,11 +37,11 @@ test("complete strings while typing, including a partial name and an existing cl
   await expect(script).toContainText("level.create('Power Cell', 120, 80)");
   await replace('def on_start(self):\n    level.create("No such object", 23, 45)');
   await page.locator(".note").filter({ hasText: "Unknown object" }).click();
-  await page.getByLabel("Choose object").selectOption("Security Bot");
+  await choose("Security Bot");
   await expect(script).toContainText('level.create("Security Bot", 23, 45)');
   await expect(page.locator(".note")).toHaveCount(0);
   await replace('def on_start(self):\n    level.create("Star", ');
-  await expect(page.locator(".choiceBar")).toHaveCount(0);
+  await expect(page.getByLabel("Choose object")).toHaveCount(0);
   await replace('# self.add_behavior("Hazard")');
   await expect(page.locator(".note")).toHaveCount(0);
 });
@@ -110,20 +113,20 @@ test("keys, level names and comparison strings keep surrounding Python intact", 
   page,
   isMobile,
 }) => {
-  const { script, tap, replace } = useStudio(page, isMobile);
+  const { script, tap, replace, choose } = useStudio(page, isMobile);
   await page.goto("/?classic=1");
   await tap("Game");
   await tap("Python");
   await replace('def on_key_press(self, key):\n    if key == "');
-  await page.getByLabel("Choose key").selectOption("b");
+  await choose("b");
   await expect(script).toContainText('if key == "b"');
   await replace('def on_collision(self, other):\n    if other.name == "');
-  await page.getByLabel("Choose object").selectOption("Bunny");
+  await choose("Bunny");
   await expect(script).toContainText('other.name == "Bunny"');
   await replace('def on_start(self):\n    game.load_level("');
-  const levels = page.getByLabel("Choose level", { exact: true });
+  const levels = page.locator(".cm-tooltip-autocomplete");
   await expect(levels).toContainText("Sunny Meadow");
-  await levels.selectOption("Sunset Grove");
+  await choose("Sunset Grove");
   await expect(script).toContainText('game.load_level("Sunset Grove")');
   await tap("Run");
   await expect(page.locator(".playerBar strong")).toContainText("Sunset Grove", { timeout: 9000 });
@@ -132,23 +135,23 @@ test("message choices follow the receiver and timers use the same messages", asy
   page,
   isMobile,
 }) => {
-  const { tap, replace, script } = useStudio(page, isMobile);
+  const { tap, replace, script, choose } = useStudio(page, isMobile);
   await page.goto("/?classic=1&starter=signals");
   await tap("Game");
   await tap("Python");
   await replace('def on_start(self):\n    level.broadcast("');
-  const msg = page.getByLabel("Choose message");
+  const msg = page.locator(".cm-tooltip-autocomplete");
   await expect(msg).toContainText("pattern");
   await expect(msg).toContainText("status");
-  await msg.selectOption("pattern");
+  await choose("pattern");
   await expect(script).toContainText('level.broadcast("pattern")');
   await replace(
     "def on_message(self, message, value):\n    if message == 'ping':\n        pass\n\ndef on_answer(x):\n    pass\n\ndef on_start(self):\n    self.after(2, '",
   );
-  const timer = page.getByLabel("Choose timer");
+  const timer = page.locator(".cm-tooltip-autocomplete");
   await expect(timer).toContainText("ping");
   await expect(timer).not.toContainText("answer");
-  await timer.selectOption("ping");
+  await choose("ping");
   await expect(script).toContainText("self.after(2, 'ping')");
 });
 test("collision code needs no separate contact setting", async ({ page, isMobile }) => {
@@ -165,7 +168,7 @@ test("opening a configured patrol and inserting sounds keeps its settings and tr
   page,
   isMobile,
 }) => {
-  const { tap, script, replace } = useStudio(page, isMobile);
+  const { tap, script, replace, choose } = useStudio(page, isMobile);
   await page.goto("/?classic=1&starter=outpost");
   await tap("Security Bot");
   await tap("Open Python");
@@ -175,7 +178,7 @@ test("opening a configured patrol and inserting sounds keeps its settings and tr
     await page.getByLabel("Search methods").click();
     if (isMobile) await sound.tap();
     else await sound.click();
-    await page.getByLabel("Choose sound").selectOption(name);
+    await choose(name);
   }
   expect(await script.innerText()).toContain(
     '    log("hello")\n    play_sound("jump")\n    play_sound("collect")',
@@ -213,8 +216,7 @@ test("insert a sound from Tools by touch, change it, then work in a short viewpo
   const tool = page.locator(".reference .lesson").filter({ hasText: /^play_sound/ });
   if (isMobile) await tool.tap();
   else await tool.click();
-  const picker = page.getByLabel("Choose sound");
-  await picker.selectOption("jump");
+  await choose("jump");
   await expect(script).toContainText('play_sound("jump")');
   await tap("Run");
   await expect(page.locator(".hud")).toContainText("HP 4");
@@ -222,8 +224,8 @@ test("insert a sound from Tools by touch, change it, then work in a short viewpo
   await page.setViewportSize({ width: 1024, height: 410 });
   await replace("def on_start(self):\n    level.cre");
   await choose("create");
-  await expect(page.getByLabel("Choose object")).toBeInViewport();
-  await page.getByLabel("Choose object").selectOption("Power Cell");
+  await expect(page.locator(".cm-tooltip-autocomplete")).toBeInViewport();
+  await choose("Power Cell");
   await expect(script).toContainText('level.create("Power Cell", 120, 80)');
   await expect(page.locator(".codeKeys")).toBeInViewport({ ratio: 0.95 });
   await expect(page.locator(".source")).toBeInViewport({ ratio: 0.95 });

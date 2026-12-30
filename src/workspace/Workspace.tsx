@@ -30,7 +30,22 @@ function Editor({ project }: { project: Project }) {
   const { workspace, root, overlay, menu, choose, visible, clear, close } = useInteraction(c);
   return (
     <Context.Provider value={workspace}>
-      <div ref={root} className="editor labEditor mapLab" data-trial="AddFlow" data-live>
+      <div
+        ref={root}
+        className="editor labEditor mapLab"
+        data-trial="AddFlow"
+        data-live
+        onPointerDownCapture={(event) => {
+          // Canvas selection can unmount the panel before the browser sends blur.
+          const focused = document.activeElement;
+          if (
+            (focused instanceof HTMLInputElement || focused instanceof HTMLTextAreaElement) &&
+            focused.closest(".propertyColumn") &&
+            event.target instanceof HTMLCanvasElement
+          )
+            focused.blur();
+        }}
+      >
         <header className="labTop">
           <GameTools />
           <GameActions />

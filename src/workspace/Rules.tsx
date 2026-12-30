@@ -1,7 +1,7 @@
 import { ArrowRight, LockKeyhole } from "lucide-react";
 import { Fragment, useState } from "react";
 import { acceptsTouch, info, type Role, roleOf, roles, togglePart } from "../editor/behaviors";
-import { type Definition, edgeRules, effects, extras } from "../editor/model";
+import { type Definition, type Extra, edgeRules, effects, extras } from "../editor/model";
 import { Modal } from "../editor/ui";
 import {
   activeRules,
@@ -21,6 +21,22 @@ import { type Group, SheetAdd } from "../python/SheetAdd";
 import { short } from "./fields";
 import { player, useStudio } from "./model";
 
+const extraUses: Record<Extra, string> = {
+  Follow: "Give the player a companion that stays nearby.",
+  Shoot: "Fire a projectile, then wait for the next shot.",
+  Jump: "Give a character a jump button.",
+  Carry: "Let the player pick this up and drop it somewhere else.",
+  Face: "Point an arrow or a character in a starting direction.",
+  Spin: "Make a wheel turn or a prize spin.",
+  Broadcast: "Turn this into a switch that sends a message when tapped.",
+  Navigate: "Open a level when the player taps this button.",
+};
+const driftUses: Record<(typeof edgeRules)[number], string> = {
+  Bounce: "Make a ball bounce off the edges of the level.",
+  Wrap: "Bring a cloud back in on the opposite side.",
+  Disappear: "Remove a shot when it reaches the edge.",
+  Stop: "Keep a moving object at the edge when it gets there.",
+};
 const labels: Record<string, string> = {
   button: "Jump key",
   height: "Jump height",
@@ -189,7 +205,7 @@ export function Rules({ d }: { d: Definition }) {
                 ? "Touches"
                 : part === "Navigate" || part === "Button" || part === "Broadcast"
                   ? "Tapped"
-                  : part === "Face" || part === "Label"
+                  : part === "Face"
                     ? "Start"
                     : part === "Jump" || part === "Shoot"
                       ? "Key down"
@@ -319,7 +335,6 @@ export function BehaviourPicker({ d }: { d: Definition }) {
           obj.props.ay = 0;
         }
         togglePart(obj, part, true);
-        if (part === "Button") obj.scriptedRole = true;
         obj.pythonRules = true;
         delete obj.contact;
         delete obj.reward;
@@ -327,34 +342,63 @@ export function BehaviourPicker({ d }: { d: Definition }) {
       }
     });
   }
+  // Changing the movement role also changes how a button or text is drawn.
+  const display = role === "Button" || role === "Label";
   const groups: Group[] = [
     {
-      title:
-        role === "Still" || d.scriptedRole ? "Movement or role" : "Replace " + ruleName(role, d),
-      choices: roles
-        .filter((p) => p !== "Still" && p !== "Drift" && p !== "Patrol" && !parts.includes(p))
-        .map((value) => ({ value, label: ruleName(value), detail: info[value] })),
+      title: role === "Still" || d.scriptedRole ? "Movement" : "Replace " + ruleName(role, d),
+      choices: display
+        ? []
+        : roles
+            .filter(
+              (p) =>
+                !["Still", "Drift", "Patrol", "Label", "Button"].includes(p) && !parts.includes(p),
+            )
+            .map((value) => ({ value, label: ruleName(value), detail: info[value] })),
     },
     {
       title: "Patrol",
-      choices: [
-        { value: "Patrol", label: "Patrol - Side to side" },
-        { value: "PatrolVertical", label: "Patrol - Up and down" },
-        { value: "PatrolFour", label: "Patrol - All directions" },
-      ].filter((p) => !parts.includes("Patrol") || p.label !== ruleName("Patrol", d)),
+      choices: display
+        ? []
+        : [
+            {
+              value: "Patrol",
+              label: "Patrol - Side to side",
+              detail: "Guard a platform and turn back at walls and gaps.",
+            },
+            {
+              value: "PatrolVertical",
+              label: "Patrol - Up and down",
+              detail: "Make an obstacle rise and fall across a path.",
+            },
+            {
+              value: "PatrolFour",
+              label: "Patrol - All directions",
+              detail: "Send a guard around an area, turning at each limit.",
+            },
+          ].filter((p) => !parts.includes("Patrol") || p.label !== ruleName("Patrol", d)),
     },
     {
       title: "Move through tiles",
-      choices: edgeRules
-        .filter((r) => !parts.includes("Drift") || r !== (d.edgeRule ?? "Bounce"))
-        .map((r) => ({ value: "Drift - " + r, label: "Drift - " + r })),
+      choices: display
+        ? []
+        : edgeRules
+            .filter((r) => !parts.includes("Drift") || r !== (d.edgeRule ?? "Bounce"))
+            .map((r) => ({ value: "Drift - " + r, label: "Drift - " + r, detail: driftUses[r] })),
     },
     {
       title: "Touches player",
       choices: acceptsTouch(role)
         ? effects
             .filter((p) => !parts.includes(p))
-            .map((value) => ({ value, label: value, detail: info[value] }))
+            .map((value) => ({
+              value,
+              label: value,
+              detail:
+                value === "Collect" && d.props.healing !== undefined
+                  ? "Make a pickup that restores health."
+                  : info[value],
+            }))
         : [],
     },
     {
@@ -368,7 +412,7 @@ export function BehaviourPicker({ d }: { d: Definition }) {
                 d.scriptedRole &&
                 !d.code.includes("game.load_level(self.target)"))),
         )
-        .map((value) => ({ value, label: ruleName(value) })),
+        .map((value) => ({ value, label: ruleName(value), detail: extraUses[value] })),
     },
   ];
   return (

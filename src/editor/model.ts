@@ -433,6 +433,7 @@ export function fresh(starter: boolean): Game {
     objects.Button.inGame = true;
   }
   if (objects.LevelButton) objects.LevelButton.inGame = true;
+  if (objects.Text) objects.Text.inGame = true;
   const game: Game = {
     version: 1,
     scriptVersion: 6,
@@ -885,6 +886,8 @@ export function parseProject(input: unknown, script?: (id: string) => string | u
     }
   }
   for (const d of Object.values(game.objects)) {
+    // Older projects may have deleted the display property. Match the canvas fallback.
+    if (d.behavior === "Label" || d.behavior === "Button") d.props.text ??= d.name;
     if (!d.contact) continue;
     // The old Script option disabled all touch effects. Retain the motion role.
     if (d.contact === "Script") {

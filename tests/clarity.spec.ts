@@ -22,7 +22,8 @@ test("the panel explains shared behaviour, collision code and single-copy change
   await expect(page.locator(".cm-placeholder")).toContainText("on_collision");
   await tap("Add event");
   const collision = page.locator(".lesson").filter({ hasText: "on_collision(" });
-  await expect(collision).toContainText("other is the object I touched");
+  await expect(collision).toContainText("on_collision(self, other)");
+  await expect(collision).toContainText("Pick up a prize or take damage when two objects meet.");
   await collision.click();
   await expect(page.locator(".cm-content")).toContainText("other.name");
   await tap("Pixels");

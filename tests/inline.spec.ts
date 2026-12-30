@@ -11,7 +11,7 @@ test("the sheet links Sudoku broadcasts to Game and Hint", async ({ page }, info
 
   await pickSheet(page, "Square");
   await expect(owner).toContainText("2 Python events");
-  await expect(owner).toContainText("1 behaviour");
+  await expect(owner).toContainText("0 behaviours");
   await expect(page.locator(".scopeHead strong")).toHaveText("Square");
   await expect(page.locator(".codeTools")).toBeHidden();
   await expect(page.locator(".cm-content")).toContainText(

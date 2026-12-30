@@ -225,7 +225,8 @@ test("Replay in a playtest stops immediately and opens the full timeline", async
   const tap = (name: string) => (isMobile ? b(name).tap() : b(name).click());
   await page.goto("/?starter=outpost");
   const header = page.locator(".labTop .replayButton");
-  await expect(header).toHaveText("Replay");
+  await expect(header).toHaveAccessibleName("Replay");
+  await expect(header.locator("small")).toHaveText("Watch playthrough");
   await expect(header).toBeDisabled();
   await tap("Play level");
   await expect(page.locator(".hud")).toContainText("HP 4");

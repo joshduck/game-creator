@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
 import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
+import { addEvent } from "./code";
 
 test("show_message keeps controls active, finish takes no text and clears a stale tip", async ({
   page,
@@ -13,7 +14,7 @@ test("show_message keeps controls active, finish takes no text and clears a stal
   await expect(page.locator(".reference")).toContainText("show_message(");
   const editor = page.locator(".cm-content");
   await page.keyboard.press("Escape");
-  await page.getByLabel("Add Python event", { exact: true }).selectOption("start");
+  await addEvent(page, "start");
   await editor.click();
   await page.keyboard.press("ControlOrMeta+a");
   await page.keyboard.insertText(

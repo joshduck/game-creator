@@ -420,3 +420,46 @@
   background: #fdf0bd;
   box-shadow: inset 4px 0 #e4a42b;
 }
+
+/* Keep the timeline and the log in view together on landscape phones. */
+@media (max-height: 500px) and (orientation: landscape) {
+  .mapLab[data-live] .overMap[data-editor="Log"] {
+    inset: 0;
+  }
+  .mapLab[data-live] .overMap[data-editor="Log"] .overlayTitle {
+    padding-block: 0;
+  }
+  @container view (min-width: 480px) {
+    .replayLayout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(220px, 1fr);
+      min-height: 0;
+      max-height: 100%;
+    }
+    .replayMain,
+    .replayEvents {
+      padding: 5px 8px;
+    }
+    .replayTitle {
+      margin-bottom: 4px;
+    }
+    .replayTitle small {
+      display: none;
+    }
+    .replayTitle h2 {
+      font-size: 15px;
+      margin: 0;
+    }
+    .replayStage {
+      min-width: 0;
+      max-width: min(100%, max(150px, calc((100svh - 224px) * 16 / 9)));
+    }
+    .replayTransport {
+      padding: 2px 0 0;
+      gap: 6px;
+    }
+    .replayTransport button {
+      min-width: 80px;
+    }
+  }
+}

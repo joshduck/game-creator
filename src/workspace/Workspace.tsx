@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { useProject } from "../editor/useProject";
 import { ProjectDialogs } from "./dialogs";
 import { useInteraction } from "./interaction";
@@ -27,7 +26,6 @@ export default function Workspace() {
   return <Editor key={project.history.game.id} project={project} />;
 }
 function Editor({ project }: { project: Project }) {
-  const [feedback, setFeedback] = useState<HTMLDivElement | null>(null);
   const c = useWorkspace(project, "Game");
   const { workspace, root, overlay, menu, choose, visible, clear, close } = useInteraction(c);
   return (
@@ -58,14 +56,13 @@ function Editor({ project }: { project: Project }) {
             />
           </div>
           <div className="propertyColumn" data-split="false" inert={c.mode === "Log"}>
-            <div className="sheetFeedback" ref={setFeedback} />
             <Panel
               key={c.panel === "Map" ? c.tile : (c.item?.id ?? c.owner.id)}
               close={clear}
               gameFirst
             />
           </div>
-          <Editors feedback={feedback} close={close} tabs={false} />
+          <Editors close={close} tabs={false} />
         </div>
         <ProjectDialogs />
       </div>

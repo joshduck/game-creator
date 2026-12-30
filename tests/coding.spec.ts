@@ -144,7 +144,9 @@ test("landscape keyboard leaves room to scroll through code with errors and sugg
   const error = page.locator(".sheetFeedback .note");
   await expect(error).toContainText("Unknown sound");
   await expect(page.locator(".sheetFeedback .choiceBar select")).toBeVisible();
-  expect((await error.boundingBox())!.x).toBeGreaterThanOrEqual(space!.x + space!.width);
+  const note = (await error.boundingBox())!;
+  expect(note.x).toBeGreaterThanOrEqual(space!.x);
+  expect(note.x + note.width).toBeLessThanOrEqual(space!.x + space!.width);
   expect(await sheet.boundingBox()).toEqual(space);
   await page.screenshot({ path: info.outputPath("landscape-code.png") });
   await writeScript(page, "def on_start(self):\n" + "    log(1)\n".repeat(25));
@@ -154,4 +156,26 @@ test("landscape keyboard leaves room to scroll through code with errors and sugg
   expect(await sheet.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
   await expect(owner).toBeInViewport();
   await expect(page.getByLabel("Add Python event", { exact: true })).toBeInViewport();
+});
+
+test("hints stay inside the editor, minimise and reopen without moving properties", async ({
+  page,
+}, info) => {
+  const b = (name: string) => page.getByRole("button", { name, exact: true });
+  await page.goto("/?starter=outpost");
+  await expect(b("Replay")).toContainText("Watch playthrough");
+  await b("Edit Code").click();
+  const before = await page.locator(".scopeHead").boundingBox();
+  await writeScript(page, "def on_start(self):\n    player.can_move_by(");
+  const hint = page.locator(".codeSheet .argumentHint");
+  await expect(hint).toBeVisible();
+  await expect(hint).toContainText("Pixels across");
+  await page.screenshot({ path: info.outputPath("editor-hint.png") });
+  await expect(hint).toBeHidden({ timeout: 8000 });
+  const reopen = page.getByRole("button", { name: /Show code (hint|problem)/ });
+  await reopen.click();
+  await expect(hint).toBeVisible();
+  await b("Minimise code hint").click();
+  await expect(hint).toBeHidden();
+  expect(await page.locator(".scopeHead").boundingBox()).toEqual(before);
 });

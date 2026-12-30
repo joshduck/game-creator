@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { expect, type Page, test } from "@playwright/test";
 import { strFromU8, unzipSync } from "fflate";
-import { writeScript } from "./code";
+import { addBehaviour, writeScript } from "./code";
 
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 async function bot(page: Page) {
@@ -63,14 +63,13 @@ test("one angle, percent scale and a safe movement change", async ({ page }, inf
   await speed.press("Enter");
   await expect(speed).toHaveValue(previous);
   await expect(page.getByRole("alert").filter({ hasText: "Choose a number" })).toBeVisible();
-  const picker = page.getByLabel("Add behaviour");
-  await picker.selectOption("Drift - Bounce");
+  await addBehaviour(page, "Drift - Bounce");
   const dialog = page.getByRole("dialog");
   await expect(dialog).toContainText("Patrol");
   await expect(dialog).toContainText("Keep Stomp and Hazard");
   await dialog.getByText("Cancel").click();
   await expect(page.locator('[data-rule="Patrol"]')).toBeVisible();
-  await picker.selectOption("Drift - Bounce");
+  await addBehaviour(page, "Drift - Bounce");
   await b("Replace with Drift - Bounce").click();
   await expect(page.locator('[data-rule="Drift"]')).toBeVisible();
   await b("Undo").click();

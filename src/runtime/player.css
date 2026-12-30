@@ -316,3 +316,15 @@
 .theatre .gameMessage {
   bottom: max(18%, 82px);
 }
+
+/* Fit two action buttons and four arrows even on a 320px phone. */
+@media (max-width: 400px), (max-height: 342px) and (orientation: landscape) {
+  .player .keys,
+  .player .keyGroup {
+    gap: 4px;
+  }
+  .player .keys .key:not(.jump) {
+    width: clamp(44px, 14vw, 52px);
+    padding-inline: 0;
+  }
+}

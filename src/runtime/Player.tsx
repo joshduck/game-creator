@@ -13,13 +13,19 @@ import {
   VolumeX,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import type { Game } from "../editor/model";
+import type { Game, Item } from "../editor/model";
 import { Bridge } from "../python/bridge";
 import { Soundtrack } from "./audio";
 import { groupsOf, Replay } from "./replay";
 import { type Controls, physics, Session, type Status } from "./session";
 import { TraceRow } from "./TraceRow";
 import "./player.css";
+
+// Match Session.load without mutating the saved script. A disabled copy
+// must not change the controls or cause Python to start.
+function instanceScript(game: Game, item: Item) {
+  return game.objects[item.object]?.instanceCode === false ? undefined : item.script;
+}
 
 export type Report = {
   level: string;
@@ -55,26 +61,27 @@ export function Player({
   const [status, report] = useState<Status>();
   const [error, setError] = useState("");
   const [fault, setFault] = useState<{ id: string; line: number }>();
-  const [inputs] = useState(() =>
-    [
-      game,
-      ...game.levels,
-      ...Object.values(game.objects),
-      ...game.levels.flatMap((l) =>
-        l.items.flatMap((i) => (i.script ? [{ ...game, code: i.script }] : [])),
-      ),
-    ]
-      .map(
-        (o) =>
-          o.code +
-          (("helpers" in o && (o.helpers?.Shoot || o.helpers?.Jump || o.helpers?.Carry)) ||
-          ("pythonRules" in o && o.pythonRules && o.behavior === "Player")
-            ? '\non_key_down "a" "b"'
-            : ""),
+  const [inputs] = useState(() => {
+    const scripts = [game.code];
+    for (const level of game.levels) {
+      scripts.push(level.code);
+      for (const item of level.items) {
+        const code = instanceScript(game, item);
+        if (code) scripts.push(code);
+      }
+    }
+    for (const d of Object.values(game.objects)) {
+      scripts.push(d.code);
+      if (
+        d.helpers?.Shoot ||
+        d.helpers?.Jump ||
+        d.helpers?.Carry ||
+        (d.pythonRules && d.behavior === "Player")
       )
-      .filter((c) => /on_key_|is_pressed|is_key_down/.test(c))
-      .join("\n"),
-  );
+        scripts.push('on_key_down "a" "b"');
+    }
+    return scripts.filter((c) => /on_key_|is_pressed|is_key_down/.test(c)).join("\n");
+  });
   const actions = inputs.length > 0;
   const useExtra = /["']extra["']/.test(inputs);
   const useAction = /["']action["']/.test(inputs);
@@ -145,7 +152,7 @@ export function Player({
               ...sim.current.game.levels,
               ...Object.values(sim.current.game.objects),
             ].some((s) => s.code.trim()) ||
-            sim.current.game.levels.some((l) => l.items.some((i) => i.script?.trim()))
+            game.levels.some((l) => l.items.some((i) => instanceScript(game, i)?.trim()))
           ) {
             const session = sim.current;
             session.scripts = new Bridge(session, (msg) => {

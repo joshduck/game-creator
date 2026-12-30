@@ -1,6 +1,6 @@
-import { ArrowRight, LockKeyhole, Zap } from "lucide-react";
+import { ArrowRight, LockKeyhole } from "lucide-react";
 import { Fragment, useState } from "react";
-import { acceptsTouch, type Role, roleOf, roles, togglePart } from "../editor/behaviors";
+import { acceptsTouch, info, type Role, roleOf, roles, togglePart } from "../editor/behaviors";
 import { type Definition, edgeRules, effects, extras } from "../editor/model";
 import { Modal } from "../editor/ui";
 import {
@@ -17,6 +17,7 @@ import {
   values,
 } from "../python/convert";
 import { inspect } from "../python/inspect";
+import { type Group, SheetAdd } from "../python/SheetAdd";
 import { short } from "./fields";
 import { player, useStudio } from "./model";
 
@@ -326,6 +327,50 @@ export function BehaviourPicker({ d }: { d: Definition }) {
       }
     });
   }
+  const groups: Group[] = [
+    {
+      title:
+        role === "Still" || d.scriptedRole ? "Movement or role" : "Replace " + ruleName(role, d),
+      choices: roles
+        .filter((p) => p !== "Still" && p !== "Drift" && p !== "Patrol" && !parts.includes(p))
+        .map((value) => ({ value, label: ruleName(value), detail: info[value] })),
+    },
+    {
+      title: "Patrol",
+      choices: [
+        { value: "Patrol", label: "Patrol - Side to side" },
+        { value: "PatrolVertical", label: "Patrol - Up and down" },
+        { value: "PatrolFour", label: "Patrol - All directions" },
+      ].filter((p) => !parts.includes("Patrol") || p.label !== ruleName("Patrol", d)),
+    },
+    {
+      title: "Move through tiles",
+      choices: edgeRules
+        .filter((r) => !parts.includes("Drift") || r !== (d.edgeRule ?? "Bounce"))
+        .map((r) => ({ value: "Drift - " + r, label: "Drift - " + r })),
+    },
+    {
+      title: "Touches player",
+      choices: acceptsTouch(role)
+        ? effects
+            .filter((p) => !parts.includes(p))
+            .map((value) => ({ value, label: value, detail: info[value] }))
+        : [],
+    },
+    {
+      title: "More behaviours",
+      choices: extras
+        .filter(
+          (p) =>
+            !parts.includes(p) &&
+            (p !== "Navigate" ||
+              (d.behavior === "Button" &&
+                d.scriptedRole &&
+                !d.code.includes("game.load_level(self.target)"))),
+        )
+        .map((value) => ({ value, label: ruleName(value) })),
+    },
+  ];
   return (
     <>
       {pending && (
@@ -353,69 +398,7 @@ export function BehaviourPicker({ d }: { d: Definition }) {
           </div>
         </Modal>
       )}
-      <label className="sheetAdd addPreset">
-        <Zap size={20} />
-        <span>
-          Add behaviour<small>Use ready-made code</small>
-        </span>
-        <select aria-label="Add behaviour" value="" onChange={(e) => add(e.target.value)}>
-          <option value="" disabled>
-            Add behaviour…
-          </option>
-          <optgroup
-            label={
-              role === "Still" || d.scriptedRole
-                ? "Movement or role"
-                : "Change movement · Replace " + ruleName(role, d)
-            }
-          >
-            {roles
-              .filter((p) => p !== "Still" && p !== "Drift" && p !== "Patrol" && !parts.includes(p))
-              .map((p) => (
-                <option key={p} value={p}>
-                  {ruleName(p)}
-                </option>
-              ))}
-          </optgroup>
-          <optgroup label="Patrol">
-            <option value="Patrol">Patrol - Side to side</option>
-            <option value="PatrolVertical">Patrol - Up and down</option>
-            <option value="PatrolFour">Patrol - All directions</option>
-          </optgroup>
-          <optgroup label="Move through tiles">
-            {edgeRules
-              .filter((r) => !parts.includes("Drift") || r !== (d.edgeRule ?? "Bounce"))
-              .map((r) => (
-                <option key={r}>{"Drift - " + r}</option>
-              ))}
-          </optgroup>
-          {acceptsTouch(role) && (
-            <optgroup label="Touches player">
-              {effects
-                .filter((p) => !parts.includes(p))
-                .map((p) => (
-                  <option key={p}>{p}</option>
-                ))}
-            </optgroup>
-          )}
-          <optgroup label="More behaviours">
-            {extras
-              .filter(
-                (p) =>
-                  !parts.includes(p) &&
-                  (p !== "Navigate" ||
-                    (d.behavior === "Button" &&
-                      d.scriptedRole &&
-                      !d.code.includes("game.load_level(self.target)"))),
-              )
-              .map((p) => (
-                <option key={p} value={p}>
-                  {ruleName(p)}
-                </option>
-              ))}
-          </optgroup>
-        </select>
-      </label>
+      <SheetAdd behaviour groups={groups} choose={add} />
       {!player(c.game, c.level) &&
         parts.some(
           (p) =>

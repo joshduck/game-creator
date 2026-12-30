@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { pickSheet, writeScript } from "./code";
+import { addBehaviour, pickSheet, writeScript } from "./code";
 
 test("the Patrol card and converted Python turn at the same ledge and wall", async ({ page }) => {
   test.setTimeout(50000);
@@ -7,7 +7,7 @@ test("the Patrol card and converted Python turn at the same ledge and wall", asy
   await page.goto("/");
   await b("Edit Code").click();
   await pickSheet(page, "Mushroom");
-  await page.getByLabel("Add behaviour").selectOption("Patrol");
+  await addBehaviour(page, "Patrol - Side to side");
   const speed = page.getByLabel("Speed", { exact: true });
   expect((await speed.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   await speed.fill("60");

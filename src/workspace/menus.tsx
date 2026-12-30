@@ -23,22 +23,27 @@ export function Popup({
   const inner = useRef<HTMLDialogElement>(null);
   useLayoutEffect(() => {
     const el = inner.current!;
+    const stage = document.querySelector(".stagePanel");
     function fit() {
       const anchor =
         document.querySelector('[data-menu="' + name + '"]') ?? document.querySelector(".mapTools");
       const rect = anchor?.getBoundingClientRect();
       if (!rect) return;
       const top = Math.max(8, Math.min(rect.bottom + 6, innerHeight - 380));
-      const edge =
-        document.querySelector(".stagePanel")?.getBoundingClientRect().right ?? innerWidth;
+      const edge = Math.min(innerWidth, stage?.getBoundingClientRect().right ?? innerWidth);
       el.style.left = Math.max(8, Math.min(edge - el.offsetWidth - 8, rect.left)) + "px";
       el.style.top = top + "px";
       el.style.maxHeight = innerHeight - top - 10 + "px";
     }
     el.showModal();
     fit();
+    // WebKit can finish reflowing the stage after the window resize event.
+    const observer = new ResizeObserver(fit);
+    observer.observe(el);
+    if (stage) observer.observe(stage);
     window.addEventListener("resize", fit);
     return () => {
+      observer.disconnect();
       window.removeEventListener("resize", fit);
       el.close();
     };

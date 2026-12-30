@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { pickSheet, writeScript } from "./code";
+import { addBehaviour, pickSheet, writeScript } from "./code";
 
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 test.beforeEach(async ({ page }) => {
@@ -37,14 +37,13 @@ def on_timer(self, timer):
 });
 test("patrol variants and hazard show the actual rules", async ({ page }, info) => {
   await pickSheet(page, "Mushroom");
-  const picker = page.getByLabel("Add behaviour");
-  await picker.selectOption("PatrolVertical");
+  await addBehaviour(page, "Patrol - Up and down");
   const rules = page.locator(".ruleStack");
   await expect(rules).toContainText("self.top_limit");
-  await picker.selectOption("PatrolFour");
+  await addBehaviour(page, "Patrol - All directions");
   await button(page, "Replace with Patrol - All directions").click();
   await expect(rules).toContainText("self.can_move_by");
-  await picker.selectOption("Hazard");
+  await addBehaviour(page, "Hazard");
   await expect(rules).toContainText("player.safe_until = level.time");
   await page.screenshot({ path: info.outputPath("patrol-choices.png") });
   await pickSheet(page);

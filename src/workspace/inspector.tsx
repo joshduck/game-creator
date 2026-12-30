@@ -221,15 +221,6 @@ function TypeFields({ d, simple }: { d: Definition; simple: boolean }) {
             </select>
           </label>
         )}
-        {common && (
-          <Field
-            label="Instances can have code"
-            value={d.instanceCode ?? d.behavior === "Button"}
-            change={(v) => {
-              c.redefine({ instanceCode: Boolean(v) });
-            }}
-          />
-        )}
         <Properties
           context={c}
           scope={d}
@@ -556,7 +547,9 @@ export function Inspector({
     { def: d, item: i } = c,
     game = c.panel === "Game";
   const source = simple && !i ? c.owner.code : "";
-  const scan = useMemo(() => (source ? inspect(source) : null), [source]);
+  const type = simple && !import.meta.env.PANEL_LAB && !i ? d : undefined;
+  const hasCodeSection = !!type || !!source;
+  const scan = useMemo(() => (hasCodeSection ? inspect(source) : null), [source, hasCodeSection]);
   return (
     <PropertyPanel
       key={i?.id ?? c.owner.id}
@@ -600,7 +593,7 @@ export function Inspector({
         )
       }
     >
-      {!d && navigation}
+      {game && navigation}
       {d ? (
         i ? (
           <InstanceFields d={d} i={i} simple={simple} />
@@ -610,8 +603,18 @@ export function Inspector({
       ) : (
         <ProjectFields />
       )}
-      {d && navigation}
-      {scan && <CodeSection scan={scan} open={(line) => c.code(c.owner.id, line)} />}
+      {scan && (
+        <CodeSection scan={scan} open={(line) => c.code(c.owner.id, line)}>
+          {type && (
+            <Field
+              label="Instances can have code"
+              value={type.instanceCode ?? type.behavior === "Button"}
+              change={(v) => c.redefine({ instanceCode: Boolean(v) })}
+            />
+          )}
+        </CodeSection>
+      )}
+      {!game && navigation}
       {children}
     </PropertyPanel>
   );

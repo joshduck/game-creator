@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { addBehaviour } from "./code";
 
 test("library opens settings, combines patrol with hazard, and keeps the event owner", async ({
   page,
@@ -11,8 +12,8 @@ test("library opens settings, combines patrol with hazard, and keeps the event o
   await tap("Add Mushroom");
   await tap("Done");
   await tap("Edit Code");
-  await page.getByLabel("Add behaviour").selectOption("Patrol");
-  await page.getByLabel("Add behaviour").selectOption("Hazard");
+  await addBehaviour(page, "Patrol - Side to side");
+  await addBehaviour(page, "Hazard");
   await expect(page.locator(".ruleStack")).toContainText("Patrol");
   await expect(b("Delete Hazard")).toBeVisible();
   await expect(page.getByLabel("Patrol distance", { exact: true })).toHaveValue("30");

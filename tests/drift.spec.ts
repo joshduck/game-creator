@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { writeScript } from "./code";
+import { addBehaviour, writeScript } from "./code";
 
 test("Star Sweep fires on A, drops rocks, wraps the satellite and catches a star", async ({
   page,
@@ -31,7 +31,7 @@ test("a stopped drifter changes direction in on_edge and replays its velocity", 
   await b("Add Security Bot").click();
   await b("Done").click();
   await b("Edit Code").click();
-  await page.getByLabel("Add behaviour").selectOption("Drift - Stop");
+  await addBehaviour(page, "Drift - Stop");
   await b("Replace with Drift - Stop").click();
   await expect(page.locator(".ruleStack")).toContainText("Hazard");
   const field = page.getByLabel("Right (speed_x)", { exact: true });

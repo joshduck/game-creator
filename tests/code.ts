@@ -2,13 +2,24 @@ import type { Page } from "@playwright/test";
 export async function addEvent(page: Page, name: string) {
   const picker = page.getByLabel("Add Python event", { exact: true });
   if (await picker.count()) {
-    await picker.selectOption(name);
+    await picker.click();
+    await page
+      .getByRole("dialog", { name: "Add Python event" })
+      .locator('[data-choice="' + name + '"]')
+      .click();
     return;
   }
   await page.getByRole("button", { name: "Add event" }).click();
   await page
     .locator(".reference button")
     .filter({ hasText: "on_" + name + "(" })
+    .click();
+}
+export async function addBehaviour(page: Page, name: string) {
+  await page.getByRole("button", { name: "Add behaviour", exact: true }).click();
+  await page
+    .getByRole("dialog", { name: "Add behaviour" })
+    .getByText(name, { exact: true })
     .click();
 }
 export async function writeScript(page: Page, source: string) {

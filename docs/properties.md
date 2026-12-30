@@ -8,7 +8,7 @@ Use `PropertyPanel` in `src/workspace/PropertyPanel.tsx` for Game, Level, object
 
 1. Identify the selection with its kind, name and picture. Use a single Close button when there is a parent to go back to.
 2. For shared changes put one amber reminder directly below the heading, before the editor buttons. On an instance, use the outlined `TypeLink` button to open the shared type. Object shortcuts must say **Edit Type Code** or **Edit Type Pixels**. Tile instances link to the type without a pixel shortcut. Code, Pixels and the panel share one selection. Use the instance you opened a type from only to restore selection on close.
-3. Game and Level put navigation first. Object types start with the name in its own section, then Physics and Type properties, followed by the instance list. List every instance, put the player first and use a fixed thumbnail column. Let names wrap. The panel owns vertical scrolling. Avoid nested scroll areas or pagination.
+3. Game puts level navigation first. Show the Code summary above Instances on levels and object types. Object types start with the name in its own section, then Physics, Type properties and Code. Keep **Instances can have code** in Code even when there are no Python events. List every instance, put the player first and use a fixed thumbnail column. Let names wrap. The panel owns vertical scrolling. Avoid nested scroll areas or pagination.
 4. Group related fields in `Section` with a short sentence-case title and icon. A type describes custom properties and their kinds. The instance edits their values.
 5. Put Duplicate, Reset and Delete actions in the footer with explicit labels. Keep it reachable while scrolling. On short screens let it scroll with the fields.
 
@@ -23,3 +23,7 @@ For a secondary choice, use `ControlFlyout`. Provide a labelled trigger, a tap a
 ## Checks
 
 Run `npm run focus -- tests/property-layout.spec.ts` while designing. Run the same file on the built site in both Playwright projects before merging. Extend its geometry assertions when adding fields. Check the Level Button, Little Farm’s last instance, a tile in each shape and the pixel toolbar with more frames than fit. Test a narrow screen and 1024 × 768 landscape.
+
+## Python sheets
+
+Use the same anchored flyout for Add behaviour and Add Python event. Keep touch and keyboard selection available, show only applicable choices and return focus on dismissal. A new hint appears inside the editor for five seconds and folds into a button. Keep it open when the learner is using a fix or reopens the hint. Feedback must not resize the sheet or push down properties.

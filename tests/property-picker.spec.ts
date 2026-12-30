@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { addBehaviour } from "./code";
 
 const b = (p: Page, name: string) => p.getByRole("button", { name, exact: true });
 test("typed choices reload, update on rename and retain the rotation dial", async ({
@@ -46,7 +47,7 @@ test("plain button gains a destination only with Go to level", async ({ page }) 
   await b(page, "Done").click();
   await expect(page.getByRole("combobox", { name: "Go to", exact: true })).toHaveCount(0);
   await b(page, "Edit Code").click();
-  await page.getByLabel("Add behaviour").selectOption("Navigate");
+  await addBehaviour(page, "Go to level");
   await expect(page.locator(".ruleStack")).toContainText("game.load_level(self.target)");
   await expect(page.locator(".propertySchema").filter({ hasText: "Go to" })).toContainText(
     "Level name",

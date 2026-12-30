@@ -20,7 +20,9 @@ concurrency:
 
 jobs:
   publish:
-    if: github.ref == 'refs/heads/main'
+    if: >-
+      github.repository_id == '1506453882' && github.ref == 'refs/heads/main' &&
+      github.actor_id == '240284' && github.triggering_actor == 'joshduck'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment:

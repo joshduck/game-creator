@@ -1,0 +1,212 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: Versioned Game Creator production hosting in us-east-1
+Parameters:
+  Zone:
+    Type: AWS::Route53::HostedZone::Id
+    Description: Public joshduck.com hosted zone
+  CreateGitHubProvider:
+    Type: String
+    AllowedValues: ["yes", "no"]
+    Default: "no"
+Conditions:
+  CreateProvider: !Equals [!Ref CreateGitHubProvider, "yes"]
+Resources:
+  Certificate:
+    Type: AWS::CertificateManager::Certificate
+    Properties:
+      DomainName: gamecreator.joshduck.com
+      ValidationMethod: DNS
+      DomainValidationOptions:
+        - DomainName: gamecreator.joshduck.com
+          HostedZoneId: !Ref Zone
+  Site:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      OwnershipControls:
+        Rules:
+          - ObjectOwnership: BucketOwnerEnforced
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      VersioningConfiguration:
+        Status: Enabled
+  Access:
+    Type: AWS::CloudFront::OriginAccessControl
+    Properties:
+      OriginAccessControlConfig:
+        Name: gamecreator-production
+        OriginAccessControlOriginType: s3
+        SigningBehavior: always
+        SigningProtocol: sigv4
+  Latest:
+    Type: AWS::CloudFront::KeyValueStore
+    Properties:
+      Name: gamecreator-production
+  Routes:
+    Type: AWS::CloudFront::Function
+    Properties:
+      Name: gamecreator-production
+      AutoPublish: true
+      FunctionConfig:
+        Runtime: cloudfront-js-2.0
+        Comment: Redirect the homepage and serve version-local indexes
+        KeyValueStoreAssociations:
+          - KeyValueStoreARN: !GetAtt Latest.Arn
+      FunctionCode: |
+        import cf from 'cloudfront';
+        const store = cf.kvs();
+        async function handler(event) {
+          const request = event.request;
+          const uri = request.uri;
+          const headers = { 'cache-control': {value: 'no-store'} };
+          if (uri === '/' || /^\/v[1-9][0-9]*$/.test(uri)) {
+            let version = uri.slice(1);
+            if (!version) {
+              if (!(await store.exists('latest'))) return {statusCode: 503, headers};
+              version = await store.get('latest');
+              if (!/^v[1-9][0-9]*$/.test(version)) return {statusCode: 503, headers};
+            }
+            const starter = request.querystring.starter;
+            const query = starter && /^[a-z0-9-]+$/.test(starter.value) ? '?starter=' + starter.value : '';
+            headers.location = {value: '/' + version + '/' + query};
+            return {statusCode: 302, headers};
+          }
+          if (!/^\/v[1-9][0-9]*\//.test(uri)) return {statusCode: 404, headers};
+          if (uri.endsWith('/')) request.uri += 'index.html';
+          return request;
+        }
+  Distribution:
+    Type: AWS::CloudFront::Distribution
+    Properties:
+      DistributionConfig:
+        Enabled: true
+        IPV6Enabled: true
+        Aliases: [gamecreator.joshduck.com]
+        HttpVersion: http2and3
+        ViewerCertificate:
+          AcmCertificateArn: !Ref Certificate
+          SslSupportMethod: sni-only
+          MinimumProtocolVersion: TLSv1.2_2021
+        Origins:
+          - Id: site
+            DomainName: !GetAtt Site.RegionalDomainName
+            S3OriginConfig:
+              OriginAccessIdentity: ""
+            OriginAccessControlId: !GetAtt Access.Id
+        DefaultCacheBehavior:
+          TargetOriginId: site
+          ViewerProtocolPolicy: redirect-to-https
+          AllowedMethods: [GET, HEAD]
+          Compress: true
+          CachePolicyId: 658327ea-f89d-4fab-a63d-7e88639e58f6
+          ResponseHeadersPolicyId: 67f7725c-6f97-4210-82d7-5512b31e9d03
+          FunctionAssociations:
+            - EventType: viewer-request
+              FunctionARN: !GetAtt Routes.FunctionARN
+  BucketAccess:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref Site
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: { Service: cloudfront.amazonaws.com }
+            Action: s3:GetObject
+            Resource: !Sub "${Site.Arn}/v*/*"
+            Condition:
+              StringEquals:
+                AWS:SourceArn: !Sub "arn:aws:cloudfront::${AWS::AccountId}:distribution/${Distribution}"
+          - Effect: Deny
+            Principal: "*"
+            Action: s3:PutObject
+            Resource: !Sub "${Site.Arn}/*"
+            Condition:
+              StringNotEquals:
+                s3:if-none-match: "*"
+          - Effect: Deny
+            Principal: "*"
+            Action: s3:*
+            Resource: [!GetAtt Site.Arn, !Sub "${Site.Arn}/*"]
+            Condition:
+              Bool:
+                aws:SecureTransport: "false"
+  Address:
+    Type: AWS::Route53::RecordSetGroup
+    DependsOn: BucketAccess
+    Properties:
+      HostedZoneId: !Ref Zone
+      RecordSets:
+        - Name: gamecreator.joshduck.com.
+          Type: A
+          AliasTarget:
+            HostedZoneId: Z2FDTNDATAQYW2
+            DNSName: !GetAtt Distribution.DomainName
+        - Name: gamecreator.joshduck.com.
+          Type: AAAA
+          AliasTarget:
+            HostedZoneId: Z2FDTNDATAQYW2
+            DNSName: !GetAtt Distribution.DomainName
+  GitHub:
+    Type: AWS::IAM::OIDCProvider
+    Condition: CreateProvider
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      Url: https://token.actions.githubusercontent.com
+      ClientIdList: [sts.amazonaws.com]
+  Publisher:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: gamecreator-production
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Federated: !If
+                - CreateProvider
+                - !Ref GitHub
+                - !Sub "arn:aws:iam::${AWS::AccountId}:oidc-provider/token.actions.githubusercontent.com"
+            Action: sts:AssumeRoleWithWebIdentity
+            Condition:
+              StringEquals:
+                token.actions.githubusercontent.com:aud: sts.amazonaws.com
+                token.actions.githubusercontent.com:sub: repo:joshduck@240284/game-creator@1506453882:environment:production
+                token.actions.githubusercontent.com:actor_id: "240284"
+                token.actions.githubusercontent.com:repository_id: "1506453882"
+                token.actions.githubusercontent.com:repository_owner_id: "240284"
+                token.actions.githubusercontent.com:ref: refs/heads/main
+                token.actions.githubusercontent.com:job_workflow_ref: joshduck/game-creator/.github/workflows/publish-production.yml@refs/heads/main
+      Policies:
+        - PolicyName: PublishEdition
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: cloudformation:DescribeStacks
+                Resource: !Ref AWS::StackId
+              - Effect: Allow
+                Action: s3:PutObject
+                Resource: !Sub "${Site.Arn}/v*/*"
+                Condition:
+                  StringEquals:
+                    s3:if-none-match: "*"
+              - Effect: Allow
+                Action: s3:GetObject
+                Resource: !Sub "${Site.Arn}/v*/*"
+              - Effect: Allow
+                Action:
+                  - cloudfront-keyvaluestore:DescribeKeyValueStore
+                  - cloudfront-keyvaluestore:ListKeys
+                  - cloudfront-keyvaluestore:PutKey
+                Resource: !GetAtt Latest.Arn
+Outputs:
+  Bucket:
+    Value: !Ref Site
+  Store:
+    Value: !GetAtt Latest.Arn

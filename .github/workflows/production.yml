@@ -1,0 +1,39 @@
+name: Release Game Creator
+on:
+  workflow_dispatch:
+    inputs:
+      candidate:
+        description: Tested candidate (for example rc3)
+        required: true
+        type: string
+      version:
+        description: Next permanent production address (v1, v2, …)
+        required: true
+        type: string
+      check_only:
+        description: Verify the candidate and GitHub identity without writing to AWS
+        type: boolean
+        default: true
+      account:
+        description: AWS account number (omit if AWS_PRODUCTION_ACCOUNT is configured). Never enter credentials.
+        type: string
+permissions: {}
+concurrency:
+  group: gamecreator-production
+  cancel-in-progress: false
+jobs:
+  release:
+    if: >-
+      github.repository_id == '1506453882' && github.repository_owner_id == '240284' &&
+      github.actor_id == '240284' && github.triggering_actor == 'joshduck' &&
+      github.run_attempt == '1' && github.ref == 'refs/heads/main'
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
+    uses: ./.github/workflows/publish-production.yml
+    with:
+      candidate: ${{ inputs.candidate }}
+      version: ${{ inputs.version }}
+      check_only: ${{ inputs.check_only }}
+      account: ${{ vars.AWS_PRODUCTION_ACCOUNT || inputs.account }}

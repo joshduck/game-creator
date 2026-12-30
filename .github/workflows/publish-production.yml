@@ -1,0 +1,64 @@
+name: Publish an approved candidate
+on:
+  workflow_call:
+    inputs:
+      candidate:
+        required: true
+        type: string
+      version:
+        required: true
+        type: string
+      check_only:
+        required: true
+        type: boolean
+      account:
+        required: true
+        type: string
+permissions: {}
+jobs:
+  publish:
+    if: >-
+      github.repository_id == '1506453882' && github.repository_owner_id == '240284' &&
+      github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' &&
+      github.workflow_ref == 'joshduck/game-creator/.github/workflows/production.yml@refs/heads/main' &&
+      github.actor_id == '240284' && github.triggering_actor == 'joshduck' && github.run_attempt == '1'
+    environment: production
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
+    env:
+      CANDIDATE: ${{ inputs.candidate }}
+      VERSION: ${{ inputs.version }}
+      ACCOUNT: ${{ inputs.account }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: production
+      - name: Verify owner, successful main checks and exact candidate archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          [[ "${{ inputs.check_only }}" == true || "$ACCOUNT" =~ ^[0-9]{12}$ ]] || { echo 'Provide the 12 digit AWS account number.'; exit 1; }
+          python3 -B -m unittest discover -s production
+          python3 -I production/promote.py prepare
+      - name: Check the actual GitHub identity against the role conditions
+        if: inputs.check_only
+        run: python3 -I production/promote.py identity
+      - name: Get a short-lived publishing session
+        if: "!inputs.check_only"
+        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: arn:aws:iam::${{ inputs.account }}:role/gamecreator-production
+          role-session-name: gamecreator-${{ github.run_id }}
+          allowed-account-ids: ${{ inputs.account }}
+          aws-region: us-east-1
+          role-duration-seconds: 900
+          mask-aws-account-id: true
+      - name: Publish and verify before moving the homepage
+        if: "!inputs.check_only"
+        run: python3 -I production/promote.py publish

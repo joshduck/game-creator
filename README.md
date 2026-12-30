@@ -10,6 +10,8 @@ On iPad, open the link in Safari and choose Share → Add to Home Screen before 
 
 Open the [performance lab](https://studio-dev.game-creator-4gb.pages.dev/?lab) to play Sunny Meadow using the arrow keys and Space or the on-screen controls. Collect stars, switch level size, scrub to the far end or add 400 butterflies. Read [how the measurements work](docs/performance.md). See the [delivery plan](docs/product.md).
 
+[Production setup and RC3 promotion](production/README.md) · [Feature backlog and device checks](docs/backlog.md)
+
 ## Work locally
 
 Use Node 24, npm and rustup. The pinned toolchain includes WebAssembly, rustfmt and Clippy. From this checkout run

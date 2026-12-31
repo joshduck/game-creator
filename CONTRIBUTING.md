@@ -21,7 +21,12 @@ For a stack, follow step 5 and push after retargeting. This runs integration onc
 
 ## Pages setup
 
-Use a trusted private repository. Review workflow changes before giving anyone write access. Never run fork code in a privileged workflow. The deployment job skips forks, uses the GitHub environment **Dev** and does not check out the PR. Its only input from the build is static site content. No secrets belong in client code.
+Treat pull requests as untrusted. Review workflow changes before giving anyone write access. Never run fork code in a privileged workflow. The deployment job skips forks, uses the GitHub environment **Dev** and does not check out the PR. Its only input from the build is static site content. No secrets belong in client code.
+
+Wrangler and its dependencies are locked in `.github/publisher`. After upgrading, run
+`git hash-object .github/publisher/package.json .github/publisher/package-lock.json`
+and update the two corresponding blob IDs in `studio.yml`. The Pages job retrieves
+only these pinned files and checks their IDs before installation.
 
 | Dev binding              | Purpose                                                                |
 | ------------------------ | ---------------------------------------------------------------------- |

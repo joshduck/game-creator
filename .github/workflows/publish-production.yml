@@ -30,6 +30,7 @@ jobs:
       actions: read
       id-token: write
     env:
+      CHECK_ONLY: ${{ inputs.check_only }}
       CANDIDATE: ${{ inputs.candidate }}
       VERSION: ${{ inputs.version }}
       ACCOUNT: ${{ inputs.account }}
@@ -43,7 +44,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          [[ "${{ inputs.check_only }}" == true || "$ACCOUNT" =~ ^[0-9]{12}$ ]] || { echo 'Provide the 12 digit AWS account number.'; exit 1; }
+          [[ "$CHECK_ONLY" == true || "$ACCOUNT" =~ ^[0-9]{12}$ ]] || { echo 'Provide the 12 digit AWS account number.'; exit 1; }
           python3 -B -m unittest discover -s production
           python3 -I production/promote.py prepare
       - name: Check the actual GitHub identity against the role conditions

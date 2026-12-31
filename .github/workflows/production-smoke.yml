@@ -5,6 +5,9 @@ on:
     paths:
       - .github/workflows/production-smoke.yml
       - production/smoke.mjs
+concurrency:
+  group: production-smoke-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:

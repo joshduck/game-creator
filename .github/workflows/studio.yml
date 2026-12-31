@@ -91,7 +91,20 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
-      - run: npm install --no-save --ignore-scripts wrangler@4.176.2
+          package-manager-cache: false
+      - name: Read pinned publisher manifests without checking out the PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir publisher
+          fetch_manifest() {
+            gh api "repos/$GITHUB_REPOSITORY/git/blobs/$1" --jq .content | base64 --decode > "publisher/$2"
+            test "$(git hash-object "publisher/$2")" = "$1"
+          }
+          fetch_manifest e76d26e21fef7a6455a183844fa8e6c8f2b8ffe9 package.json
+          fetch_manifest b96f7db96bc0e97ac1620af3790639827c558800 package-lock.json
+      - run: npm ci --prefix publisher --ignore-scripts --no-audit
       - name: Publish tested assets to Pages
         id: publish
         env:
@@ -111,7 +124,7 @@ jobs:
           : "${CLOUDFLARE_API_TOKEN:?Set CLOUDFLARE_API_KEY to a scoped Pages edit token in Dev}"
           [[ "$PROJECT" =~ ^[a-z0-9-]+$ ]]
           test ! -e site/_worker.js
-          wrangler=./node_modules/.bin/wrangler
+          wrangler=./publisher/node_modules/.bin/wrangler
           status=$(curl -sS -o project.json -w '%{http_code}' \
             -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
             "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects/$PROJECT")
@@ -153,4 +166,4 @@ jobs:
           test -s frozen/sw.js
           test -s frozen/index.html
           test ! -e frozen/_worker.js
-          ./node_modules/.bin/wrangler pages deploy frozen --project-name "$PROJECT" --branch studio
+          ./publisher/node_modules/.bin/wrangler pages deploy frozen --project-name "$PROJECT" --branch studio

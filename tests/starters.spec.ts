@@ -104,3 +104,48 @@ test("outpost uses project counters, a configured bounce and a flying shot", asy
   await b("Replay").click();
   await expect(page.locator(".replayEvents")).toContainText("Bouncing Pad 1 used behaviour Bounce");
 });
+
+test("Honey Run collects a jar in the hedge maze", async ({ page, isMobile }, info) => {
+  const { b } = pilot(page, isMobile);
+  await page.goto("/");
+  await b("Files").click();
+  await expect(b("Sky Orchard")).toBeVisible();
+  await expect(b("Orbit Salvage")).toBeVisible();
+  await b("Honey Run").click();
+  await b("Play level").click();
+  await expect(page.locator(".hud")).toContainText("Honey 0");
+  await page.keyboard.down("ArrowRight");
+  await expect(page.locator(".hud")).toContainText(/Honey [1-9]/);
+  await page.keyboard.up("ArrowRight");
+  await page.screenshot({ path: info.outputPath("honey.png") });
+});
+
+test("Orbit Salvage breaks a rock and collects its core with thrust", async ({
+  page,
+  isMobile,
+}, info) => {
+  const { play, b } = pilot(page, isMobile);
+  await play("orbit");
+  await expect(page.locator(".hud")).toContainText("Cores 0");
+  await page.screenshot({ path: info.outputPath("orbit.png") });
+  if (isMobile) await b("A").tap();
+  else await b("A").click();
+  await page.waitForTimeout(500);
+  await page.keyboard.down("ArrowUp");
+  await expect(page.locator(".hud")).toContainText("Cores 1", { timeout: 8000 });
+  await page.keyboard.up("ArrowUp");
+});
+
+test("Sky Orchard can shoot a moving ray from the ground", async ({ page, isMobile }, info) => {
+  const { play } = pilot(page, isMobile);
+  await play("orchard");
+  await expect(page.locator(".hud")).toContainText("Rays left 10");
+  if (isMobile) {
+    await page.getByRole("button", { name: "A", exact: true }).hover();
+    await page.mouse.down();
+  } else await page.keyboard.down("z");
+  await expect(page.locator(".hud")).toContainText(/Rays left [2-9]/, { timeout: 8000 });
+  if (isMobile) await page.mouse.up();
+  else await page.keyboard.up("z");
+  await page.screenshot({ path: info.outputPath("orchard.png") });
+});

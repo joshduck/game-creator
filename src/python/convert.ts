@@ -58,6 +58,7 @@ export function activeRules(d: Definition): Part[] {
 }
 export function defaults(part: Extra, game: Game): Props {
   switch (part) {
+    case "Slide around obstacles":
     case "Navigate":
       return {};
     case "Follow":
@@ -139,6 +140,9 @@ def on_key_down(self, key):
         play_sound("jump")` +
         (/^def on_jump\(/m.test(d.code) ? "\n        on_jump(self)" : "")
       );
+    case "Slide around obstacles":
+      return `def on_start(self):
+    self.slide_around_obstacles()`;
     case "Explorer":
       return (
         horizontal +

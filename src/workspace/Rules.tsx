@@ -22,6 +22,8 @@ import { short } from "./fields";
 import { player, useStudio } from "./model";
 
 const extraUses: Record<Extra, string> = {
+  "Slide around obstacles":
+    "Add to Player - Free Movement to slip past corners of walls and solid objects.",
   Follow: "Give the player a companion that stays nearby.",
   Shoot: "Fire a projectile, then wait for the next shot.",
   Jump: "Give a character a jump button.",
@@ -205,7 +207,7 @@ export function Rules({ d }: { d: Definition }) {
                 ? "Touches"
                 : part === "Navigate" || part === "Button" || part === "Broadcast"
                   ? "Tapped"
-                  : part === "Face"
+                  : part === "Face" || part === "Slide around obstacles"
                     ? "Start"
                     : part === "Jump" || part === "Shoot"
                       ? "Key down"

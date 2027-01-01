@@ -107,6 +107,7 @@ const orientation = z.object({
 });
 export type Orientation = z.infer<typeof orientation>;
 export const extras = [
+  "Slide around obstacles",
   "Follow",
   "Shoot",
   "Jump",

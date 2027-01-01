@@ -436,6 +436,9 @@ class Receiver:
     def touching(self, name):
         return name in self._touches
 
+    def slide_around_obstacles(self):
+        emit("slide_around_obstacles", self._id)
+
     def pause_patrol(self):
         if "Patrol" not in self._parts:
             raise ValueError("Add Patrol before calling pause_patrol()")

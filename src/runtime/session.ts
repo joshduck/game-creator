@@ -52,6 +52,7 @@ type Physics = {
   memory: WebAssembly.Memory;
   spawn: (x: number, y: number, width: number) => void;
   clear_tiles: () => void;
+  set_slide: (enabled: boolean) => void;
   player_scale: (scale: number) => void;
   clear_obstacles: () => void;
   obstacle_axis: (first: boolean, x: number, y: number, min: number, max: number) => void;
@@ -499,6 +500,7 @@ export class Session {
   private carried = new Map<string, Props>();
   private propsAtEntry: Props = {};
   private next = "";
+  readonly slidingPlayers = new WeakSet<Item>();
   flying = false;
   private levelNumber = 0;
   private initialProps: Props;
@@ -994,6 +996,8 @@ export class Session {
       const vx = num(p.props.vx, scripted ? 0 : direction("right", "left") * pace);
       const vy = num(p.props.vy, scripted ? 0 : direction("down", "up") * pace);
       const wasFalling = this.vy > 0;
+      const slide = free && this.slidingPlayers.has(p);
+      this.body.set_slide(slide);
       this.body.player_scale(scaleOf(p));
       this.body.clear_obstacles();
       const playerShapes = pieces(this.definition(p)!, p);
@@ -1020,13 +1024,18 @@ export class Session {
       p.y = state[1] ?? 0;
       this.face = state[2] ?? 1;
       this.vy = state[3] ?? 0;
-      if (vx && Math.abs(p.x - previousX) + 0.0001 < Math.min(600, Math.abs(vx)) / 60) {
+      if (
+        vx &&
+        !(slide && !vy && p.y !== previousY) &&
+        Math.abs(p.x - previousX) + 0.0001 < Math.min(600, Math.abs(vx)) / 60
+      ) {
         if (p.props.vx !== undefined) p.props.vx = 0;
         this.wall(p, vx < 0 ? "left" : "right");
       }
       if (
         free &&
         vy &&
+        !(slide && !vx && p.x !== previousX) &&
         Math.abs(p.y - previousY) + 0.0001 < Math.min(600, Math.abs(vy)) / 60 &&
         p.props.vy !== undefined
       )

@@ -1,64 +1,7 @@
-import {
-  type Art,
-  type Behavior,
-  cell,
-  createItem,
-  type Definition,
-  fresh,
-  type Game,
-  garden,
-  type Props,
-  type Theme,
-} from "./model";
+import { honeyRun, orbitSalvage, skyOrchard } from "./arcade";
+import { cell, fresh, type Game, garden } from "./model";
+import { build } from "./starterBuilder";
 import { farm, room, village } from "./valley";
-
-function build(name: string, theme: Theme) {
-  const game = fresh(false);
-  const scene = game.levels[0];
-  if (!scene) throw Error("Missing starting level");
-  const level = scene;
-  game.name = name;
-  level.name = name + " · 1";
-  level.theme = theme;
-  function actor(art: Art, behavior: Behavior, props: Props = {}, code = "", id: string = art) {
-    const def: Definition = {
-      id,
-      name: id.replace(/([a-z])([A-Z])/g, "$1 $2"),
-      art,
-      behavior,
-      props,
-      code,
-    };
-    game.objects[id] = def;
-    return def;
-  }
-  function put(id: string, x: number, y: number, props: Props = {}, screen = false) {
-    const item = createItem(id, x, y, screen);
-    item.props = props;
-    level.items.push(item);
-    return item;
-  }
-  function label(
-    id: string,
-    text: string,
-    x: number,
-    y: number,
-    width: number,
-    size = 12,
-    fill = "",
-    code = "",
-  ) {
-    actor(
-      "Text",
-      "Label",
-      { text, width, height: size + 12, size, fill, color: "#ffffff" },
-      code,
-      id,
-    );
-    put(id, x, y, {}, true);
-  }
-  return { game, level, actor, put, label };
-}
 
 export function sudoku() {
   const { game, actor, put, label } = build("Mini Sudoku", "Outpost");
@@ -435,6 +378,9 @@ def on_update(self):
 export const starters: Record<string, { title: string; type: string; make: () => Game }> = {
   outpost: { title: "Outpost Dash", type: "Platformer", make: outpost },
   sudoku: { title: "Mini Sudoku", type: "Puzzle", make: sudoku },
+  honey: { title: "Honey Run", type: "Maze chase", make: honeyRun },
+  orbit: { title: "Orbit Salvage", type: "Arcade", make: orbitSalvage },
+  orchard: { title: "Sky Orchard", type: "Arcade", make: skyOrchard },
   sweep: { title: "Star Sweep", type: "Arcade", make: starSweep },
   relay: { title: "Relay Hunt", type: "Top-down", make: relay },
   signals: { title: "Signal Shift", type: "Static screen", make: signals },

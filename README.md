@@ -114,6 +114,9 @@ Choose Files to create an editable starter or use a direct link. Direct links re
 
 - [Outpost Dash](https://studio.game-creator-4gb.pages.dev/?starter=outpost) · Hold right to reach the gate. Try Z to fire. Select Bouncing Pad to change its power in Behaviours. Open Power Cell → Python to see a custom collision.
 - [Mini Sudoku](https://studio.game-creator-4gb.pages.dev/?starter=sudoku) · Tap teal squares to cycle 1–4 and blank. Open Square → Python to see how every copy sends its own position and value.
+- [Honey Run](https://studio-dev.game-creator-4gb.pages.dev/?starter=honey) · Guide the bunny through the hedges and collect all 12 jars. Every third jar freezes the bees for three seconds. Try changing the freeze duration in Honey. [Screenshot](docs/honey.png)
+- [Orbit Salvage](https://studio-dev.game-creator-4gb.pages.dev/?starter=orbit) · Turn with Left and Right, thrust with Up and brake with Down or B (X). Fire with A (Z). Break the four rocks and steer into the purple cores. Edit Shuttle to change the thrust. [Screenshot](docs/orbit.png)
+- [Sky Orchard](https://studio-dev.game-creator-4gb.pages.dev/?starter=orchard) · Move the frog left and right. Hold A (Z) to fire seeds. Hold B (X) to catch falling apples and restore baskets. Clear all ten rays before they descend. Edit Sky Ray to change the flight pattern. [Screenshot](docs/orchard.png)
 - [Star Sweep](https://studio.game-creator-4gb.pages.dev/?starter=sweep) · Fly to catch three stars. Tap Z to blast rocks and tap the satellite to reverse it. Choose Star in Objects to try Drift. Change how fast it moves or what happens at the level edge. Open Levels → Python to adjust how often rocks fall.
 - [Relay Hunt](https://studio.game-creator-4gb.pages.dev/?starter=relay) · Collect five crystals. Each one resets the clock and changes position.
 - [Signal Shift](https://studio.game-creator-4gb.pages.dev/?starter=signals) · Repeat the sequence on a static screen using taps, Z or X.

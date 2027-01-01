@@ -13,6 +13,7 @@ These are ideas for a later release. Keep the first [production promotion](../pr
 
 ## Editor and play fixes
 
+- [ ] **Keep Game properties across `level.restart()`.** Restarting the level currently rolls Game properties back to their values on level entry. Keep their latest values while resetting level state. Test with `game.lives` starting at 3. Subtract one life and call `level.restart()` twice, once per loss. Expect 2 lives after the first retry and 1 after the second. Confirm `game.restart()` restores 3.
 - [ ] **Reveal the blue bar while coding.** When the top bar is hidden, scrolling up in the code editor should bring it back without closing the sheet or losing the cursor position. Check with the iPad keyboard open.
 - [ ] **Restore Reset on the game screen.** Make the restart control easy to find and tap during normal and full-screen play. Verify that it restarts the level without leaving play or changing the saved project.
 

@@ -348,3 +348,27 @@ test("a tile shape copy keeps its source and changes the paint grid", async ({
   await press("Diamond");
   await expect(page.getByRole("button", { name: "Slate", exact: true })).toBeVisible();
 });
+
+test("a free-moving player can slide along the stone well's diamond base", async ({
+  page,
+  isMobile,
+}) => {
+  const { press } = tools(page, isMobile);
+  await page.goto("/?starter=farm");
+  await press("Edit Code");
+  await writeScript(
+    page,
+    `def on_start(self):
+    player.slide_around_obstacles()
+
+def on_update(self):
+    if player.x > 374 and player.y != 144:
+        game.coins = 1`,
+  );
+  await press("Play level");
+  const hud = page.locator(".hud");
+  await expect(hud).toContainText("Coins 0", { timeout: 10000 });
+  await page.keyboard.down("ArrowRight");
+  await expect(hud).toContainText("Coins 1", { timeout: 10000 });
+  await page.keyboard.up("ArrowRight");
+});

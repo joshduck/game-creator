@@ -88,6 +88,10 @@ Choose **Map → Draw New**. Name the tile and draw on the 16 × 16 square or 32
 
 Try **Files → Garden Trail**. Choose **Background** and try Garden grass, Sand dunes, Shallows, Snowfield, Dungeon, Cabin floor, Space deck or Game board. These backgrounds scroll with the map and never block the player. Use **Map** for walls and paths. To move in four directions, give the player object the **Player - Free Movement** behaviour.
 
+### Slide around obstacles
+
+For top-down or isometric games, select the player and open **Edit Type Code**. Keep **Player - Free Movement** and choose **Add behaviour → Slide around obstacles** on the same type. Hold one direction near a corner. The player uses part of its movement to step sideways if a clear path is within four pixels. This works with map walls and solid objects, including diamond hitboxes. A wide wall still stops the player. Diagonal input and platform movement keep their usual controls. [See both behaviours together](docs/slide-around-obstacles.png).
+
 ## Scroll in every direction
 
 Tap **Game** above the map, select a level, then enter Width and Height in level properties. A faint grid shows each 16 × 16 tile. Use Pan to move the view or drag with two fingers. Pinch to zoom. The minimap shows where you are in a scrolling world. Choose Map to paint. With **Map → Erase tiles**, tap or drag to erase painted tiles. Objects and the backdrop stay in place. To remove an object, select it and tap Delete.

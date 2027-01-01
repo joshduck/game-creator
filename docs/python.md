@@ -75,6 +75,8 @@ The world updates 60 times per game second. Positive x goes right and positive y
 | Point right                                   | `self.rotate_to(90)` or `self.rotate_to("right")`   |
 | Turn clockwise a quarter turn                 | `self.rotate_by(90)`                                |
 
+Call `self.slide_around_obstacles()` in `on_start` to enable **Slide around obstacles** for a free-moving player. It lasts for the level and works with either keyboard or touch controls. The movement behaviour still supplies the speed and direction.
+
 Patrol looks ahead before moving. `self.is_at_wall(step)` checks for a wall, and `self.is_at_edge(step)` checks for a drop. If a wall stops you, **Touches wall** runs once for that approach. A wall can be a solid tile or a side of the level.
 
 ```python

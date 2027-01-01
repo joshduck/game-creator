@@ -130,3 +130,37 @@ test("movement helpers work in Python and stop exactly at the target", async ({ 
   await button(page, "Play level").click();
   await expect(page.locator(".gameMessage")).toHaveText("Target reached", { timeout: 10000 });
 });
+
+test("Slide around obstacles works alongside free movement at a map corner", async ({
+  page,
+  isMobile,
+}, info) => {
+  const b = (name: string) => button(page, name);
+  await page.goto("/?starter=garden");
+  await b("Open level Find the fish").click();
+  await b("Inspect Cat 1 in Find the fish").click();
+  // The wall ends at y=144. The player's 18px body overlaps its corner by 3px.
+  const y = page.getByLabel("Y", { exact: true });
+  await y.fill("159");
+  await y.press("Enter");
+  await b("Edit Type Code").click();
+  await addBehaviour(page, "Slide around obstacles");
+  await expect(b("Delete Player - Free Movement")).toBeVisible();
+  await expect(b("Delete Slide around obstacles")).toBeVisible();
+  await page.screenshot({ path: info.outputPath("slide.png") });
+  await writeScript(
+    page,
+    `def on_update(self):
+    if self.x > 136 and self.y == 162:
+        show_message("Past the corner")`,
+  );
+  await b("Play level").click();
+  await expect(page.locator(".hud")).toBeVisible();
+  if (isMobile) {
+    await b("right").hover();
+    await page.mouse.down();
+  } else await page.keyboard.down("ArrowRight");
+  await expect(page.getByText("Past the corner", { exact: true })).toBeVisible({ timeout: 12000 });
+  if (isMobile) await page.mouse.up();
+  else await page.keyboard.up("ArrowRight");
+});

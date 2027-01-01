@@ -12,6 +12,7 @@ pub struct Motion {
     pub airborne: bool,
     pub gravity: f64,
     pub player_scale: f64,
+    pub slide: bool,
     grace: u8,
     buffer: u8,
     pub obstacles: Vec<Vec<[f64; 4]>>,
@@ -85,6 +86,54 @@ impl Motion {
             (top..=bottom).any(|row| self.tiles.get(&(col, row)) == Some(&true))
         })
     }
+    // Probe one axis at a time, at most one pixel per segment. Check the
+    // entire segment against thin or sloping solids as well as the tile grid.
+    fn clear_step(&self, x: f64, y: f64, dx: f64, dy: f64) -> bool {
+        let margin = 9. * self.player_scale;
+        if x + dx < margin
+            || x + dx > self.width as f64 - margin
+            || y + dy < 18. * self.player_scale
+            || y + dy > self.height as f64
+            || self.blocked(x + dx, y + dy)
+        {
+            return false;
+        }
+        let (fixed, from, to) = if dx == 0. {
+            (x, y, y + dy)
+        } else {
+            (y, x, x + dx)
+        };
+        self.obstacles.iter().all(|axes| {
+            limits(axes, fixed, dx == 0.)
+                .is_none_or(|(lo, hi)| from.max(to) <= lo + 1e-8 || from.min(to) >= hi - 1e-8)
+        })
+    }
+
+    // Search both sides nearest first. Spend only this substep's movement
+    // budget sideways, then let normal collision resolution try again.
+    fn slide_past_corner(&mut self, dx: f64, dy: f64) -> bool {
+        let step = dx.abs() + dy.abs();
+        let mut open = [true, true];
+        for distance in 0..4 {
+            for (i, sign) in [-1., 1.].into_iter().enumerate() {
+                if !open[i] {
+                    continue;
+                }
+                let (sx, sy) = if dx == 0. { (sign, 0.) } else { (0., sign) };
+                let x = self.x + sx * distance as f64;
+                let y = self.y + sy * distance as f64;
+                if !self.clear_step(x, y, sx, sy) {
+                    open[i] = false;
+                } else if self.clear_step(x + sx, y + sy, dx, dy) {
+                    self.x += sx * step;
+                    self.y += sy * step;
+                    return true;
+                }
+            }
+        }
+        false
+    }
+
     fn columns(&self, x: f64) -> std::ops::RangeInclusive<i32> {
         let half = 7. * self.player_scale;
         ((x - half) / 16.).floor() as i32..=((x + half) / 16.).floor() as i32
@@ -136,7 +185,9 @@ impl Motion {
         let vx = dx.clamp(-1, 1) as f64 * speed;
         self.airborne = true;
         let steps = (vx.abs().max(self.vy.abs()) / 60.).ceil().max(1.) as i32;
+        let assist = self.slide && flying && ((vx == 0.) != (self.vy == 0.));
         for _ in 0..steps {
+            let (old_x, old_y, old_vy) = (self.x, self.y, self.vy);
             let mut x =
                 (self.x + vx / 60. / steps as f64).clamp(margin, self.width as f64 - margin);
             for axes in &self.obstacles {
@@ -193,6 +244,20 @@ impl Motion {
                 self.y = y
             } else {
                 self.vy = 0.
+            }
+            if assist {
+                // Vertical collision normally cancels velocity, even on exact
+                // contact. Keep the requested direction for remaining substeps.
+                if self.x != old_x || self.y != old_y {
+                    self.vy = old_vy;
+                    continue;
+                }
+                let dt = 1. / (60. * steps as f64);
+                if self.slide_past_corner(vx * dt, old_vy * dt) {
+                    self.vy = old_vy;
+                } else {
+                    break;
+                }
             }
         }
         leaps
@@ -507,6 +572,74 @@ mod tests {
         body.step(1, 0, false, 600., 330., true);
         assert_eq!(body.x, 44.);
     }
+    #[test]
+    fn slide_is_optional_and_uses_the_normal_step_budget() {
+        let mut p = Motion::spawn(72., 83., 384);
+        p.tile_at(5, 5, true);
+        p.step(1, 0, false, 120., 0., true);
+        assert_eq!((p.x, p.y), (72., 83.));
+        p.slide = true;
+        p.step(1, 0, false, 120., 0., true);
+        assert_eq!((p.x, p.y), (72., 81.));
+        p.step(1, 0, false, 120., 0., true);
+        assert_eq!((p.x, p.y), (73., 80.));
+        p.x = 103.;
+        p.y = 111.;
+        p.step(-1, 0, false, 600., 0., true);
+        assert_eq!((p.x, p.y), (96., 114.));
+    }
+
+    #[test]
+    fn slide_stops_at_flat_walls_and_never_crosses_a_thin_side_blocker() {
+        let mut p = Motion::spawn(72., 85., 384);
+        p.tile_at(5, 5, true);
+        p.slide = true;
+        p.step(1, 0, false, 600., 0., true);
+        assert_eq!((p.x, p.y), (72., 85.));
+        p.y = 83.;
+        p.obstacles
+            .push(vec![[1., 0., 70., 76.], [0., 1., 81.2, 81.4]]);
+        p.step(1, 0, false, 600., 0., true);
+        assert_eq!((p.x, p.y), (72., 83.));
+    }
+
+    #[test]
+    fn slide_works_vertically_and_follows_a_diamond_without_entering_it() {
+        let mut p = Motion::spawn(98., 80., 384);
+        p.slide = true;
+        p.obstacles
+            .push(vec![[1., 0., 80., 100.], [0., 1., 80., 100.]]);
+        p.step(0, 1, false, 600., 0., true);
+        assert_eq!((p.x, p.y), (100., 88.));
+        p.obstacles.clear();
+        p.obstacles
+            .push(vec![[1., 1., 130., 150.], [1., -1., -70., -50.]]);
+        p.x = 30.;
+        p.y = 96.;
+        for _ in 0..20 {
+            p.step(1, 0, false, 120., 0., true);
+            assert!(p.x + p.y <= 130. || p.x - p.y >= -50.);
+        }
+        assert!(p.x > 50.);
+        assert_eq!(p.y, 90.);
+    }
+
+    #[test]
+    fn slide_leaves_diagonal_input_and_platform_physics_alone() {
+        for (dy, flying) in [(1, true), (0, false)] {
+            let mut p = Motion::spawn(72., 83., 384);
+            p.tile_at(5, 5, true);
+            let mut assisted = Motion::spawn(72., 83., 384);
+            assisted.tile_at(5, 5, true);
+            assisted.slide = true;
+            for _ in 0..10 {
+                p.step(1, dy, false, 120., 0., flying);
+                assisted.step(1, dy, false, 120., 0., flying);
+                assert_eq!((assisted.x, assisted.y, assisted.vy), (p.x, p.y, p.vy));
+            }
+        }
+    }
+
     #[test]
     fn patrol_stays_in_range() {
         for tick in 0..10000 {

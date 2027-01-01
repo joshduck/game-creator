@@ -167,6 +167,14 @@ export const catalogue: Entry[] = [
   },
   {
     owner: "object",
+    name: "slide_around_obstacles",
+    params: "",
+    example: "slide_around_obstacles()",
+    tip: "Help a free-moving player slide past nearby corners for this level.",
+    returns: "None",
+  },
+  {
+    owner: "object",
     name: "move_by",
     params: "x, y",
     example: "move_by(2, 0)",

@@ -576,6 +576,7 @@ export class Bridge {
         this.run.replay?.set(obj.id, "vx", key);
         this.run.replay?.set(obj.id, "vy", value);
       }
+      if (op === "slide_around_obstacles") this.run.slidingPlayers.add(obj);
       if (op === "pause_patrol" && typeof key === "boolean") this.run.pausePatrol(obj, key);
       if (op === "wall" && (key === "left" || key === "right")) this.run.wall(obj, key);
       if (op === "pause_animation" || op === "play_animation" || op === "go_to_frame")

@@ -372,3 +372,31 @@ def on_update(self):
   await expect(hud).toContainText("Coins 1", { timeout: 10000 });
   await page.keyboard.up("ArrowRight");
 });
+
+test("a player placed inside a solid well eases out without input or a slide card", async ({
+  page,
+  isMobile,
+}) => {
+  const { press } = tools(page, isMobile);
+  await page.goto("/?starter=farm");
+  await press("Edit Code");
+  await writeScript(
+    page,
+    `def on_start(self):
+    player.move_to(352, 144)
+    self.last_x = 352
+    self.last_y = 144
+
+def on_update(self):
+    dx = player.x - self.last_x
+    dy = player.y - self.last_y
+    assert dx * dx + dy * dy <= 1.001
+    self.last_x = player.x
+    self.last_y = player.y
+    if level.time > 0.5 and dx == 0 and dy == 0:
+        if player.x != 352 or player.y != 144:
+            game.coins = 1`,
+  );
+  await press("Play level");
+  await expect(page.locator(".hud")).toContainText("Coins 1", { timeout: 12000 });
+});

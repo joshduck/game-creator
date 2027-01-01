@@ -42,7 +42,86 @@ fn limits(axes: &[[f64; 4]], fixed: f64, vertical: bool) -> Option<(f64, f64)> {
     }
     Some((lo, hi))
 }
+// Only search when already inside a solid. Prefer up in a tie so a character
+// placed in the floor comes to rest on it. Diagonals also cover inside corners.
+// Bound the search even for malformed levels with no reachable free space.
+fn separation(mut clear: impl FnMut(f64, f64) -> bool) -> Option<(f64, f64)> {
+    use std::f64::consts::FRAC_1_SQRT_2 as d;
+    const DIRECTIONS: [(f64, f64); 8] = [
+        (0., -1.),
+        (-1., 0.),
+        (1., 0.),
+        (0., 1.),
+        (-d, -d),
+        (d, -d),
+        (-d, d),
+        (d, d),
+    ];
+    for radius in 1..=128 {
+        let mut best = None;
+        let mut nearest = radius as f64;
+        for (dx, dy) in DIRECTIONS {
+            if !clear(dx * nearest, dy * nearest) {
+                continue;
+            }
+            // Refine exits in the same pixel band so a diagonal face wins
+            // over a slightly longer horizontal or vertical correction.
+            let mut low = (radius - 1) as f64;
+            let mut high = nearest;
+            for _ in 0..10 {
+                let mid = (low + high) / 2.;
+                if clear(dx * mid, dy * mid) {
+                    high = mid;
+                } else {
+                    low = mid;
+                }
+            }
+            if best.is_none() || high < nearest - 0.001 {
+                nearest = high;
+                best = Some((dx, dy));
+            }
+        }
+        if let Some((dx, dy)) = best {
+            // Match the tile probes' small foot inset at whole pixel edges.
+            let step = if nearest > 0.989 { 1. } else { nearest };
+            return Some((dx * step, dy * step));
+        }
+    }
+    None
+}
+
 impl Motion {
+    fn embedded(&self, x: f64, y: f64) -> bool {
+        self.blocked(x, y)
+            || self.obstacles.iter().any(|axes| {
+                axes.iter().all(|&[nx, ny, lo, hi]| {
+                    let projection = nx * x + ny * y;
+                    projection > lo + 1e-8 && projection < hi - 1e-8
+                })
+            })
+    }
+
+    fn recover(&mut self) -> bool {
+        if !self.embedded(self.x, self.y) {
+            return false;
+        }
+        let margin = 9. * self.player_scale;
+        let Some((dx, dy)) = separation(|dx, dy| {
+            let (x, y) = (self.x + dx, self.y + dy);
+            x >= margin
+                && x <= self.width as f64 - margin
+                && y >= 18. * self.player_scale
+                && y <= self.height as f64
+                && !self.embedded(x, y)
+        }) else {
+            return false;
+        };
+        self.x += dx;
+        self.y += dy;
+        self.vy = 0.;
+        true
+    }
+
     pub fn spawn(x: f64, y: f64, width: i32) -> Self {
         Self {
             x,
@@ -159,6 +238,12 @@ impl Motion {
         jump: f64,
         flying: bool,
     ) -> bool {
+        if self.recover() {
+            self.grace = 0;
+            self.buffer = 0;
+            self.airborne = true;
+            return false;
+        }
         self.grace = self.grace.saturating_sub(1);
         self.buffer = if pressed {
             6
@@ -217,7 +302,8 @@ impl Motion {
                 let floor = self
                     .columns(self.x)
                     .any(|col| self.tiles.contains_key(&(col, row)));
-                if floor && self.y <= top {
+                // Match the foot inset in blocked() after fractional recovery.
+                if floor && self.y <= top + 0.01 {
                     self.vy = 0.;
                     self.grace = 6;
                     self.airborne = false;
@@ -280,6 +366,7 @@ pub enum Obstacle {
     Clear = 0,
     Wall = 1,
     Edge = 2,
+    Recovering = 3,
 }
 
 impl Follower {
@@ -300,6 +387,27 @@ impl Follower {
         false
     }
 
+    fn recover(&mut self, world: &Motion) -> bool {
+        // Walkers collide with solid tiles. Leave intentional off-map spawns
+        // and falls to their normal movement and removal rules.
+        if self.x < self.width / 2.
+            || self.x > world.width as f64 - self.width / 2.
+            || self.y < self.height
+            || self.y > world.height as f64
+            || !self.blocked(world, self.x, self.y)
+        {
+            return false;
+        }
+        let Some((dx, dy)) = separation(|dx, dy| !self.blocked(world, self.x + dx, self.y + dy))
+        else {
+            return false;
+        };
+        self.x += dx;
+        self.y += dy;
+        self.vy = 0.;
+        true
+    }
+
     fn floor(&self, world: &Motion, x: f64, y: f64) -> bool {
         x >= 0. && y >= 0. && world.tiles.contains_key(&(x as i32 / 16, y as i32 / 16))
     }
@@ -311,8 +419,7 @@ impl Follower {
         if fly || top_down {
             let distance = (dx * dx + dy * dy).sqrt();
             if distance == 0. || stride == 0. {
-                self.vy = 0.;
-                return Obstacle::Clear;
+                return self.displace(world, 0., 0., fly, false, false);
             }
             let amount = (stride / distance).min(1.);
             return self.displace(world, dx * amount, dy * amount, fly, false, false);
@@ -330,6 +437,9 @@ impl Follower {
         gravity: bool,
         avoid_gaps: bool,
     ) -> Obstacle {
+        if !fly && self.recover(world) {
+            return Obstacle::Recovering;
+        }
         if !gravity {
             self.vy = 0.;
             let before = (self.x, self.y);
@@ -638,6 +748,76 @@ mod tests {
                 assert_eq!((assisted.x, assisted.y, assisted.vy), (p.x, p.y, p.vy));
             }
         }
+    }
+
+    #[test]
+    fn embedded_player_settles_on_floor_without_launch_or_jitter() {
+        let mut p = Motion::spawn(88., 84., 384);
+        p.tile_at(5, 5, true);
+        p.vy = 400.;
+        for tick in 1..=12 {
+            p.step(0, 0, false, 120., 330., false);
+            assert_eq!((p.x, p.y, p.vy), (88., (84. - tick as f64).max(80.), 0.));
+        }
+        assert!(!p.airborne);
+        p.y = 80.45;
+        p.step(0, 0, false, 120., 330., false);
+        p.step(0, 0, false, 120., 330., false);
+        assert_eq!(p.y, 80.);
+        assert!(p.step(0, 0, true, 120., 330., false));
+    }
+
+    #[test]
+    fn solid_overlap_is_corrected_even_at_rest_and_respects_other_walls() {
+        let mut p = Motion::spawn(81.25, 86., 384);
+        p.obstacles
+            .push(vec![[1., 0., 80., 85.], [0., 1., 72., 108.]]);
+        // Another wall covers the closer (left) exit.
+        p.obstacles
+            .push(vec![[1., 0., 50., 81.], [0., 1., 72., 108.]]);
+        for _ in 0..6 {
+            let before = p.x;
+            p.step(0, 0, false, 0., 0., true);
+            assert!((0. ..=1.).contains(&(p.x - before)));
+            assert_eq!((p.y, p.vy), (86., 0.));
+        }
+        assert_eq!(p.x, 85.);
+        p.step(1, 0, false, 120., 0., true);
+        assert_eq!(p.x, 87.);
+    }
+
+    #[test]
+    fn diamond_recovery_is_bounded_and_stops_at_contact() {
+        let mut p = Motion::spawn(40., 100., 384);
+        p.obstacles
+            .push(vec![[1., 1., 130., 150.], [1., -1., -70., -50.]]);
+        for _ in 0..15 {
+            let (x, y) = (p.x, p.y);
+            p.step(0, 0, false, 0., 0., true);
+            assert!((p.x - x).hypot(p.y - y) <= 1.00001);
+        }
+        assert!(!p.embedded(p.x, p.y));
+        assert!((p.x - 40.).hypot(p.y - 100.) < 7.08);
+    }
+
+    #[test]
+    fn walkers_ease_out_of_tiles_but_flying_characters_pass_through() {
+        let mut world = Motion::spawn(150., 96., 384);
+        world.tile_at(5, 5, true);
+        let mut walker = Follower {
+            x: 76.,
+            y: 96.,
+            vy: 0.,
+            width: 16.,
+            height: 16.,
+        };
+        for x in (72..76).rev() {
+            assert_eq!(walker.step(&world, 60., false, true), Obstacle::Recovering);
+            assert_eq!((walker.x, walker.y, walker.vy), (x as f64, 96., 0.));
+        }
+        assert_eq!(walker.step(&world, 60., false, true), Obstacle::Wall);
+        walker.step(&world, 60., true, true);
+        assert_eq!(walker.x, 73.);
     }
 
     #[test]

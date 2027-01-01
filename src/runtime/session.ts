@@ -139,6 +139,8 @@ export type LogEntry = {
 };
 // Reserve most of the 200-entry history for the player's actions.
 const setupLogLimit = 50;
+// Matches Obstacle::Recovering in the motion engine.
+const recovering = 3;
 export class Session {
   scripts?: Bridge;
   trace: LogEntry[] = [];
@@ -427,10 +429,14 @@ export class Session {
           this.hide(item.id);
           continue;
         }
-        if (vy > 0 && next === 0) this.scripts?.event(item, "land");
+        if (state[3] !== recovering && vy > 0 && next === 0) this.scripts?.event(item, "land");
         if (next !== vy) {
           item.props.vy = next;
           this.replay?.set(item.id, "vy", next);
+        }
+        if (state[3] === recovering) {
+          this.relocate(item, (state[0] ?? 0) + this.offsetX(item, w), y);
+          continue;
         }
         if (y !== item.y) this.relocate(item, item.x, y);
       }
@@ -467,6 +473,10 @@ export class Session {
         ),
       );
     let result = probe();
+    if (result[3] === recovering) {
+      this.relocate(item, (result[0] ?? 0) + this.offsetX(item, w), result[1] ?? item.y);
+      return;
+    }
     if (Math.abs(item.x + step - origin) > limit || result[3]) {
       step = -step;
       item.props.step = step;
@@ -1337,7 +1347,7 @@ export class Session {
       this.flying,
     );
     const state = this.motionState(ptr);
-    const obstacle = state[3] ?? 0;
+    const obstacle = state[3] === recovering ? 0 : (state[3] ?? 0);
     // Log a change once, rather than the same wall on every simulation tick.
     if ((this.blockedBy.get(item.id) ?? 0) !== obstacle) {
       if (obstacle) {
